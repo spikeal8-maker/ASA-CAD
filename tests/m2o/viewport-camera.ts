@@ -3,6 +3,7 @@ import './fusion-camera-snapshot';
 import './fusion-sketch-camera-mapping';
 import './fusion-sketch-pointer-mapping';
 import './fusion-sketch-mutation-readiness';
+import './fusion-sketch-screen-geometry';
 import {
   ViewportCameraController,
   fitDistance,
