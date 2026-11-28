@@ -1,68 +1,15 @@
 import React, { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import type { CadPoint2, CadSketchEntity } from '../../contracts/document';
+import type { CadPoint2 } from '../../contracts/document';
 import type { SketchDisplayFrame } from '../viewport/SketchViewportGeometry';
 import { liveLineInteraction } from './LiveLineInteraction';
-import type { LiveLineNumericField, LiveLinePointerContext, LiveLineSnap } from './LiveLineInteraction';
+import type { LiveLineNumericField, LiveLineSnap } from './LiveLineInteraction';
+import { navigation } from './navigation';
+import { sketchInverseReady } from './SketchPointerMapping';
+import { useSketchCameraPresentationValue } from './useSketchCameraPresentation';
+import { projectSketchPoint } from './SketchScreenGeometry';
 
 const EPSILON = 1e-6;
 const distance = (a: CadPoint2, b: CadPoint2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-
-/** Picks existing solved geometry only. Origin/midpoint are coordinate snaps,
- * not persisted constraints; the common contract proposal tracks that gap. */
-export function resolveLiveLinePointer(
-  point: CadPoint2, entities: readonly CadSketchEntity[], unitPerPixel: number, enabled: boolean,
-): LiveLinePointerContext {
-  if (!enabled) return { point, snap: null };
-  const state = liveLineInteraction.getSnapshot();
-  const tolerance = unitPerPixel * 9;
-  const candidates: LiveLineSnap[] = [];
-  if (state.chainStart && state.chainSegmentIds.length > 1) {
-    candidates.push({ kind: 'chain-start', point: state.chainStart, ref: state.chainStartReference ?? undefined });
-  }
-  for (const entity of entities) {
-    if (entity.type !== 'line') continue;
-    candidates.push(
-      { kind: 'endpoint', point: entity.data.from, ref: { entityId: entity.id, point: 'a' } },
-      { kind: 'endpoint', point: entity.data.to, ref: { entityId: entity.id, point: 'b' } },
-    );
-  }
-  let snap: LiveLineSnap | null = null;
-  let nearest = tolerance;
-  for (const candidate of candidates) {
-    if (state.from && distance(candidate.point, state.from) < EPSILON) continue;
-    const delta = distance(point, candidate.point);
-    if (delta < nearest || (delta === nearest && candidate.kind === 'chain-start')) {
-      snap = candidate; nearest = delta;
-    }
-  }
-  if (snap) return { point: snap.point, snap };
-  if (distance(point, [0, 0]) <= tolerance) return { point: [0, 0], snap: { kind: 'origin', point: [0, 0] } };
-  for (const entity of entities) {
-    if (entity.type !== 'line') continue;
-    const midpoint: CadPoint2 = [
-      (entity.data.from[0] + entity.data.to[0]) / 2,
-      (entity.data.from[1] + entity.data.to[1]) / 2,
-    ];
-    const delta = distance(point, midpoint);
-    if (delta < nearest) {
-      nearest = delta;
-      snap = { kind: 'midpoint', point: midpoint, sourceEntityId: entity.id };
-    }
-  }
-  if (snap) return { point: snap.point, snap };
-  if (state.from && distance(state.from, point) > tolerance * 2) {
-    const dx = Math.abs(point[0] - state.from[0]), dy = Math.abs(point[1] - state.from[1]);
-    if (dy <= tolerance && dy < dx) {
-      const at: CadPoint2 = [point[0], state.from[1]];
-      return { point: at, snap: { kind: 'horizontal', point: at } };
-    }
-    if (dx <= tolerance && dx < dy) {
-      const at: CadPoint2 = [state.from[0], point[1]];
-      return { point: at, snap: { kind: 'vertical', point: at } };
-    }
-  }
-  return { point, snap: null };
-}
 
 export function focusLineStage(): void {
   document.querySelector<HTMLElement>('.live-workarea [data-testid="part-model-stage"]')?.focus({ preventScroll: true });
@@ -160,14 +107,30 @@ export function LiveLineInput({ frame, size, focusStage }: Props) {
     if (firstFocus && edited) input.setSelectionRange(input.value.length, input.value.length);
     else input.select();
   }, [visible, state.committing, state.focusedField, state.lengthEdited, state.angleEdited]);
+  // A06A: anchors follow the actual camera affine. In camera mode an invalid or
+  // stale camera renders no anchors at all (the draft and cancel/recover remain).
+  const presentation = useSketchCameraPresentationValue();
+  const camera = presentation.mode === 'camera' && presentation.ready
+    && sketchInverseReady(presentation.mapping, navigation.cameraSnapshot(), presentation.normal)
+    ? presentation : null;
   if (!state.active) return null;
-  const screen = (point: CadPoint2) => ({
-    x: (point[0] - frame.minX) / frame.width * size.width,
-    y: (-point[1] - frame.minY) / frame.height * size.height,
-  });
-  const start = screen(state.from ?? [0, 0]), end = screen(state.to ?? state.from ?? [0, 0]);
+  const project = camera
+    ? (point: CadPoint2) => projectSketchPoint(camera, point)
+    : presentation.mode === 'legacy'
+      ? (point: CadPoint2) => ({
+          x: (point[0] - frame.minX) / frame.width * size.width,
+          y: (-point[1] - frame.minY) / frame.height * size.height,
+        })
+      : null;
+  if (!project) {
+    return <div className="live-line-input" data-testid="fusion-line-dynamic-input"
+      data-line-phase={state.phase} data-line-committing={String(state.committing)}
+      data-length-locked={String(state.lengthLocked)} data-angle-locked={String(state.angleLocked)}
+      data-input-valid={String(state.numericTextValid)} data-angle-mode={state.angleMode} data-angle-driving="false" />;
+  }
+  const start = project(state.from ?? [0, 0]), end = project(state.to ?? state.from ?? [0, 0]);
   const protectedPoints = [{ ...start, margin: 18 }, { ...end, margin: 18 }];
-  if (state.pointerPoint) protectedPoints.push({ ...screen(state.pointerPoint), margin: 0 });
+  if (state.pointerPoint) protectedPoints.push({ ...project(state.pointerPoint), margin: 0 });
   const dx = end.x - start.x, dy = end.y - start.y, screenLength = Math.hypot(dx, dy) || 1;
   const nx = dy / screenLength, ny = -dx / screenLength;
   const lengthAt = { x: (start.x + end.x) / 2 + nx * 53, y: (start.y + end.y) / 2 + ny * 53 };
