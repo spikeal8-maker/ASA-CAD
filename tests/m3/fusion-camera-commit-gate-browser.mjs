@@ -35,7 +35,7 @@ try {
   const panel = page.locator(CIRC);
   const diameter = () => panel.getByLabel(/Диаметр/);
   const draft = async () => { await activateFusionCircle(page); await page.mouse.click(...(await pt([20, 10]))); await diameter().fill('40'); };
-  const gate = async () => { await page.locator('.live-navigation button[aria-label="Приблизить"]').click(); await waitCam(':gated'); };
+  const gate = async () => { await page.locator('.cube-adjacent-up').click(); await waitCam(':gated'); };
   const recover = async () => { await page.locator('[data-palette-command="sketch.finish"]').click(); await page.locator('.live-workarea[data-workspace="solid"]').waitFor(); await page.locator('.live-timeline button[data-timeline-sketch]').last().click(); await waitCam(':aligned'); };
   const alive = async () => (await panel.count()) > 0 && (await diameter().inputValue()) === '40' && (await ent()) === 0;
   const esc = async () => { await page.locator('.cad-app').focus(); await page.keyboard.press('Escape'); };
