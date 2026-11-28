@@ -5,15 +5,16 @@ import type { RefObject } from 'react';
 import type { CadSketchSupport } from '../../contracts/document';
 import type { SketchDisplayFrame, SketchScreenRect } from '../viewport/SketchViewportGeometry';
 import { resolveSketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
-import { createSketchCameraMapping, type SketchCameraMappingReason } from './SketchCameraMapping';
+import { createSketchCameraMapping, type SketchCameraMappingReady, type SketchCameraMappingReason } from './SketchCameraMapping';
 import { alignedWithFrame, normalBasisScale } from './SketchCameraAlignment';
 import { navigation } from './navigation';
+import { sketchInverseReady, sketchPointerPoint } from './SketchPointerMapping';
 
 /** A05: actual driver camera (A03) -> one affine mapping (A04) per snapshot/revision. */
 export type SketchCameraPresentation =
   | { mode: 'legacy' }
   | { mode: 'camera'; ready: false; reason: SketchCameraMappingReason; aligned: false }
-  | { mode: 'camera'; ready: true; revision: number; matrix: string; a: number; b: number; c: number; d: number; e: number; f: number; width: number; height: number; aligned: boolean };
+  | { mode: 'camera'; ready: true; revision: number; matrix: string; a: number; b: number; c: number; d: number; e: number; f: number; width: number; height: number; aligned: boolean; mapping: SketchCameraMappingReady; normal: readonly [number, number, number] };
 
 export interface SketchCameraPresentationOptions {
   support: CadSketchSupport;
@@ -93,6 +94,7 @@ export function useSketchCameraPresentation(options: SketchCameraPresentationOpt
       mode: 'camera', ready: true, revision: ready.revision,
       matrix: `matrix(${a} ${b} ${c} ${d} ${e} ${f})`, a, b, c, d, e, f,
       width: rect.width, height: rect.height, aligned,
+      mapping: ready, normal: workplane.normal,
     };
   }, [workplane.kind, ready, rect, mapping, aligned]);
 }
@@ -101,4 +103,21 @@ export const SketchCameraPresentationContext = createContext<SketchCameraPresent
 
 export function useSketchCameraPresentationValue(): SketchCameraPresentation {
   return useContext(SketchCameraPresentationContext);
+}
+
+/** A06 shared pointer owner binding: the stage presentation is the single source. */
+export function useSketchPointerMapping(): {
+  ready: boolean;
+  pointFromClient(clientX: number, clientY: number): [number, number] | null;
+} {
+  const presentation = useSketchCameraPresentationValue();
+  const camera = presentation.mode === 'camera' && presentation.ready ? presentation : null;
+  const ready = camera !== null
+    && sketchInverseReady(camera.mapping, navigation.cameraSnapshot(), camera.normal);
+  return {
+    ready,
+    pointFromClient: (clientX, clientY) => (ready
+      ? sketchPointerPoint(camera.mapping, navigation.cameraSnapshot(), clientX, clientY)
+      : null),
+  };
 }

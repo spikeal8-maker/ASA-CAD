@@ -1,5 +1,8 @@
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {requestSketchView,type SketchViewSnapshot} from './sketchView';
+import {ViewCube} from './ViewCube';
+import {originPlaneFrame} from '../../contracts/sketchWorkplane';
+import type {CadPlaneName} from '../../contracts/commands';
 
 /** The current product sketch projection is planar. Unsupported orbit is never sent to a stale 3D camera. */
 export function SketchPlaneCube({view}:{view:SketchViewSnapshot}) {
@@ -27,6 +30,7 @@ export function SketchPlaneCube({view}:{view:SketchViewSnapshot}) {
     return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};
   },[]);
   const look=()=>{requestSketchView('look-at');setMenu(false);};
+  if(originPlane)return<ViewCube sketch sketchNormal={originPlaneFrame(plane as CadPlaneName).normal}/>;
   return <div className={'live-viewcube live-sketch-cube'+(menu?' menu-open':'')} ref={root}
     style={{'--sketch-cube-unit':`${sceneHeight/946}px`} as React.CSSProperties}
     data-testid="live-viewcube" data-camera-ready={view.navigationReady} data-projection="orthographic"

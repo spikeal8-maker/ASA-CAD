@@ -3,7 +3,7 @@ import type { CadPoint2, CadSketchEntity } from '../../contracts/document';
 import type { CadSketchEntityId } from '../../contracts/ids';
 import { sketchArcGeometry } from './SketchArcGeometry';
 import type { SketchOverlayModel } from './SketchOverlayModel';
-import { useSketchCameraPresentationValue } from '../fusion/useSketchCameraPresentation';
+import { useSketchCameraPresentationValue, useSketchPointerMapping } from '../fusion/useSketchCameraPresentation';
 import { useSketchViewportFrame } from './SketchViewportFrameContext';
 import { screenPointToSketchPoint } from './SketchViewportGeometry';
 import './sketch-selection.css';
@@ -23,36 +23,39 @@ export interface SketchSelectionLayerProps {
 /** Stable-ID Sketch selection/drag hit targets; visible solver geometry stays read-only. */
 export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
   const frame = useSketchViewportFrame();
-  // A05 gate: on a camera-presented stage, legacy pointer mapping is blocked as
-  // soon as the frame and the actual camera stop provably coinciding. Drafts and
-  // cancel stay available; KOMPAS/legacy stages are unaffected.
+  // A06 gate: selection/drag input needs a live inverse-ready actual camera;
+  // a rejected release cancels the drag; KOMPAS/legacy stages unaffected.
   const presentation = useSketchCameraPresentationValue();
   const camera = presentation.mode === 'camera' && presentation.ready ? presentation : null;
-  const gated = presentation.mode === 'camera' && (presentation.ready ? !presentation.aligned : true);
+  const pointer = useSketchPointerMapping();
+  const gated = presentation.mode === 'camera' && !pointer.ready;
   const dragPointerRef = useRef<number | null>(null);
   /** Entity the pointer went down on: a release that finishes a drawing tool must not select. */
   const pressedRef = useRef<CadSketchEntityId | null>(null);
   if (!props.model) return null;
 
   const pointFromEvent = (event: React.PointerEvent<SVGElement>): CadPoint2 | null => {
-    if (gated) return null;
-    const svg = event.currentTarget.ownerSVGElement;
-    if (!svg) return null;
-    const rect = svg.getBoundingClientRect();
-    return screenPointToSketchPoint(
-      frame,
-      { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-      event.clientX,
-      event.clientY,
-    );
+    if (presentation.mode === 'legacy') {
+      const svg = event.currentTarget.ownerSVGElement;
+      if (!svg) return null;
+      const rect = svg.getBoundingClientRect();
+      return screenPointToSketchPoint(
+        frame,
+        { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        event.clientX,
+        event.clientY,
+      );
+    }
+    return pointer.pointFromClient(event.clientX, event.clientY);
   };
 
   const pointerDown = (entityId: CadSketchEntityId) => (event: React.PointerEvent<SVGElement>) => {
     if (!props.enabled || (event.button !== 0 && event.pointerType !== 'touch')) return;
+    const point = pointFromEvent(event);
+    if (!point) return;
     pressedRef.current = entityId;
     if (props.selectedEntityId !== entityId || !props.onEntityDragStart) return;
-    const point = pointFromEvent(event);
-    if (!point || !props.onEntityDragStart(entityId, point)) return;
+    if (!props.onEntityDragStart(entityId, point)) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -77,6 +80,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
       event.currentTarget.releasePointerCapture?.(event.pointerId);
     }
     dragPointerRef.current = null;
+    pressedRef.current = null;
     if (point && props.onEntityDragEnd) void props.onEntityDragEnd(point);
     else props.onEntityDragCancel?.();
     return true;
@@ -87,6 +91,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
     event.preventDefault();
     event.stopPropagation();
     dragPointerRef.current = null;
+    pressedRef.current = null;
     props.onEntityDragCancel?.();
   };
 
@@ -120,10 +125,11 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
               onPointerMove: pointerMove,
               onPointerUp: (event) => {
                 if (finishDrag(event)) return;
-                if (!props.enabled || gated) return;
+                if (!props.enabled) return;
                 if (event.button !== 0 && event.pointerType !== 'touch') return;
                 if (pressedRef.current !== entity.id) return;
                 pressedRef.current = null;
+                if (!pointFromEvent(event)) return;
                 event.stopPropagation();
                 props.onEntitySelect(entity.id);
               },

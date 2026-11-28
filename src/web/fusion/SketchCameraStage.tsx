@@ -10,6 +10,8 @@ import {
   type SketchCameraPresentation,
 } from './useSketchCameraPresentation';
 import { registerSketchMutationReadiness } from '../SketchMutationReadiness';
+import { sketchInverseReady } from './SketchPointerMapping';
+import { navigation } from './navigation';
 
 /** A05: local-space bounding box of the visible client rectangle (bounded grid count). */
 export function visibleLocalBounds(camera: { a: number; b: number; c: number; d: number; e: number; f: number; width: number; height: number }) {
@@ -82,10 +84,14 @@ export function useSketchCameraStage(options: {
   useEffect(() => {
     const { documentId, sketchId } = options;
     if (!documentId || !sketchId) return;
+    // A06: the shared mutation gate opens only for a proven inverse-ready
+    // actual camera (live revision, not edge-on); aligned stays diagnostic.
     return registerSketchMutationReadiness(documentId, sketchId, () => {
       const current = latest.current;
       return current.mode === 'legacy'
-        || (current.mode === 'camera' && current.ready ? current.aligned : false);
+        || (current.mode === 'camera' && current.ready
+          ? sketchInverseReady(current.mapping, navigation.cameraSnapshot(), current.normal)
+          : false);
     });
   }, [options.documentId, options.sketchId]);
   return { presentation, renderModel: options.renderModel };

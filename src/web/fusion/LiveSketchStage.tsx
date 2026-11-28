@@ -11,6 +11,8 @@ import { registerSketchCompute, useSketchView } from './sketchView';
 import { resolveSketchSnap, sketchDisplayOverlay, sketchPointMarks, sketchProfilePath } from './sketchPresentation';
 import type { SketchSnap } from './sketchPresentation';
 import { useLiveSketchNavigation } from './useLiveSketchNavigation';
+import { navigation } from './navigation';
+import { sketchInverseReady } from './SketchPointerMapping';
 import {
   SketchCameraPresentationProvider, SketchGridLayers, SketchAnnotationLayers,
   cameraPresentationData, useLiveLineContextReset, useSketchCameraStage, useSketchViewPublish,
@@ -52,8 +54,6 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       if (!lineSolveMounted.current) throw new Error('Рабочая плоскость эскиза закрыта');
       const before = lineSolveState.current, fingerprint = lineFingerprint(before);
-      // Reuse the sole active SketchSolveSession. The awaited request is bound
-      // to document identity, complete sketch intent and the observed revision.
       const snapshot = await before.restore();
       const after = lineSolveState.current;
       if (!lineSolveMounted.current) throw new Error('Рабочая плоскость эскиза закрыта');
@@ -87,12 +87,16 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
   const { stageRef, viewport, setViewport, stageSize, panning, pan, frame, step, current,
     startPan, movePan, endPan, resetLostCapture, panByArrow } = useLiveSketchNavigation({
     sketchId: props.activeSketch.id, displayedEntities, panMode: view.panMode, onSnapReset: resetSnap,
+    support: props.activeSketch.support,
   });
   const camera = useSketchCameraStage({ support: props.activeSketch.support, renderModel: props.renderModel ?? null, stageRef, frame, setViewport,
     documentId: props.document.documentId, sketchId: props.activeSketch.id });
-  // A05 gate: keyboard/coordinate commits only while the real camera is aligned.
+  // A06 gate: keyboard commits need a live inverse-ready actual camera.
   const pres = camera.presentation;
-  const gateOpen = pres.mode === 'legacy' || (pres.mode === 'camera' && pres.ready ? pres.aligned : false);
+  const gateOpen = () => pres.mode === 'legacy'
+    || (pres.mode === 'camera' && pres.ready
+      ? sketchInverseReady(pres.mapping, navigation.cameraSnapshot(), pres.normal)
+      : false);
   useLiveLineContextReset({ activeCommand: props.activeCommand, sketchId: props.activeSketch.id, snapEnabled: view.settings.snap,
     constructionVisible: view.settings.construction, reset: resetSnap });
 
@@ -148,8 +152,6 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
         startPan(event);
       }}
       onFocusCapture={event => {
-        // Drawing surfaces focus themselves, then unmount after a commit. Keep
-        // canvas focus on the persistent stage so App shortcuts retain a target.
         if (event.target instanceof SVGElement) event.currentTarget.focus({ preventScroll: true });
       }}
       onPointerMoveCapture={movePan} onPointerUpCapture={endPan} onPointerCancelCapture={endPan}
@@ -163,7 +165,7 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
         liveLineInteraction.finishChain();
       }}
       onKeyDownCapture={event => {
-        if (!gateOpen) return;
+        if (!gateOpen()) return;
         if (props.activeCommand === 'sketch.line' && handleLiveLineKey(event)) return;
         panByArrow(event);
       }}>
