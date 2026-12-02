@@ -55,7 +55,7 @@ export const navigation={
  cameraSnapshot:()=>cameraCurrent,
  subscribeCamera(fn:()=>void){cameraListeners.add(fn);return ()=>{cameraListeners.delete(fn);};},
  changedCamera:()=>{publishCamera();},
- attach(next:NavigationDriver){const previous=snapshot;driver=next;next.projection(previous.projection);next.mode(previous.mode);if(firstScene){firstScene=false;orientCube([1,-1,1]);}else{next.orient(add(previous.position,scale(previous.target,-1)),previous.up);}publish();publishCamera();return ()=>{if(driver===next){driver=null;if(cameraGeneration===next){cameraSeq+=1;cameraCurrent=null;cameraGeneration=null;notifyCamera();}publish();}};},
+ attach(next:NavigationDriver){const previous=snapshot;driver=next;next.projection(previous.projection);next.mode(previous.mode);if(firstScene){firstScene=false;orientCube([1,-1,1]);}else if([...previous.position,...previous.target,...previous.up].every(Number.isFinite)&&add(previous.position,scale(previous.target,-1)).some(n=>n!==0)){next.pose(previous);}else{next.orient(add(previous.position,scale(previous.target,-1)),previous.up);}publish();publishCamera();return ()=>{if(driver===next){driver=null;if(cameraGeneration===next){cameraSeq+=1;cameraCurrent=null;cameraGeneration=null;notifyCamera();}publish();}};},
  changed:publish,
  setBounds(value:CadRenderBounds|null){bounds=value;},
  orient(v:Vec3){if(v.length!==3||!v.every(Number.isFinite)||v.every(n=>n===0))return;driver?.orient(v);publish();},
