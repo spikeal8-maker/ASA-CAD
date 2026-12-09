@@ -55,7 +55,18 @@ export function CoincidentPartStage(
     : null;
   const stage = readOnlySketch
     ? (editorMode === 'fusion'
-      ? <FusionReadOnlySketchStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken} viewCommand={stageProps.viewCommand} />
+      ? <FusionReadOnlySketchStage
+        document={stageProps.document}
+        sketch={readOnlySketch}
+        revisionToken={stageProps.revisionToken}
+        viewCommand={stageProps.viewCommand}
+        selectionMode={stageProps.selectionMode}
+        onPick={stageProps.onPick}
+        selectedBodyId={stageProps.selectedBodyId}
+        onBodySelect={stageProps.onBodySelect}
+        selectedPlane={stageProps.selectedPlane}
+        onPlaneSelect={stageProps.onPlaneSelect}
+      />
       : <SketchReadOnlyStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken} />)
     : <PartModelStage {...stageProps} />;
   return (

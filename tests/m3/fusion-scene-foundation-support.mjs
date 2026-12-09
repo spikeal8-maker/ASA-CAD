@@ -51,6 +51,16 @@ export async function aligned(page) {
   return cam(page);
 }
 
+// FUS/SCENE01 v2: read-only stages never adopt the edit frame, so their
+// presentation is ready but gated — wait for a real ready camera instead.
+export async function camReady(page) {
+  await page.waitForFunction(
+    () => (document.querySelector('[data-testid="part-model-stage"]')?.dataset.camera ?? '').startsWith('ready:'),
+    { timeout: 20_000 },
+  );
+  return cam(page);
+}
+
 export function project(st, pts) {
   const b = basis[st.plane] ?? basis.XY, s = st.raw, rc = s.rect;
   const mul = (m, v) => [0, 1, 2, 3].map(i => m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3]);
@@ -95,7 +105,7 @@ export async function finish(page) {
 }
 
 export async function geomCheck(page, plane) {
-  const st = await aligned(page);
+  const st = await camReady(page);
   assert.ok(ok(st), `${plane}: read-only stage must publish the real camera snapshot`);
   const [exp] = project(st, [[20, 10]]);
   const got = await page.evaluate(() => {
