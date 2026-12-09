@@ -8,19 +8,20 @@ import { useSketchEntityDrag } from '../useSketchEntityDrag';
 import { SketchSelectionLayer } from '../viewport/SketchSelectionLayer';
 import { resolveSketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
 import { registerSketchCompute, useSketchView } from './sketchView';
-import { resolveSketchSnap, sketchDisplayOverlay, sketchPointMarks, sketchProfilePath } from './sketchPresentation';
+import { resolveDirectToolSnap, sketchDisplayOverlay, sketchPointMarks, sketchProfilePath } from './sketchPresentation';
 import type { SketchSnap } from './sketchPresentation';
 import { useLiveSketchNavigation } from './useLiveSketchNavigation';
-import { navigation } from './navigation';
-import { sketchInverseReady } from './SketchPointerMapping';
 import {
   SketchCameraPresentationProvider, SketchGridLayers, SketchAnnotationLayers,
   cameraPresentationData, useLiveLineContextReset, useSketchCameraStage, useSketchViewPublish,
   type FusionSketchStageProps,
 } from './SketchDisplayLayers';
-import { LiveLineInput, handleLiveLineKey, resolveLiveLinePointer } from './LiveLineInput';
+import { LiveLineInput, handleLiveLineKey } from './LiveLineInput';
 import { liveLineInteraction, registerLiveLineSolver } from './LiveLineInteraction';
 import type { LiveLineSnap } from './LiveLineInteraction';
+import { resolveLineSnap } from './LiveLinePointerSnap';
+import { navigation } from './navigation';
+import { sketchInverseReady } from './SketchPointerMapping';
 
 /** Fusion stage; editing, drag preview, solving and entities keep their shared owners. */
 export function SketchEditingStage(props: FusionSketchStageProps) {
@@ -93,10 +94,11 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
     documentId: props.document.documentId, sketchId: props.activeSketch.id });
   // A06 gate: keyboard commits need a live inverse-ready actual camera.
   const pres = camera.presentation;
-  const gateOpen = () => pres.mode === 'legacy'
-    || (pres.mode === 'camera' && pres.ready
-      ? sketchInverseReady(pres.mapping, navigation.cameraSnapshot(), pres.normal)
-      : false);
+  // A06 gate: keyboard commits need a live inverse-ready actual camera; A06A snap
+  // routing reuses the same live affine, failing closed without any legacy fallback.
+  const liveAffine = () => (pres.mode === 'camera' && pres.ready
+    && sketchInverseReady(pres.mapping, navigation.cameraSnapshot(), pres.normal)) ? pres : null;
+  const gateOpen = () => pres.mode === 'legacy' || liveAffine() !== null;
   useLiveLineContextReset({ activeCommand: props.activeCommand, sketchId: props.activeSketch.id, snapEnabled: view.settings.snap,
     constructionVisible: view.settings.construction, reset: resetSnap });
 
@@ -115,19 +117,16 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
   useSketchViewPublish({ sketch: props.activeSketch, projection, entityCount: entities.length,
     dimensionCount: dimensions.length, constraintCount: constraints.length, viewport, snapshot: solve.snapshot });
 
+  // A06A: snap routing (9px Line / 10px other) lives in LiveLinePointerSnap;
+  // camera mode fails closed, legacy stages keep the exact span/short-edge math.
+  const snapState = () => ({ ...current.current, mode: pres.mode, rect: stageRef.current?.getBoundingClientRect() });
   const snapPoint = (point: CadPoint2): CadPoint2 => {
-    const state = current.current;
-    const rect = stageRef.current?.getBoundingClientRect();
-    const tolerance = state.viewport.span / Math.max(1, Math.min(rect?.width ?? 700, rect?.height ?? 700)) * 10;
-    const resolved = resolveSketchSnap(point, state.entities, state.step, tolerance, state.snapEnabled);
+    const resolved = resolveDirectToolSnap(point, snapState(), liveAffine());
     setSnap(resolved);
     return resolved?.point ?? point;
   };
   const linePoint = (point: CadPoint2): CadPoint2 => {
-    const state = current.current;
-    const rect = stageRef.current?.getBoundingClientRect();
-    const units = state.viewport.span / Math.max(1, Math.min(rect?.width ?? 700, rect?.height ?? 700));
-    const context = resolveLiveLinePointer(point, state.entities, units, state.snapEnabled);
+    const context = resolveLineSnap(point, snapState(), liveAffine());
     liveLineInteraction.setPointerContext(context);
     setSnap(context.snap);
     return context.point;

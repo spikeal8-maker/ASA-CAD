@@ -12,6 +12,7 @@ export {
 import type { LiveLineSnap } from './LiveLineInteraction';
 import { liveLineInteraction } from './LiveLineInteraction';
 import { SketchDimensionAnnotations } from './SketchDimensionAnnotations';
+import { projectSketchPoint } from './SketchScreenGeometry';
 import { sketchGridTicks, sketchEntityAnchor, type SketchPointMark, type SketchSnap } from './sketchPresentation';
 import { editSketchDimension, publishSketchView, type SketchViewSnapshot } from './sketchView';
 import type { CadSketchSolveSnapshot } from '../../application/SketchSolveSession';
@@ -48,7 +49,6 @@ interface GridProps {
 /** Grid and profile decoration share the active stage's exact display frame. */
 export function SketchGridLayers({ frame, step, unitPerPixel, grid, profiles, profile }: GridProps) {
   const camera = useCameraPresentation();
-  // Camera mode: grid extent is the visible plane bounds; legacy keeps the frame.
   const bounds = camera ? visibleLocalBounds(camera) ?? frame : frame;
   const gridXs = sketchGridTicks(bounds.minX, bounds.maxX, step);
   const gridYs = sketchGridTicks(bounds.minY, bounds.maxY, step);
@@ -104,7 +104,6 @@ interface AnnotationProps {
   snap: SketchSnap | LiveLineSnap | null;
   activeCommand: string | null;
 }
-/** Constraint glyphs and dimensions render existing document intent only. */
 export function SketchAnnotationLayers({ frame, unitPerPixel, view, points, dimensions,
   entities, constraints, displayedIds, selectionEnabled, snap, activeCommand }: AnnotationProps) {
   const camera = useCameraPresentation();
@@ -123,7 +122,7 @@ export function SketchAnnotationLayers({ frame, unitPerPixel, view, points, dime
       {view.settings.dimensions && <svg data-sketch-layer="dimensions" {...svgBasis} style={{ ...layerStyle, zIndex: 5 }}>
         <g transform={camera?.matrix}>
         <SketchDimensionAnnotations dimensions={dimensions} entities={entities} displayedIds={displayedIds}
-          unitPerPixel={unitPerPixel} editable={selectionEnabled && view.dimensionEditReady && (camera === null || camera.aligned)} onEdit={editSketchDimension} />
+          unitPerPixel={unitPerPixel} editable={selectionEnabled && view.dimensionEditReady} onEdit={editSketchDimension} camera={camera} />
         </g>
       </svg>}
       {view.settings.constraints && <svg data-sketch-layer="constraints" {...svgBasis} style={{ ...layerStyle, zIndex: 5 }} aria-hidden="true">
@@ -141,17 +140,17 @@ export function SketchAnnotationLayers({ frame, unitPerPixel, view, points, dime
         })}
         </g>
       </svg>}
-      {view.settings.snap && snap && drawingCommands.has(activeCommand ?? '') && <svg data-sketch-layer="snap" data-snap-kind={snap.kind}
-        data-snap-point={snap.point.join(',')} data-snap-entity-id={'entityId' in snap ? snap.entityId ?? '' : 'ref' in snap ? snap.ref?.entityId ?? '' : ''} {...svgBasis} style={{ ...layerStyle, zIndex: 6 }} aria-hidden="true">
-        <g transform={camera?.matrix}>
-        <rect x={snap.point[0] - 5 * unitPerPixel} y={-snap.point[1] - 5 * unitPerPixel} width={10 * unitPerPixel} height={10 * unitPerPixel}
-          fill="none" stroke="#df8430" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-        </g>
-      </svg>}
+      {view.settings.snap && snap && drawingCommands.has(activeCommand ?? '') && (() => { const at = camera ? projectSketchPoint(camera, snap.point) : null;
+        return <svg data-sketch-layer="snap" data-snap-kind={snap.kind} data-snap-point={snap.point.join(',')}
+          data-snap-entity-id={'entityId' in snap ? snap.entityId ?? '' : 'ref' in snap ? snap.ref?.entityId ?? '' : ''}
+          {...svgBasis} style={{ ...layerStyle, zIndex: 6 }} aria-hidden="true">
+          <rect x={(at ? at.x : snap.point[0]) - (at ? 5 : 5 * unitPerPixel)} y={(at ? at.y : -snap.point[1]) - (at ? 5 : 5 * unitPerPixel)}
+            width={at ? 10 : 10 * unitPerPixel} height={at ? 10 : 10 * unitPerPixel}
+            fill="none" stroke="#df8430" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        </svg>; })()}
   </>;
 }
 
-/** A05: Fusion sketch stage props; the optional render model keeps the body in world space. */
 export type FusionSketchStageProps = SketchEditingStageProps & { renderModel?: CadRenderModel | null };
 
 /** Publishes the live Sketch presentation state; moved out of the stage assembly. */

@@ -8,7 +8,7 @@ newFusionPage, saveFusionDocument } from './FusionBrowserHarness.mjs';
 import { waitSolvedOverlay } from './M3BrowserHarness.mjs';
 const home = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:18190/').href;
 const out = process.env.ASA_FUSION_CIRCLE_ACCEPTANCE_DIR ?? 'test-results/fusion-circle-acceptance';
-const title = 'Circle acceptance';
+const title = 'P03 Circle';
 const surface = '[data-testid="cad-sketch-interaction"][data-tool="circle"]';
 const selector = '.live-parameters[data-command="sketch.circle"]';
 const r = { task: 'FUS/P03', status: 'RUNNING', checkoutSha: 'UNKNOWN', url: home, cases: [], pageErrors: [] };
@@ -22,7 +22,7 @@ const save = async () => (await saveFusionDocument(page, projectId)).document;
 const ids = overlay => overlay.locator('circle[data-sketch-entity-id]').evaluateAll(ns => ns.map(n => n.dataset.sketchEntityId));
 async function point(world, action = 'click') {
 const q = await page.locator(surface).evaluate((svg, p) => {
-  const matrix = svg.getScreenCTM();
+  const matrix = (svg.firstElementChild ?? svg).getScreenCTM();
   if (!matrix) throw new Error('No CTM');
   const q = new DOMPoint(p[0], -p[1]).matrixTransform(matrix);
   const hit = document.elementFromPoint(q.x, q.y);
@@ -58,8 +58,8 @@ catch (e) { item.status = 'FAIL'; item.error = String(e.message); throw e; }
 try {
 await mkdir(out, { recursive: true });
 const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim();
-r.gitHead = git(['rev-parse', 'HEAD']);
-r.worktreeDirty = !!git(['status', '--porcelain=v1', '--untracked-files=normal']);
+r.gitHead = git(['rev-parse','HEAD']);
+r.worktreeDirty = !!git(['status','--porcelain=v1','--untracked-files=normal']);
 r.checkoutSha = r.worktreeDirty ? 'uncommitted' : r.gitHead;
 assert.ok(![8088, 8094, 8098, 8099].includes(+new URL(home).port));
 browser = await launchFusionBrowser(); r.browser = browser.version();
@@ -70,16 +70,12 @@ await page.goto(home, { waitUntil: 'networkidle' });
 projectId = await createFusionPart(page, title); sketchId = await createFusionXYSketch(page);
 await step('Numeric, focus, Undo/Redo', async item => {
   await start([-20, -15]); await page.keyboard.press('2');
-  await page.waitForFunction(s => {
-    const input = document.querySelector(`${s} input[aria-label^="Диаметр"]`);
-    return input === document.activeElement && input.value === '2';
-  }, selector);
+  await page.waitForFunction(s => { const input = document.querySelector(`${s} input[aria-label^="Диаметр"]`); return input === document.activeElement && input.value === '2'; }, selector);
   await page.keyboard.type('4,5'); assert.equal(await field().inputValue(), '24,5');
   await page.waitForFunction(() => Number(document.querySelector('[data-testid="sketch-circle-ghost"]')?.getAttribute('r')) === 12.25);
-  const ghost = await page.locator('[data-testid="sketch-circle-ghost"]').evaluate(n =>
-    [n.cx.baseVal.value, -n.cy.baseVal.value, n.r.baseVal.value]);
+  const ghost = await page.locator('[data-testid="sketch-circle-ghost"]').evaluate(n => [n.cx.baseVal.value, -n.cy.baseVal.value, n.r.baseVal.value]);
   near(ghost[0], -20, 0.15); near(ghost[1], -15, 0.15); near(ghost[2], 12.25, 0.0005);
-  item.ghost = ghost; await shot('01-comma.png');
+  await shot('01-comma.png');
   await page.keyboard.press('Enter'); await panel().waitFor({ state: 'detached' });
   const overlay = await waitSolvedOverlay(page, 1, 'numeric');
   [id] = await ids(overlay);
@@ -89,14 +85,14 @@ await step('Numeric, focus, Undo/Redo', async item => {
   const restored = await waitSolvedOverlay(page, 1, 'redo');
   assert.deepEqual(await ids(restored), [id]);
   assert.equal(geometry(await save(), [[[-20, -15], 24.5]])[0].id, id);
-  item.entityId = id; item.history = [1, 0, 1];
+  item.entityId = id;
 });
 await step('Pointer repeat', async item => {
   await start([30, -10]); await point([40, -10]);
   await panel().waitFor({ state: 'detached' }); await waitSolvedOverlay(page, 2, 'pointer');
   const doc = await save(), entities = geometry(doc, [[[-20, -15], 24.5], [[30, -10], 20]]);
   assert.equal(entities[0].id, id); assert.notEqual(entities[1].id, id);
-  stable = doc; item.entities = entities; await shot('02-circles.png');
+  stable = doc; await shot('02-circles.png');
 });
 await step('Cancel and Esc', async () => {
   await start([8, 5]);
@@ -107,13 +103,12 @@ await step('Cancel and Esc', async () => {
   assert.deepEqual(await save(), stable);
 });
 await step('Invalid input', async item => {
-  await start([-10, 12]); item.inputs = [];
+  await start([-10, 12]);
   for (const text of ['', 'abc', '0', '-1']) {
     await field().fill(text);
     assert.equal(await field().getAttribute('aria-invalid'), 'true');
     assert.equal(await panel().locator('.live-commit').isEnabled(), false, `Invalid: ${text}`);
     await page.keyboard.press('Enter'); await panel().waitFor(); await count(2);
-    item.inputs.push(text);
   }
   await cancelFusionCircle(page); assert.deepEqual(await save(), stable);
 });
@@ -133,14 +128,11 @@ await step('Save/Continue', async item => {
 r.status = 'PASS';
 } catch (error) {
 failure = error; r.status = 'FAIL'; r.error = String(error.stack ?? error);
-if (page) {
-  try { await shot('failure.png'); } catch (e) { r.screenshotError = String(e.message); }
-} else r.screenshot = 'NOT_CAPTURED';
+if (page) { try { await shot('failure.png'); } catch (e) { r.screenshotError = String(e.message); } } else r.screenshot = 'NOT_CAPTURED';
 } finally {
-try { await browser?.close(); }
-catch (e) { failure ??= e; r.status = 'FAIL'; r.cleanupError = String(e.message); }
+try { await browser?.close(); } catch (e) { failure ??= e; r.status = 'FAIL'; r.cleanupError = String(e.message); }
 try { await writeFile(path.join(out, 'report.json'), JSON.stringify(r, null, 2) + '\n'); }
 catch (e) { failure ??= e; console.error(`P03 report: ${e.message}`); }
 }
 if (failure) throw failure;
-console.log(`Fusion P03 PASS (${r.cases.length} cases)`);
+console.log('Fusion P03 PASS');

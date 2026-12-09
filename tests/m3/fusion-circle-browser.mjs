@@ -30,7 +30,7 @@ function check(name, actual, target, pass) {
 async function screenPoint(world) {
   return page.locator('[data-testid="cad-sketch-interaction"][data-tool="circle"]').evaluate((svg, point) => {
     if (!(svg instanceof SVGSVGElement)) throw new Error('Circle interaction is not an SVG');
-    const matrix = svg.getScreenCTM();
+    const matrix = (svg.firstElementChild ?? svg).getScreenCTM();
     if (!matrix) throw new Error('Circle interaction has no screen transform');
     const screen = new DOMPoint(point[0], -point[1]).matrixTransform(matrix);
     const hit = document.elementFromPoint(screen.x, screen.y);
@@ -83,7 +83,6 @@ try {
   await diameter.fill('18');
   await diameter.fill(String(expected.diameter));
   assert.equal(await diameter.inputValue(), '12');
-  // Read after the browser's next paint; no fixed sleep or product projection helper.
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   report.stage = 'preview';
   report.preview = await circleAttributes('sketch-circle-ghost');
@@ -138,4 +137,4 @@ try {
   catch (error) { failure ??= error; console.error(`Mandatory P01 report could not be written: ${error.message}`); }
 }
 if (failure) throw failure;
-console.log('ASA-CAD Fusion P01 PASS: selected center, numeric preview and saved Circle agree');
+console.log('ASA-CAD Fusion P01 PASS');
