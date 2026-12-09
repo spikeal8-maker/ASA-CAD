@@ -3,6 +3,7 @@ import type { CadPoint2, CadSketchEntity } from '../../contracts/document';
 import type { CadSketchEntityId } from '../../contracts/ids';
 import { sketchArcGeometry } from './SketchArcGeometry';
 import type { SketchOverlayModel } from './SketchOverlayModel';
+import { useSketchCameraPresentationValue, useSketchPointerMapping } from '../fusion/useSketchCameraPresentation';
 import { useSketchViewportFrame } from './SketchViewportFrameContext';
 import { screenPointToSketchPoint } from './SketchViewportGeometry';
 import './sketch-selection.css';
@@ -22,29 +23,39 @@ export interface SketchSelectionLayerProps {
 /** Stable-ID Sketch selection/drag hit targets; visible solver geometry stays read-only. */
 export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
   const frame = useSketchViewportFrame();
+  // A06 gate: selection/drag input needs a live inverse-ready actual camera;
+  // a rejected release cancels the drag; KOMPAS/legacy stages unaffected.
+  const presentation = useSketchCameraPresentationValue();
+  const camera = presentation.mode === 'camera' && presentation.ready ? presentation : null;
+  const pointer = useSketchPointerMapping();
+  const gated = presentation.mode === 'camera' && !pointer.ready;
   const dragPointerRef = useRef<number | null>(null);
   /** Entity the pointer went down on: a release that finishes a drawing tool must not select. */
   const pressedRef = useRef<CadSketchEntityId | null>(null);
   if (!props.model) return null;
 
   const pointFromEvent = (event: React.PointerEvent<SVGElement>): CadPoint2 | null => {
-    const svg = event.currentTarget.ownerSVGElement;
-    if (!svg) return null;
-    const rect = svg.getBoundingClientRect();
-    return screenPointToSketchPoint(
-      frame,
-      { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-      event.clientX,
-      event.clientY,
-    );
+    if (presentation.mode === 'legacy') {
+      const svg = event.currentTarget.ownerSVGElement;
+      if (!svg) return null;
+      const rect = svg.getBoundingClientRect();
+      return screenPointToSketchPoint(
+        frame,
+        { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        event.clientX,
+        event.clientY,
+      );
+    }
+    return pointer.pointFromClient(event.clientX, event.clientY);
   };
 
   const pointerDown = (entityId: CadSketchEntityId) => (event: React.PointerEvent<SVGElement>) => {
     if (!props.enabled || (event.button !== 0 && event.pointerType !== 'touch')) return;
+    const point = pointFromEvent(event);
+    if (!point) return;
     pressedRef.current = entityId;
     if (props.selectedEntityId !== entityId || !props.onEntityDragStart) return;
-    const point = pointFromEvent(event);
-    if (!point || !props.onEntityDragStart(entityId, point)) return;
+    if (!props.onEntityDragStart(entityId, point)) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -69,6 +80,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
       event.currentTarget.releasePointerCapture?.(event.pointerId);
     }
     dragPointerRef.current = null;
+    pressedRef.current = null;
     if (point && props.onEntityDragEnd) void props.onEntityDragEnd(point);
     else props.onEntityDragCancel?.();
     return true;
@@ -79,6 +91,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
     event.preventDefault();
     event.stopPropagation();
     dragPointerRef.current = null;
+    pressedRef.current = null;
     props.onEntityDragCancel?.();
   };
 
@@ -89,10 +102,13 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
       data-selection-enabled={props.enabled ? 'true' : 'false'}
       data-selected-sketch-entity-id={props.selectedEntityId ?? ''}
       data-dragging-sketch-entity-id={props.draggingEntityId ?? ''}
-      viewBox={frame.viewBox}
-      preserveAspectRatio="xMidYMid meet"
+      data-presentation-gated={gated ? 'true' : 'false'}
+      data-view-box={frame.viewBox}
+      viewBox={camera ? `0 0 ${camera.width} ${camera.height}` : frame.viewBox}
+      preserveAspectRatio={camera ? 'none' : 'xMidYMid meet'}
       aria-hidden="true"
     >
+      <g transform={camera?.matrix}>
       {props.model.entities.map((entity) => (
         <React.Fragment key={entity.id}>
           {props.selectedEntityId === entity.id && renderGeometry(
@@ -113,6 +129,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
                 if (event.button !== 0 && event.pointerType !== 'touch') return;
                 if (pressedRef.current !== entity.id) return;
                 pressedRef.current = null;
+                if (!pointFromEvent(event)) return;
                 event.stopPropagation();
                 props.onEntitySelect(entity.id);
               },
@@ -121,6 +138,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
           )}
         </React.Fragment>
       ))}
+      </g>
     </svg>
   );
 }

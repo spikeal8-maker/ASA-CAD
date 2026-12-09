@@ -3,6 +3,8 @@ import type { CadSketchCommandReference } from '../contracts/commands';
 import type { CadSketchEntityId } from '../contracts/ids';
 import { PartModelStage } from './PartModelStage';
 import { SketchReadOnlyStage } from './SketchReadOnlyStage';
+import { useEditorMode } from './EditorMode';
+import { FusionReadOnlySketchStage } from './fusion/FusionReadOnlySketchStage';
 
 type PartModelStageProps = React.ComponentProps<typeof PartModelStage>;
 export type SketchCoincidentCommit = (a: CadSketchCommandReference, b: CadSketchCommandReference) => Promise<boolean>;
@@ -44,6 +46,7 @@ export function CoincidentPartStage(
     commit, parallelCommit, perpendicularCommit, tangentCommit, concentricCommit,
     equalCommit, symmetryCommit, pointOnCurveCommit, angularPair, ...stageProps
   } = props;
+  const editorMode = useEditorMode();
   const readOnlySketch = stageProps.activeWorkspace !== 'sketch'
     && !stageProps.renderModel
     && stageProps.document.bodies.length === 0
@@ -51,7 +54,9 @@ export function CoincidentPartStage(
     ? stageProps.document.sketches[stageProps.document.sketches.length - 1] ?? null
     : null;
   const stage = readOnlySketch
-    ? <SketchReadOnlyStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken} />
+    ? (editorMode === 'fusion'
+      ? <FusionReadOnlySketchStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken} viewCommand={stageProps.viewCommand} />
+      : <SketchReadOnlyStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken} />)
     : <PartModelStage {...stageProps} />;
   return (
     <CoincidentCommitContext.Provider value={commit}>

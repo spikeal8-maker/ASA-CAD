@@ -17,7 +17,7 @@ const faces:Array<{id:string;label:string;n:Vec3;u:Vec3;v:Vec3;fill:string}>=[
 ];
 export const cubeDirections:Vec3[]=[];
 for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)if(x||y||z)cubeDirections.push([x,y,z]);
-export function ViewCube(){
+export function ViewCube({sketch=false,sketchNormal}:{sketch?:boolean;sketchNormal?:Vec3}){
  const view=useSyncExternalStore(navigation.subscribe,navigation.snapshot);
  const [menu,setMenu]=useState(false),[cubeSize,setCubeSize]=useState<CubeSize>('auto');
  const size={auto:138,tiny:88,small:112,normal:138,large:168}[cubeSize];
@@ -32,9 +32,9 @@ export function ViewCube(){
  const pts=(ps:Vec3[])=>ps.map(p=>project(p).map(v=>v.toFixed(3)).join(',')).join(' ');
  const cuts=[-1,-.67,.67,1];
 
- return <div className="live-viewcube" ref={shell} style={{width:size}} data-testid="live-viewcube" data-camera-ready={view.ready} data-projection={view.projection} onContextMenu={e=>{e.preventDefault();e.stopPropagation();setMenu(true);}}>
+ return <div className={'live-viewcube'+(sketch?' live-sketch-cube':'')} ref={shell} style={sketch?undefined:{width:size}} data-testid="live-viewcube" data-sketch-mode={sketch?'sketch':''} data-camera-ready={view.ready} data-projection={view.projection} onContextMenu={e=>{e.preventDefault();e.stopPropagation();setMenu(true);}}>
   <svg viewBox="0 0 140 150" aria-label="Куб ориентации" onPointerDown={e=>{if(e.button!==0)return;const tile=(e.target as Element).closest('[data-cube-direction]');drag.current={x:e.clientX,y:e.clientY,moved:false,direction:tile?tile.getAttribute('data-cube-direction')!.split(',').map(Number) as [number,number,number]:null};e.currentTarget.setPointerCapture(e.pointerId);setMenu(false);e.preventDefault();}}
-   onPointerMove={e=>{const d=drag.current;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>2||d.moved){d.moved=true;navigation.orbit(dx,dy);d.x=e.clientX;d.y=e.clientY;}}}
+   onPointerMove={e=>{const d=drag.current;if(!d||sketch)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>2||d.moved){d.moved=true;navigation.orbit(dx,dy);d.x=e.clientX;d.y=e.clientY;}}}
    onPointerUp={e=>{const d=drag.current;drag.current=null;if(d&&!d.moved&&d.direction)navigation.orientCube(d.direction);if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
    onPointerCancel={()=>{drag.current=null;}}>
    <ellipse cx="70" cy="126" rx="37" ry="7" fill="#777" opacity=".08"/>
@@ -52,11 +52,11 @@ export function ViewCube(){
    })}
    {([['X',[1.62,0,0],'#e87f7f'],['Y',[0,1.62,0],'#66bf88'],['Z',[0,0,1.62],'#8580e0']] as const).map(([label,p,color])=>{const xy=project(p);return <text key={label} x={xy[0]} y={xy[1]} fill={color} textAnchor="middle" fontSize="12" pointerEvents="none">{label}</text>;})}
   </svg>
-  <button className="cube-home" title="Главный вид" aria-label="Главный вид" onClick={()=>navigation.home()}>⌂</button>
-  <div className="cube-roll"><button title="Повернуть вид против часовой стрелки" aria-label="Повернуть вид против часовой стрелки" onClick={()=>navigation.roll(Math.PI/2)}>↶</button><button title="Повернуть вид по часовой стрелке" aria-label="Повернуть вид по часовой стрелке" onClick={()=>navigation.roll(-Math.PI/2)}>↷</button></div>
+  <button className="cube-home" title={sketch?'Вид на эскиз':'Главный вид'} aria-label={sketch?'Вид на эскиз':'Главный вид'} onClick={()=>sketch&&sketchNormal?navigation.orient(sketchNormal):navigation.home()}>⌂</button>
+  <div className="cube-roll"><button disabled={sketch} title="Повернуть вид против часовой стрелки" aria-label="Повернуть вид против часовой стрелки" onClick={()=>navigation.roll(Math.PI/2)}>↶</button><button disabled={sketch} title="Повернуть вид по часовой стрелке" aria-label="Повернуть вид по часовой стрелке" onClick={()=>navigation.roll(-Math.PI/2)}>↷</button></div>
   <button className="cube-menu-button" aria-label="Меню куба ориентации" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>⌄</button>
   {faceAligned&&<div className="cube-adjacent">{(['up','down','left','right'] as const).map((side,i)=><button key={side} type="button" className={'cube-adjacent-'+side} aria-label={['Соседний вид сверху','Соседний вид снизу','Соседний вид слева','Соседний вид справа'][i]} onClick={()=>adjacent(side)}>{['▴','▾','◂','▸'][i]}</button>)}</div>}
-  {menu&&<ViewCubeMenu view={view} size={cubeSize} onSize={setCubeSize} onClose={()=>setMenu(false)}/>}
+  {menu&&<ViewCubeMenu view={view} size={cubeSize} onSize={setCubeSize} onClose={()=>setMenu(false)} sketch={sketch}/>}
 
  </div>;
 }
