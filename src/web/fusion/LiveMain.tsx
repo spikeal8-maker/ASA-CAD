@@ -34,6 +34,10 @@ export function CadShellMain(p:CadShellMainProps){
  const tree=React.isValidElement<DocumentTreeProps>(p.treeContent)?p.treeContent.props:null;
  const params=React.isValidElement<ParameterPanelProps>(p.parametersContent)?p.parametersContent.props:null;
  const part=tree?.document.kind==='part'?tree.document:null;
+ // FUS/SCENE01 v2.2: re-arm the navigation scene state per document owner in the
+ // render body, before any child viewport/driver mounts and attaches: a project
+ // switch opens on its own fresh home pose, a same-document remount keeps v2.1 restore.
+ navigation.beginScene(part?.documentId||null);
  const modelProps=React.isValidElement<PartModelStageProps>(p.modelContent)?p.modelContent.props:null;
  const renderModel=modelProps?.renderModel||null;
  const activeSketch=part?.sketches.find(s=>s.id===tree?.activeSketchId);

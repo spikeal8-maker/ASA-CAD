@@ -20,11 +20,14 @@ export interface SketchCameraPresentationOptions {
   support: CadSketchSupport;
   stageRef: RefObject<HTMLDivElement | null>;
   frame: SketchDisplayFrame;
-  applyInitialFrame(span: number): void;
+  /** Edit stages adopt the actual framing into the 2D state; read-only stages leave it untouched. */
+  applyInitialFrame?: (span: number) => void;
+  /** FUS/SCENE01 v2: read-only presentation never re-orients the shared camera or adopts the edit frame. */
+  readOnly?: boolean;
 }
 
 export function useSketchCameraPresentation(options: SketchCameraPresentationOptions): SketchCameraPresentation {
-  const { support, stageRef, frame, applyInitialFrame } = options;
+  const { support, stageRef, frame, applyInitialFrame, readOnly = false } = options;
   const workplane = useMemo(() => resolveSketchWorkplaneProjection(support), [support]);
   const snapshot = useSyncExternalStore(navigation.subscribeCamera, navigation.cameraSnapshot, navigation.cameraSnapshot);
   const mapping = useMemo(
@@ -62,13 +65,13 @@ export function useSketchCameraPresentation(options: SketchCameraPresentationOpt
   const stage = stageRef.current;
   useEffect(() => { oriented.current = false; adopted.current = false; }, [stage, snapshot === null, workplane]);
   useEffect(() => {
-    if (workplane.kind !== 'origin-plane' || snapshot === null || oriented.current) return;
+    if (readOnly || workplane.kind !== 'origin-plane' || snapshot === null || oriented.current) return;
     oriented.current = true;
     navigation.orient(workplane.normal);
-  }, [workplane, snapshot]);
+  }, [readOnly, workplane, snapshot]);
   // Safe initial aligned input only: adopt the actual framing into the 2D state once.
   useEffect(() => {
-    if (adopted.current || !ready || !rect) return;
+    if (readOnly || !applyInitialFrame || adopted.current || !ready || !rect) return;
     const scale = normalBasisScale(ready);
     if (scale === null) return;
     const span = Math.min(rect.width, rect.height) / scale;
