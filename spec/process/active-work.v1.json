@@ -249,17 +249,19 @@
     "sinceAcceptedAuditPr": 236,
     "auditMergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999",
     "acceptedPermanentSlices": [
-      303
+      303,
+      305
     ],
-    "currentCount": 1,
+    "currentCount": 2,
     "auditRequired": false,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING"
   },
   "observedRepositoryState": {
-    "integrationHead": "2fedba7b41e31c7dcf5808649e78a7e74026b52f",
+    "integrationHead": "c79843fdc20af918cc197fcad1a30f4ef4eb6cb9",
     "mainHead": "9ea217f253b3348d34638841936fa79b75f95fa2",
-    "verifiedOn": "2026-11-27",
-    "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
+    "verifiedOn": "2026-12-09",
+    "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE",
+    "liveBrowserProof": "2026-12-09 D2-R2: preview 8090 (ed4fcaf, tree == c79843f) and isolated main build 18091 (9ea217f) both pass launcher -> project -> sketch XY -> rectangle -> numeric draft -> Undo -> OCC extrude -> save -> reopen; Fusion shell opens"
   },
   "fusionWork": {
     "id": "FUS-001",
@@ -297,10 +299,44 @@
       "id": "FUS-FIT-REPAIR",
       "baseSha": "2fedba7b41e31c7dcf5808649e78a7e74026b52f",
       "scope": "Shared typed view.fit restores actual Fusion orthographic scale after zoom; no document/history change",
-      "status": "IN_PROGRESS",
-      "acceptance": "PENDING_EXACT_HEAD_CI_INDEPENDENT_REVIEW_AND_VERIFIED_MERGE",
-      "cadencePolicy": "COUNT_ONCE_AFTER_TECHNICAL_MERGE_1_TO_2; RECORD_ACTUAL_MERGE_IN_184",
+      "status": "ACCEPTED",
+      "pr": 305,
+      "mergeSha": "c79843fdc20af918cc197fcad1a30f4ef4eb6cb9",
+      "acceptedCandidateSha": "ed4fcaf46b9c0c215ca8e4afa432335d05837e03",
+      "exactHeadCi": "PASS_9_OF_9",
+      "postMergeCi": "PASS_6_OF_6",
+      "preview": "PUBLISHED_AND_BROWSER_VERIFIED",
       "ownerVisualAcceptance": "PENDING"
     }
+  },
+  "productRecoveryDirective": {
+    "id": "PRODUCT-RECOVERY-20261209",
+    "authorizedBy": "OWNER_20261209_PRODUCT_RECOVERY",
+    "status": "IN_PROGRESS",
+    "summary": "Owner directive 2026-12-09: shift from roadmap task closure to product recovery with visible user results; pause dispatch of NEW feature tasks until the base user scenario is restored and demonstrated on the D2-R2 stand.",
+    "controlPoints": [
+      "R1 scene/camera/project isolation",
+      "R2 sketch creation/edit",
+      "R3 solid body via real B-Rep",
+      "R4 parametric rebuild",
+      "R5 stable docker + save/reopen + ASA Lab portability"
+    ],
+    "demoProjects": [
+      "mounting plate",
+      "flanged bushing",
+      "bracket"
+    ],
+    "acceptanceSurface": "http://asa-cad-299.localhost:8090 (source ed4fcaf, tree == integration c79843f); isolated main build container asa-cad-main-recovery on 18091",
+    "diagnostics20261209": "Live browser proof on integration preview and isolated main build: launcher, KOMPAS editor, sketch XY, rectangle pointer, numeric line draft, Undo, OCC extrude 10mm, save, reopen with full tree; Fusion shell opens. Remaining regressions: SCENE01 camera leak (#306 REVIEW v2.2), A06A (#251 IN_PROGRESS). Green CI alone not accepted as product proof.",
+    "resumeRoadmap": "AFTER_BASE_USER_SCENARIO_PROVEN_AND_DEMONSTRATED",
+    "constraints": [
+      "NO_DESTRUCTIVE_ROLLBACK",
+      "NO_SECOND_ENGINE",
+      "NO_STUBS",
+      "NO_GLOBAL_REFACTOR",
+      "GREEN_CI_NOT_SUFFICIENT",
+      "MAIN_PRODUCTION_OWNER_GATED",
+      "ASA_LAB_PORTABILITY_REQUIRED"
+    ]
   }
 }
