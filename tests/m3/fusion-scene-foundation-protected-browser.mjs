@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { assertNoPageErrors, createFusionPart, launchFusionBrowser, newFusionPage, saveFusionDocument } from './FusionBrowserHarness.mjs';
+import { assertNoPageErrors, atFusionEditor, createFusionPart, launchFusionBrowser, newFusionPage, saveFusionDocument } from './FusionBrowserHarness.mjs';
 import { addCircle, cam, camReady, finish, makeSketch, near, ok, project } from './fusion-scene-foundation-support.mjs';
 
 // FUS/SCENE01 v2 protected companion, real UI only.
@@ -133,6 +133,26 @@ try {
     assert.ok((await hud.innerText()).includes('Только просмотр'), 'hud text');
     assert.ok((await S().getAttribute('class')).includes('fusion-readonly-sketch'), 'stage class');
     await shot('07-kompas.png');
+  });
+
+  // FUS/SCENE01 v2.2: a second named project in the same SPA must not inherit
+  // the first project's camera pose; it opens on its own fresh home pose.
+  await step('Project isolation: B fresh home camera', async () => {
+    const box = await cbx();
+    await page.locator('.live-navigation [aria-label="Панорамирование"]').click();
+    await drag(box.x + box.width / 2, box.y + box.height / 2, 64, 40);
+    await until(async () => { const s = await cam(page); return s.target && s.target.some(v => Math.abs(v) > 0.001); }, 'pan A');
+    const aFinal = await cam(page);
+    await page.locator('[aria-label="ASA CAD — на главную"]').click();
+    await page.locator('[data-testid="three-mode-launcher"]').waitFor();
+    const projectIdB = await createFusionPart(page, 'SCENE01P2');
+    await atFusionEditor(page, projectIdB, 0);
+    const stB = await cam(page);
+    assert.ok(stB.canvas && stB.vis === 'visible', 'project B must keep the real canvas visible');
+    stB.target.forEach((v, i) => near(v, 0, 0.001, 'B target ' + i));
+    assert.equal(stB.zoom, '1', 'B zoom must be the fresh 1');
+    assert.notEqual(JSON.stringify(stB.target), JSON.stringify(aFinal.target), 'B must not inherit A target');
+    await shot('08-isolation.png');
   });
 
   r.status = 'PASS';

@@ -16,7 +16,13 @@ let driver:NavigationDriver|null=null;
 let savedHome:{pose:Pose;projection:Projection}|null=null;
 let bounds:CadRenderBounds|null=null;
 let firstScene=true;
-let snapshot:NavSnapshot={position:[1,-1,1],target:[0,0,0],up:[0,0,1],ready:false,projection:'orthographic',mode:'select',frame:DEFAULT_FRAME,homeMode:'fit'};
+const DEFAULT_SNAPSHOT:NavSnapshot={position:[1,-1,1],target:[0,0,0],up:[0,0,1],ready:false,projection:'orthographic',mode:'select',frame:DEFAULT_FRAME,homeMode:'fit'};
+let snapshot:NavSnapshot={...DEFAULT_SNAPSHOT};
+// FUS/SCENE01 v2.2: the module-global camera state is scoped per scene owner.
+// A new document/scene instance re-arms the fresh home pose; a remount of the
+// same scene (sketch edit <-> read-only presentation) keeps the v2.1 full-pose
+// restore because the owner key does not change.
+let sceneOwner:string|null=null;
 const listeners=new Set<()=>void>();
 let cameraSeq=0;
 let cameraCurrent:CameraSnapshot|null=null;
@@ -75,4 +81,7 @@ export const navigation={
  resetHome(){savedHome=null;snapshot={...snapshot,homeMode:'fit'};publish();},
  setCurrentAs(as:'front'|'top'){if(driver){const p=driver.read();snapshot={...snapshot,frame:frameFromView(add(p.position,scale(p.target,-1)),p.up,as)};publish();}},
  resetFront(){snapshot={...snapshot,frame:DEFAULT_FRAME};publish();},
+ // FUS/SCENE01 v2.2: scene-owner re-arm. No publish here: a still-attached
+ // stale driver must not merge its old pose back; the next attach publishes.
+ beginScene(owner:string|null){if(owner===sceneOwner)return;sceneOwner=owner;firstScene=true;savedHome=null;bounds=null;snapshot={...DEFAULT_SNAPSHOT};},
 };
