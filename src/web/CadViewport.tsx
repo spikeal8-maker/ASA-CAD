@@ -605,9 +605,13 @@ export function CadViewport({
         const resize = () => {
           const current = hostRef.current;
           if (!current) return;
-          const width = Math.max(current.clientWidth, 1);
-          const height = Math.max(current.clientHeight, 1);
+          const box = current.getBoundingClientRect();
+          const width = Math.max(box.width, 1);
+          const height = Math.max(box.height, 1);
           renderer.setSize(width, height, false);
+          // The aspect must come from the same fractional rect the live camera
+          // snapshot validates against (browser zoom makes clientWidth/Height
+          // integers diverge from the CSS rect by a fraction).
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
           render();
