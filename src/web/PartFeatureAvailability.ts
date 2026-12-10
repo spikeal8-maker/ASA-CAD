@@ -13,6 +13,9 @@ export interface FeatureAvailability {
  * shortcut, mobile). Profile validity comes from the same analysis the B-Rep
  * runtime runs on solved Sketch geometry, so the UI offers exactly what the
  * kernel can build and shows the kernel's own reason otherwise.
+ *
+ * A subsequent extrude is an additive feature that unions with the existing
+ * body, so a finished Sketch with a valid closed profile is the only admission.
  */
 export function extrudeAvailability(
   document: Readonly<CadDocument>,
@@ -21,9 +24,6 @@ export function extrudeAvailability(
   solved: Readonly<FeatureProfileSnapshot> | null = null,
 ): FeatureAvailability {
   if (document.kind !== 'part') return { enabled: false, reason: 'Выдавливание доступно только для детали' };
-  if (document.features.length > 0 || document.bodies.length > 0) {
-    return { enabled: false, reason: 'Первое выдавливание уже создано' };
-  }
   if (activeSketchId || !sketch) return { enabled: false, reason: 'Завершите эскиз с замкнутым контуром' };
   return profileAvailability(document, sketch, solved);
 }

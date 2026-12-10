@@ -138,6 +138,32 @@ for (const [plane, expected] of [
 }
 
 {
+  // A second extrude on a captured face unions onto the existing body
+  // (flanged bushing: flange Ø90x10 + boss Ø60x30 = one body, not a replace).
+  const p = await part('Фланцевая втулка');
+  const s1 = await p.sketch('XY');
+  await p.run({ id: 'sketch.circle', payload: { sketchId: s1, center: [0, 0], diameter: 90 } });
+  await p.run({ id: 'feature.extrude', payload: { sketchId: s1, distance: 10 } });
+  const [flangeId] = p.app.getDocument().kind === 'part'
+    ? (p.app.getDocument() as { features: Array<{ id: CadFeatureId }> }).features.map((item) => item.id)
+    : [];
+  const top = await p.app.captureReference({ kind: 'face', sourceFeatureId: flangeId, point: [0, 0, 10], semanticRole: 'top-face' });
+  const s2 = await p.sketch(top);
+  await p.run({ id: 'sketch.circle', payload: { sketchId: s2, center: [0, 0], diameter: 60 } });
+  await p.run({ id: 'feature.extrude', payload: { sketchId: s2, distance: 30 } });
+  const a = await p.analysis();
+  near(a.volume, Math.PI * (45 * 45 * 10 + 30 * 30 * 30), 1e-2, 'flanged bushing volume');
+  p.assertBounds(a.bounds, [-45, -45, 0, 45, 45, 40], 'flanged bushing bounds');
+  const doc = p.app.getDocument();
+  if (doc.kind === 'part') {
+    assert.equal(doc.features.length, 2, 'two extrude features');
+    assert.equal(doc.bodies.length, 1, 'union keeps a single body');
+  }
+  console.log('  ✓ second extrude on a captured face unions into one body (flanged bushing)');
+  p.dispose();
+}
+
+{
   const p = await part('Открытый контур');
   const s = await p.sketch('XY');
   await p.run({ id: 'sketch.line', payload: { sketchId: s, from: [0, 0], to: [10, 0] } });
