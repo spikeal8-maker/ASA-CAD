@@ -233,6 +233,11 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-right-drag-orbit-browser.mjs
 
+      - name: Exercise Fusion ViewCube axis letters
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-viewcube-triad-browser.mjs
+
       - name: Exercise Fusion display settings, layout grid and plane hover gate
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/

@@ -73,12 +73,18 @@ export function ViewCube({sketch=false,sketchNormal}:{sketch?:boolean;sketchNorm
     return axes.map(([label,dir,color])=>{
      const worldDir=toWorld(dir,view.frame);
      const sx=dot(worldDir,r),sy=-dot(worldDir,u);
+     // A face-aligned view projects one axis to zero length: draw its letter as
+     // a small caption beside the anchor instead of collapsing it onto the joint.
+     const degenerate=Math.abs(sx)+Math.abs(sy)<1e-6;
      const len=Math.hypot(sx,sy)||1;
      const ux=sx/len,uy=sy/len;
      const tip:[number,number]=[anchor[0]+ux*17,anchor[1]+uy*17];
-     const letter:[number,number]=[anchor[0]+ux*27,anchor[1]+uy*27];
+     // Free slot for the zero-projection axis: down-left of the joint, clamped
+     // to the viewBox, so it never overlaps the two live axis captions.
+     const fallback:[number,number]=[Math.max(8,Math.min(162,anchor[0]-16)),Math.max(8,Math.min(172,anchor[1]+14))];
+     const letter:[number,number]=degenerate?fallback:[anchor[0]+ux*27,anchor[1]+uy*27];
      return <g key={label} pointerEvents="none">
-      <line x1={anchor[0]} y1={anchor[1]} x2={tip[0]} y2={tip[1]} stroke={color} strokeWidth="2" strokeLinecap="round"/>
+      {!degenerate&&<line x1={anchor[0]} y1={anchor[1]} x2={tip[0]} y2={tip[1]} stroke={color} strokeWidth="2" strokeLinecap="round"/>}
       <text x={letter[0]} y={letter[1]} fill={color} textAnchor="middle" dominantBaseline="middle" fontSize="10.5" fontWeight="700">{label}</text>
      </g>;
     });

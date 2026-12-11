@@ -26,11 +26,11 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  const grid=new THREE.LineSegments(gridGeometry,gridMaterial);
  grid.rotation.x=Math.PI/2;grid.position.z=-.01;
  grid.frustumCulled=false;
- const majorColor=new THREE.Color(0xc6c6c4),minorColor=new THREE.Color(0xdcdcda);
+ const majorColor=new THREE.Color(0xb9b9b7),minorColor=new THREE.Color(0xd6d6d3);
  const half=span/2;
  const buildGrid=()=>{
   const display=getFusionDisplay();
-  const subdivisions=display.gridMode==='fixed'?display.gridSubdivisions:5;
+  const subdivisions=display.gridMode==='fixed'?display.gridSubdivisions:10;
   const major=display.gridMode==='fixed'?display.gridMajor:niceStep(span/50);
   // Bound the rebuild: at most ~2000 lines per direction regardless of the
   // requested spacing, so a 0.1 mm fixed step cannot freeze the canvas.
@@ -41,7 +41,7 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   const vertex=(x:number,z:number,isMajor:boolean)=>{
    positions.push(x,0,z);
    const c=isMajor?majorColor:minorColor;
-   colors.push(c.r,c.g,c.b,isMajor?.85:.42);
+   colors.push(c.r,c.g,c.b,isMajor?.5:.16);
   };
   for(let k=-steps;k<=steps;k++){
    const c=k*minor,isMajor=k%subdivisions===0;
