@@ -225,6 +225,11 @@ jobs:
           ASA_FUSION_SOLID_FIT_DIR: ${{ runner.temp }}/fusion-solid-fit
         run: node tests/m3/fusion-solid-fit-browser.mjs
 
+      - name: Exercise Fusion RMB drag orbit and RMB click marking menu
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-right-drag-orbit-browser.mjs
+
       - name: Upload Fusion Solid Fit evidence
         if: always()
         uses: actions/upload-artifact@v4

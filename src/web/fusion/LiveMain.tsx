@@ -17,8 +17,10 @@ import {action,run,repeat,lastAction,reason} from './liveActions';
 import type {CadDimensionId} from '../../contracts/ids';
 import {acceptLiveLine,focusLineStage,handleLiveLineKey} from './LiveLineInput';
 import {liveLineInteraction} from './LiveLineInteraction';
+import {useRightDragGate} from './liveRightDrag';
 export function CadShellMain(p:CadShellMainProps){
  const [treeOpen,setTreeOpen]=useState(true),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
+ const rightDrag=useRightDragGate();
  const contextFrame=useRef<number|null>(null);
  const closeContext=useCallback(()=>{
   if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);
@@ -73,8 +75,15 @@ export function CadShellMain(p:CadShellMainProps){
  });},[part,modelProps?.activeWorkspace,p.activeCommand,tree?.activeSketchId]);
  useEffect(()=>{const close=(e:PointerEvent)=>{if(!(e.target as Element).closest('.live-context'))closeContext();};const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){closeContext();navigation.setMode('select');setSketchPanMode(false);}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);};},[closeContext]);
  function fit(){if(sketchMode)requestSketchView('fit');else run('view.fit');}
+ function showContext(nextContext:{x:number;y:number;selectionContext:boolean}){
+  // The shared selection and LiveTop's action bridge commit before menu mount.
+  // This avoids rendering availability from the previous selected entity.
+  if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);
+  if(sketchMode)contextFrame.current=requestAnimationFrame(()=>{contextFrame.current=null;setContext(nextContext);});else setContext(nextContext);
+ }
  function openContext(e:React.MouseEvent<HTMLElement>){
   e.preventDefault();
+  if(e.target instanceof Element&&e.target.closest('.live-context'))return;
   let selectionContext=false;
   if(sketchMode&&!p.activeCommand){
    const target=e.target instanceof Element?e.target:null;
@@ -94,10 +103,10 @@ export function CadShellMain(p:CadShellMainProps){
    }
   }
   const nextContext={x:sketchMode?e.clientX:Math.min(e.clientX,innerWidth-265),y:sketchMode?e.clientY:Math.min(e.clientY,innerHeight-305),selectionContext};
-  // The shared selection and LiveTop's action bridge commit before menu mount.
-  // This avoids rendering availability from the previous selected entity.
-  if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);
-  if(sketchMode)contextFrame.current=requestAnimationFrame(()=>{contextFrame.current=null;setContext(nextContext);});else setContext(nextContext);
+  // A right-button drag orbits the viewport; only a click opens the marking menu.
+  // Linux engines deliver contextmenu while the button is still down, so the
+  // click opens on pointerup (finishGesture); Windows opens here.
+  if(rightDrag.beginContext(nextContext)==='open')showContext(nextContext);
  }
  function sketchKeys(e:React.KeyboardEvent<HTMLElement>){
   if(!sketchMode)return;
@@ -110,7 +119,7 @@ export function CadShellMain(p:CadShellMainProps){
  }
  return <main className="live-workarea" data-workspace={sketchMode?'sketch':'solid'} data-active-command={p.activeCommand||''}
   onKeyDown={sketchKeys} onKeyDownCapture={event=>{if(sketchMode&&p.activeCommand==='sketch.line')handleLiveLineKey(event);}}>
-  <section className="live-scene" aria-label="Область моделирования" onContextMenu={openContext}>{p.modelContent}</section>
+  <section className="live-scene" aria-label="Область моделирования" onPointerDown={rightDrag.onPointerDown} onPointerMove={rightDrag.onPointerMove} onPointerUp={e=>{if(e.button!==2)return;const pending=rightDrag.finishGesture();if(pending)showContext(pending);}} onContextMenu={openContext}>{p.modelContent}</section>
   <aside className={'live-tree '+(!treeOpen?'collapsed':'')}><header><button type="button" aria-label={treeOpen?'Свернуть обозреватель':'Развернуть обозреватель'} onClick={()=>setTreeOpen(v=>!v)}>{treeOpen?'«':'»'}</button><span>ОБОЗРЕВАТЕЛЬ</span><button type="button" aria-label="Скрыть дерево" onClick={()=>setTreeOpen(false)}>−</button></header>{treeOpen&&treeContent}</aside>
   {sketchMode?<SketchPlaneCube view={sketchView}/>:<ViewCube/>}
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={p.activeCommand||null} cancelActive={p.cancelCommand}/>}
