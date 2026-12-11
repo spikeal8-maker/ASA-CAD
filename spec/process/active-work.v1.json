@@ -269,7 +269,7 @@
     "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it. #313 (union-capable extrude, merge de3e0e7b48aa0ef97755820ac161fe68172931e9) accepted 11.12.2026: independent read-only review APPROVE (checklist A-I PASS) + exact-head CI 9/9 at 0528521 + live stand proof (demo №2 union+bore, demo №3 bracket union+cut). #318 (visual recovery candidate dfe99fca) FROZEN by CONTROLLER P1 (#318 discussion_r4888270721): frozen CadViewport ceiling raise 27514->28496 contrary to owner contract; not merged, not published; correction requires extracted lighting/presentation helper preserving the 27514 ceiling plus fresh independent review, Full Audit and staged BEFORE/AFTER; executor must be polza/deepseek-v4.1-flash-1017 whose credentials remain unverified in this environment; no fallback writer authorized."
   },
   "observedRepositoryState": {
-    "integrationHead": "1cba1cabc1d660d593ecdbb70dc49fa7f5b3fea9",
+    "integrationHead": "10cbbcf92fe90348736d705bcb19ad6d9da76210",
     "mainHead": "9ea217f253b3348d34638841936fa79b75f95fa2",
     "verifiedOn": "2026-12-11",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
