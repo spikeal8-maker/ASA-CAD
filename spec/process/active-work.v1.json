@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "initiative": "UI-CORE-UNIFICATION-001",
   "issue": 184,
-  "currentCheckpoint": "U2",
+  "currentCheckpoint": "FULL_REPOSITORY_HEALTH_AUDIT",
   "baseBranch": "integration/ui-core-unification",
   "baseHeadPolicy": "RESOLVE_LIVE_AND_GUARD",
   "uiReference": {
@@ -11,7 +11,7 @@
     "sha": "88c535c652dac8b04f0d68fa144cf8486afdc926",
     "frozen": true
   },
-  "productCodeStartAllowed": true,
+  "productCodeStartAllowed": false,
   "blocker": null,
   "canonicalDocuments": [
     "docs/DEVELOPMENT_QUALITY_GATES.md",
@@ -30,7 +30,7 @@
     "Integration-to-main or D2 deployment without required release/preflight gates; unrelated production deployment and final visual parity without owner decision",
     "Global/default D2 Node changes or an unapproved installation of a future Node release"
   ],
-  "nextCheckpoint": "U3",
+  "nextCheckpoint": "U2",
   "developmentAuthorization": "OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
   "checkpointTechnicalStatus": "IN_PROGRESS",
   "ownerProductAcceptance": "PENDING",
@@ -221,7 +221,8 @@
       }
     }
   },
-  "auditRepairAllowed": false,
+  "auditRepairAllowed": true,
+  "auditRepairScope": "CONFIRMED_P0_RED_DEFECTS_AND_ESSENTIAL_REGRESSION_FIXES_ONLY",
   "historicalFullAuditTriggers": [
     {
       "sourceSha": "b8f700bb6e455582db18df8d0ba43a2bfbdcc68b",
@@ -252,9 +253,10 @@
       303,
       305,
       309,
-      311
+      311,
+      313
     ],
-    "currentCount": 4,
+    "currentCount": 5,
     "auditRequired": true,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
     "pendingAcceptance": [
@@ -262,18 +264,14 @@
         "pr": 312,
         "mergeSha": "fcee31c52af00f8d90e5a4887728f4d6f06930b1",
         "state": "WORK_VERIFIED_INDEPENDENT_REVIEW_PENDING_NOT_COUNTED"
-      },
-      {
-        "pr": 313,
-        "state": "CI_PASS_PENDING_INDEPENDENT_REVIEW_AND_MERGE"
       }
     ],
-    "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it."
+    "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it. #313 (union-capable extrude, merge de3e0e7b48aa0ef97755820ac161fe68172931e9) accepted 11.12.2026: independent read-only review APPROVE (checklist A-I PASS) + exact-head CI 9/9 at 0528521 + live stand proof (demo №2 union+bore, demo №3 bracket union+cut). #318 (visual recovery candidate dfe99fca) FROZEN by CONTROLLER P1 (#318 discussion_r4888270721): frozen CadViewport ceiling raise 27514->28496 contrary to owner contract; not merged, not published; correction requires extracted lighting/presentation helper preserving the 27514 ceiling plus fresh independent review, Full Audit and staged BEFORE/AFTER; executor must be polza/deepseek-v4.1-flash-1017 whose credentials remain unverified in this environment; no fallback writer authorized."
   },
   "observedRepositoryState": {
-    "integrationHead": "fcee31c52af00f8d90e5a4887728f4d6f06930b1",
+    "integrationHead": "de3e0e7b48aa0ef97755820ac161fe68172931e9",
     "mainHead": "9ea217f253b3348d34638841936fa79b75f95fa2",
-    "verifiedOn": "2026-12-10",
+    "verifiedOn": "2026-12-11",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
   },
   "fusionWork": {
@@ -347,7 +345,7 @@
     "controlPointStates": {
       "R1": "CLOSED — #309 (c2529a0) camera/mapping stack + #311 (2ec2a16) SCENE01 v2.2 project isolation; SCENE01 card closed (#306) with documented independent-review fallback, exact-head CI 8/8 and project-isolation browser evidence; render-body beginScene lifecycle caveat noted for focused review",
       "R2": "CLOSED — demo №1 «Монтажная пластина» full lifecycle on stand; stand defects #1 (camera aspect at non-100% zoom) and #2 (coincident corner cycling) fixed in #312 (fcee31c) and re-verified persisted",
-      "R3": "IN_PROGRESS — demo №2 «Фланцевая втулка»: flange Ø90x10 + top-face sketch circle Ø60 built; union-capable extrude slice #313 fixes defect #3 (single-extrude gate + evaluateExtrude ignoring currentShape, no BRepAlgoAPI_Fuse in src)",
+      "R3": "CLOSED — #313 (de3e0e7) union-capable extrude merged after independent review APPROVE; live stand proof: demo №2 «Фланцевая втулка» flange Ø90x10 + bush Ø60x30 union (bodies=1) + through bore Ø8... Ø30 cut via HoleWizard and demo №3 «Кронштейн» base 80x40x10 + wall union + Ø8 cut via KOMPAS surface (same typed part.cutExtrude); both saved and reloaded persisted",
       "R4": "PENDING",
       "R5": "PENDING"
     },
@@ -356,7 +354,8 @@
       "flanged bushing",
       "bracket"
     ],
-    "acceptanceSurface": "http://asa-cad-299.localhost:8090 (container asa-cad-preview-live, image asa-cad-preview-live:fcee31c, label io.asa.cad.preview.source=fcee31c); isolated main build container asa-cad-main-recovery on 18091 (main 9ea217f)",
+    "acceptanceSurface": "http://asa-cad-299.localhost:8090 (container asa-cad-preview-live, image asa-cad-preview-live:0528521 = tree of de3e0e7, label io.asa.cad.preview.source=0528521; rollback image :fcee31c kept); isolated main build container asa-cad-main-recovery on 18091 (main 9ea217f)",
+    "visualRecoveryFreeze20261211": "OWNER VISUAL RED (#184 comment 7611615473) viewport recovery: BEFORE evidence captured on fcee31c stand (test-results/visual-red-before-20261211/, 7 frames + manifest); candidate #318 (task/visual-recovery-viewport @ dfe99fca, CI 9/9, independent review APPROVE presentation-only) FROZEN by CONTROLLER P1 before merge: frozen CadViewport ceiling raise contrary to owner contract; required correction = extract focused lighting/presentation helper keeping the 27514 ceiling, exact CI, fresh independent review, Full Audit, staged BEFORE/AFTER with rollback; executor polza/deepseek-v4.1-flash-1017 only, credentials unverified (auth probe 11.12.2026 failed «Неверные учётные данные авторизации»), fallback writers prohibited; stand 8090 stays at 0528521 until an accepted visual slice is published",
     "diagnostics20261209": "Live browser proof on integration preview and isolated main build: launcher, KOMPAS editor, sketch XY, rectangle pointer, numeric line draft, Undo, OCC extrude 10mm, save, reopen with full tree; Fusion shell opens. Remaining regressions: SCENE01 camera leak (#306 REVIEW v2.2), A06A (#251 IN_PROGRESS). Green CI alone not accepted as product proof.",
     "diagnostics20261210": "Stand rebuilt from fcee31c; demo №1 re-verified persisted (dimensions 100/40, 2 sketches, extrude+cut-extrude, 1 body, runtime ready; zoom/orbit/tree selection PASS). Defect #3 root-caused on stand: extrudeAvailability single-extrude gate «Первое выдавливание уже создано» + evaluateExtrude ignoring currentShape (second extrude would replace the shape); slice #313 adds BRepAlgoAPI_Fuse_3 union + gate removal + kernel/eligibility regressions. Independent reviewer subagents currently die with EACCES; retry on network recovery.",
     "resumeRoadmap": "AFTER_BASE_USER_SCENARIO_PROVEN_AND_DEMONSTRATED",
