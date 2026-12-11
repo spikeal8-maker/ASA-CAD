@@ -47,6 +47,9 @@ jobs:
       - name: Verify M3 architecture/foundation
         run: npm run test:m3
 
+      - name: Verify Fusion plane hover gate contract
+        run: node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/plane-hover-gate.ts
+
       - name: Build ASA shell
         run: npm run build:asa
 
@@ -229,6 +232,11 @@ jobs:
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-right-drag-orbit-browser.mjs
+
+      - name: Exercise Fusion display settings, layout grid and plane hover gate
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-display-settings-browser.mjs
 
       - name: Upload Fusion Solid Fit evidence
         if: always()
