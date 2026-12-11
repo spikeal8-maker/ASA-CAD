@@ -9,7 +9,7 @@ async function letters(page) {
     const texts = Array.from(cube.querySelectorAll('text')).filter((t) => /^[XYZ]$/.test(t.textContent.trim()));
     return texts.map((t) => {
       const b = t.getBoundingClientRect();
-      return { label: t.textContent.trim(), x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) };
+      return { label: t.textContent.trim(), x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), left: b.left, right: b.right, top: b.top, bottom: b.bottom };
     });
   });
 }
@@ -24,6 +24,14 @@ function assertApart(points, view) {
   }
 }
 
+async function contained(page, points, view) {
+  const box = await page.locator('.live-viewcube svg').boundingBox();
+  for (const point of points) {
+    assert.ok(point.left >= box.x - 1 && point.right <= box.x + box.width + 1, `${view}: ${point.label} letter leaves the cube horizontally`);
+    assert.ok(point.top >= box.y - 1 && point.bottom <= box.y + box.height + 1, `${view}: ${point.label} letter leaves the cube vertically`);
+  }
+}
+
 async function main() {
   const browser = await launchFusionBrowser();
   const { page, errors } = await newFusionPage(browser);
@@ -31,13 +39,17 @@ async function main() {
     await page.goto(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/', { waitUntil: 'networkidle' });
     const id = await createFusionPart(page, 'Cube triad');
     await atFusionEditor(page, id, 0);
-    assertApart(await letters(page), 'isometric');
+    const iso = await letters(page);
+    assertApart(iso, 'isometric');
+    await contained(page, iso, 'isometric');
     for (const [name, direction] of [['Спереди', '0,-1,0'], ['Сверху', '0,0,1'], ['Справа', '1,0,0']]) {
       const tile = page.locator(`[data-cube-direction="${direction}"]`).first();
       const box = await tile.boundingBox();
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await page.waitForTimeout(700);
-      assertApart(await letters(page), name);
+      const points = await letters(page);
+      assertApart(points, name);
+      await contained(page, points, name);
       await page.getByRole('button', { name: 'Главный вид', exact: true }).click();
       await page.waitForTimeout(700);
     }
