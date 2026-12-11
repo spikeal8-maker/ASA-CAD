@@ -249,16 +249,31 @@
     "sinceAcceptedAuditPr": 236,
     "auditMergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999",
     "acceptedPermanentSlices": [
-      303
+      303,
+      305,
+      309,
+      311
     ],
-    "currentCount": 1,
-    "auditRequired": false,
-    "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING"
+    "currentCount": 4,
+    "auditRequired": true,
+    "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
+    "pendingAcceptance": [
+      {
+        "pr": 312,
+        "mergeSha": "fcee31c52af00f8d90e5a4887728f4d6f06930b1",
+        "state": "WORK_VERIFIED_INDEPENDENT_REVIEW_PENDING_NOT_COUNTED"
+      },
+      {
+        "pr": 313,
+        "state": "CI_PASS_PENDING_INDEPENDENT_REVIEW_AND_MERGE"
+      }
+    ],
+    "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it."
   },
   "observedRepositoryState": {
-    "integrationHead": "2fedba7b41e31c7dcf5808649e78a7e74026b52f",
+    "integrationHead": "fcee31c52af00f8d90e5a4887728f4d6f06930b1",
     "mainHead": "9ea217f253b3348d34638841936fa79b75f95fa2",
-    "verifiedOn": "2026-11-27",
+    "verifiedOn": "2026-12-10",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
   },
   "fusionWork": {
@@ -297,10 +312,62 @@
       "id": "FUS-FIT-REPAIR",
       "baseSha": "2fedba7b41e31c7dcf5808649e78a7e74026b52f",
       "scope": "Shared typed view.fit restores actual Fusion orthographic scale after zoom; no document/history change",
-      "status": "IN_PROGRESS",
-      "acceptance": "PENDING_EXACT_HEAD_CI_INDEPENDENT_REVIEW_AND_VERIFIED_MERGE",
-      "cadencePolicy": "COUNT_ONCE_AFTER_TECHNICAL_MERGE_1_TO_2; RECORD_ACTUAL_MERGE_IN_184",
+      "status": "ACCEPTED",
+      "pr": 305,
+      "mergeSha": "c79843fdc20af918cc197fcad1a30f4ef4eb6cb9",
+      "acceptedCandidateSha": "ed4fcaf46b9c0c215ca8e4afa432335d05837e03",
+      "exactHeadCi": "PASS_9_OF_9",
+      "postMergeCi": "PASS_6_OF_6",
+      "preview": "PUBLISHED_AND_BROWSER_VERIFIED",
       "ownerVisualAcceptance": "PENDING"
+    },
+    "productRecoveryWork": {
+      "id": "PRODUCT-RECOVERY-20261209",
+      "directiveRestoredIn": 313,
+      "standPreview": "asa-cad-preview-live at http://asa-cad-299.localhost:8090 (image asa-cad-preview-live:fcee31c, label io.asa.cad.preview.source=fcee31c)",
+      "standComparison": "asa-cad-main-recovery at http://localhost:18091 (main 9ea217f)",
+      "demoPlate": "BUILT_AND_VERIFIED: sketch 100x40 + dimensions + H/V + extrude 10 + guided hole Ø10; parametric edit 80->100 + undo/redo + save/reopen + KOMPAS mode; re-verified persisted on the fcee31c stand",
+      "demoFlangedBushing": "IN_PROGRESS: sketch XY circle Ø90 + extrude 10 (flange) + sketch on top face circle Ø60; blocked on defect #3 (single-extrude gate, no runtime fuse) until union slice #313",
+      "demoBracket": "PENDING",
+      "defectTickets": "Dimension edit in solid mode gated by sketch camera; Delete key not wired to sketch entity delete; H/V-only rectangle becomes trapezoid after width change; plane-selection hint persistence and delete re-select"
     }
+  },
+  "productRecoveryDirective": {
+    "id": "PRODUCT-RECOVERY-20261209",
+    "authorizedBy": "OWNER_20261209_PRODUCT_RECOVERY",
+    "status": "IN_PROGRESS",
+    "summary": "Owner directive 2026-12-09: shift from roadmap task closure to product recovery with visible user results; pause dispatch of NEW feature tasks until the base user scenario is restored and demonstrated on the D2-R2 stand.",
+    "controlPoints": [
+      "R1 scene/camera/project isolation",
+      "R2 sketch creation/edit",
+      "R3 solid body via real B-Rep",
+      "R4 parametric rebuild",
+      "R5 stable docker + save/reopen + ASA Lab portability"
+    ],
+    "controlPointStates": {
+      "R1": "CLOSED — #309 (c2529a0) camera/mapping stack + #311 (2ec2a16) SCENE01 v2.2 project isolation; SCENE01 card closed (#306) with documented independent-review fallback, exact-head CI 8/8 and project-isolation browser evidence; render-body beginScene lifecycle caveat noted for focused review",
+      "R2": "CLOSED — demo №1 «Монтажная пластина» full lifecycle on stand; stand defects #1 (camera aspect at non-100% zoom) and #2 (coincident corner cycling) fixed in #312 (fcee31c) and re-verified persisted",
+      "R3": "IN_PROGRESS — demo №2 «Фланцевая втулка»: flange Ø90x10 + top-face sketch circle Ø60 built; union-capable extrude slice #313 fixes defect #3 (single-extrude gate + evaluateExtrude ignoring currentShape, no BRepAlgoAPI_Fuse in src)",
+      "R4": "PENDING",
+      "R5": "PENDING"
+    },
+    "demoProjects": [
+      "mounting plate",
+      "flanged bushing",
+      "bracket"
+    ],
+    "acceptanceSurface": "http://asa-cad-299.localhost:8090 (container asa-cad-preview-live, image asa-cad-preview-live:fcee31c, label io.asa.cad.preview.source=fcee31c); isolated main build container asa-cad-main-recovery on 18091 (main 9ea217f)",
+    "diagnostics20261209": "Live browser proof on integration preview and isolated main build: launcher, KOMPAS editor, sketch XY, rectangle pointer, numeric line draft, Undo, OCC extrude 10mm, save, reopen with full tree; Fusion shell opens. Remaining regressions: SCENE01 camera leak (#306 REVIEW v2.2), A06A (#251 IN_PROGRESS). Green CI alone not accepted as product proof.",
+    "diagnostics20261210": "Stand rebuilt from fcee31c; demo №1 re-verified persisted (dimensions 100/40, 2 sketches, extrude+cut-extrude, 1 body, runtime ready; zoom/orbit/tree selection PASS). Defect #3 root-caused on stand: extrudeAvailability single-extrude gate «Первое выдавливание уже создано» + evaluateExtrude ignoring currentShape (second extrude would replace the shape); slice #313 adds BRepAlgoAPI_Fuse_3 union + gate removal + kernel/eligibility regressions. Independent reviewer subagents currently die with EACCES; retry on network recovery.",
+    "resumeRoadmap": "AFTER_BASE_USER_SCENARIO_PROVEN_AND_DEMONSTRATED",
+    "constraints": [
+      "NO_DESTRUCTIVE_ROLLBACK",
+      "NO_SECOND_ENGINE",
+      "NO_STUBS",
+      "NO_GLOBAL_REFACTOR",
+      "GREEN_CI_NOT_SUFFICIENT",
+      "MAIN_PRODUCTION_OWNER_GATED",
+      "ASA_LAB_PORTABILITY_REQUIRED"
+    ]
   }
 }

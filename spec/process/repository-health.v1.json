@@ -133,7 +133,7 @@
     "src/web/PartSketchWorkspaceTypes.ts": 112,
     "src/web/PartModelStage.tsx": 2554,
     "src/web/SketchEditingStage.tsx": 5989,
-    "src/runtime/OpenCascadePartRuntime.ts": 12293,
+    "src/runtime/OpenCascadePartRuntime.ts": 12901,
     "tests/m3/M3BrowserHarness.mjs": 7873
   },
   "grandfatheredHardCeilings": {

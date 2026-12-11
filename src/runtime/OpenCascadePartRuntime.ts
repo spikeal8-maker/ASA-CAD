@@ -166,7 +166,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   private evaluateFeature(part: CadPartDocument, feature: CadFeature, currentShape: any | null): any {
     switch (feature.type) {
       case 'extrude':
-        return this.evaluateExtrude(part, feature);
+        return this.evaluateExtrude(part, feature, currentShape);
       case 'cut-extrude':
         if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
         return this.evaluateCutExtrude(part, feature, currentShape);
@@ -178,7 +178,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     }
   }
 
-  private evaluateExtrude(part: CadPartDocument, feature: CadFeature): any {
+  private evaluateExtrude(part: CadPartDocument, feature: CadFeature, currentShape: any | null): any {
     const sketch = this.requireSketch(part, String(feature.parameters.sketchId) as CadSketchId);
     const frame = resolveSketchReferenceFrame(this.oc, part, sketch, this.featureShapes);
     const profile = this.sketchProfile(sketch);
@@ -187,7 +187,16 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const symmetric = Boolean(feature.parameters.symmetric);
     const reverse = Boolean(feature.parameters.reverse);
     const start = symmetric ? -distance / 2 : reverse ? -distance : 0;
-    return profilePrism(this.oc, profile, frame, start, distance);
+    const prism = profilePrism(this.oc, profile, frame, start, distance);
+    // A subsequent extrude is an additive feature: it unions with the existing
+    // body instead of replacing it (KOMPAS «Элемент выдавливания» = add).
+    if (!currentShape) return prism;
+    const operation = new this.oc.BRepAlgoAPI_Fuse_3(currentShape, prism, new this.oc.Message_ProgressRange_1());
+    operation.Build(new this.oc.Message_ProgressRange_1());
+    if (!operation.IsDone()) throw new Error(`${feature.name}: OpenCascade union failed`);
+    const result = operation.Shape();
+    operation.delete?.();
+    return result;
   }
 
   private evaluateCutExtrude(part: CadPartDocument, feature: CadFeature, target: any): any {
