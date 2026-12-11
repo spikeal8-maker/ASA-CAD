@@ -5,6 +5,7 @@ import type { CadBodyId } from '../contracts/ids';
 import { VIEWPORT_VISUAL_TOKENS } from './viewportTokens';
 import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
+import { createViewportLighting } from './viewport/ViewportLighting';
 import { applyViewportCameraPose, loadViewportPresentation } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
@@ -157,34 +158,7 @@ export function CadViewport({
 
         const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100000);
         camera.up.set(0, 0, 1);
-        scene.add(new THREE.HemisphereLight(
-          VIEWPORT_VISUAL_TOKENS.hemisphereSky,
-          VIEWPORT_VISUAL_TOKENS.hemisphereGround,
-          1.0,
-        ));
-        // Camera-following key light, offset up-left from the view axis: a pure
-        // headlight gives every isometric-visible face the same N·L (flat look),
-        // while tracking the viewer keeps orbiting from rotating the shading
-        // away from the camera. Top faces read brightest, sides fall off.
-        const key = new THREE.DirectionalLight(VIEWPORT_VISUAL_TOKENS.light, 2.1);
-        key.position.set(2, -3, 4);
-        scene.add(key);
-        scene.add(key.target);
-        const fill = new THREE.DirectionalLight(VIEWPORT_VISUAL_TOKENS.light, 0.55);
-        fill.position.set(-3, 2, 1);
-        scene.add(fill);
-        const keyOffset = new THREE.Vector3();
-        const keyUp = new THREE.Vector3();
-        const keyRight = new THREE.Vector3();
-        const syncKeyLight = () => {
-          keyOffset.copy(camera.position).sub(controls.target);
-          keyUp.copy(camera.up).normalize();
-          keyRight.crossVectors(keyUp, keyOffset).normalize();
-          key.position.copy(camera.position)
-            .addScaledVector(keyUp, keyOffset.length() * 0.45)
-            .addScaledVector(keyRight, -keyOffset.length() * 0.25);
-          key.target.position.copy(controls.target);
-        };
+        const lighting = createViewportLighting(THREE, scene);
 
         const meshLayer = createViewportMeshLayer(THREE, meshes);
         const meshRecords = meshLayer.records;
@@ -241,7 +215,7 @@ export function CadViewport({
         }
         camera.lookAt(controls.target);
         controls.update();
-        syncKeyLight();
+        lighting.sync(camera, controls.target);
 
         const raycaster = new THREE.Raycaster();
         raycaster.params.Line.threshold = Math.max(diagonal * 0.012, 0.25);
@@ -292,7 +266,7 @@ export function CadViewport({
         const render = () => renderer.render(scene, camera);
         const onCameraChange = () => {
           viewChangeCount += 1;
-          syncKeyLight();
+          lighting.sync(camera, controls.target);
           writeCameraState();
           render();
         };
