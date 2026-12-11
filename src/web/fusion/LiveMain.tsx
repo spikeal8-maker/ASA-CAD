@@ -21,6 +21,7 @@ import {useRightDragGate} from './liveRightDrag';
 import {DisplaySettingsMenu} from './DisplaySettingsMenu';
 import {setPlanePickActive} from './fusionDisplay';
 import {getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
+import {setPlaneHoverEnabled} from '../viewport/planeHoverGate';
 export function CadShellMain(p:CadShellMainProps){
  const [treeOpen,setTreeOpen]=useState(true),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
  const rightDrag=useRightDragGate();
@@ -120,7 +121,7 @@ export function CadShellMain(p:CadShellMainProps){
   if(command){e.preventDefault();e.stopPropagation();requestSketchView(command);return;}
   if(e.key==='Enter'&&p.activeCommand){e.preventDefault();e.stopPropagation();void Promise.resolve(p.commitActiveCommand()).catch(error=>window.dispatchEvent(new CustomEvent('asa-live-error',{detail:String(error)})));}
  }
-  useEffect(()=>{setPlanePickActive(p.activeCommand==='part.sketch.create');return()=>setPlanePickActive(false);},[p.activeCommand]);
+  useEffect(()=>{const active=p.activeCommand==='part.sketch.create';setPlanePickActive(active);setPlaneHoverEnabled(active);return()=>{setPlanePickActive(false);setPlaneHoverEnabled(false);};},[p.activeCommand]);
   const display=useSyncExternalStore(subscribeFusionDisplay,getFusionDisplay,getFusionDisplay);
  return <main className="live-workarea" data-workspace={sketchMode?'sketch':'solid'} data-active-command={p.activeCommand||''} data-grid-visible={display.gridVisible?'on':'off'} data-grid-mode={display.gridMode} data-plane-pick={display.planePickActive?'active':'off'}
   onKeyDown={sketchKeys} onKeyDownCapture={event=>{if(sketchMode&&p.activeCommand==='sketch.line')handleLiveLineKey(event);}}>

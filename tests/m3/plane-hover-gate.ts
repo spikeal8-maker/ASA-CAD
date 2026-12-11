@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { gatePlaneHover } from '../../src/web/fusion/planeHoverGate';
+import { gatePlaneHover } from '../../src/web/viewport/planeHoverGate';
 
 const base = {
   hoverCandidate: { kind: 'base-plane', planeId: 'XY' },

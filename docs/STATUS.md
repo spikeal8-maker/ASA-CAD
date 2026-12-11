@@ -6,7 +6,7 @@
 
 **FULL_REPOSITORY_HEALTH_AUDIT (Full Repository Health Audit) активирован (cadence 5/3); директива владельца PRODUCT RECOVERY 2026-12-09 активна** (#307; восстановлена в #313 после регрессии tree-equivalent merge #311). Cadence после #236: **5/3 — обязательный FULL AUDIT** (accepted: #303 Circle, #305 Fit, #309 camera/mapping stack, #311 SCENE01 v2.2, #313 union-capable extrude merge `de3e0e7` после independent review APPROVE; #312 — independent review pending, не считается).
 
-Canonical `integration/ui-core-unification`: **`10cbbcf92fe90348736d705bcb19ad6d9da76210`** (#326 P1-визуальный срез поверх #324 right-drag).
+Canonical `integration/ui-core-unification`: **`5d7b0e49196155242e755af374ffe3911deaca78`** (#326 P1-визуальный срез поверх #324 right-drag).
 
 **Визуальное восстановление (OWNER VISUAL RED #184):** BEFORE — `test-results/visual-red-before-20261211/`; #318 (`dfe99fca`) FROZEN по P1 (потолок `CadViewport` 27514→28496), не мержился. Владелец разрешил P1-коррекцию на текущей модели (polza недоступна): свет вынесен в `ViewportLighting.ts`, `CadViewport` сжат 27514→27283, потолок опущен; merged #326. #324 — right-drag орбита. Срез 2 (display parity по Autodesk Help и открытому Fusion 360): плоскости не подсвечиваются вне команды выбора; «Отображение»/«Сетка и привязки» (Layout Grid, Adaptive/Fixed); сетка major/minor с осями X/Y; статус-бар без служебных меток.
 
