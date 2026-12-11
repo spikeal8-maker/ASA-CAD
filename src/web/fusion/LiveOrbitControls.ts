@@ -45,7 +45,7 @@ export class OrbitControls extends BaseOrbitControls {
   // CadViewport assigns its baseline profile immediately after construction.
   queueMicrotask(()=>{
    if(this.ended)return;
-   this.mouseButtons.RIGHT=null as unknown as MOUSE;
+   this.mouseButtons.RIGHT=MOUSE.ROTATE;
    this.mouseButtons.MIDDLE=MOUSE.PAN;
    this.release=navigation.attach({read:()=>this.readPose(),readCamera:()=>captureSnapshot(this.object as Camera,this.domElement,window.devicePixelRatio),orient:(v,u)=>this.orient(v,u),pose:p=>this.applyPose(p),fit:(v,u,b)=>this.fit(v,u,b),
     orbit:(x,y)=>this.orbitCube(x,y),roll:a=>this.rollCube(a),zoom:f=>this.zoomCamera(f),
