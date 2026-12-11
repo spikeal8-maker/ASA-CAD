@@ -3,7 +3,7 @@ import type {Material,Vector3} from 'three';
 import type {ViewportReferenceScene} from '../viewport/PartReferenceGeometry';
 import type {ViewportSelectionSnapshot} from '../viewport/ViewportSelectionController';
 import {getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
-import {gatePlaneHover} from './planeHoverGate';
+import {isPlaneHoverEnabled,subscribePlaneHover} from '../viewport/planeHoverGate';
 
 /** Round to a 1/2/5 decade step so adaptive spacing stays legible at any size. */
 function niceStep(raw:number):number{
@@ -86,11 +86,10 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  layer.group.add(grid);
  let lastSnapshot:Readonly<ViewportSelectionSnapshot>|null=null;
  const applySnapshot=(snapshot:Readonly<ViewportSelectionSnapshot>)=>{
-  const planePick=getFusionDisplay().planePickActive;
-  // Both the outline and the translucent fill come from the base refresh, so
-  // the hover candidate itself is gated while no command asks for a plane.
-  layer.refresh(gatePlaneHover(snapshot,planePick));
-  const hover=planePick&&snapshot.hoverCandidate?.kind==='base-plane'?snapshot.hoverCandidate.planeId:null;
+  // The shared base layer gates the fill; the outline follows the same store.
+  layer.refresh(snapshot);
+  const enabled=isPlaneHoverEnabled();
+  const hover=enabled&&snapshot.hoverCandidate?.kind==='base-plane'?snapshot.hoverCandidate.planeId:null;
   const selected=snapshot.selectedCommandCandidate?.kind==='base-plane'?snapshot.selectedCommandCandidate.planeId:snapshot.selectedPlaneId;
   for(const outline of outlines)outline.visible=outline.userData.cadPlaneId===hover||outline.userData.cadPlaneId===selected;
  };
@@ -107,9 +106,10 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  lastSignature=getFusionDisplay().gridMode+'|'+getFusionDisplay().gridMajor+'|'+getFusionDisplay().gridSubdivisions;
  syncDisplay();
  const unsubscribe=subscribeFusionDisplay(syncDisplay);
+ const unsubscribeGate=subscribePlaneHover(()=>{if(lastSnapshot)applySnapshot(lastSnapshot);});
  const refresh=(snapshot:Readonly<ViewportSelectionSnapshot>)=>{lastSnapshot=snapshot;applySnapshot(snapshot);};
  const dispose=()=>{
-  unsubscribe();
+  unsubscribe();unsubscribeGate();
   gridGeometry.dispose();gridMaterial.dispose();
   axes.forEach(a=>{a.geometry.dispose();(a.material as Material).dispose();});
   originGeometry.dispose();originMaterial.dispose();
