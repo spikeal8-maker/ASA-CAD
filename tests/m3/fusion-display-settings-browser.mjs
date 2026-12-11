@@ -18,8 +18,17 @@ async function main() {
     assert.equal(await workarea(page).getAttribute('data-grid-mode'), 'adaptive', 'adaptive grid by default');
     assert.equal(await workarea(page).getAttribute('data-plane-pick'), 'off', 'planes do not highlight on plain hover');
     const status = page.locator('.live-status');
-    assert.equal(await status.locator('.live-status-units').textContent(), 'мм', 'status bar keeps units');
+    assert.equal(await status.locator('.live-status-units').textContent(), 'мм', 'units compatibility hook stays in the hidden footer');
     assert.equal(await status.locator('.live-status-runtime').count(), 0, 'no runtime jargon in the status bar');
+    // Notices and errors must stay user-visible now that the strip is hidden.
+    // Drive the same event LiveBottom listens to and require a visible toast.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('asa-live-error', { detail: 'Тестовая ошибка тоста' })));
+    const toast = page.locator('.live-toast');
+    await page.waitForFunction(() => /Тестовая ошибка тоста/.test(document.querySelector('.live-toast')?.textContent ?? ''), undefined, { timeout: 8000 });
+    await toast.waitFor({ state: 'visible' });
+    assert.match((await toast.textContent()) ?? '', /Тестовая ошибка тоста/, 'errors surface as a visible toast');
+    assert.equal(await toast.evaluate((el) => getComputedStyle(el).pointerEvents), 'none', 'toast never blocks pointer input');
+    await toast.waitFor({ state: 'detached', timeout: 8000 });
 
     await page.getByRole('button', { name: 'Сетка и привязки', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Показать сетку', exact: true }).uncheck();
