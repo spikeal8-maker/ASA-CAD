@@ -5,6 +5,7 @@ import type { CadBodyId } from '../contracts/ids';
 import { VIEWPORT_VISUAL_TOKENS } from './viewportTokens';
 import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
+import { createViewportLighting } from './viewport/ViewportLighting';
 import { applyViewportCameraPose, loadViewportPresentation } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
@@ -157,17 +158,7 @@ export function CadViewport({
 
         const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100000);
         camera.up.set(0, 0, 1);
-        scene.add(new THREE.HemisphereLight(
-          VIEWPORT_VISUAL_TOKENS.hemisphereSky,
-          VIEWPORT_VISUAL_TOKENS.hemisphereGround,
-          1.75,
-        ));
-        const key = new THREE.DirectionalLight(VIEWPORT_VISUAL_TOKENS.light, 2.25);
-        key.position.set(2, -3, 4);
-        scene.add(key);
-        const fill = new THREE.DirectionalLight(VIEWPORT_VISUAL_TOKENS.light, 0.7);
-        fill.position.set(-3, 2, 1);
-        scene.add(fill);
+        const lighting = createViewportLighting(THREE, scene);
 
         const meshLayer = createViewportMeshLayer(THREE, meshes);
         const meshRecords = meshLayer.records;
@@ -224,6 +215,7 @@ export function CadViewport({
         }
         camera.lookAt(controls.target);
         controls.update();
+        lighting.sync(camera, controls.target);
 
         const raycaster = new THREE.Raycaster();
         raycaster.params.Line.threshold = Math.max(diagonal * 0.012, 0.25);
@@ -274,6 +266,7 @@ export function CadViewport({
         const render = () => renderer.render(scene, camera);
         const onCameraChange = () => {
           viewChangeCount += 1;
+          lighting.sync(camera, controls.target);
           writeCameraState();
           render();
         };
