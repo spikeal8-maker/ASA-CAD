@@ -1,5 +1,6 @@
 import React,{useSyncExternalStore} from 'react';
 import {getFusionDisplay,setFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
+import {LiveNavIcon} from './LiveNavIcon';
 
 /**
  * Fusion 360 parity for the Navigation Bar: Display Settings and Grid and
@@ -12,14 +13,14 @@ export function DisplaySettingsMenu(){
  const close=()=>setOpen(null);
  const toggle=(key:'display'|'grid')=>setOpen(open===key?null:key);
  return <>
-  <button type="button" aria-label="Отображение" title="Отображение" aria-haspopup="dialog" aria-expanded={open==='display'} onClick={()=>toggle('display')}>◐</button>
+  <button type="button" aria-label="Отображение" title="Отображение" aria-haspopup="dialog" aria-expanded={open==='display'} onClick={()=>toggle('display')}><LiveNavIcon id="display"/></button>
   {open==='display'&&<div className="live-nav-menu" role="dialog" aria-label="Отображение">
    <strong>Отображение</strong>
    <label><input type="checkbox" aria-label="Сетка" checked={display.gridVisible} onChange={e=>setFusionDisplay({gridVisible:e.target.checked})}/>Сетка</label>
    <p className="live-nav-note">Плоскости начала координат подсвечиваются только при выборе плоскости для команды.</p>
    <button type="button" className="live-nav-close" aria-label="Закрыть отображение" onClick={close}>Закрыть</button>
   </div>}
-  <button type="button" aria-label="Сетка и привязки" title="Сетка и привязки" aria-haspopup="dialog" aria-expanded={open==='grid'} onClick={()=>toggle('grid')}>▦</button>
+  <button type="button" aria-label="Сетка и привязки" title="Сетка и привязки" aria-haspopup="dialog" aria-expanded={open==='grid'} onClick={()=>toggle('grid')}><LiveNavIcon id="grid"/></button>
   {open==='grid'&&<div className="live-nav-menu" role="dialog" aria-label="Сетка и привязки">
    <strong>Сетка и привязки</strong>
    <label><input type="checkbox" aria-label="Показать сетку" checked={display.gridVisible} onChange={e=>setFusionDisplay({gridVisible:e.target.checked})}/>Показать сетку</label>

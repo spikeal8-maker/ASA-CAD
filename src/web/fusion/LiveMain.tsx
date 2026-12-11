@@ -22,6 +22,7 @@ import {DisplaySettingsMenu} from './DisplaySettingsMenu';
 import {setPlanePickActive} from './fusionDisplay';
 import {getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
 import {setPlaneHoverEnabled} from '../viewport/planeHoverGate';
+import {LiveNavIcon} from './LiveNavIcon';
 export function CadShellMain(p:CadShellMainProps){
  const [treeOpen,setTreeOpen]=useState(true),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
  const rightDrag=useRightDragGate();
@@ -136,12 +137,12 @@ export function CadShellMain(p:CadShellMainProps){
     parameters={p.activeCommand&&liveParams?<LiveParameters panel={liveParams} fallback={p.parametersContent} dimensionEditUnit={dimensionEditUnit} embedded/>:null}/>
     :p.activeCommand&&liveParams&&<LiveParameters panel={liveParams} fallback={p.parametersContent} dimensionEditUnit={dimensionEditUnit}/>}
   <div className="live-navigation" role="toolbar" aria-label="Навигация по модели">
-   <button type="button" aria-label="Главный вид модели" title="Главный вид" onClick={()=>sketchMode?requestSketchView('reset'):navigation.home()}>⌂</button>
-   <button type="button" aria-label="Панорамирование" title="Панорамирование · средняя кнопка" aria-pressed={sketchMode?sketchView.panMode:view.mode==='pan'} onClick={()=>sketchMode?setSketchPanMode(!sketchView.panMode):navigation.setMode(view.mode==='pan'?'select':'pan')}>✥</button>
-   <button type="button" aria-label="Орбита" disabled={sketchMode} title={sketchMode?'Вращение при редактировании эскиза пока недоступно':'Орбита · Shift + средняя кнопка'} aria-pressed={!sketchMode&&view.mode==='orbit'} onClick={()=>navigation.setMode(view.mode==='orbit'?'select':'orbit')}>⟳</button>
-   <button type="button" aria-label="Выбор объектов" title="Выбор объектов" aria-pressed={sketchMode?!sketchView.panMode:view.mode==='select'} onClick={()=>sketchMode?setSketchPanMode(false):navigation.setMode('select')}>↖</button><i/>
-   <button type="button" aria-label="Приблизить" title="Приблизить" onClick={()=>sketchMode?requestSketchView('zoom-in'):navigation.zoom(.8)}>⌕+</button><button type="button" aria-label="Отдалить" title="Отдалить" onClick={()=>sketchMode?requestSketchView('zoom-out'):navigation.zoom(1.25)}>⌕−</button>
-   <button type="button" aria-label="Показать всё" title="Показать всё" onClick={fit}>▣</button><i/><DisplaySettingsMenu/>
+   <button type="button" aria-label="Главный вид модели" title="Главный вид" onClick={()=>sketchMode?requestSketchView('reset'):navigation.home()}><LiveNavIcon id="home"/></button>
+   <button type="button" aria-label="Панорамирование" title="Панорамирование · средняя кнопка" aria-pressed={sketchMode?sketchView.panMode:view.mode==='pan'} onClick={()=>sketchMode?setSketchPanMode(!sketchView.panMode):navigation.setMode(view.mode==='pan'?'select':'pan')}><LiveNavIcon id="hand"/></button>
+   <button type="button" aria-label="Орбита" disabled={sketchMode} title={sketchMode?'Вращение при редактировании эскиза пока недоступно':'Орбита · Shift + средняя кнопка'} aria-pressed={!sketchMode&&view.mode==='orbit'} onClick={()=>navigation.setMode(view.mode==='orbit'?'select':'orbit')}><LiveNavIcon id="orbit"/></button>
+   <button type="button" aria-label="Выбор объектов" title="Выбор объектов" aria-pressed={sketchMode?!sketchView.panMode:view.mode==='select'} onClick={()=>sketchMode?setSketchPanMode(false):navigation.setMode('select')}><LiveNavIcon id="select"/></button><i/>
+   <button type="button" aria-label="Приблизить" title="Приблизить" onClick={()=>sketchMode?requestSketchView('zoom-in'):navigation.zoom(.8)}><LiveNavIcon id="zoomIn"/></button><button type="button" aria-label="Отдалить" title="Отдалить" onClick={()=>sketchMode?requestSketchView('zoom-out'):navigation.zoom(1.25)}><LiveNavIcon id="zoomOut"/></button>
+   <button type="button" aria-label="Показать всё" title="Показать всё" onClick={fit}><LiveNavIcon id="fit"/></button><i/><DisplaySettingsMenu/>
   </div>
   <div className="live-timeline" aria-label="История построения">{part?.sketches.map(s=><button type="button" key={s.id} data-timeline-sketch={s.id} title={'Редактировать '+s.name} onClick={()=>tree?.onEditSketch(s.id)}><LiveIcon id="SketchCreate" size={22}/></button>)}{part?.features.map(f=><span key={f.id} data-timeline-feature={f.id} title={f.name}><LiveIcon id={f.type==='extrude'?'Extrude':f.type==='fillet'?'FusionFilletEdgesCommand':'part.cutExtrude'} size={23}/></span>)}<b className="live-timeline-cursor"/></div>
   {context&&<MarkingMenu x={context.x} y={context.y} selectionContext={context.selectionContext} workspace={sketchMode?'sketch':'solid'} activeCommand={p.activeCommand} commit={p.activeCommand==='sketch.line'?acceptLiveLine:p.commitActiveCommand} cancel={cancel} close={closeContext}/>}
