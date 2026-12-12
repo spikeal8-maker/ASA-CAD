@@ -15,8 +15,19 @@ interface OpenCascadeRuntimeInternals {
 interface RenderCacheEntry {
   runtimeRevision: number;
   deflection: number;
+  relTol: number | undefined;
   model: CadRenderModel;
 }
+
+/**
+ * Render-time chord quality of the DISPLAY triangulation only. The size-relative
+ * 0.008 floor visibly faceted Ø90-class cylinders (~15 segments); 0.002 keeps the
+ * silhouette smooth while B-Rep geometry, exact bounds and volumes stay untouched
+ * (bounds come from BRepBndLib.AddOptimal with triangulation disabled). Deliberately
+ * NOT tier-gated: the owner visual contract judges the acceptance surface (software
+ * GL included), and product parts are small enough that the finer mesh stays cheap.
+ */
+const RENDER_RELATIVE_CHORD_TOLERANCE = 0.002;
 
 /**
  * M2 presentation adapter. Native OpenCascade and Three.js objects stay inside
@@ -42,9 +53,11 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
     if (!analysis) return null;
 
     const deflection = options.deflection ?? 0.1;
+    const relTol = RENDER_RELATIVE_CHORD_TOLERANCE;
     if (
       this.cache?.runtimeRevision === analysis.runtimeRevision &&
-      this.cache.deflection === deflection
+      this.cache.deflection === deflection &&
+      this.cache.relTol === relTol
     ) {
       return this.cache.model;
     }
@@ -56,6 +69,7 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
       internals.oc,
       internals.finalShape,
       deflection,
+      relTol,
     );
 
     try {
@@ -90,7 +104,7 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         }],
       };
 
-      this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, model };
+      this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, relTol, model };
       return model;
     } finally {
       geometry.dispose();

@@ -9,6 +9,7 @@ import {
   type SketchScreenRect,
   type SketchViewportState,
 } from './SketchViewportGeometry';
+import { useSketchCameraPresentationValue, useSketchPointerMapping } from '../fusion/useSketchCameraPresentation';
 
 export interface SketchInteractionSurfaceProps {
   frame: SketchDisplayFrame;
@@ -39,14 +40,8 @@ interface GestureState {
 
 const TOUCH_TAP_THRESHOLD = 10;
 
-/**
- * Shared pointer/touch/navigation substrate for direct Sketch tools.
- *
- * Tool-specific layers own only their draft/ghost semantics. This surface owns
- * coordinate conversion, mouse taps, touch tap arbitration, two-finger
- * pan/pinch and wheel zoom so Line/Circle/Arc/Rectangle cannot drift into
- * separate input implementations.
- */
+/** Shared pointer/touch/navigation substrate for direct Sketch tools;
+ * tool layers own draft/ghost semantics, this surface owns input mapping. */
 export function SketchInteractionSurface(props: SketchInteractionSurfaceProps) {
   const touchesRef = useRef(new Map<number, ActiveTouch>());
   const gestureRef = useRef<GestureState>({
@@ -54,6 +49,11 @@ export function SketchInteractionSurface(props: SketchInteractionSurfaceProps) {
     previousMidpoint: null,
     previousDistance: null,
   });
+  // A06 gate: camera-mode input fails closed (no legacy fallback); legacy stages unaffected.
+  const presentation = useSketchCameraPresentationValue();
+  const camera = presentation.mode === 'camera' && presentation.ready ? presentation : null;
+  const pointer = useSketchPointerMapping();
+  const gated = presentation.mode === 'camera' && !pointer.ready;
 
   if (!props.active) return null;
 
@@ -62,9 +62,10 @@ export function SketchInteractionSurface(props: SketchInteractionSurfaceProps) {
     return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
   };
 
-  const pointFromClient = (node: SVGSVGElement, clientX: number, clientY: number): CadPoint2 | null => (
-    screenPointToSketchPoint(props.frame, screenRect(node), clientX, clientY)
-  );
+  const pointFromClient = (node: SVGSVGElement, clientX: number, clientY: number): CadPoint2 | null =>
+    presentation.mode === 'legacy'
+      ? screenPointToSketchPoint(props.frame, screenRect(node), clientX, clientY)
+      : pointer.pointFromClient(clientX, clientY);
 
   const applyTouchNavigation = (node: SVGSVGElement) => {
     const points = [...touchesRef.current.values()];
@@ -182,9 +183,10 @@ export function SketchInteractionSurface(props: SketchInteractionSurfaceProps) {
       className="cad-sketch-interaction"
       data-testid="cad-sketch-interaction"
       data-tool={props.tool}
+      data-presentation-gated={gated ? 'true' : 'false'}
       {...props.dataAttributes}
-      viewBox={props.frame.viewBox}
-      preserveAspectRatio="xMidYMid meet"
+      viewBox={camera ? `0 0 ${camera.width} ${camera.height}` : props.frame.viewBox}
+      preserveAspectRatio={camera ? 'none' : 'xMidYMid meet'}
       role="application"
       aria-label={props.ariaLabel}
       tabIndex={0}
@@ -194,7 +196,9 @@ export function SketchInteractionSurface(props: SketchInteractionSurfaceProps) {
       onPointerCancel={handlePointerCancel}
       onWheel={handleWheel}
     >
+      <g transform={camera?.matrix}>
       {props.children}
+      </g>
     </svg>
   );
 }

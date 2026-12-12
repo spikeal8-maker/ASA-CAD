@@ -28,19 +28,27 @@ interface LineEndpoint {
 export function SketchCoincidentInteractionLayer(props: SketchCoincidentInteractionLayerProps) {
   const commit = useSketchCoincidentCommit();
   const [first, setFirst] = useState<LineEndpoint | null>(null);
-  useEffect(() => setFirst(null), [props.active, props.model?.sketchId]);
+  // Two Line endpoints share a corner exactly (Rectangle, closed profiles). A
+  // position-only picker always resolves the same tie, so the second endpoint
+  // of a corner is unreachable. Track endpoints picked in this tool session and
+  // skip them: clicking a corner cycles through its endpoints, as in KOMPAS.
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  useEffect(() => { setFirst(null); setPicked(new Set()); }, [props.active, props.model?.sketchId]);
 
   const endpoints = lineEndpoints(props.model);
   const pickRadius = props.frame.width * 0.025;
   const markerRadius = props.frame.width * 0.007;
-  const pick = (point: CadPoint2): LineEndpoint | null => nearestEndpoint(endpoints, point, pickRadius);
+  const pick = (point: CadPoint2): LineEndpoint | null => {
+    const open = endpoints.filter((endpoint) => !picked.has(endpointKey(endpoint.ref)));
+    return nearestEndpoint(open.length ? open : endpoints, point, pickRadius);
+  };
 
   const onPoint = async (point: CadPoint2) => {
     const endpoint = pick(point);
     if (!endpoint) return;
-    if (!first) { setFirst(endpoint); return; }
+    if (!first) { setFirst(endpoint); setPicked((current) => new Set(current).add(endpointKey(endpoint.ref))); return; }
     if (endpointKey(first.ref) === endpointKey(endpoint.ref)) { setFirst(null); return; }
-    if (await commit(first.ref, endpoint.ref)) setFirst(null);
+    if (await commit(first.ref, endpoint.ref)) { setFirst(null); setPicked(new Set()); }
   };
 
   return (

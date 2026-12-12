@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "initiative": "UI-CORE-UNIFICATION-001",
   "issue": 184,
-  "currentCheckpoint": "U2",
+  "currentCheckpoint": "FULL_REPOSITORY_HEALTH_AUDIT",
   "baseBranch": "integration/ui-core-unification",
   "baseHeadPolicy": "RESOLVE_LIVE_AND_GUARD",
   "uiReference": {
@@ -11,7 +11,7 @@
     "sha": "88c535c652dac8b04f0d68fa144cf8486afdc926",
     "frozen": true
   },
-  "productCodeStartAllowed": true,
+  "productCodeStartAllowed": false,
   "blocker": null,
   "canonicalDocuments": [
     "docs/DEVELOPMENT_QUALITY_GATES.md",
@@ -19,13 +19,10 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Implement owner-requested THREE-MODE-LAUNCHER-001 with selective Fusion presentation reuse, one shared CAD application/history, Vassalite card disabled as owner-accepted stub (no source), no ASA Lab handoff, and separately gated D2/main release",
-    "Implement independent U2-CIRCLE-NUMERIC-20261125 from frozen #170 through the existing sketch.circle command; remaining U2 and owner visual acceptance stay open",
-    "Preserve the single CadApplication/CadDocument/history/solver path; Numeric Line and Rectangle acceptance already have separate technical proof",
-    "Keep the Numeric Line visual area unchanged while owner visual verdict is pending; independent U2 work remains subject to its own gates",
-    "Resolve NODE_SECURITY_RELEASE_20261111_PENDING through published-release/reachability review and applicable reviewed toolchain repair before U2 technical acceptance or the next milestone boundary if earlier, and before beta; no exposure growth or automatic date-based PASS",
-    "Full audit #225 is technically accepted at ae3f713f81d405733b887deaad0050f28f33af0b; require exact-head CI, ordinary-user proof and independent read-only review for every new slice",
-    "Circle uses one transient center/diameter draft and one existing sketch.circle commit per circle; diameter lock is transient U2 input, the origin plus driving-diameter fallback remains a separate controller path; no schema, persistent constraints or solver changes"
+    "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
+    "Complete Circle shared numeric draft first, then camera/plane/picking before ViewCube and context-menu expansion; preserve existing U2-U5 prerequisites.",
+    "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
+    "Count actual accepted permanent slices since audit #236; before every triggered audit or milestone boundary resolve the live execution gate."
   ],
   "outOfScope": [
     "U3-U5 expansion before their canonical prerequisite checkpoints and required audits",
@@ -33,7 +30,7 @@
     "Integration-to-main or D2 deployment without required release/preflight gates; unrelated production deployment and final visual parity without owner decision",
     "Global/default D2 Node changes or an unapproved installation of a future Node release"
   ],
-  "nextCheckpoint": "U3",
+  "nextCheckpoint": "U2",
   "developmentAuthorization": "OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
   "checkpointTechnicalStatus": "IN_PROGRESS",
   "ownerProductAcceptance": "PENDING",
@@ -47,6 +44,26 @@
   },
   "fullRepositoryHealthAudit": {
     "outcome": "YELLOW_ACCEPTED",
+    "auditBaseSha": "ae3f713f81d405733b887deaad0050f28f33af0b",
+    "auditedSha": "a08b17c99bf8b3343008810ab5f9f398bd7a139d",
+    "report": "docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
+    "acceptanceScope": "TECHNICAL_INTEGRATION_ONLY",
+    "acceptanceCondition": "EXACT_HEAD_CI_INDEPENDENT_REVIEW_AND_MERGE_OF_THIS_AUDIT_PR",
+    "evidenceManifest": "spec/process/evidence/health-audit-fusion-20261125/summary.json",
+    "openDebtIds": [
+      "FUSION_OWNER_PRESSURE_20261125"
+    ],
+    "debtOwner": "Current Fusion slice technical controller /root",
+    "debtGate": "EXTRACT_BEFORE_NEW_RESPONSIBILITY_ON_PRESSURED_OWNER; NO_FROZEN_GROWTH; BEFORE_NEXT_MILESTONE_BOUNDARY",
+    "nextTransition": "U2 may proceed only through a controller-issued READY contract; technical audit acceptance is not owner visual acceptance.",
+    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY",
+    "acceptedBy": "ChatGPT technical controller /root under OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
+    "pr": 236,
+    "mergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999",
+    "acceptedCandidateSha": "daa1333caa486383c600f1b40968e97163005d50"
+  },
+  "previousFullRepositoryHealthAudit": {
+    "outcome": "YELLOW_ACCEPTED",
     "auditBaseSha": "96083954f0180720e7a51616bc6039bde75fa683",
     "auditedSha": "b8f700bb6e455582db18df8d0ba43a2bfbdcc68b",
     "report": "docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
@@ -56,20 +73,10 @@
     "openDebtIds": [
       "NODE_SECURITY_RELEASE_20261111_PENDING"
     ],
-    "debtGate": "BEFORE_U2_TECHNICAL_ACCEPTANCE_OR_NEXT_MILESTONE_BOUNDARY_IF_EARLIER_AND_PRE_BETA"
-  },
-  "previousFullRepositoryHealthAudit": {
-    "outcome": "YELLOW_ACCEPTED",
-    "auditBaseSha": "20603c34f277dc9f0cf2696f5bd3971dd7645678",
-    "auditedSha": "7bf71e2ee8ece045fb69620c657570ce7be9294f",
-    "report": "docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
-    "acceptedBy": "ChatGPT technical controller /root under OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
-    "acceptanceScope": "TECHNICAL_INTEGRATION_ONLY",
-    "openDebtIds": [
-      "NODE_TOOLCHAIN_EOL_AND_SECURITY_PATCH_GAP"
-    ],
     "debtGate": "BEFORE_U2_TECHNICAL_ACCEPTANCE_OR_NEXT_MILESTONE_BOUNDARY_IF_EARLIER_AND_PRE_BETA",
-    "immutableReport": "https://github.com/spikeal8-maker/ASA-CAD/blob/96083954f0180720e7a51616bc6039bde75fa683/docs/FULL_REPOSITORY_HEALTH_AUDIT.md"
+    "immutableReport": "https://github.com/spikeal8-maker/ASA-CAD/blob/ae3f713f81d405733b887deaad0050f28f33af0b/docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
+    "pr": 225,
+    "mergeSha": "ae3f713f81d405733b887deaad0050f28f33af0b"
   },
   "resolvedAuditDebts": [
     {
@@ -144,28 +151,43 @@
         "debtGate": "BEFORE_U2_TECHNICAL_ACCEPTANCE_OR_NEXT_MILESTONE_BOUNDARY; VENDOR_LIFETIME_BEFORE_PATH_EXPANSION_IF_EARLIER"
       },
       "immutableReport": "https://github.com/spikeal8-maker/ASA-CAD/blob/20603c34f277dc9f0cf2696f5bd3971dd7645678/docs/FULL_REPOSITORY_HEALTH_AUDIT.md"
+    },
+    {
+      "source": "spec/process/active-work.v1.json at a08b17c99bf8b3343008810ab5f9f398bd7a139d / previousFullRepositoryHealthAudit",
+      "snapshot": {
+        "outcome": "YELLOW_ACCEPTED",
+        "auditBaseSha": "20603c34f277dc9f0cf2696f5bd3971dd7645678",
+        "auditedSha": "7bf71e2ee8ece045fb69620c657570ce7be9294f",
+        "report": "docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
+        "acceptedBy": "ChatGPT technical controller /root under OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
+        "acceptanceScope": "TECHNICAL_INTEGRATION_ONLY",
+        "openDebtIds": [
+          "NODE_TOOLCHAIN_EOL_AND_SECURITY_PATCH_GAP"
+        ],
+        "debtGate": "BEFORE_U2_TECHNICAL_ACCEPTANCE_OR_NEXT_MILESTONE_BOUNDARY_IF_EARLIER_AND_PRE_BETA",
+        "immutableReport": "https://github.com/spikeal8-maker/ASA-CAD/blob/96083954f0180720e7a51616bc6039bde75fa683/docs/FULL_REPOSITORY_HEALTH_AUDIT.md"
+      },
+      "immutableReport": "https://github.com/spikeal8-maker/ASA-CAD/blob/96083954f0180720e7a51616bc6039bde75fa683/docs/FULL_REPOSITORY_HEALTH_AUDIT.md"
     }
   ],
   "lastFullAuditTrigger": {
-    "sourceSha": "b8f700bb6e455582db18df8d0ba43a2bfbdcc68b",
+    "sourceSha": "a08b17c99bf8b3343008810ab5f9f398bd7a139d",
+    "reason": "OVERDUE_THREE_ACCEPTED_SLICES_AND_INTEGRATION_RELEASE_BOUNDARIES",
     "acceptedSlices": [
-      222,
-      223,
-      224
+      226,
+      231,
+      228,
+      234
     ],
-    "snapshot": {
-      "reason": "THIRD_ACCEPTED_PERMANENT_SLICE_SINCE_PR221",
-      "acceptedSlicesBeforeThisPr": [
-        222,
-        223
-      ],
-      "currentSlice": "U2-RECTANGLE-ACCEPTANCE-20261108",
-      "acceptedCountBeforeThisPr": 2,
-      "acceptedCountAfterThisPr": 3,
-      "effectiveAt": "TECHNICAL_ACCEPTANCE_AND_MERGE_OF_THIS_RECTANGLE_SLICE",
-      "u2TechnicalAcceptance": "IN_PROGRESS"
-    },
-    "resolution": "CONDITIONAL_ON_TECHNICAL_ACCEPTANCE_AND_MERGE_OF_THIS_AUDIT_PR"
+    "excludedOperationalMaintenance": [
+      230
+    ],
+    "acceptedCountBeforeThisAudit": 4,
+    "projectedAcceptedCountAfterThisAudit": 0,
+    "effectiveAt": "TECHNICAL_ACCEPTANCE_AND_MERGE_OF_THIS_AUDIT_PR",
+    "resolution": "ACCEPTED_IN_PR236",
+    "u2TechnicalAcceptance": "IN_PROGRESS",
+    "mergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999"
   },
   "launcherWork": {
     "id": "THREE-MODE-LAUNCHER-001",
@@ -187,8 +209,164 @@
     "editorTopBarFix": {
       "directive": "OWNER_20261125_REMOVE_NAV_STRIP_AND_IN_EDITOR_SWITCHER",
       "pr": 234,
-      "status": "IN_REVIEW",
-      "homeButton": "ASA CAD mark in the KOMPAS and Fusion top bars, routed through the existing leave guard"
+      "status": "RELEASED_TO_MAIN",
+      "homeButton": "ASA CAD mark in the KOMPAS and Fusion top bars, routed through the existing leave guard",
+      "integrationMerge": {
+        "pr": 234,
+        "mergeSha": "a08b17c99bf8b3343008810ab5f9f398bd7a139d"
+      },
+      "mainRelease": {
+        "pr": 235,
+        "mergeSha": "9ea217f253b3348d34638841936fa79b75f95fa2"
+      }
     }
+  },
+  "auditRepairAllowed": true,
+  "auditRepairScope": "CONFIRMED_P0_RED_DEFECTS_AND_ESSENTIAL_REGRESSION_FIXES_ONLY",
+  "historicalFullAuditTriggers": [
+    {
+      "sourceSha": "b8f700bb6e455582db18df8d0ba43a2bfbdcc68b",
+      "acceptedSlices": [
+        222,
+        223,
+        224
+      ],
+      "snapshot": {
+        "reason": "THIRD_ACCEPTED_PERMANENT_SLICE_SINCE_PR221",
+        "acceptedSlicesBeforeThisPr": [
+          222,
+          223
+        ],
+        "currentSlice": "U2-RECTANGLE-ACCEPTANCE-20261108",
+        "acceptedCountBeforeThisPr": 2,
+        "acceptedCountAfterThisPr": 3,
+        "effectiveAt": "TECHNICAL_ACCEPTANCE_AND_MERGE_OF_THIS_RECTANGLE_SLICE",
+        "u2TechnicalAcceptance": "IN_PROGRESS"
+      },
+      "resolution": "CONDITIONAL_ON_TECHNICAL_ACCEPTANCE_AND_MERGE_OF_THIS_AUDIT_PR"
+    }
+  ],
+  "acceptedSliceCadence": {
+    "sinceAcceptedAuditPr": 236,
+    "auditMergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999",
+    "acceptedPermanentSlices": [
+      303,
+      305,
+      309,
+      311,
+      313
+    ],
+    "currentCount": 5,
+    "auditRequired": true,
+    "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
+    "pendingAcceptance": [
+      {
+        "pr": 312,
+        "mergeSha": "fcee31c52af00f8d90e5a4887728f4d6f06930b1",
+        "state": "WORK_VERIFIED_INDEPENDENT_REVIEW_PENDING_NOT_COUNTED"
+      }
+    ],
+    "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it. #313 (union-capable extrude, merge de3e0e7b48aa0ef97755820ac161fe68172931e9) accepted 11.12.2026: independent read-only review APPROVE (checklist A-I PASS) + exact-head CI 9/9 at 0528521 + live stand proof (demo №2 union+bore, demo №3 bracket union+cut). #318 (visual recovery candidate dfe99fca) FROZEN by CONTROLLER P1 (#318 discussion_r4888270721): frozen CadViewport ceiling raise 27514->28496 contrary to owner contract; not merged, not published; correction requires extracted lighting/presentation helper preserving the 27514 ceiling plus fresh independent review, Full Audit and staged BEFORE/AFTER; executor must be polza/deepseek-v4.1-flash-1017 whose credentials remain unverified in this environment; no fallback writer authorized."
+  },
+  "observedRepositoryState": {
+    "integrationHead": "5d7b0e49196155242e755af374ffe3911deaca78",
+    "mainHead": "9ea217f253b3348d34638841936fa79b75f95fa2",
+    "verifiedOn": "2026-12-11",
+    "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
+  },
+  "fusionWork": {
+    "id": "FUS-001",
+    "masterIssue": 237,
+    "taskRegistry": "spec/process/fusion-tasks.v1.json",
+    "specification": "docs/FUSION_BROWSER_SPEC.md",
+    "agentWorkflow": "docs/FUSION_AGENT_WORKFLOW.md",
+    "executionStateAuthority": "LIVE_TASK_ISSUE_AND_CONTROLLER_DISPATCH_CONTRACT",
+    "initialReferenceIssue": 239,
+    "workPolicy": "ONE_ASSIGNED_READY_TASK; BLOCKS_REQUIRE_DECOMPOSITION; SHARED_VERTICAL_SLICE_ACCEPTANCE",
+    "ownerVisualParity": "PENDING",
+    "circlePilot": {
+      "sliceId": "U2-FUSION-CIRCLE-NUMERIC",
+      "issues": [
+        241,
+        242,
+        243,
+        244
+      ],
+      "productCandidateSha": "772eed0f573f444fc3095dc931523281044d9bd3",
+      "browserProof": "PASS_P01_T01_P03_AND_KOMPAS_CIRCLE_NUMERIC",
+      "sliceAcceptance": "ACCEPTED",
+      "evidenceIssue": 244,
+      "ownerVisualAcceptance": "PENDING",
+      "cadencePolicy": "COUNT_ONCE_AFTER_VERIFIED_TECHNICAL_MERGE; RECORD_MERGE_SHA_IN_184_AND_NEXT_ACTIVE_PR",
+      "pr": 303,
+      "mergeSha": "2fedba7b41e31c7dcf5808649e78a7e74026b52f",
+      "acceptedCandidateSha": "6ebb147e0ad42982078f58d449f0eb7f0e5e3415",
+      "exactHeadCi": "PASS_9_OF_9",
+      "postMergeCi": "PASS_6_OF_6",
+      "preview": "PUBLISHED_AND_BROWSER_VERIFIED"
+    },
+    "visibleFitRepair": {
+      "issue": 304,
+      "id": "FUS-FIT-REPAIR",
+      "baseSha": "2fedba7b41e31c7dcf5808649e78a7e74026b52f",
+      "scope": "Shared typed view.fit restores actual Fusion orthographic scale after zoom; no document/history change",
+      "status": "ACCEPTED",
+      "pr": 305,
+      "mergeSha": "c79843fdc20af918cc197fcad1a30f4ef4eb6cb9",
+      "acceptedCandidateSha": "ed4fcaf46b9c0c215ca8e4afa432335d05837e03",
+      "exactHeadCi": "PASS_9_OF_9",
+      "postMergeCi": "PASS_6_OF_6",
+      "preview": "PUBLISHED_AND_BROWSER_VERIFIED",
+      "ownerVisualAcceptance": "PENDING"
+    },
+    "productRecoveryWork": {
+      "id": "PRODUCT-RECOVERY-20261209",
+      "directiveRestoredIn": 313,
+      "standPreview": "asa-cad-preview-live at http://asa-cad-299.localhost:8090 (image asa-cad-preview-live:fcee31c, label io.asa.cad.preview.source=fcee31c)",
+      "standComparison": "asa-cad-main-recovery at http://localhost:18091 (main 9ea217f)",
+      "demoPlate": "BUILT_AND_VERIFIED: sketch 100x40 + dimensions + H/V + extrude 10 + guided hole Ø10; parametric edit 80->100 + undo/redo + save/reopen + KOMPAS mode; re-verified persisted on the fcee31c stand",
+      "demoFlangedBushing": "IN_PROGRESS: sketch XY circle Ø90 + extrude 10 (flange) + sketch on top face circle Ø60; blocked on defect #3 (single-extrude gate, no runtime fuse) until union slice #313",
+      "demoBracket": "PENDING",
+      "defectTickets": "Dimension edit in solid mode gated by sketch camera; Delete key not wired to sketch entity delete; H/V-only rectangle becomes trapezoid after width change; plane-selection hint persistence and delete re-select"
+    }
+  },
+  "productRecoveryDirective": {
+    "id": "PRODUCT-RECOVERY-20261209",
+    "authorizedBy": "OWNER_20261209_PRODUCT_RECOVERY",
+    "status": "IN_PROGRESS",
+    "summary": "Owner directive 2026-12-09: shift from roadmap task closure to product recovery with visible user results; pause dispatch of NEW feature tasks until the base user scenario is restored and demonstrated on the D2-R2 stand.",
+    "controlPoints": [
+      "R1 scene/camera/project isolation",
+      "R2 sketch creation/edit",
+      "R3 solid body via real B-Rep",
+      "R4 parametric rebuild",
+      "R5 stable docker + save/reopen + ASA Lab portability"
+    ],
+    "controlPointStates": {
+      "R1": "CLOSED — #309 (c2529a0) camera/mapping stack + #311 (2ec2a16) SCENE01 v2.2 project isolation; SCENE01 card closed (#306) with documented independent-review fallback, exact-head CI 8/8 and project-isolation browser evidence; render-body beginScene lifecycle caveat noted for focused review",
+      "R2": "CLOSED — demo №1 «Монтажная пластина» full lifecycle on stand; stand defects #1 (camera aspect at non-100% zoom) and #2 (coincident corner cycling) fixed in #312 (fcee31c) and re-verified persisted",
+      "R3": "CLOSED — #313 (de3e0e7) union-capable extrude merged after independent review APPROVE; live stand proof: demo №2 «Фланцевая втулка» flange Ø90x10 + bush Ø60x30 union (bodies=1) + through bore Ø8... Ø30 cut via HoleWizard and demo №3 «Кронштейн» base 80x40x10 + wall union + Ø8 cut via KOMPAS surface (same typed part.cutExtrude); both saved and reloaded persisted",
+      "R4": "PENDING",
+      "R5": "PENDING"
+    },
+    "demoProjects": [
+      "mounting plate",
+      "flanged bushing",
+      "bracket"
+    ],
+    "acceptanceSurface": "http://asa-cad-299.localhost:8090 (container asa-cad-preview-live, image asa-cad-preview-live:0528521 = tree of de3e0e7, label io.asa.cad.preview.source=0528521; rollback image :fcee31c kept); isolated main build container asa-cad-main-recovery on 18091 (main 9ea217f)",
+    "visualRecoveryFreeze20261211": "OWNER VISUAL RED (#184 comment 7611615473) viewport recovery: BEFORE evidence captured on fcee31c stand (test-results/visual-red-before-20261211/, 7 frames + manifest); candidate #318 (task/visual-recovery-viewport @ dfe99fca, CI 9/9, independent review APPROVE presentation-only) FROZEN by CONTROLLER P1 before merge: frozen CadViewport ceiling raise contrary to owner contract; required correction = extract focused lighting/presentation helper keeping the 27514 ceiling, exact CI, fresh independent review, Full Audit, staged BEFORE/AFTER with rollback; executor polza/deepseek-v4.1-flash-1017 only, credentials unverified (auth probe 11.12.2026 failed «Неверные учётные данные авторизации»), fallback writers prohibited; stand 8090 stays at 0528521 until an accepted visual slice is published. UPDATE 11.12.2026 (owner authorization in-chat): polza remains unavailable, owner authorized executing the corrected slice on the same model (DeepSeek V4.1 Flash 1017) via the default endpoint; correction branch task/visual-recovery-p1 cherry-picks the reviewed presentation work and extracts the lighting rig into src/web/viewport/ViewportLighting.ts, so CadViewport.tsx SHRINKS to 27283 canonical bytes and the frozen ratchet is tightened 27514 -> 27283 (never raised); no B-Rep/runtime/contract changes; exact CI, fresh independent review, staged publish with rollback and BEFORE/AFTER on the same 8090 remain required",
+    "diagnostics20261209": "Live browser proof on integration preview and isolated main build: launcher, KOMPAS editor, sketch XY, rectangle pointer, numeric line draft, Undo, OCC extrude 10mm, save, reopen with full tree; Fusion shell opens. Remaining regressions: SCENE01 camera leak (#306 REVIEW v2.2), A06A (#251 IN_PROGRESS). Green CI alone not accepted as product proof.",
+    "diagnostics20261210": "Stand rebuilt from fcee31c; demo №1 re-verified persisted (dimensions 100/40, 2 sketches, extrude+cut-extrude, 1 body, runtime ready; zoom/orbit/tree selection PASS). Defect #3 root-caused on stand: extrudeAvailability single-extrude gate «Первое выдавливание уже создано» + evaluateExtrude ignoring currentShape (second extrude would replace the shape); slice #313 adds BRepAlgoAPI_Fuse_3 union + gate removal + kernel/eligibility regressions. Independent reviewer subagents currently die with EACCES; retry on network recovery.",
+    "resumeRoadmap": "AFTER_BASE_USER_SCENARIO_PROVEN_AND_DEMONSTRATED",
+    "constraints": [
+      "NO_DESTRUCTIVE_ROLLBACK",
+      "NO_SECOND_ENGINE",
+      "NO_STUBS",
+      "NO_GLOBAL_REFACTOR",
+      "GREEN_CI_NOT_SUFFICIENT",
+      "MAIN_PRODUCTION_OWNER_GATED",
+      "ASA_LAB_PORTABILITY_REQUIRED"
+    ]
   }
 }

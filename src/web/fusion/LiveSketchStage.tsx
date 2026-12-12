@@ -1,51 +1,35 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CadPoint2 } from '../../contracts/document';
-import type { SketchEditingStageProps } from '../SketchEditingStage';
 import { CadViewport } from '../CadViewport';
 import { SketchDirectToolLayers } from '../SketchDirectToolLayers';
 import { SketchSolveStatus } from '../SketchSolveStatus';
 import { useActiveSketchSolveOverlay } from '../useActiveSketchSolveOverlay';
 import { useSketchEntityDrag } from '../useSketchEntityDrag';
 import { SketchSelectionLayer } from '../viewport/SketchSelectionLayer';
-import { SketchViewportFrameProvider } from '../viewport/SketchViewportFrameContext';
-import {
-  panSketchViewport, resetSketchViewportState, screenPointToSketchPoint,
-  zoomSketchViewport,
-} from '../viewport/SketchViewportGeometry';
 import { resolveSketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
-import {
-  publishSketchView, registerSketchCompute, registerSketchNavigation, useSketchView,
-} from './sketchView';
-import type { SketchViewCommand } from './sketchView';
-import {
-  fitSketchViewport, resolveSketchSnap, sketchDisplayOverlay, sketchFrameForScreen,
-  sketchGridStep, sketchPointMarks, sketchProfilePath,
-} from './sketchPresentation';
+import { registerSketchCompute, useSketchView } from './sketchView';
+import { resolveDirectToolSnap, sketchDisplayOverlay, sketchPointMarks, sketchProfilePath } from './sketchPresentation';
 import type { SketchSnap } from './sketchPresentation';
-import { SketchGridLayers, SketchAnnotationLayers } from './SketchDisplayLayers';
-import { LiveLineInput, handleLiveLineKey, resolveLiveLinePointer } from './LiveLineInput';
+import { useLiveSketchNavigation } from './useLiveSketchNavigation';
+import {
+  SketchCameraPresentationProvider, SketchGridLayers, SketchAnnotationLayers,
+  cameraPresentationData, useLiveLineContextReset, useSketchCameraStage, useSketchViewPublish,
+  type FusionSketchStageProps,
+} from './SketchDisplayLayers';
+import { LiveLineInput, handleLiveLineKey } from './LiveLineInput';
 import { liveLineInteraction, registerLiveLineSolver } from './LiveLineInteraction';
 import type { LiveLineSnap } from './LiveLineInteraction';
+import { resolveLineSnap } from './LiveLinePointerSnap';
+import { navigation } from './navigation';
+import { sketchInverseReady } from './SketchPointerMapping';
 
-export type { SketchEditingStageProps };
 /** Fusion stage; editing, drag preview, solving and entities keep their shared owners. */
-export function SketchEditingStage(props: SketchEditingStageProps) {
+export function SketchEditingStage(props: FusionSketchStageProps) {
   const view = useSketchView();
   const lineInteraction = useSyncExternalStore(liveLineInteraction.subscribe, liveLineInteraction.getSnapshot);
   const [lineSettled, setLineSettled] = useState<{ sketchId: string; revision: number } | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState(resetSketchViewportState);
-  const [stageSize, setStageSize] = useState({ width: 700, height: 700 });
   const [snap, setSnap] = useState<SketchSnap | LiveLineSnap | null>(null);
-  const [panning, setPanning] = useState(false);
-  const pan = useRef<{ id: number; x: number; y: number } | null>(null);
   const selectionEnabled = props.activeCommand === null && !view.panMode;
-  useEffect(() => { setViewport(resetSketchViewportState()); setSnap(null); }, [props.activeSketch.id]);
-  useEffect(() => {
-    setSnap(null);
-    const line = liveLineInteraction.getSnapshot();
-    liveLineInteraction.setPointerContext({ point: line.to ?? [0, 0], snap: null });
-  }, [props.activeCommand, props.activeSketch.id, view.settings.snap, view.settings.construction]);
   const solve = useActiveSketchSolveOverlay({
     document: props.document, sketch: props.activeSketch, active: true, revisionToken: props.revisionToken,
   });
@@ -71,8 +55,6 @@ export function SketchEditingStage(props: SketchEditingStageProps) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       if (!lineSolveMounted.current) throw new Error('Рабочая плоскость эскиза закрыта');
       const before = lineSolveState.current, fingerprint = lineFingerprint(before);
-      // Reuse the sole active SketchSolveSession. The awaited request is bound
-      // to document identity, complete sketch intent and the observed revision.
       const snapshot = await before.restore();
       const after = lineSolveState.current;
       if (!lineSolveMounted.current) throw new Error('Рабочая плоскость эскиза закрыта');
@@ -102,109 +84,60 @@ export function SketchEditingStage(props: SketchEditingStageProps) {
     [overlay, view.settings.construction]);
   const displayedEntities = displayOverlay?.entities ?? entities;
   const displayedIds = useMemo(() => new Set(displayedEntities.map(entity => entity.id)), [displayedEntities]);
-  const frame = sketchFrameForScreen(viewport, stageSize);
+  const resetSnap = useCallback(() => setSnap(null), []);
+  const { stageRef, viewport, setViewport, stageSize, panning, pan, frame, step, current,
+    startPan, movePan, endPan, resetLostCapture, panByArrow } = useLiveSketchNavigation({
+    sketchId: props.activeSketch.id, displayedEntities, panMode: view.panMode, onSnapReset: resetSnap,
+    support: props.activeSketch.support,
+  });
+  const camera = useSketchCameraStage({ support: props.activeSketch.support, renderModel: props.renderModel ?? null, stageRef, frame, setViewport,
+    documentId: props.document.documentId, sketchId: props.activeSketch.id });
+  // A06 gate: keyboard commits need a live inverse-ready actual camera.
+  const pres = camera.presentation;
+  // A06 gate: keyboard commits need a live inverse-ready actual camera; A06A snap
+  // routing reuses the same live affine, failing closed without any legacy fallback.
+  const liveAffine = () => (pres.mode === 'camera' && pres.ready
+    && sketchInverseReady(pres.mapping, navigation.cameraSnapshot(), pres.normal)) ? pres : null;
+  const gateOpen = () => pres.mode === 'legacy' || liveAffine() !== null;
+  useLiveLineContextReset({ activeCommand: props.activeCommand, sketchId: props.activeSketch.id, snapEnabled: view.settings.snap,
+    constructionVisible: view.settings.construction, reset: resetSnap });
+
   const projection = resolveSketchWorkplaneProjection(props.activeSketch.support);
-  const step = sketchGridStep(viewport.span, Math.min(stageSize.width, stageSize.height));
   const unitPerPixel = viewport.span / Math.max(1, Math.min(stageSize.width, stageSize.height));
   const points = useMemo(() => sketchPointMarks(displayedEntities), [displayedEntities]);
   const profile = useMemo(() => sketchProfilePath(props.activeSketch, entities), [props.activeSketch, entities]);
   const dimensions = props.document.dimensions.filter(dimension => props.activeSketch.dimensionIds.includes(dimension.id));
   const constraints = props.document.constraints.filter(constraint => props.activeSketch.constraintIds.includes(constraint.id));
-  const current = useRef({ viewport, entities: displayedEntities, frame, snapEnabled: view.settings.snap, step });
-  current.current = { viewport, entities: displayedEntities, frame, snapEnabled: view.settings.snap, step };
-
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const measure = () => {
-      const { width, height } = stage.getBoundingClientRect();
-      if (!(width > 0 && height > 0)) return;
-      setStageSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(stage);
-    const wheel = (event: WheelEvent) => {
-      event.preventDefault(); event.stopPropagation();
-      const state = current.current;
-      const rect = stage.getBoundingClientRect();
-      const anchor = screenPointToSketchPoint(state.frame, rect, event.clientX, event.clientY) ?? state.viewport.center;
-      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
-      setViewport(previous => zoomSketchViewport(previous, Math.exp(Math.max(-600, Math.min(600, delta)) * 0.0015), anchor));
-      setSnap(null);
-    };
-    stage.addEventListener('wheel', wheel, { capture: true, passive: false });
-    return () => { observer.disconnect(); stage.removeEventListener('wheel', wheel, true); };
-  }, []);
-
-  useEffect(() => registerSketchNavigation((command: SketchViewCommand) => {
-    setSnap(null);
-    if (command === 'fit' || command === 'look-at') setViewport(fitSketchViewport(current.current.entities));
-    else if (command === 'reset') setViewport(resetSketchViewportState());
-    else setViewport(previous => zoomSketchViewport(previous, command === 'zoom-in' ? 0.8 : 1.25, previous.center));
-  }), []);
 
   useEffect(() => {
     if (!entities.length || props.activeCommand || drag.draggingEntityId) return;
     return registerSketchCompute(solve.restorePersistedPreview);
   }, [entities.length, props.activeCommand, drag.draggingEntityId, solve.restorePersistedPreview]);
 
-  useEffect(() => {
-    const support = String(props.activeSketch.support);
-    const supportLabel = ['XY', 'XZ', 'YZ'].includes(support) ? support : 'Плоскость грани';
-    publishSketchView({
-      id: props.activeSketch.id, name: props.activeSketch.name, support,
-      supportLabel, planeLabel: supportLabel,
-      projection: projection?.kind ?? 'stable-reference', modelContextReady: projection?.modelContextReady ?? false,
-      entityCount: entities.length, dimensionCount: dimensions.length, constraintCount: constraints.length,
-    }, viewport, solve.snapshot);
-  }, [props.activeSketch.id, props.activeSketch.name, props.activeSketch.support,
-    entities.length, dimensions.length, constraints.length, viewport, projection?.kind, projection?.modelContextReady, solve.snapshot]);
+  useSketchViewPublish({ sketch: props.activeSketch, projection, entityCount: entities.length,
+    dimensionCount: dimensions.length, constraintCount: constraints.length, viewport, snapshot: solve.snapshot });
 
+  // A06A: snap routing (9px Line / 10px other) lives in LiveLinePointerSnap;
+  // camera mode fails closed, legacy stages keep the exact span/short-edge math.
+  const snapState = () => ({ ...current.current, mode: pres.mode, rect: stageRef.current?.getBoundingClientRect() });
   const snapPoint = (point: CadPoint2): CadPoint2 => {
-    const state = current.current;
-    const rect = stageRef.current?.getBoundingClientRect();
-    const tolerance = state.viewport.span / Math.max(1, Math.min(rect?.width ?? 700, rect?.height ?? 700)) * 10;
-    const resolved = resolveSketchSnap(point, state.entities, state.step, tolerance, state.snapEnabled);
+    const resolved = resolveDirectToolSnap(point, snapState(), liveAffine());
     setSnap(resolved);
     return resolved?.point ?? point;
   };
   const linePoint = (point: CadPoint2): CadPoint2 => {
-    const state = current.current;
-    const rect = stageRef.current?.getBoundingClientRect();
-    const units = state.viewport.span / Math.max(1, Math.min(rect?.width ?? 700, rect?.height ?? 700));
-    const context = resolveLiveLinePointer(point, state.entities, units, state.snapEnabled);
+    const context = resolveLineSnap(point, snapState(), liveAffine());
     liveLineInteraction.setPointerContext(context);
     setSnap(context.snap);
     return context.point;
   };
-  const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.target instanceof Element && event.target.closest('input,textarea,select,button,label,[contenteditable="true"]')) return;
-    if (event.button !== 1 && !(view.panMode && event.button === 0 && event.pointerType !== 'touch')) return;
-    event.preventDefault(); event.stopPropagation();
-    pan.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture(event.pointerId); setPanning(true); setSnap(null);
-  };
-  const movePan = (event: React.PointerEvent<HTMLDivElement>) => {
-    const pending = pan.current;
-    if (!pending || pending.id !== event.pointerId) return;
-    event.preventDefault(); event.stopPropagation();
-    const dx = event.clientX - pending.x, dy = event.clientY - pending.y;
-    pending.x = event.clientX; pending.y = event.clientY;
-    const rect = event.currentTarget.getBoundingClientRect();
-    setViewport(previous => panSketchViewport(previous, rect, dx, dy));
-  };
-  const endPan = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (pan.current?.id !== event.pointerId) return;
-    event.preventDefault(); event.stopPropagation(); pan.current = null; setPanning(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-  };
-
-  return <SketchViewportFrameProvider frame={frame}>
+  return <SketchCameraPresentationProvider value={camera.presentation} frame={frame}>
     <div ref={stageRef} className="part-model-stage live-sketch-field" data-testid="part-model-stage"
       tabIndex={0} aria-label="Рабочая плоскость эскиза"
       data-sketch-context="isolated-2d" data-sketch-support={props.activeSketch.support}
       data-sketch-projection={projection?.kind ?? ''} data-model-context-ready={projection?.modelContextReady ? 'true' : 'false'}
+      data-camera={cameraPresentationData(camera.presentation)}
+      data-model-empty={camera.renderModel === null ? 'true' : 'false'}
       data-sketch-view-span={viewport.span} data-sketch-view-center={viewport.center.join(',')}
       data-sketch-grid-step={step} data-sketch-construction-visible={view.settings.construction ? 'true' : 'false'}
       data-selected-sketch-entity-id={props.selectedSketchEntityId ?? ''} data-dragging-sketch-entity-id={drag.draggingEntityId ?? ''}
@@ -218,12 +151,10 @@ export function SketchEditingStage(props: SketchEditingStageProps) {
         startPan(event);
       }}
       onFocusCapture={event => {
-        // Drawing surfaces focus themselves, then unmount after a commit. Keep
-        // canvas focus on the persistent stage so App shortcuts retain a target.
         if (event.target instanceof SVGElement) event.currentTarget.focus({ preventScroll: true });
       }}
       onPointerMoveCapture={movePan} onPointerUpCapture={endPan} onPointerCancelCapture={endPan}
-      onLostPointerCapture={() => { pan.current = null; setPanning(false); }}
+      onLostPointerCapture={resetLostCapture}
       onAuxClick={event => { if (event.button === 1) { event.preventDefault(); event.stopPropagation(); } }}
       onPointerLeave={() => { if (!pan.current) setSnap(null); }}
       onDoubleClickCapture={event => {
@@ -233,17 +164,13 @@ export function SketchEditingStage(props: SketchEditingStageProps) {
         liveLineInteraction.finishChain();
       }}
       onKeyDownCapture={event => {
+        if (!gateOpen()) return;
         if (props.activeCommand === 'sketch.line' && handleLiveLineKey(event)) return;
-        if (!(event.target instanceof Element) || event.target.closest('input,textarea,select,button,[contenteditable="true"]')) return;
-        const direction = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[event.key];
-        if (!direction || event.altKey || event.ctrlKey || event.metaKey) return;
-        event.preventDefault(); event.stopPropagation();
-        const rect = event.currentTarget.getBoundingClientRect();
-        setViewport(previous => panSketchViewport(previous, rect, direction[0], direction[1]));
+        panByArrow(event);
       }}>
       <SketchGridLayers frame={frame} step={step} unitPerPixel={unitPerPixel}
         grid={view.settings.grid} profiles={view.settings.profiles} profile={profile} />
-      <CadViewport model={null} sketchOverlay={displayOverlay} />
+      <CadViewport model={camera.renderModel} sketchOverlay={displayOverlay} referencePlanes={props.document.origin.planes} />
       <SketchSelectionLayer model={displayOverlay} enabled={selectionEnabled}
         selectedEntityId={props.selectedSketchEntityId} draggingEntityId={drag.draggingEntityId}
         onEntitySelect={props.onSketchEntitySelect} onEntityDragStart={drag.start} onEntityDragMove={drag.move}
@@ -267,5 +194,5 @@ export function SketchEditingStage(props: SketchEditingStageProps) {
         <SketchSolveStatus snapshot={solve.snapshot} />
       </div>
     </div>
-  </SketchViewportFrameProvider>;
+  </SketchCameraPresentationProvider>;
 }

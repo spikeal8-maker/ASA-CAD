@@ -7,6 +7,7 @@ import { ParameterPanel, type ParameterPanelProps } from '../ParameterPanel';
 import { KompasParameters } from './KompasParameters';
 import { KompasDialogs } from './KompasDialogs';
 import { KIcon } from './KompasIcon';
+import { setPlaneHoverEnabled } from '../viewport/planeHoverGate';
 import { KompasLegend } from './KompasLegend';
 import { KompasQuickAccess } from './KompasQuickAccess';
 import { KompasTree } from './KompasTree';
@@ -47,6 +48,12 @@ export function KompasMain(props: CadShellMainProps) {
   const tab: KompasPanelTab | 'tools' = props.activePanel === 'tools' ? 'tools' : extraTab ?? (props.activePanel === 'parameters' ? 'params' : 'tree');
 
   React.useEffect(() => { setExtraTab(null); }, [props.activePanel]);
+  // Fusion-consistent plane hover: hidden origin planes never highlight on a
+  // plain hover, only while a command asks for a sketch plane.
+  React.useEffect(() => {
+    setPlaneHoverEnabled(props.activeCommand === 'part.sketch.create');
+    return () => setPlaneHoverEnabled(false);
+  }, [props.activeCommand]);
   React.useEffect(() => {
     if (desktop && props.activePanel === 'tools') props.setActivePanel('tree');
   }, [desktop, props.activePanel, props.setActivePanel]);
