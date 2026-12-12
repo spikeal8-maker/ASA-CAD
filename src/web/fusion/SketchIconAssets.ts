@@ -1,5 +1,9 @@
-/* Independently redrawn SVG assets, emitted by the ordinary product bundler. */
-export const observedAssets:Record<string,string>={
+/* Native Fusion 360 SVG/PNG assets where extracted from the installed
+ * application (see scripts/native-icons-manifest.json); independent redrawn SVG
+ * assets remain as fallback for commands without a native extraction. */
+import {nativeCommandIcons} from './nativeArtwork';
+
+const observedAssets:Record<string,string>={
  'DrawPolyline':new URL('./sketch-icons/DrawPolyline.svg',import.meta.url).href,
  'ShapeRectangleTwoPoint':new URL('./sketch-icons/ShapeRectangleTwoPoint.svg',import.meta.url).href,
  'CircleCenterRadius':new URL('./sketch-icons/CircleCenterRadius.svg',import.meta.url).href,
@@ -67,3 +71,8 @@ export const observedAssets:Record<string,string>={
  'SketchIsoparametricCurve':new URL('./sketch-icons/SketchIsoparametricCurve.svg',import.meta.url).href,
  'DrawCVMSpline5D':new URL('./sketch-icons/DrawCVMSpline5D.svg',import.meta.url).href,
 };
+
+// Native extracted artwork takes precedence over the independent redraws.
+for(const [id,url] of Object.entries(nativeCommandIcons))observedAssets[id]=url;
+
+export {observedAssets};

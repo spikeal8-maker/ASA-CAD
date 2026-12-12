@@ -87,6 +87,28 @@ await scenario('Cut uses solved triangle and actual OCC removes volume500 from a
   } finally { profile.dispose(); app.dispose(); }
 });
 
+await scenario('second extrude after a body exists is admitted as a union, not gated', async () => {
+  const core = new OpenCascadePartRuntime(oc);
+  const app = profileApp(new SolvedSketchPartRuntimeAdapter(core, borrowed()));
+  const profile = owner(app);
+  try {
+    await profileBasePrism(app);
+    await profileCommand(app, { id: 'document.rebuild', payload: {} });
+    near(core.getLastAnalysis()!.volume, 12000);
+    const extrudeId = requireProfilePart(app).features[0].id;
+    const top = await app.captureReference({ kind: 'face', sourceFeatureId: extrudeId, point: [0, 0, 5], semanticRole: 'top-face' });
+    const sketchId = await profileCommand(app, { id: 'sketch.create', payload: { support: top } }) as CadSketchId;
+    await profileCommand(app, { id: 'sketch.circle', payload: { sketchId, center: [0, 0], diameter: 20 } });
+    await profileCommand(app, { id: 'sketch.finish', payload: { sketchId } });
+    await profile.refresh(sketchId);
+    assert.equal(eligibility(app, profile, sketchId).enabled, true, 'union extrude is admitted after a body exists');
+    await profileCommand(app, { id: 'feature.extrude', payload: { sketchId, distance: 5 } });
+    await profileCommand(app, { id: 'document.rebuild', payload: {} });
+    near(core.getLastAnalysis()!.volume, 12000 + Math.PI * 100 * 5);
+    assert.equal(requireProfilePart(app).bodies.length, 1, 'union keeps a single body');
+  } finally { profile.dispose(); app.dispose(); }
+});
+
 for (const kind of ['open', 'degenerate'] as const) await scenario(kind + ' actual solved profile rejects UI and OCC', async () => {
   const core = new OpenCascadePartRuntime(oc);
   const app = profileApp(new SolvedSketchPartRuntimeAdapter(core, borrowed()));

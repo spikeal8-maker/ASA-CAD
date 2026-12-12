@@ -1,42 +1,33 @@
 # ASA-CAD — актуальное состояние
 
-Снимок: 2026-11-25 UTC. Live GitHub и machine pointer имеют приоритет.
+Снимок: 2026-12-11, Москва. Live GitHub и `spec/process/active-work.v1.json` имеют приоритет.
 
 ## Действующая точка
 
-**U2 IN_PROGRESS.** Full Repository Health Audit #225 технически принят как **YELLOW_ACCEPTED**: audited b8f700b, merge `ae3f713f81d405733b887deaad0050f28f33af0b`. Exact PR CI — 2 workflows/4 jobs, post-merge — 3 workflows/5 jobs SUCCESS; независимый review APPROVE. [Отчёт](FULL_REPOSITORY_HEALTH_AUDIT.md), raw false/PENDING и история #217/#221 сохранены. U2 целиком не принят.
+**FULL_REPOSITORY_HEALTH_AUDIT (Full Repository Health Audit) активирован (cadence 5/3); директива владельца PRODUCT RECOVERY 2026-12-09 активна** (#307; восстановлена в #313 после регрессии tree-equivalent merge #311). Cadence после #236: **5/3 — обязательный FULL AUDIT** (accepted: #303 Circle, #305 Fit, #309 camera/mapping stack, #311 SCENE01 v2.2, #313 union-capable extrude merge `de3e0e7` после independent review APPROVE; #312 — independent review pending, не считается).
 
-#222 Numeric Line, #223 CI/build Node и #224 Rectangle завершили cadence 3/3 после #221; #225 закрыл обязательный аудит. После #225: #226 Arc numeric = 1/3, #230 Node 22.23.5 security pin — operational maintenance, текущий Circle slice = 2/3 permanent slices. Третий permanent slice или milestone boundary требуют Full Repository Health Audit.
+Canonical `integration/ui-core-unification`: **`5d7b0e49196155242e755af374ffe3911deaca78`** (#326 P1-визуальный срез поверх #324 right-drag).
 
-## Текущий срез и продуктовый proof
+**Визуальное восстановление (OWNER VISUAL RED #184):** BEFORE — `test-results/visual-red-before-20261211/`; #318 (`dfe99fca`) FROZEN по P1 (потолок `CadViewport` 27514→28496), не мержился. Владелец разрешил P1-коррекцию на текущей модели (polza недоступна): свет вынесен в `ViewportLighting.ts`, `CadViewport` сжат 27514→27283, потолок опущен; merged #326. #324 — right-drag орбита. Срез 2 (display parity по Autodesk Help и открытому Fusion 360): плоскости не подсвечиваются вне команды выбора; «Отображение»/«Сетка и привязки» (Layout Grid, Adaptive/Fixed); сетка major/minor с осями X/Y; статус-бар без служебных меток.
 
-**THREE-MODE-LAUNCHER-001 — RELEASED в main** (integration #228 `db1256c`, main #233 `38b2d1a`, Docker 8088), по заданию владельца 08.11.2026. Главная `/` — карточки Kompas/Fusion/Vassalite (disabled-заглушка, без исходников); локальные проекты `/cad/{kompas|fusion}/{id}`; общий App/document/history/persistence. Решение владельца 2026-11-25 (после visual-проверки): в редакторе нет nav-полосы и селектора «Редактор»; выход на главную — по метке ASA CAD в топ-баре обоих шеллов (PR #234); смена оболочки — только через лаунчер (открытие того же проекта в другом редакторе). Draft/CI не означают готовность.
+**Точки recovery:** R1 scene/camera/project isolation — **CLOSED** (#309 `c2529a0`, #311 `2ec2a16`; карточка SCENE01 #306 закрыта с documented independent-review fallback, exact-head CI 8/8 и project-isolation browser evidence; render-body beginScene lifecycle — focused review). R2 создание/редактирование эскиза — **CLOSED** (demo №1 «Монтажная пластина»: 100×40 + размеры + H/V + extrude 10 + отверстие Ø10; parametric edit 80→100, Undo/Redo, save/reopen, KOMPAS-режим; стендовые дефекты #1/#2 исправлены в #312 `fcee31c`). R3 solid body через настоящий B-Rep — **CLOSED** (#313 `de3e0e7` union-capable extrude; live proof: demo №2 «Фланцевая втулка» фланец Ø90×10 + втулка Ø60×30 union bodies=1 + сквозное отверстие Ø30 через HoleWizard, save/reload; demo №3 «Кронштейн» основание 80×40×10 + стенка union + Ø8 cut через KOMPAS-поверхность того же документа, save/reload). R4 parametric rebuild и R5 stable docker + save/reopen + ASA Lab portability — **PENDING**.
 
-Launcher-проверка: 5 browser-сценариев (создание/открытие, dirty-guard через метку ASA CAD, save-and-leave, общий проект между шеллами, Back/Forward) — PASS; KOMPAS/Fusion shell, Protected Part regression — PASS.
+**Стенд:** `asa-cad-preview-live` на http://asa-cad-299.localhost:8090 (image `:10cbbcf` = #326 поверх #324; rollback `:0528521` сохранён); сравнение `asa-cad-main-recovery` на :18091 (main `9ea217f`). Наблюдения: #319 (cut-лимиты), #320 (snap), #314 дополнение, #323 (параметрический размер), #325 (right-drag в эскизе), #327 (keyboard contextmenu), #322 (vendor deps).
 
-**U2-CIRCLE-NUMERIC-20261125** (#231 merged, `6d11158`): X/Y + Диаметр одним Circle draft, диаметр до/после центра, fallback [0,0]+`dimension.diameter` (только контроллер), commit = одна `sketch.circle`; exact CI 9/9, review APPROVE. Детали — PR/#184.
+Очередь: [#237](https://github.com/spikeal8-maker/ASA-CAD/issues/237), [ТЗ](FUSION_BROWSER_SPEC.md), [протокол](FUSION_AGENT_WORKFLOW.md), [реестр](../spec/process/fusion-tasks.v1.json). Диспетч новых feature-задач приостановлен до доказательства и демонстрации базового пользовательского сценария (resumeRoadmap). Полный Sketch/U2 и visual parity не приняты.
 
-**U2-ARC-NUMERIC-20261108:** левая Parameters связывает X/Y и временный радиус с одним Arc draft. Радиус доступен между центром и началом; Enter в нём не выбирает точку, Enter в X/Y продвигает построение. Readonly sweep, CW/CCW, большие дуги и wrap используют одну canonical pair для ghost и прежней команды sketch.arc. UI отвергает abs(sweep)<0.001 rad и ограничивает накопление ±(2π−0.01); core/сохранённые дуги неизменны. Commit — одна команда/history frame, затем новый центр; persistent constraints не добавлены. Exact CI, ordinary proof и matched before/after — в PR/#184; technical merge не равен visual approval.
+## Выпущено
 
-Numeric Line #222: прежний sketch.line, один CadDocument/history, X/Y и временные length/absolute-angle locks, repeat с новой первой точкой. Keyboard/invalid/comma/Undo/Redo/Save/Open/IDs проверены; IME proof — synthetic DOM flag, не OS IME. **Owner visual verdict Numeric области PENDING; Line/общие Frame/CSS в Arc slice не меняются.**
+Launcher #228/#233 и top bar #234/#235 — **RELEASED_TO_MAIN**, main **`9ea217f253b3348d34638841936fa79b75f95fa2`**. Главная: KOMPAS/Fusion/Vassalite; Vassalite недоступен без исходников. Смена оболочки через лаунчер; выход по ASA CAD с dirty guard. Релиз владельца не означает full visual parity.
 
-Rectangle #224: обычный Part → XY → Sketch → 60×40 → Undo/Redo → Save/Open сохраняет выбранную проекцию из десяти intent-полей, live Sketch/support/entity IDs и solved bounds; DOM counts 0/4/4. Это не сравнение всего CadPartDocument. Arc и весь U2 требуют отдельной приёмки; полная parity не заявлена.
+Arc #226, Circle #231 и Rectangle #224 технически доказаны отдельно. Numeric Line/Arc/Circle visual acceptance PENDING. Полный Sketch, ViewCube/marking-menu parity и U2 целиком не приняты.
 
-## Канон и границы
+## Канон и ограничения
 
-- Компас: каноническая оболочка src/web/kompas; Fusion: выборочно адаптированная src/web/fusion. В активном редакторе один владелец состояния; typed actions → CadApplication/CadDocument → ASA adapters → PlaneGCS/OpenCascade B-Rep; Three.js — отображение.
-- Six document kinds: Part, Assembly, Drawing, Fragment, Specification, Text: готовность различается.
-- Main `38b2d1a` (launcher #233); main/production отдельно.
-- Frozen #170: ui-reference-20261004, `88c535c652dac8b04f0d68fa144cf8486afdc926`.
+KOMPAS `src/web/kompas`, Fusion `src/web/fusion`; **один владелец состояния**, CadApplication/CadDocument/history/persistence; typed actions → ASA adapters → PlaneGCS/OpenCascade B-Rep; Three.js — отображение. Six document kinds: Part, Assembly, Drawing, Fragment, Specification, Text; готовность различается. U1A/U1B/U1C приняты #195/#196; legacy cleanup #208. Frozen #170: `ui-reference-20261004`.
 
-U1A/U1B/U1C приняты #195/#196, responsive KOMPAS #202, LEGACY-CLEANUP-202 #208. K1/U1 повторно не реализуются. #177 — reuse после exact review; #179/Fusion #204–#207 отдельно.
+**FUSION_OWNER_PRESSURE_20261125:** owner /root; 41 source owner ≥85% target, 20 выше target по аудиту. До новой ответственности — focused extraction/review; frozen owners не растут, бюджеты не повышаются. Применимый долг закрыть до следующей milestone boundary. Каждый permanent slice проходит quality gate; после трёх accepted slices и на обязательных границах — Full Audit. Рост frozen owners в defect-fix срезах оценён по debt-гейту #236: CadViewport 27256→27514 (#312) и OpenCascadePartRuntime 12293→12901 (#313) — точечные правки в рамках дефекта, extraction до следующей milestone boundary.
 
-## Долги
+WEB-TYPES/VENDOR-LIFETIME/DEPENDENCIES закрыты #218–#220. NODE_SECURITY_RELEASE_20261111_PENDING закрыт #230 для CI/build Node22.23.5; остальные runtime отдельно. LICENSE/THIRD_PARTY_NOTICE — pre-beta. DETECT_ONLY / ADMIN_BRANCH_PROTECTION_NOT_ENFORCED — KNOWN_RISK.
 
-WEB-TYPES, VENDOR-LIFETIME, DEPENDENCIES закрыты #218–#220. NODE_TOOLCHAIN_EOL_AND_SECURITY_PATCH_GAP закрыт только для CI/build #223 и выбранного D2 ASA runtime Node22.23.4/npm10.9.9 с Windows proof. Global/default Node и прежние процессы не объявляются обновлёнными.
-
-**NODE_SECURITY_RELEASE_20261111_PENDING — CLOSED (repair PR):** security release **v22.23.5** опубликован 2026-11-11 (22.x highest HIGH: CVE-2026-123864/-123865/-123866/-123872 и др.). Operational pins 22.23.4 → **22.23.5**: CI setup-node, Dockerfile и NODE_IMAGE visual builds (index digest `be979e55…`), own engines. Win-x64 zip SHA256 `4a191082…` сверен с SHASUMS256.txt. Reachability: локальные серверы — HTTP/1.1 loopback, затронутые HTTP/2/TLS-поверхности не используются; браузерный WASM-рантайм независим от Node; exploit path NOT_ESTABLISHED, exposure не растёт. Portable D2 установка 22.23.5 — по отдельному разрешению §5, не выполнена этим срезом. Npm audit=0 этот follow-up не закрывает; evidence — `spec/process/evidence/node-security-release-20261125/upstream-release.json`.
-
-Frozen ceilings не растут; App/editing ratchets снижены до actual bytes. LICENSE/THIRD_PARTY_NOTICE — pre-beta. DETECT_ONLY / ADMIN_BRANCH_PROTECTION_NOT_ENFORCED — KNOWN_RISK.
-
-OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008: Draft PR → exact CI/ordinary proof/independent review → technical integration merge. THREE-MODE-LAUNCHER-001 выпущен в main (Docker 8088) после обязательных gates; топ-бар редактора приведён по решению владельца 2026-11-25 (PR #234); final visual parity остаётся решением владельца. Пользовательские документы и порты 8094/8098/8099 сохранены.
+OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008: PR → exact CI/ordinary proof/independent review → technical integration merge. Main/production/final visual parity требуют решения владельца. Сохранять совместимость пользовательских документов и protected Part regression; U3–U5 только после своих prerequisite gates. Проверенный merge SHA записывается в #184; machine pointer/STATUS согласуются на границе среза.

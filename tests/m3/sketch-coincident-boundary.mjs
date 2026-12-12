@@ -10,6 +10,7 @@ const bridge = fs.readFileSync('src/web/CoincidentPartModelStage.tsx', 'utf8');
 const layers = fs.readFileSync('src/web/SketchDirectToolLayers.tsx', 'utf8');
 const app = fs.readFileSync('src/web/App.tsx', 'utf8');
 const workspace = fs.readFileSync('src/web/usePartSketchWorkspace.ts', 'utf8');
+const mutationBindings = fs.readFileSync('src/web/SketchWorkspaceMutationBindings.ts', 'utf8');
 const actions = fs.readFileSync('src/web/M2CadUiActions.ts', 'utf8');
 const mobile = fs.readFileSync('src/web/MobileToolsPanel.tsx', 'utf8');
 const toolsets = fs.readFileSync('src/web/kompas/kompasToolsets.ts', 'utf8');
@@ -47,7 +48,14 @@ assert.match(app, /CoincidentPartStage/, 'App must provide the Coincident commit
 assert.match(app, /commit=\{workspace\.applyCoincidentConstraint\}/, 'App bridge must commit through focused workspace constraint ownership');
 assert.match(workspace, /useSketchConstraintControllers/, 'workspace must compose constraints through one focused facade');
 assert.match(workspace, /\.\.\.constraints/, 'workspace facade must expose constraints without per-command growth');
-assert.match(workspace, /activeCommand === 'constraint\.coincident'/, 'cancel must keep Coincident inside Sketch workspace');
+// A05 v2 extracted cancel/commit into the shared typed bindings; the Coincident
+// stay-in-sketch rule must live in exactly one of them and the workspace must delegate.
+assert.ok(
+  /activeCommand === 'constraint\.coincident'/.test(workspace)
+    || /ctx\.activeCommand === 'constraint\.coincident'/.test(mutationBindings),
+  'cancel must keep Coincident inside Sketch workspace (workspace or extracted bindings)',
+);
+assert.match(mutationBindings, /export function cancelCmd/, 'cancel behavior must stay in the shared typed bindings owner');
 
 assert.match(actions, /coincidentConstraint/, 'shared CadUiAction binding must expose Coincident');
 assert.match(actions, /'constraint\.coincident'/, 'Coincident must use the shared action id');

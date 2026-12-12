@@ -5,7 +5,8 @@ import type { CadBodyId } from '../contracts/ids';
 import { VIEWPORT_VISUAL_TOKENS } from './viewportTokens';
 import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
-import { loadViewportPresentation } from './ViewportPresentation';
+import { createViewportLighting } from './viewport/ViewportLighting';
+import { applyViewportCameraPose, loadViewportPresentation } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -157,17 +158,7 @@ export function CadViewport({
 
         const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100000);
         camera.up.set(0, 0, 1);
-        scene.add(new THREE.HemisphereLight(
-          VIEWPORT_VISUAL_TOKENS.hemisphereSky,
-          VIEWPORT_VISUAL_TOKENS.hemisphereGround,
-          1.75,
-        ));
-        const key = new THREE.DirectionalLight(VIEWPORT_VISUAL_TOKENS.light, 2.25);
-        key.position.set(2, -3, 4);
-        scene.add(key);
-        const fill = new THREE.DirectionalLight(VIEWPORT_VISUAL_TOKENS.light, 0.7);
-        fill.position.set(-3, 2, 1);
-        scene.add(fill);
+        const lighting = createViewportLighting(THREE, scene);
 
         const meshLayer = createViewportMeshLayer(THREE, meshes);
         const meshRecords = meshLayer.records;
@@ -224,6 +215,7 @@ export function CadViewport({
         }
         camera.lookAt(controls.target);
         controls.update();
+        lighting.sync(camera, controls.target);
 
         const raycaster = new THREE.Raycaster();
         raycaster.params.Line.threshold = Math.max(diagonal * 0.012, 0.25);
@@ -274,6 +266,7 @@ export function CadViewport({
         const render = () => renderer.render(scene, camera);
         const onCameraChange = () => {
           viewChangeCount += 1;
+          lighting.sync(camera, controls.target);
           writeCameraState();
           render();
         };
@@ -284,11 +277,7 @@ export function CadViewport({
         writeCameraState();
 
         const finishViewMutation = (view: CadViewportViewName, pose: ViewportCameraPose) => {
-          camera.position.set(...pose.position);
-          controls.target.set(...pose.target);
-          camera.up.set(...pose.up);
-          camera.lookAt(controls.target);
-          controls.update();
+          applyViewportCameraPose(camera, controls, view, pose);
           const currentHost = hostRef.current;
           if (currentHost) currentHost.dataset.viewName = view;
           writeCameraState();
@@ -609,9 +598,13 @@ export function CadViewport({
         const resize = () => {
           const current = hostRef.current;
           if (!current) return;
-          const width = Math.max(current.clientWidth, 1);
-          const height = Math.max(current.clientHeight, 1);
+          const box = current.getBoundingClientRect();
+          const width = Math.max(box.width, 1);
+          const height = Math.max(box.height, 1);
           renderer.setSize(width, height, false);
+          // The aspect must come from the same fractional rect the live camera
+          // snapshot validates against (browser zoom makes clientWidth/Height
+          // integers diverge from the CSS rect by a fraction).
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
           render();

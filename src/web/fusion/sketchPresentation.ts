@@ -5,6 +5,8 @@ import {
   sketchDisplayFrame,
   type SketchDisplayFrame, type SketchScreenRect, type SketchViewportState,
 } from '../viewport/SketchViewportGeometry';
+import type { SnapMetric } from './SketchScreenGeometry';
+import { legacySnapScale, metricDistance, modelSnapMetric, sketchSnapMetric, type CameraAffine, type ToolSnapState } from './SketchScreenGeometry';
 
 export interface SketchPointMark {
   entityId: string;
@@ -83,10 +85,12 @@ export function sketchDisplayOverlay(
   return entities.length === overlay.entities.length ? overlay : { ...overlay, entities };
 }
 
-/** Snap affects the actual existing drawing callback, not just a visual marker. */
+/** Snap affects the actual existing drawing callback, not just a visual marker.
+ * A06A: the metric selects model units (legacy) or projected CSS px (camera);
+ * candidate tiers and priority are unchanged. */
 export function resolveSketchSnap(
   point: CadPoint2, entities: readonly CadSketchEntity[], step: number,
-  tolerance: number, enabled: boolean,
+  tolerance: number, enabled: boolean, metric: SnapMetric = modelSnapMetric,
 ): SketchSnap | null {
   if (!enabled) return null;
   const marks: SketchSnap[] = [
@@ -96,13 +100,23 @@ export function resolveSketchSnap(
   let closest: SketchSnap | null = null;
   let distance = tolerance;
   for (const mark of marks) {
-    const next = Math.hypot(mark.point[0] - point[0], mark.point[1] - point[1]);
+    const next = metricDistance(metric, mark.point, point);
     if (next <= distance) { distance = next; closest = mark; }
   }
   if (closest) return closest;
   const gridPoint: CadPoint2 = [Math.round(point[0] / step) * step, Math.round(point[1] / step) * step];
-  return Math.hypot(gridPoint[0] - point[0], gridPoint[1] - point[1]) <= tolerance
+  return metricDistance(metric, gridPoint, point) <= tolerance
     ? { point: gridPoint, kind: 'grid' } : null;
+}
+
+/** A06A: other direct tools (Circle/Rectangle/Arc): 10px projected CSS when the
+ * camera is live, the exact legacy tolerance on legacy stages, fail-closed otherwise. */
+export function resolveDirectToolSnap(
+  point: CadPoint2, state: ToolSnapState, affine: CameraAffine | null,
+): SketchSnap | null {
+  if (affine) return resolveSketchSnap(point, state.entities, state.step, 10, state.snapEnabled, sketchSnapMetric(affine));
+  if (state.mode !== 'legacy') return null;
+  return resolveSketchSnap(point, state.entities, state.step, legacySnapScale(state) * 10, state.snapEnabled);
 }
 
 export function fitSketchViewport(entities: readonly CadSketchEntity[]): SketchViewportState {

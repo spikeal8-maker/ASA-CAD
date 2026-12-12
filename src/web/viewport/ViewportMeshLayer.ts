@@ -29,24 +29,35 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
     for (const face of source.faceGroups) geometry.addGroup(face.start, face.count, 0);
     geometry.computeBoundingSphere();
 
+    // polygonOffset pushes solid surfaces slightly behind the coplanar edge
+    // overlay so LineSegments never z-fight with the faces they outline.
     const materials = [
       new THREE.MeshStandardMaterial({
         color: VIEWPORT_VISUAL_TOKENS.solid,
-        roughness: 0.55,
-        metalness: 0.08,
+        roughness: 0.5,
+        metalness: 0.05,
         side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
       new THREE.MeshStandardMaterial({
         color: VIEWPORT_VISUAL_TOKENS.facePreselection,
         roughness: 0.48,
         metalness: 0.05,
         side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
       new THREE.MeshStandardMaterial({
         color: VIEWPORT_VISUAL_TOKENS.faceSelection,
         roughness: 0.42,
         metalness: 0.05,
         side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
     ];
     const mesh = new THREE.Mesh(geometry, materials);
@@ -62,7 +73,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
     const edgeMaterial = new THREE.LineBasicMaterial({
       color: VIEWPORT_VISUAL_TOKENS.edge,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.85,
     });
     const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
     edges.userData = {

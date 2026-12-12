@@ -6,6 +6,7 @@ import {
 } from './PartReferenceGeometry';
 import type { ViewportBasePlaneCandidate } from './ViewportPicking';
 import type { ViewportSelectionSnapshot } from './ViewportSelectionController';
+import { gatePlaneHover, subscribePlaneHover } from './planeHoverGate';
 
 type Three = typeof import('three');
 
@@ -62,12 +63,13 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
         : [];
     });
 
-  const refresh = (snapshot: Readonly<ViewportSelectionSnapshot>) => {
-    const hovered = snapshot.hoverCandidate?.kind === 'base-plane' ? snapshot.hoverCandidate.planeId : null;
-    const commandPlane = snapshot.selectedCommandCandidate?.kind === 'base-plane'
-      ? snapshot.selectedCommandCandidate.planeId
+  const applySnapshot = (snapshot: Readonly<ViewportSelectionSnapshot>) => {
+    const gated = gatePlaneHover(snapshot);
+    const hovered = gated.hoverCandidate?.kind === 'base-plane' ? gated.hoverCandidate.planeId : null;
+    const commandPlane = gated.selectedCommandCandidate?.kind === 'base-plane'
+      ? gated.selectedCommandCandidate.planeId
       : null;
-    const selected = commandPlane ?? snapshot.selectedPlaneId;
+    const selected = commandPlane ?? gated.selectedPlaneId;
     for (const record of planes) {
       const state = record.plane.id === selected ? 'selected' : record.plane.id === hovered ? 'hover' : 'idle';
       const color = state === 'selected' ? REFERENCE_SELECTION_COLOR : state === 'hover' ? REFERENCE_HOVER_COLOR : record.plane.color;
@@ -76,8 +78,16 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
       record.fillMaterial.opacity = FILL_OPACITY[state];
     }
   };
+  let lastSnapshot: Readonly<ViewportSelectionSnapshot> | null = null;
+  const refresh = (snapshot: Readonly<ViewportSelectionSnapshot>) => {
+    lastSnapshot = snapshot;
+    applySnapshot(snapshot);
+  };
+  // A command ending must clear a hovered plane immediately, not on the next move.
+  const unsubscribeGate = subscribePlaneHover(() => { if (lastSnapshot) applySnapshot(lastSnapshot); });
 
   const dispose = () => {
+    unsubscribeGate();
     for (const record of planes) {
       record.outline.geometry.dispose();
       record.outlineMaterial.dispose();
