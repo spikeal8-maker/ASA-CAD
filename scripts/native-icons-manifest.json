@@ -1,0 +1,697 @@
+{
+  "DrawPolyline": {
+    "file": "native-icons/DrawPolyline.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\draw_polyline\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SketchMidpointLine": {
+    "file": "native-icons/SketchMidpointLine.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\draw_midpointLine\\32x32.svg",
+    "variant": "32x32.svg"
+  },
+  "ShapeRectangleTwoPoint": {
+    "file": "native-icons/ShapeRectangleTwoPoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_rectangle_twopoint\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapeRectangleThreePoint": {
+    "file": "native-icons/ShapeRectangleThreePoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_rectangle_threepoint\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapeRectangleCenter": {
+    "file": "native-icons/ShapeRectangleCenter.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_rectangle_center\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "CircleCenterRadius": {
+    "file": "native-icons/CircleCenterRadius.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\circle_center_radius\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "CircleTwoPoint": {
+    "file": "native-icons/CircleTwoPoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\circle_two_point\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "CircleThreePoint": {
+    "file": "native-icons/CircleThreePoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\circle_three_point\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "CircleTanTanRadius": {
+    "file": "native-icons/CircleTanTanRadius.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\circle_tan_tan_radius\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "CircleThreeTangent": {
+    "file": "native-icons/CircleThreeTangent.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\circle_three_tangent\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "CircleElipse": {
+    "file": "native-icons/CircleElipse.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\circle_elipse\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ArcThreePoint": {
+    "file": "native-icons/ArcThreePoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\arc_three_point\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ArcCenterTwoPoint": {
+    "file": "native-icons/ArcCenterTwoPoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\arc_center_radius\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ArcTangent": {
+    "file": "native-icons/ArcTangent.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\arc_tangent\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapePolygonCircumscribed": {
+    "file": "native-icons/ShapePolygonCircumscribed.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_polygon_circum\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapePolygonInscribed": {
+    "file": "native-icons/ShapePolygonInscribed.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_polygon_inscribed\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapePolygonEdge": {
+    "file": "native-icons/ShapePolygonEdge.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_polygon_edge\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapeSlotCenterToCenter": {
+    "file": "native-icons/ShapeSlotCenterToCenter.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_slot_center_center\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapeSlotOverall": {
+    "file": "native-icons/ShapeSlotOverall.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_slot_overall\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapeSlotCenterPoint": {
+    "file": "native-icons/ShapeSlotCenterPoint.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_slot_center_point\\32x32-weave_light.svg",
+    "variant": "32x32-weave_light.svg"
+  },
+  "ShapeArcSlotThreePoint": {
+    "file": "native-icons/ShapeArcSlotThreePoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_arc_slot_three_point\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ShapeArcSlotCenterTwoPoint": {
+    "file": "native-icons/ShapeArcSlotCenterTwoPoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\shape_arc_slot_center_two_point\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "DrawSpline": {
+    "file": "native-icons/DrawSpline.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\draw_spline\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "DrawCVMSpline3D": {
+    "file": "native-icons/DrawCVMSpline3D.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\draw_3D_spline\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "DrawCVMSpline5D": {
+    "file": "native-icons/DrawCVMSpline5D.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\draw_5D_spline\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConicCurveCmd": {
+    "file": "native-icons/ConicCurveCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\conic\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "DrawPoint": {
+    "file": "native-icons/DrawPoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\draw_point\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "MTextCmd": {
+    "file": "native-icons/MTextCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\text_mline\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FitCurvesToSectionCommand": {
+    "file": "native-icons/FitCurvesToSectionCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\fit_curves_to_section\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "MirrorSketchCommand": {
+    "file": "native-icons/MirrorSketchCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\pattern_mirror\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "CircularSketchPatternCommand": {
+    "file": "native-icons/CircularSketchPatternCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\pattern_circular\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "RectangularSketchPatternCommand": {
+    "file": "native-icons/RectangularSketchPatternCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\pattern_rectangular\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ProjectNewCmd": {
+    "file": "native-icons/ProjectNewCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\project\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "IntersectCmd": {
+    "file": "native-icons/IntersectCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\project\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "Include3DGeometry": {
+    "file": "native-icons/Include3DGeometry.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\include3dgeometry\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ProjectToSurface": {
+    "file": "native-icons/ProjectToSurface.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\project_tosurface\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "IntersectionCurve": {
+    "file": "native-icons/IntersectionCurve.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\intersection_curve\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SpunProfileCmd": {
+    "file": "native-icons/SpunProfileCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\spun_profile\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SketchDimension": {
+    "file": "native-icons/SketchDimension.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\dimension\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FilletSketchCmd": {
+    "file": "native-icons/FilletSketchCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\fillet\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ChamferSketchEqualDistance": {
+    "file": "native-icons/ChamferSketchEqualDistance.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\chamfer_equal_dist\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ChamferSketchDistanceAngle": {
+    "file": "native-icons/ChamferSketchDistanceAngle.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\chamfer_dist_ang\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ChamferSketchDistanceDistance": {
+    "file": "native-icons/ChamferSketchDistanceDistance.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\chamfer_dist_dist\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "BlendG1CurveSketchCmd": {
+    "file": "native-icons/BlendG1CurveSketchCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\blend_curve\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "Offset": {
+    "file": "native-icons/Offset.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\offset\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "TrimSketchCmd": {
+    "file": "native-icons/TrimSketchCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\edit_trim\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ExtendSketchCmd": {
+    "file": "native-icons/ExtendSketchCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\edit_extend\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "BreakSketchCmd": {
+    "file": "native-icons/BreakSketchCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\break\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SketchScaleCmd": {
+    "file": "native-icons/SketchScaleCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\scale\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionMoveCommand": {
+    "file": "native-icons/FusionMoveCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\move\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "SketchAutoConstraintAndDimCmd": {
+    "file": "native-icons/SketchAutoConstraintAndDimCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Automatic\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintHorizontalVertical": {
+    "file": "native-icons/ConstraintHorizontalVertical.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_HorizontalVertical\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintHorizontal": {
+    "file": "native-icons/ConstraintHorizontal.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Horizontal\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "ConstraintVertical": {
+    "file": "native-icons/ConstraintVertical.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Vertical\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "ConstraintCoincident": {
+    "file": "native-icons/ConstraintCoincident.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Coincident\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintTangent": {
+    "file": "native-icons/ConstraintTangent.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Tangent\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintEqual": {
+    "file": "native-icons/ConstraintEqual.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Equal\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintParallel": {
+    "file": "native-icons/ConstraintParallel.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Parallel\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintPerpendicular": {
+    "file": "native-icons/ConstraintPerpendicular.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Perpendicular\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintFix": {
+    "file": "native-icons/ConstraintFix.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Fix\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintMidPoint": {
+    "file": "native-icons/ConstraintMidPoint.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_MidPoint\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintConcentric": {
+    "file": "native-icons/ConstraintConcentric.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Concentric\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintCollinear": {
+    "file": "native-icons/ConstraintCollinear.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Collinear\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintSymmetry": {
+    "file": "native-icons/ConstraintSymmetry.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Symmetry\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstraintSmooth": {
+    "file": "native-icons/ConstraintSmooth.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Smooth\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SketchPolygonConstraintCmd": {
+    "file": "native-icons/SketchPolygonConstraintCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Constraint_Polygon\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SketchStop": {
+    "file": "native-icons/SketchStop.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\sketch_stop\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SketchAutoConstrainAndFinish": {
+    "file": "native-icons/SketchAutoConstrainAndFinish.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\finish\\finishAndAutoConstrain\\32x32-weave_light.svg",
+    "variant": "32x32-weave_light.svg"
+  },
+  "SelectCommand": {
+    "file": "native-icons/SelectCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\select\\select\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SelectByBoundaryCommand": {
+    "file": "native-icons/SelectByBoundaryCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\select\\selectbyboundary\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SelectBodyPriorityCommand": {
+    "file": "native-icons/SelectBodyPriorityCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\select\\select\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "MeasureCommand": {
+    "file": "native-icons/MeasureCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\tools\\measure\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionSelectBodiesBySizeCommand": {
+    "file": "native-icons/FusionSelectBodiesBySizeCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\tools\\select_bysize\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionAddCanvasCommand": {
+    "file": "native-icons/FusionAddCanvasCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\canvas_create\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "SketchImportSVG": {
+    "file": "native-icons/SketchImportSVG.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\Import_SVG\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SketchCreate": {
+    "file": "native-icons/SketchCreate.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\sketch\\sketch_create\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "Extrude": {
+    "file": "native-icons/Extrude.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\extrude\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionFilletEdgesCommand": {
+    "file": "native-icons/FusionFilletEdgesCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\fillet\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionHoleCommand": {
+    "file": "native-icons/FusionHoleCommand.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\hole\\32x32.svg",
+    "variant": "32x32.svg"
+  },
+  "Revolve": {
+    "file": "native-icons/Revolve.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\revolve\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "Sweep": {
+    "file": "native-icons/Sweep.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\sweep\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SolidLoft": {
+    "file": "native-icons/SolidLoft.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\loft\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionRibCommand": {
+    "file": "native-icons/FusionRibCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\rib\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionWebCommand": {
+    "file": "native-icons/FusionWebCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\web\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionThreadCommand": {
+    "file": "native-icons/FusionThreadCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\thread\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PrimitiveBox": {
+    "file": "native-icons/PrimitiveBox.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\primitive_box\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PrimitiveCylinder": {
+    "file": "native-icons/PrimitiveCylinder.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\primitive_cylinder\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PrimitiveSphere": {
+    "file": "native-icons/PrimitiveSphere.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\primitive_sphere\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PrimitiveTorus": {
+    "file": "native-icons/PrimitiveTorus.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\primitive_torus\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PrimitiveCoil": {
+    "file": "native-icons/PrimitiveCoil.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\primitive_coil\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PrimitivePipe": {
+    "file": "native-icons/PrimitivePipe.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\primitive_pipe\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ChamferCmd": {
+    "file": "native-icons/ChamferCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\chamfer\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionChamferCommand": {
+    "file": "native-icons/FusionChamferCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\chamfer\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PatternRectangular": {
+    "file": "native-icons/PatternRectangular.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\pattern\\pattern_rectangular\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PatternCircular": {
+    "file": "native-icons/PatternCircular.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\pattern\\pattern_circular\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PatternOnPath": {
+    "file": "native-icons/PatternOnPath.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\pattern\\pattern_path\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "MirrorCommand": {
+    "file": "native-icons/MirrorCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\pattern\\pattern_mirror\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ModifyScale": {
+    "file": "native-icons/ModifyScale.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\scale\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "CombineCmd": {
+    "file": "native-icons/CombineCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\combine\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "SplitBodyCmd": {
+    "file": "native-icons/SplitBodyCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\split\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "DeleteCmd": {
+    "file": "native-icons/DeleteCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\delete\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionPressPullCommand": {
+    "file": "native-icons/FusionPressPullCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\presspull\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "PressPullCmd": {
+    "file": "native-icons/PressPullCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\presspull\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPlaneAtAngleCommand": {
+    "file": "native-icons/ConstructionPlaneAtAngleCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_angle\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPlaneOffsetFromPlaneCommand": {
+    "file": "native-icons/ConstructionPlaneOffsetFromPlaneCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_offset\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPlanePerpendicularToPlaneCommand": {
+    "file": "native-icons/ConstructionPlanePerpendicularToPlaneCommand.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_perpendicular_plane\\32x32.svg",
+    "variant": "32x32.svg"
+  },
+  "ConstructionPlaneFromThreePointsCommand": {
+    "file": "native-icons/ConstructionPlaneFromThreePointsCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_three_points\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPlaneAlongPathCommand": {
+    "file": "native-icons/ConstructionPlaneAlongPathCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_onpath\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPlaneFromTwoEdgesCommand": {
+    "file": "native-icons/ConstructionPlaneFromTwoEdgesCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_point_face\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionMidPlaneCommand": {
+    "file": "native-icons/ConstructionMidPlaneCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_midplane\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionTangentPlaneCommand": {
+    "file": "native-icons/ConstructionTangentPlaneCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\plane_tangent\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionAxisThroughEdgeCommand": {
+    "file": "native-icons/ConstructionAxisThroughEdgeCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\axis_line\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionAxisThroughTwoPointsCommand": {
+    "file": "native-icons/ConstructionAxisThroughTwoPointsCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\axis_two_points\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionAxisThroughCylinderCommand": {
+    "file": "native-icons/ConstructionAxisThroughCylinderCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\axis_center\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionAxisFromTwoPlanesCommand": {
+    "file": "native-icons/ConstructionAxisFromTwoPlanesCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\axis_two_planes\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionAxisNormalToFaceCommand": {
+    "file": "native-icons/ConstructionAxisNormalToFaceCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\axis_at_point\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPointFromPointCommand": {
+    "file": "native-icons/ConstructionPointFromPointCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\point_vertex\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPointThroughTwoEdgesCommand": {
+    "file": "native-icons/ConstructionPointThroughTwoEdgesCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\point_two_edges\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPointFromThreePlanesCommand": {
+    "file": "native-icons/ConstructionPointFromThreePlanesCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\point_three_planes\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPointAlongPathCommand": {
+    "file": "native-icons/ConstructionPointAlongPathCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\point_onpath\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPointFromCircleOrSphereCommand": {
+    "file": "native-icons/ConstructionPointFromCircleOrSphereCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\point_center\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "ConstructionPointAtEdgeAndPlaneCommand": {
+    "file": "native-icons/ConstructionPointAtEdgeAndPlaneCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\construction\\point_edge_plane\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "OrthographicViewCommand": {
+    "file": "native-icons/OrthographicViewCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\view\\orthographic\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "PerspectiveViewCommand": {
+    "file": "native-icons/PerspectiveViewCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\view\\perspective\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "StyleShadedCommand": {
+    "file": "native-icons/StyleShadedCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\view\\style_shaded\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "StyleShadedWithEdgesCommand": {
+    "file": "native-icons/StyleShadedWithEdgesCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\view\\style_shaded_edges\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "StyleHiddenLineRemovedCommand": {
+    "file": "native-icons/StyleHiddenLineRemovedCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\view\\style_hiddenline_removed\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "StyleWireframeCommand": {
+    "file": "native-icons/StyleWireframeCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\view\\style_wireframe\\32x32.png",
+    "variant": "32x32.png"
+  },
+  "FusionStartDesignConfigModeCmd": {
+    "file": "native-icons/FusionStartDesignConfigModeCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\Modeling\\DesignConfigurationMode\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionConfigurationRulesCmd": {
+    "file": "native-icons/FusionConfigurationRulesCmd.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\Modeling\\ConfigurationRules\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionShowDesignConfigPanelCmd": {
+    "file": "native-icons/FusionShowDesignConfigPanelCmd.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\DesignConfigurations\\SwitchConfiguration\\32x32.svg",
+    "variant": "32x32.svg"
+  },
+  "NewAssemblyFromPartCommand": {
+    "file": "native-icons/NewAssemblyFromPartCommand.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\Assembly\\NewAssemblyFromPart\\32x32-weave_light.svg",
+    "variant": "32x32-weave_light.svg"
+  },
+  "PullDeriveCommand": {
+    "file": "native-icons/PullDeriveCommand.svg",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\File\\PushDerive\\24x24-weave_light.svg",
+    "variant": "24x24-weave_light.svg"
+  },
+  "FusionHalfSectionViewCommand": {
+    "file": "native-icons/FusionHalfSectionViewCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\VisualAnalysis\\HalfSection\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "AutomatedModelingCommand": {
+    "file": "native-icons/AutomatedModelingCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\automated_modeling\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionShellBodyCommand": {
+    "file": "native-icons/FusionShellBodyCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\solid\\shell\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionCombineCommand": {
+    "file": "native-icons/FusionCombineCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\combine\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "FusionSplitBodyCommand": {
+    "file": "native-icons/FusionSplitBodyCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\modify\\split\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  },
+  "TSplineBaseFeatureCreationCommand": {
+    "file": "native-icons/TSplineBaseFeatureCreationCommand.png",
+    "source": "Fusion\\UI\\FusionUI\\Resources\\TSpline\\TSplineBaseFeatureCreation\\32x32@2x.png",
+    "variant": "32x32@2x.png"
+  }
+}
