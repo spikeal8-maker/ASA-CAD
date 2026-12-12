@@ -91,6 +91,11 @@ module.exports = {
     host: '0.0.0.0',
     historyApiFallback: true,
     hot: true,
+    // Warnings (asset size hints) must not mask the running product in the
+    // dev overlay; only real errors and runtime errors interrupt the page.
+    client: {
+      overlay: { errors: true, warnings: false, runtimeErrors: true },
+    },
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
