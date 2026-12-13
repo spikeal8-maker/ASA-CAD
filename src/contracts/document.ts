@@ -11,6 +11,8 @@ import type {
   CadSketchId,
   CadStableReferenceId,
 } from './ids';
+import type { DraftLayer } from './draftLayers';
+import { firstSheet, validateDraft, type DraftEntity, type SheetSettings } from './drafting';
 import { createCadId } from './ids';
 import { validateCadPartSketchCollections } from './sketch';
 import { validateCadPartSemantics } from './partSemantics';
@@ -44,7 +46,7 @@ export type {
   CadVerticalDimension,
 } from './sketch';
 
-export const CAD_DOCUMENT_SCHEMA_VERSION = 3 as const;
+export const CAD_DOCUMENT_SCHEMA_VERSION = 4 as const;
 export const ASA_CAD_ENGINE_VERSION = '0.1.0-m1' as const;
 
 export type CadDocumentKind =
@@ -146,13 +148,11 @@ export interface CadAssemblyDocument extends CadBaseDocument {
   stableReferences: CadStableReference[];
 }
 
-export interface CadDrawingSheet {
+export interface CadDrawingSheet extends SheetSettings {
   id: CadSheetId;
+  layers?: DraftLayer[];
   name: string;
-  format: string;
-  orientation: 'portrait' | 'landscape';
-  scale: number;
-  entities: Array<Record<string, unknown>>;
+  entities: DraftEntity[];
 }
 
 export interface CadDrawingDocument extends CadBaseDocument {
@@ -163,8 +163,8 @@ export interface CadDrawingDocument extends CadBaseDocument {
 
 export interface CadFragmentDocument extends CadBaseDocument {
   kind: 'fragment';
-  entities: Array<Record<string, unknown>>;
-  layers: Array<Record<string, unknown>>;
+  entities: DraftEntity[];
+  layers: DraftLayer[];
 }
 
 export interface CadSpecificationDocument extends CadBaseDocument {
@@ -245,7 +245,7 @@ export function createEmptyCadDocument(
     case 'assembly':
       return { ...base, kind, variables: {}, occurrences: [], mates: [], stableReferences: [] };
     case 'drawing':
-      return { ...base, kind, sheets: [], modelReferences: [] };
+      return { ...base, kind, sheets: [firstSheet(createCadId<CadSheetId>('sheet'), base.title)], modelReferences: [] };
     case 'fragment':
       return { ...base, kind, entities: [], layers: [] };
     case 'specification':
@@ -285,6 +285,7 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
   if (!['mm', 'cm', 'm', 'inch'].includes(String(document.units))) {
     throw new Error(`Unsupported CadDocument units: ${String(document.units)}`);
   }
+  if (document.kind === 'drawing' || document.kind === 'fragment') validateDraft(value as CadDrawingDocument | CadFragmentDocument);
   if (document.kind === 'part') {
     validateCadPartSketchCollections(value);
     validateCadPartSemantics(value as CadPartDocument);

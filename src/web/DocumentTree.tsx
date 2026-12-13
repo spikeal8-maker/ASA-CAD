@@ -139,11 +139,11 @@ export function DocumentTree({
         ) : (
           <>
             <TreeRow depth={0} icon={kindIcon(document.kind)} label={document.title} bold />
-            {document.kind === 'assembly' && <TreeRow depth={1} icon="assembly" label="Компоненты появятся в M4A" muted />}
-            {document.kind === 'drawing' && <TreeRow depth={1} icon="drawing" label="Листы появятся в M6" muted />}
-            {document.kind === 'fragment' && <TreeRow depth={1} icon="drawing" label="Геометрия появится в M6" muted />}
-            {document.kind === 'specification' && <TreeRow depth={1} icon="tree" label="Разделы появятся в M6A" muted />}
-            {document.kind === 'text' && <TreeRow depth={1} icon="text" label="Структура появится в M6A" muted />}
+            {document.kind === 'assembly' && <TreeRow depth={1} icon="assembly" label={`Компоненты · ${document.occurrences.length}`} muted />}
+            {document.kind === 'drawing' && <TreeRow depth={1} icon="drawing" label={`Листы · ${document.sheets.length}`} muted />}
+            {document.kind === 'fragment' && <TreeRow depth={1} icon="drawing" label={`Объекты · ${document.entities.length}`} muted />}
+            {document.kind === 'specification' && <TreeRow depth={1} icon="tree" label={`Разделы · ${document.sections.length}`} muted />}
+            {document.kind === 'text' && <TreeRow depth={1} icon="text" label={`Страницы · ${document.pages.length}`} muted />}
           </>
         )}
       </div>

@@ -98,6 +98,17 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Exercise editable drawing, fragment and sheet persistence
+        run: npm run test:drawing:browser
+
+      - name: Upload drawing evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asa-cad-drawing-browser
+          path: test-results/kompas-drawing/after-*.png
+          retention-days: 30
+
       - name: Exercise desktop and phone ASA shell
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/

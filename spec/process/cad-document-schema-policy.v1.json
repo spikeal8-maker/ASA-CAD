@@ -1,7 +1,7 @@
 {
   "policyVersion": 1,
   "schemaVersionSemantics": "exact-persisted-grammar",
-  "currentCadDocumentSchemaVersion": 3,
+  "currentCadDocumentSchemaVersion": 4,
   "persistedUnionDiscriminantAdditionRequiresSchemaBump": true,
   "readMustNotSilentlyRewriteStoredDocuments": true,
   "schemas": [
@@ -28,6 +28,15 @@
       "constraintTypes": ["horizontal", "vertical", "parallel", "perpendicular", "tangent", "concentric", "equal", "symmetric", "pointOnCurve", "fixed", "coincident"],
       "dimensionTypes": ["linear", "horizontal", "vertical", "diameter", "radius", "angular"],
       "fixture": "tests/fixtures/schema/v3-part-angular.json"
+    },
+    {
+      "version": 4,
+      "documentKinds": ["part", "assembly", "drawing", "fragment", "specification", "text"],
+      "sketchEntityTypes": ["line", "circle", "arc"],
+      "constraintTypes": ["horizontal", "vertical", "parallel", "perpendicular", "tangent", "concentric", "equal", "symmetric", "pointOnCurve", "fixed", "coincident"],
+      "dimensionTypes": ["linear", "horizontal", "vertical", "diameter", "radius", "angular"],
+      "draftTypes": ["point","line","polyline","rectangle","polygon","circle","arc","ellipse","axis","linear","angular","radius","diameter","text","leader"],
+      "fixture": "tests/fixtures/schema/v4-drawing.json"
     }
   ]
 }
