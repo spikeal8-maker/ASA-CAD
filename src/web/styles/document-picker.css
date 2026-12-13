@@ -1,0 +1,60 @@
+.cad-picker.new-document-dialog {
+  border:0; border-radius:14px; padding:0; width:min(760px, 95vw); max-height:94dvh;
+  background:#fff; color:#19304a; font:14px/1.35 "Segoe UI", Arial, sans-serif;
+  box-shadow:0 14px 70px #0f233e42; text-align:left;
+}
+:root[data-k-theme=dark] .cad-picker .cad-kinds button[aria-pressed=true] { background:var(--k-tree-sel); border-color:var(--k-select-line) }
+:root[data-k-theme=dark] .cad-picker button:not(.primary) { background:var(--k-field); color:var(--k-text); border-color:var(--k-field-border) }
+:root[data-k-theme=dark] .cad-picker footer span,:root[data-k-theme=dark] .cad-picker-list span { color:var(--k-text-muted) }
+.cad-picker::backdrop { background:#112d4666; backdrop-filter:blur(3px) }
+.cad-picker > div { padding:24px }
+.cad-picker.new-document-dialog header { padding:0; border:0; min-height:32px }
+.cad-picker header, .cad-picker footer, .cad-picker-list button { display:flex; gap:10px; align-items:center; justify-content:space-between }
+.cad-picker.new-document-dialog h2 { font-size:22px; margin:0; font-weight:600 }
+.cad-picker-options { display:flex; gap:16px }
+.cad-picker-options label { flex:1; min-width:0 }
+.cad-picker-options select { min-width:0; width:100%; font-weight:400 }
+.cad-picker button, .cad-picker select, .cad-picker input { font:inherit; border:1px solid #cad7e4; border-radius:7px; color:inherit; background:white; padding:10px 15px }
+.cad-picker button { cursor:pointer }
+.cad-picker button:hover { background:#f0f7ff; border-color:#83b0dd }
+.cad-picker.new-document-dialog header button { font-size:24px; padding:0 9px; border:none; color:#51647c }
+.cad-picker .cad-kinds { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:20px 0 0; gap:10px }
+.cad-picker .cad-kinds button {
+  display:flex; flex-direction:column; align-items:flex-start; text-align:left; justify-content:flex-start;
+  min-height:128px; padding:14px; gap:8px; position:relative; border-radius:9px;
+}
+.cad-picker .cad-kinds button[aria-pressed=true] { border-color:#1264bc; box-shadow:inset 0 0 0 1px #1264bc; background:#eef6ff }
+.cad-picker .cad-kinds button[aria-pressed=true]::after {
+  content:"✓"; position:absolute; right:12px; top:12px; border-radius:50%; width:18px; text-align:center;
+  font:700 12px/18px Arial; background:#1264bc; color:white
+}
+.cad-kinds svg { width:42px; height:42px }
+.cad-kinds strong { font-size:16px; font-weight:600 }
+.cad-kinds small,.cad-picker footer span,.cad-picker-list span { display:block; font-size:13px; color:#526981; margin-top:3px }
+.cad-picker label { display:grid; gap:7px; margin:20px 0; font-weight:600 }
+.cad-picker input { font-weight:400; width:100%; min-width:0; box-sizing:border-box }
+.cad-picker footer { padding-top:16px; border-top:1px solid #e3eaf1 }
+.cad-picker footer span { margin-right:auto }
+.cad-picker .primary { color:white; background:#145ea9; border-color:#145ea9; font-weight:600 }
+.cad-picker .primary:hover { background:#114b85 }
+.cad-picker .primary:disabled { opacity:.45 }
+.cad-import { display:grid;gap:8px;padding:12px;border:1px solid #99b5cf;border-radius:4px; background:#e9f4ff; color:#153655 }
+.cad-import label { display:grid; gap:8px; font-size:14px; font-weight:500 }
+.cad-import input[type=file] { min-width:0; max-width:100%; height:auto; padding:6px; background:white; color:#18263f }
+.cad-picker-list { display:grid; gap:6px; margin-top:18px }
+.cad-picker-list button { text-align:left; overflow-wrap:anywhere }
+.cad-picker-list span { flex-shrink:0 }
+@media(max-width:680px) {
+  .cad-picker > div { padding:14px }
+  .cad-picker-options { display:grid; gap:8px; margin:10px 0 }
+  .cad-picker .cad-picker-options label { margin:0; gap:3px }
+  .cad-picker .cad-kinds { grid-template-columns:1fr 1fr; gap:6px; padding-top:10px }
+  .cad-picker .cad-kinds button { padding:9px; min-height:98px; gap:3px }
+  .cad-kinds strong { font-size:14px }
+  .cad-kinds svg { width:30px; height:30px }
+  .cad-kinds small { font-size:11px }
+  .cad-picker.new-document-dialog h2 { font-size:18px }
+  .cad-picker footer span { display:none }
+  .cad-picker footer button { padding:10px }
+  .cad-picker-list span { flex-shrink:1 }
+}

@@ -1,5 +1,7 @@
 export * from './ids';
 export * from './document';
+export * from './drafting';
+export * from './draftLayers';
 export * from './commands';
 export * from './commandRegistry';
 export * from './application';

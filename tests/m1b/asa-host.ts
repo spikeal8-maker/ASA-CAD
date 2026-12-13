@@ -56,7 +56,7 @@ const host = new AsaLabCadProjectHost({ projectId: 'project one', fetch: fakeFet
 const opened = await host.load();
 assert.equal(opened.revision, 5);
 assert.equal(opened.document.schemaVersion, CAD_DOCUMENT_SCHEMA_VERSION);
-assert.equal(CAD_DOCUMENT_SCHEMA_VERSION, 3);
+assert.equal(CAD_DOCUMENT_SCHEMA_VERSION, 4);
 assert.equal(stored.schemaVersion, 2, 'ASA Lab GET draft must remain stored as v2 after in-memory migration');
 assert.deepEqual(calls.map((call) => [call.method, call.url]), [['GET', '/api/projects/project%20one']]);
 

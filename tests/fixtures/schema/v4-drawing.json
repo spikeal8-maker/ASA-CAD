@@ -1,0 +1,14 @@
+{
+  "kind": "drawing", "schemaVersion": 4, "engineVersion": "schema-v4-fixture",
+  "documentId": "doc_drawing", "title": "Пластина", "units": "mm", "metadata": {},
+  "linkedDocuments": [], "modelReferences": [],
+  "sheets": [{
+    "id": "sheet_a4", "name": "Лист 1", "format": "A4", "orientation": "portrait", "scale": 1,
+    "stamp": {"designation":"АБ.01","name":"Пластина","author":"","checked":"","material":"","group":""},
+    "entities": [
+      {"id":"plate","type":"rectangle","style":"main","points":[[45,120],[145,160]]},
+      {"id":"hole","type":"circle","style":"main","points":[[60,140],[65,140]],"centerMark":true},
+      {"id":"dim","type":"diameter","style":"thin","points":[[85,180]],"source":"hole"}
+    ]
+  }]
+}

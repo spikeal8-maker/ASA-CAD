@@ -10,15 +10,11 @@ import type {
   CadCommandResult,
 } from '../contracts/commands';
 import type {
-  CadBody,
   CadDocument,
-  CadFeature,
   CadPartDocument,
   CadStableReference,
 } from '../contracts/document';
 import type {
-  CadBodyId,
-  CadFeatureId,
   CadStableReferenceId,
 } from '../contracts/ids';
 import { createCadId } from '../contracts/ids';
@@ -30,6 +26,9 @@ import {
   isSketchGrowthCommand,
   isSketchGrowthCommandId,
 } from './commands/SketchCommandHandlers';
+
+import { applyDocumentEdit, editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
+import { applyFeature } from './commands/PartFeatures';
 
 function cloneDocument<T extends CadDocument>(document: T): T {
   return structuredClone(document);
@@ -71,6 +70,7 @@ export class CadApplicationImpl implements CadApplication {
   getCommandAvailability(id: CadCommandId): CadCommandAvailability {
     if (this.disposed) return { enabled: false, reason: 'Application is disposed' };
 
+    if (isEditId(id)) return editAvailability(this.document.kind, id);
     if (id === 'document.rebuild') return { enabled: true };
     if (this.document.kind !== 'part') {
       return { enabled: false, reason: 'Command requires a Part document' };
@@ -131,7 +131,7 @@ export class CadApplicationImpl implements CadApplication {
       }
       return result;
     } catch (error) {
-      this.document = before;
+      if (!isEdit(command)) this.document = before;
       return errorResult(error);
     }
   }
@@ -254,76 +254,20 @@ export class CadApplicationImpl implements CadApplication {
   }
 
   private applyDocumentCommand(command: Exclude<CadCommand, { id: 'document.rebuild' }>): CadCommandResult {
+    if (isEdit(command)) {
+      // Validate before publishing. Failed commands must leave live references held by the editor intact.
+      const candidate = cloneDocument(this.document);
+      const result = applyDocumentEdit(candidate, command);
+      Object.assign(this.document, candidate);
+      return result;
+    }
     const part = this.requirePart();
 
     if (isSketchGrowthCommand(command)) {
       return applySketchGrowthCommand(part, command);
     }
 
-    switch (command.id) {
-      case 'feature.extrude': {
-        if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
-          throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
-        }
-        if (command.payload.distance <= 0) throw new Error('Extrude distance must be positive');
-        const featureId = createCadId<CadFeatureId>('feature');
-        const feature: CadFeature = {
-          id: featureId,
-          type: 'extrude',
-          name: `Элемент выдавливания ${part.features.filter((item) => item.type === 'extrude').length + 1}`,
-          suppressed: false,
-          parameters: { ...command.payload },
-          inputReferences: [],
-        };
-        part.features.push(feature);
-        const createdIds: Array<CadFeatureId | CadBodyId> = [featureId];
-        if (part.bodies.length === 0) {
-          const bodyId = createCadId<CadBodyId>('body');
-          const body: CadBody = { id: bodyId, name: 'Тело 1', visible: true };
-          part.bodies.push(body);
-          createdIds.push(bodyId);
-        }
-        return { ok: true, changed: true, createdIds };
-      }
-
-      case 'feature.cutExtrude': {
-        if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
-          throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
-        }
-        if (command.payload.end === 'blind' && (!command.payload.distance || command.payload.distance <= 0)) {
-          throw new Error('Blind cut requires a positive distance');
-        }
-        const id = createCadId<CadFeatureId>('feature');
-        part.features.push({
-          id,
-          type: 'cut-extrude',
-          name: `Вырезать выдавливанием ${part.features.filter((item) => item.type === 'cut-extrude').length + 1}`,
-          suppressed: false,
-          parameters: { ...command.payload },
-          inputReferences: [],
-        });
-        return { ok: true, changed: true, createdIds: [id] };
-      }
-
-      case 'feature.fillet': {
-        if (command.payload.radius <= 0) throw new Error('Fillet radius must be positive');
-        for (const referenceId of command.payload.references) {
-          if (!part.stableReferences.some((reference) => reference.id === referenceId)) {
-            throw new Error(`Unknown stable reference: ${referenceId}`);
-          }
-        }
-        const id = createCadId<CadFeatureId>('feature');
-        part.features.push({
-          id,
-          type: 'fillet',
-          name: `Скругление ${part.features.filter((item) => item.type === 'fillet').length + 1}`,
-          suppressed: false,
-          parameters: { radius: command.payload.radius },
-          inputReferences: [...command.payload.references],
-        });
-        return { ok: true, changed: true, createdIds: [id] };
-      }
-    }
+    return applyFeature(part, command);
   }
 
   private async recompute(): Promise<CadCommandResult> {

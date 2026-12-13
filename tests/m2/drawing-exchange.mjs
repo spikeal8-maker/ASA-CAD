@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { exercise } from './drawing-lab.mjs';
+
+await exercise('exchange',async({p,action,draw,save,snap,key,click,button,canvas,entities})=>{
+  const field=s=>p.getByLabel(s);
+  const tab=s=>p.getByRole('tab',{name:s,exact:true});
+  const current=p.locator('.kd-title [role=tab]');
+  const dialogs=p.locator('dialog[open]');
+  const ink=p.locator('[data-print]');
+  const cell=k=>ink.locator('[data-cell="'+k+'"]');
+  const paper=()=>canvas.evaluate(c=>[c.dataset.width,c.dataset.height]);
+  const download=async(id)=>{
+    await action(id);
+    const [file]=await Promise.all([p.waitForEvent('download'),button('Скачать').click()]);
+    return {path:await file.path(),name:file.suggestedFilename(),data:await readFile(await file.path(),'utf8')};
+  };
+  const upload=async(file)=>{
+    await action('draft.import');
+    await p.locator('input[type=file]').setInputFiles({name:file.name,mimeType:'application/octet-stream',buffer:Buffer.from(file.data)});
+  };
+  await snap('portrait');
+  assert.deepEqual(await paper(),['210','297']);
+  await cell('name').locator('[data-pick]').dblclick();
+  await field('Текст ячейки').fill('Кронштейн');
+  await field('Высота, мм').selectOption('7');
+  await field('Шрифт').selectOption('A');
+  await field('Начертание').selectOption('straight');
+  for(const [k,v] of Object.entries({author:'Петров',checked:'Орлова',group:'Школа · 8 класс',date0:'13.12',mass:'0,25',designation:'АСА.02.001',material:'Сталь 20',inventory0:'425',letter0:'У'})){
+    await p.locator('[data-field='+k+']').click();await field('Текст ячейки').fill(v);
+  }
+  await p.locator('[data-field=name]').click();await snap('stamp');
+  await button('Применить').click();await dialogs.waitFor({state:'hidden'});
+  assert.equal(await cell('mass').textContent().then(s=>s.includes('0,25')),true);
+  await key('Control+z');assert.doesNotMatch(await cell('mass').textContent(),/0,25/);
+  await key('Control+y');await save();
+  await p.reload();await canvas.waitFor();
+  assert.match(await cell('inventory0').textContent(),/425/);
+  assert.match(await cell('name').textContent(),/Кронштейн/);
+  assert.ok(+await cell('name').locator('[data-ink]').getAttribute('stroke-width')<.72);
+  await action('drawing.stamp');await field('Текст ячейки').fill('Не сохранять');await key('Escape');
+  assert.doesNotMatch(await cell('designation').textContent(),/Не сохранять/);
+  await action('draft.newSheet');assert.equal(await cell('mass').count(),0);
+  await button('Лист 1 · A4').click();await action('draft.grid');
+  await draw('draft.rectangle',[45,90],[145,160]);await key('Escape');
+  await action('draft.text');await field('Текст надписи').fill('База');
+  await field('Высота, мм').selectOption('5');await field('Поворот, °').fill('30');await click(60,170);await key('Escape');
+  await save();
+  await key('Control+Shift+s');await field('Имя проекта').fill('Лист Б');await button('Создать копию').click();
+  await tab('Лист Б').click();await canvas.waitFor();await countTabs(2);
+  assert.equal(await current.getAttribute('aria-label'),'Лист Б');
+  await action('draft.grid');await draw('draft.line',[110,200],[140,230]);await key('Escape');
+  await tab('Новый чертеж').click();await button('Остаться').click();
+  assert.equal(await current.getAttribute('aria-label'),'Лист Б');
+  await save();await tab('Новый чертеж').click();await p.locator('[role=tab][aria-selected=true][aria-label="Новый чертеж"]').waitFor();
+  await entities.nth(1).waitFor();assert.equal(await entities.count(),2);
+  await button('Закрыть Лист Б').click();await countTabs(1);
+  const own=await download('draft.download');
+  const obj=JSON.parse(own.data);
+  assert.equal(obj.sheets[0].stamp.lettering.name.height,7);
+  assert.equal(obj.sheets[0].entities[1].lettering.rotation,30);
+  assert.equal(obj.sheets.length,2);
+  await upload({name:'invalid.json',data:'{"schemaVersion":222}'});
+  await dialogs.locator('[role=alert]').waitFor();await button('Отмена').click();
+  await upload(own);await dialogs.locator('p').filter({hasText:'листов 2'}).waitFor();
+  await field('Имя проекта').fill('Импорт 1');await button('Открыть в новой вкладке').click();
+  await tab('Импорт 1').waitFor();await countTabs(2);
+  assert.equal(await entities.count(),2);await snap('tabs');
+  const dxf=await download('draft.dxf');assert.match(dxf.data,/POLYLINE/);
+  await upload(dxf);await dialogs.locator('p').filter({hasText:'Объектов 1'}).waitFor();
+  await field('Имя проекта').fill('Контур');await button('Открыть в новой вкладке').click();
+  await p.locator('[data-document-kind=fragment]').waitFor();assert.equal(await entities.count(),1);
+  assert.match(await entities.locator('polyline').getAttribute('points'),/45,90 145,90 145,160/);
+  await button('Закрыть Контур').click();await tab('Импорт 1').waitFor();await countTabs(2);
+  assert.equal(await current.getAttribute('aria-label'),'Импорт 1');
+  await action('draft.printPreview');
+  assert.equal(await dialogs.locator('[data-pick],#kd-grid,[data-hit]').count(),0);
+  assert.equal(await dialogs.locator('svg').getAttribute('width'),'210mm');await button('Закрыть').click();
+  await action('draft.help');await button('Закрыть').click();
+  await button('Закрыть Импорт 1').click();await countTabs(1);
+  await button('Закрыть Новый чертеж').click();await button('Компас').waitFor();
+  await button('Открыть проект — Компас').click();
+  await p.locator('.cad-import input[type=file]').setInputFiles({name:own.name,mimeType:'application/json',buffer:Buffer.from(own.data)});
+  await p.locator('.cad-import button').click();await canvas.waitFor();assert.equal(await entities.count(),2);
+  async function countTabs(n){await current.waitFor();assert.equal(await p.getByRole('tab').count(),n);}
+},null);

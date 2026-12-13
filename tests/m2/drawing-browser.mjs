@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
+
+const home=process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/';
+const root='test-results/kompas-drawing';
+await mkdir(root,{recursive:true});
+const browser=await chromium.launch();
+const p=await browser.newPage({viewport:{width:1440,height:900}});
+const errors=[], wasm=[];
+p.setDefaultTimeout(7500);
+p.on('pageerror',err=>errors.push(err.message));
+p.on('request',req=>{ if (/\.wasm\b/.test(req.url())) wasm.push(req.url()); });
+const snap=name=>p.screenshot({path:root+'/after-'+name+'.png'});
+const button=name=>p.getByRole('button',{name,exact:true});
+const action=id=>p.locator('[data-command-id="'+id+'"]').first().click();
+const key=name=>p.keyboard.press(name);
+const saved=()=>p.evaluate(()=>JSON.parse(JSON.parse(localStorage.getItem('asa-cad-local-project:'+location.pathname.split('/').at(-1)+':state')).serializedDocument));
+const entities=p.locator('[data-entity]');
+const canvas=p.locator('.kd-canvas');
+async function click(x,y) {
+  const pos=await p.locator('[data-model]').evaluate((g,pt)=>{
+    const a=new DOMPoint(...pt).matrixTransform(g.getScreenCTM());
+    return [a.x,a.y];
+  },[x,y]);
+  await p.mouse.click(...pos);
+}
+async function draw(id,...points) { await action(id); for(const point of points)await click(...point); }
+async function save() {
+  await key('Control+s');
+  await p.locator('.kd-title[data-document-dirty="false"]').waitFor();
+}
+async function choose(kind,title) {
+  await p.locator('[data-kind='+kind+']').click();
+  await p.getByLabel('Название проекта').fill(title);
+  await button('Создать и открыть').click();
+}
+try {
+  await p.goto(home);
+  await button('Создать проект — Компас').waitFor();
+  await snap('home');
+  await button('Компас').click();
+  assert.equal(await p.locator('.cad-kinds button').count(),6);
+  await p.locator('[data-kind=drawing]').click();
+  await snap('choose');
+  await p.getByLabel('Шаблон чертежа').selectOption('a4');
+  await choose('drawing','Монтажная пластина');
+  await canvas.waitFor();
+  await snap('drawing');
+  await draw('draft.line',[30,70],[80,70]);
+  await key('Escape');
+  await click(60,70);
+  const line=await entities.getAttribute('data-entity');
+  const length=p.getByLabel('Длина',{exact:true});
+  assert.equal(await length.inputValue(),'50');
+  await length.fill('70');
+  await save();
+  assert.equal((await saved()).sheets[0].entities[0].points[1][0],100);
+  await p.reload(); await canvas.waitFor();
+  assert.equal(await entities.getAttribute('data-entity'),line);
+  await action('draft.zoomIn');
+  await click(60,70); await length.fill('65,5'); await button('Применить').click();
+  await key('Control+z');
+  assert.equal(await entities.locator('line').getAttribute('x2'),'100');
+  await key('Control+y');
+  assert.equal(await entities.locator('line').getAttribute('x2'),'95.5');
+  await click(60,70); await key('Delete'); assert.equal(await entities.count(),0);
+  await action('view.fit');
+  await button('Добавить лист').click();
+  await button('Удалить текущий лист').click();
+  await button('Лист 1 · A4').click();
+  assert.equal(await button('Удалить лист').count(),0);
+  await button('Лист 2 · A4').click();
+  await draw('draft.line',[90,110]); await key('Control+z'); await click(120,110);
+  assert.equal(await entities.count(),0,'undo of sheet creation must discard transient geometry');
+  await action('system.new'); await choose('fragment','Отменённый фрагмент');
+  await button('Остаться').click();
+  await action('system.open');
+  assert.equal(await p.getByText('Отменённый фрагмент').count(),0);
+  await button('Закрыть').click();
+  await draw('draft.rectangle',[65,85],[225,165]);
+  await draw('draft.dimension.linear',[65,165],[225,165],[140,185]);
+  await key('Escape'); await click(100,85);
+  await p.getByLabel('Ширина').fill('170'); await button('Применить').click();
+  assert.equal(await entities.locator('text').textContent(),'170');
+  await key('Control+z');
+  assert.equal(await entities.locator('text').textContent(),'160');
+  await draw('draft.dimension.linear',[65,85],[65,165],[45,130]);
+  for(const x of [85,205])for(const y of [105,145]) {
+    await draw('draft.circle',[x,y],[x+5,y]);
+    await draw('drawing.annotation.centerMark',[x+5,y]);
+  }
+  await draw('draft.circle',[145,125],[165,125]);
+  await draw('drawing.annotation.centerMark',[165,125]);
+  await draw('draft.dimension.diameter',[165,125],[175,155]);
+  await draw('draft.dimension.diameter',[210,145],[240,175]);
+  await draw('draft.dimension.linear',[85,105],[205,105],[140,70]);
+  await draw('draft.dimension.linear',[205,105],[205,145],[240,135]);
+  await action('draft.text');
+  await p.getByLabel('Текст надписи').fill('4 отв.');
+  await click(255,175);
+  await key('Escape');
+  await action('drawing.sheet');
+  await p.getByLabel('Обозначение',{exact:true}).fill('АСА.01.001');
+  await p.getByLabel('Материал').fill('Сталь 20');
+  await p.getByLabel('Организация / класс').fill('ASA CAD · 8 класс');
+  await save();
+  const doc=await saved();
+  assert.equal(doc.sheets[0].stamp.designation,'АСА.01.001');
+  assert.equal(doc.sheets[0].entities.length,13);
+  assert.equal(doc.sheets[0].entities.filter(e=>e.centerMark).length,5);
+  await p.reload();await canvas.waitFor();
+  assert.deepEqual(await entities.evaluateAll(nodes=>nodes.map(n=>n.dataset.entity)),doc.sheets[0].entities.map(e=>e.id));
+  await action('draft.grid'); await snap('plate');
+  const [download]=await Promise.all([p.waitForEvent('download'),action('draft.svg')]);
+  const svg=await readFile(await download.path(),'utf8');
+  await download.saveAs(root+'/plate.svg');
+  assert.match(svg,/297mm/); assert.match(svg,/АСА.01.001/); assert.match(svg,/Ø40/);
+  assert.doesNotMatch(svg,/data-hit|kd-grid/);
+  await action('system.new'); await choose('fragment','Профиль');
+  await p.locator('[data-document-kind=fragment]').waitFor();
+  assert.equal(await p.locator('[data-stamp]').count(),0);
+  await draw('draft.arc',[80,100],[110,100],[80,165]);
+  await save();
+  assert.deepEqual((await saved()).entities[0].points[2],[80,130]);
+  await button('ASA CAD — на главную').click();
+  await button('Продолжить: Монтажная пластина').click(); await canvas.waitFor();
+  assert.equal(await entities.count(),13);
+  await button('ASA CAD — на главную').click();
+  await button('Компас').click();
+  await p.locator('[data-kind=drawing]').click();
+  await p.getByLabel('Шаблон чертежа').selectOption('plate');
+  await button('Создать и открыть').click(); await canvas.waitFor();
+  assert.equal(await entities.count(),13);
+  assert.notEqual(await entities.first().getAttribute('data-entity'),doc.sheets[0].entities[0].id);
+  await action('drawing.layer');
+  await p.getByLabel('Имя нового слоя').fill('Сечение');
+  await button('Добавить слой').click();
+  await draw('draft.line',[110,110],[175,140]);
+  assert.equal(await entities.count(),14);
+  await action('drawing.layer'); await button('Скрыть Сечение').click();
+  await save(); await p.reload(); await canvas.waitFor();
+  assert.equal(await entities.count(),13);
+  await action('drawing.layer'); await button('Показать Сечение').click();
+  assert.equal(await entities.count(),14);
+  assert.deepEqual(wasm,[]);
+  assert.deepEqual(errors,[]);
+  console.log('Drawing browser PASS · six kinds, numeric edit and history, isolated sheets, dimensions, stamp, SVG, reopen, fragment, template and layers');
+} catch(error) {
+  await snap('failure');
+  throw error;
+} finally { await browser.close(); }

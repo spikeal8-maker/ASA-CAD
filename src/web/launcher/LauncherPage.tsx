@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { documentNames } from '../CadDocumentPresentation';
 import { LauncherArt } from './LauncherArt';
 import './launcher.css';
 
@@ -16,6 +17,7 @@ export interface LauncherPageProps {
     id: string;
     title: string;
     mode: 'kompas' | 'fusion';
+    kind: keyof typeof documentNames;
     updatedAt?: string;
     legacy?: boolean;
   }[];
@@ -70,9 +72,9 @@ export function LauncherPage(props: LauncherPageProps) {
 
       <main className="asa-launcher-main">
         <section className="asa-launcher-intro" aria-labelledby="asa-launcher-title">
-          <p className="asa-launcher-eyebrow">3D-моделирование</p>
+          <p className="asa-launcher-eyebrow">Учебная мастерская</p>
           <h1 id="asa-launcher-title">Выберите редактор</h1>
-          <p>От первых фигур до инженерных деталей. Начните новую модель или продолжите свой проект.</p>
+          <p>Создайте чертеж или 3D-модель. Продолжить работу можно в недавних проектах.</p>
         </section>
 
         {props.error && <div className="asa-launcher-error" role="alert">{props.error}</div>}
@@ -80,20 +82,17 @@ export function LauncherPage(props: LauncherPageProps) {
         <section className="asa-launcher-modes" aria-label="Три режима моделирования">
           {props.modes.map((mode) => (
             <article className={`asa-launcher-card asa-launcher-card-${mode.id}`} key={mode.id} aria-labelledby={`asa-mode-${mode.id}`}>
-              <div className="asa-launcher-art">
+              <button type="button" className="asa-launcher-art" disabled={!mode.available} aria-label={`Выбрать ${mode.title}`} onClick={() => props.onCreate(mode.id)}>
                 <LauncherArt mode={mode.id} />
-              </div>
+              </button>
               <div className="asa-launcher-card-body">
-                <h2 id={`asa-mode-${mode.id}`}>{mode.title}</h2>
+                <h2 id={`asa-mode-${mode.id}`}><button disabled={!mode.available} onClick={() => props.onCreate(mode.id)}>{mode.title}</button></h2>
                 <p className="asa-launcher-description">{mode.description}</p>
-                <p className={`asa-launcher-connection${mode.available ? '' : ' asa-launcher-unavailable'}`}>
-                  <span className="asa-launcher-status-dot" aria-hidden="true" />{mode.status}
-                </p>
+                {!mode.available && <p className="asa-launcher-unavailable">{mode.status}</p>}
                 <div className="asa-launcher-card-actions">
-                  <button type="button" className="asa-launcher-create" aria-label={`Создать проект — ${mode.title}`} disabled={!mode.available} onClick={() => props.onCreate(mode.id)}><Glyph name="plus" /><span>Создать проект</span></button>
-                  <button type="button" className="asa-launcher-open" aria-label={`Открыть проект — ${mode.title}`} disabled={!mode.available} onClick={() => props.onOpen(mode.id)}><Glyph name="folder" /><span>Открыть проект</span></button>
+                  <button type="button" className="asa-launcher-create" aria-label={`Создать проект — ${mode.title}`} disabled={!mode.available} onClick={() => props.onCreate(mode.id)}><Glyph name="plus" /><span>Создать</span></button>
+                  <button type="button" className="asa-launcher-open" aria-label={`Открыть проект — ${mode.title}`} disabled={!mode.available} onClick={() => props.onOpen(mode.id)}><Glyph name="folder" /><span>Открыть</span></button>
                 </div>
-                <p className="asa-launcher-location">{mode.available ? 'Сохранение в этом браузере' : 'Редактор не установлен'}</p>
               </div>
             </article>
           ))}
@@ -101,7 +100,7 @@ export function LauncherPage(props: LauncherPageProps) {
 
         <section className="asa-launcher-recent" ref={projects} tabIndex={-1} aria-labelledby="asa-recent-title">
           <div className="asa-launcher-section-heading">
-            <div><h2 id="asa-recent-title">Недавние проекты</h2><p>Модели, сохранённые в этом браузере.</p></div>
+            <div><h2 id="asa-recent-title">Недавние проекты</h2><p>Документы, сохранённые в этом браузере.</p></div>
             {props.onBackup && <button type="button" className="asa-launcher-backup" onClick={props.onBackup}><Glyph name="backup" /><span>Скачать резервную копию</span></button>}
           </div>
           {props.recent.length ? (
@@ -110,7 +109,7 @@ export function LauncherPage(props: LauncherPageProps) {
                 <li key={`${project.mode}:${project.id}`}>
                   <button className="asa-launcher-project" type="button" aria-label={`Продолжить: ${project.title}`} onClick={() => props.onContinue(project.id, project.mode)}>
                     <span className="asa-launcher-project-icon"><Glyph name="folder" /></span>
-                    <span className="asa-launcher-project-name"><strong title={project.title}>{project.title}</strong><span>{project.mode === 'kompas' ? 'Компас' : 'Fusion'}{project.legacy ? ' · Из прежней версии' : ''}</span></span>
+                    <span className="asa-launcher-project-name"><strong title={project.title}>{project.title}</strong><span>{documentNames[project.kind]} · {project.mode === 'kompas' ? 'Компас' : 'Fusion'}{project.legacy ? ' · Из прежней версии' : ''}</span></span>
                     <SavedDate value={project.updatedAt} />
                     <span className="asa-launcher-continue">Продолжить<Glyph name="arrow" /></span>
                   </button>
@@ -118,10 +117,10 @@ export function LauncherPage(props: LauncherPageProps) {
               ))}
             </ul>
           ) : (
-            <div className="asa-launcher-empty"><span><Glyph name="folder" /></span><div><h3>Здесь появятся ваши проекты</h3><p>Создайте модель в Компасе или Fusion и сохраните её.</p></div></div>
+            <div className="asa-launcher-empty"><span><Glyph name="folder" /></span><div><h3>Здесь появятся ваши проекты</h3><p>Создайте первый документ в Компасе или Fusion.</p></div></div>
           )}
         </section>
-        <footer className="asa-launcher-footer"><span>ASA CAD</span><p>Локальные проекты сохраняются в этом браузере.</p></footer>
+
       </main>
     </div>
   );

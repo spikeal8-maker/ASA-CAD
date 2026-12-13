@@ -23,8 +23,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  min-height: 84px;
-  padding: 16px clamp(20px, 4vw, 112px);
+  min-height: 68px;
+  padding: 12px clamp(20px, 4vw, 112px);
   border-bottom: 1px solid var(--launcher-line);
   background: #fff;
 }
@@ -36,8 +36,8 @@
 .asa-launcher-nav button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; line-height: 1.25; white-space: nowrap; }
 .asa-launcher-nav button:hover { background: #f0f5f9; }
 .asa-launcher-nav .asa-launcher-settings { padding: 10px; width: 42px; }
-.asa-launcher-main { width: min(100%, 2800px); margin: 0 auto; padding: clamp(28px, 3vw, 80px) clamp(20px, 4vw, 112px) 28px; }
-.asa-launcher-intro { margin-bottom: clamp(24px, 2.2vw, 48px); }
+.asa-launcher-main { width: min(100%, 1380px); margin: 0 auto; padding: clamp(28px, 3vw, 80px) clamp(20px, 4vw, 112px) 28px; }
+.asa-launcher-intro { margin-bottom: 22px; }
 .asa-launcher-eyebrow { margin: 0 0 7px; color: #16809b; font-size: .75em; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
 .asa-launcher-intro h1 { margin: 0; font-size: clamp(30px, 2.4vw, 56px); line-height: 1.2; font-weight: 700; letter-spacing: -.04em; }
 .asa-launcher-intro > p:last-child { max-width: 780px; margin: 12px 0 0; color: var(--launcher-muted); font-size: 1em; }
@@ -48,25 +48,19 @@
 .asa-launcher-card-fusion { --mode-background: #fcf7ed; }
 .asa-launcher-card-vassalite { --mode-background: #eef8f8; }
 .asa-launcher-card-vassalite .asa-launcher-model-art { opacity: .45; filter: grayscale(1); }
-.asa-launcher-art { display: grid; place-items: center; height: clamp(175px, 17vw, 360px); background: var(--mode-background); border-bottom: 1px solid #e5edf3; }
+.asa-launcher-art { display: grid; place-items: center; height: clamp(145px, 14vw, 222px); background: var(--mode-background); border-bottom: 1px solid #e5edf3; }
 .asa-launcher-model-art { display: block; width: 100%; height: 100%; max-width: 590px; color: #4284a2; }
 .asa-launcher-card-fusion .asa-launcher-model-art { color: #aa8648; }
 .asa-launcher-card-body { display: flex; flex: 1; flex-direction: column; padding: clamp(18px, 1.6vw, 34px); }
 .asa-launcher-card-body h2 { margin: 0 0 8px; color: #143d5b; font-size: clamp(22px, 1.55vw, 34px); line-height: 1.25; font-weight: 650; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.asa-launcher-description { min-height: 3em; margin: 0 0 18px; color: var(--launcher-muted); font-size: .93em; }
-.asa-launcher-connection { display: flex; align-items: flex-start; gap: 7px; margin: auto 0 16px; color: #527162; font-size: .76em; line-height: 1.45; overflow-wrap: anywhere; }
-.asa-launcher-status-dot { width: 6px; height: 6px; flex: 0 0 6px; margin-top: .42em; border-radius: 50%; background: #72a18b; }
-.asa-launcher-unavailable { color: #8a6630; }
-.asa-launcher-unavailable .asa-launcher-status-dot { background: #c9953e; }
-.asa-launcher-card-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.asa-launcher-description { min-height: 1.5em; margin: 0 0 18px; color: var(--launcher-muted); font-size: .93em; }
+.asa-launcher-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top:auto; }
 .asa-launcher-card-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 43px; padding: 10px 12px; border: 1px solid #dce6ee; border-radius: 8px; text-align: center; font-size: .89em; font-weight: 600; line-height: 1.3; }
 .asa-launcher-create { background: #0b3558; color: #fff; }
 .asa-launcher-card-actions .asa-launcher-create { border-color: #0b3558; }
 .asa-launcher-create:not(:disabled):hover { background: #164e76; }
 .asa-launcher-open { background: #fff; color: #254d69; }
 .asa-launcher-open:not(:disabled):hover { background: #f1f7fb; }
-.asa-launcher-location { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 2.8em; margin: 11px 0 -4px; color: #748696; text-align: center; font-size: .7em; line-height: 1.4; }
-.asa-launcher-location .asa-launcher-icon { width: 13px; height: 13px; flex-basis: 13px; }
 .asa-launcher-recent { margin-top: clamp(32px, 2.8vw, 60px); scroll-margin-top: 22px; outline: none; }
 .asa-launcher-recent:focus-visible { outline: 2px solid #0aa4c8; outline-offset: 7px; border-radius: 8px; }
 .asa-launcher-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 17px; }
@@ -87,42 +81,37 @@
 .asa-launcher-empty > span { display: grid; place-items: center; flex: 0 0 44px; color: #7b9bb0; }
 .asa-launcher-empty h3 { margin: 0 0 4px; font-size: .93em; font-weight: 600; }
 .asa-launcher-empty p { margin: 0; color: var(--launcher-muted); font-size: .82em; }
-.asa-launcher-footer { display: flex; align-items: center; gap: 16px; margin-top: 28px; color: #8393a1; font-size: .72em; }
-.asa-launcher-footer p { margin: 0; }
-@media (min-width: 1800px) {
-  .asa-launcher-card-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .asa-launcher-card-actions button { min-height: 48px; }
+.asa-launcher-art { width:100%; padding:0; border:0; border-bottom:1px solid #dfe7ef;
+  background-image:radial-gradient(#47759020 .9px, transparent .9px); background-size:16px 16px }
+.asa-launcher-card-body h2 button { font:inherit; color:inherit; background:none; border:0; padding:0; letter-spacing:inherit }
+.asa-launcher-card-body h2 button:hover:enabled { color:#006fa3 }
+.asa-launcher-art:enabled:hover svg { transform:scale(1.05) }
+.asa-launcher-art svg { transition:transform .2s ease-out }
+.asa-launcher-card-vassalite .asa-launcher-description { display:none }
+.asa-launcher-unavailable { color:#6b7480; margin:0 0 18px; font-size:.93em }
+.asa-launcher-card-actions button { min-width:0; padding:9px 6px }
+@media(max-width:980px) {
+  .asa-launcher-card-actions .asa-launcher-icon { display:none }
+  .asa-launcher-card-body { padding:14px }
 }
-@media (max-width: 760px) {
-  .asa-launcher-header { gap: 12px; flex-wrap: wrap; }
-  .asa-launcher-nav { gap: 3px; }
-   .asa-launcher-projects-link > span { display: none; }
-  .asa-launcher-modes { grid-template-columns: 1fr; }
-  .asa-launcher-card { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
-  .asa-launcher-art { height: 100%; min-height: 225px; border: 0; border-right: 1px solid #e5edf3; }
-  .asa-launcher-card-body { padding: 20px; }
-  .asa-launcher-description { min-height: 0; margin-bottom: 14px; }
-  .asa-launcher-connection { margin-bottom: 12px; }
-  .asa-launcher-section-heading { align-items: flex-start; flex-wrap: wrap; }
-  .asa-launcher-project { gap: 11px; flex-wrap: wrap; padding: 15px; }
-  .asa-launcher-project-name { flex-basis: calc(100% - 65px); }
-  .asa-launcher-project time { margin-left: 54px; }
-  .asa-launcher-continue { margin-left: auto; }
-  .asa-launcher-empty { padding: 20px; }
-}
-@media (max-width: 480px) {
-  .asa-launcher-header { padding: 14px 16px; gap: 14px; }
-  .asa-launcher-logo { width: 36px; height: 36px; flex-basis: 36px; }
-  .asa-launcher-brand { gap: 9px; }
-  .asa-launcher-brand > span { font-size: 20px; }
-  .asa-launcher-nav { width: 100%; justify-content: flex-end; }
-  .asa-launcher-nav .asa-launcher-projects-link { margin-right: auto; padding-left: 0; }
-  .asa-launcher-projects-link > span { display: inline; }
-  .asa-launcher-main { padding: 25px 16px 28px; }
-  .asa-launcher-intro > p:last-child { font-size: 13px; }
-  .asa-launcher-card { display: flex; }
-  .asa-launcher-art { height: 180px; min-height: 180px; border-right: 0; border-bottom: 1px solid #e5edf3; }
-  .asa-launcher-card-body { padding: 21px; }
-  .asa-launcher-location { min-height: 1.4em; }
-  .asa-launcher-footer { align-items: flex-start; gap: 12px; }
+@media(max-width:760px) {
+  .asa-launcher-header { gap:8px; padding:10px 14px; min-height:58px }
+  .asa-launcher-logo { width:36px; height:36px }
+  .asa-launcher-nav { gap:2px }
+  .asa-launcher-nav button { padding:8px }
+  .asa-launcher-projects-link span { display:none }
+  .asa-launcher-main { padding:20px 14px }
+  .asa-launcher-intro h1 { font-size:26px }
+  .asa-launcher-intro > p:last-child { margin-top:5px }
+  .asa-launcher-modes { grid-template-columns:1fr; gap:12px }
+  .asa-launcher-card { display:grid; grid-template-columns:32% 1fr }
+  .asa-launcher-art { height:100%; min-height:130px; overflow:hidden }
+  .asa-launcher-art svg { transform:scale(1.35) }
+  .asa-launcher-card-body { padding:12px }
+  .asa-launcher-card-body h2 { font-size:20px; margin-bottom:5px }
+  .asa-launcher-description, .asa-launcher-unavailable { font-size:12px; margin-bottom:10px }
+  .asa-launcher-card-actions { gap:5px }
+  .asa-launcher-section-heading { align-items:flex-start; flex-direction:column; gap:8px }
+  .asa-launcher-project { padding:12px; gap:8px; min-height:60px }
+  .asa-launcher-project time,.asa-launcher-continue { display:none }
 }
