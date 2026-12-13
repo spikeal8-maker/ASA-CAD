@@ -1,0 +1,71 @@
+import type { CadCommand, CadCommandResult } from '../../contracts/commands';
+import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
+import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
+
+export function applyFeature(part: CadPartDocument,
+  command: CadCommand<'feature.extrude' | 'feature.cutExtrude' | 'feature.fillet'>): CadCommandResult {
+  switch (command.id) {
+    case 'feature.extrude': {
+      if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
+        throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
+      }
+      if (command.payload.distance <= 0) throw new Error('Extrude distance must be positive');
+      const featureId = createCadId<CadFeatureId>('feature');
+      const feature: CadFeature = {
+        id: featureId,
+        type: 'extrude',
+        name: `Элемент выдавливания ${part.features.filter((item) => item.type === 'extrude').length + 1}`,
+        suppressed: false,
+        parameters: { ...command.payload },
+        inputReferences: [],
+      };
+      part.features.push(feature);
+      const createdIds: Array<CadFeatureId | CadBodyId> = [featureId];
+      if (part.bodies.length === 0) {
+        const bodyId = createCadId<CadBodyId>('body');
+        const body: CadBody = { id: bodyId, name: 'Тело 1', visible: true };
+        part.bodies.push(body);
+        createdIds.push(bodyId);
+      }
+      return { ok: true, changed: true, createdIds };
+    }
+
+    case 'feature.cutExtrude': {
+      if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
+        throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
+      }
+      if (command.payload.end === 'blind' && (!command.payload.distance || command.payload.distance <= 0)) {
+        throw new Error('Blind cut requires a positive distance');
+      }
+      const id = createCadId<CadFeatureId>('feature');
+      part.features.push({
+        id,
+        type: 'cut-extrude',
+        name: `Вырезать выдавливанием ${part.features.filter((item) => item.type === 'cut-extrude').length + 1}`,
+        suppressed: false,
+        parameters: { ...command.payload },
+        inputReferences: [],
+      });
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+
+    case 'feature.fillet': {
+      if (command.payload.radius <= 0) throw new Error('Fillet radius must be positive');
+      for (const referenceId of command.payload.references) {
+        if (!part.stableReferences.some((reference) => reference.id === referenceId)) {
+          throw new Error(`Unknown stable reference: ${referenceId}`);
+        }
+      }
+      const id = createCadId<CadFeatureId>('feature');
+      part.features.push({
+        id,
+        type: 'fillet',
+        name: `Скругление ${part.features.filter((item) => item.type === 'fillet').length + 1}`,
+        suppressed: false,
+        parameters: { radius: command.payload.radius },
+        inputReferences: [...command.payload.references],
+      });
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+  }
+}

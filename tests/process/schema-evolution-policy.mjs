@@ -144,6 +144,11 @@ assert.deepEqual(
   'v2->v3 persisted-union delta must be Angular Dimension only',
 );
 
+const draftSource = fs.readFileSync('src/contracts/drafting.ts', 'utf8');
+const draftKinds = draftSource.match(/export const draftTypes = \[([\s\S]+?)\] as const/);
+assert.ok(draftKinds);
+assert.deepEqual([...draftKinds[1].matchAll(/'([^']+)'/g)].map(m => m[1]), currentSchema.draftTypes);
+for (const key of grammarKeys) assert.deepEqual(schemaPolicy.schemas[3][key], v3[key]);
 const compatibility = milestonePolicy.compatibility ?? {};
 for (const flag of [
   'schemaVersionRepresentsExactPersistedGrammar',

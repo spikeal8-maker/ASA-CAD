@@ -10,6 +10,7 @@ export type CadBodyId = Brand<string, 'CadBodyId'>;
 export type CadStableReferenceId = Brand<string, 'CadStableReferenceId'>;
 export type CadOccurrenceId = Brand<string, 'CadOccurrenceId'>;
 export type CadMateId = Brand<string, 'CadMateId'>;
+export type CadDraftId = Brand<string, 'CadDraftId'>;
 export type CadSheetId = Brand<string, 'CadSheetId'>;
 
 export type CadObjectId =
@@ -23,6 +24,7 @@ export type CadObjectId =
   | CadStableReferenceId
   | CadOccurrenceId
   | CadMateId
+  | CadDraftId
   | CadSheetId;
 
 /**

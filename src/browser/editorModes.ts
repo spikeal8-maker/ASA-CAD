@@ -18,9 +18,9 @@ export interface CadModeDefinition {
 }
 
 export const CAD_MODES: readonly CadModeDefinition[] = [
-  { id: 'kompas', title: 'Компас', description: 'Инженерное параметрическое моделирование',
+  { id: 'kompas', title: 'Компас', description: 'Чертежи, фрагменты и 3D-детали',
     available: true, external: false, connection: 'local', projectType: 'cad-document',
-    saving: 'local-revision', operations: ['sketch', 'dimensions', 'extrude', 'save', 'undo'],
+    saving: 'local-revision', operations: ['sketch', 'dimensions', 'extrude', 'draft', 'save', 'undo'],
     status: 'Локальные проекты · без регистрации',
     launch: { kind: 'local', projectPath: id => localCadEditorPath('kompas', id) }, returnHome: 'guarded-home-route' },
   { id: 'fusion', title: 'Fusion', description: 'Параметрическое 3D-моделирование',

@@ -4,6 +4,9 @@ import {
   type CadDocument,
 } from './document';
 
+import { firstSheet } from './drafting';
+import type { CadSheetId } from './ids';
+
 export interface CadDocumentMigrationContext {
   readonly targetSchemaVersion: number;
 }
@@ -54,6 +57,17 @@ registerCadDocumentMigration(1, (input, context) => {
 registerCadDocumentMigration(2, (input, context) => {
   assertFrozenDimensionGrammar(input, 2, SCHEMA_V2_DIMENSION_TYPES);
   return { ...input, schemaVersion: context.targetSchemaVersion };
+});
+
+// v3 only created empty drawings. Give them a deterministic sheet identity in memory.
+// Keep existing sheet contents and reject unsupported records instead of discarding them.
+registerCadDocumentMigration(3, (input, context) => {
+  const next = { ...input, schemaVersion: context.targetSchemaVersion };
+  if (input.kind !== 'drawing' || !Array.isArray(input.sheets)) return next;
+  const initial = firstSheet(('sheet_' + String(input.documentId)) as CadSheetId, String(input.title));
+  return { ...next, sheets: input.sheets.length
+    ? input.sheets.map(sheet => ({ stamp: initial.stamp, ...sheet }))
+    : [initial] };
 });
 
 export function migrateCadDocument(value: string | unknown): CadDocument {

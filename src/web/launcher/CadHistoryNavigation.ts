@@ -18,6 +18,7 @@ interface PendingNavigation {
   kind: 'push' | 'pop';
   target: CadHistoryEntry;
   guard: CadLeaveGuard;
+  beforePush?: () => boolean;
   asked: boolean;
   decision?: boolean;
   resolve(): void;
@@ -54,13 +55,13 @@ export class CadHistoryNavigation {
     };
   }
 
-  go(pathname: string): Promise<void> {
+  go(pathname: string, beforePush?: () => boolean): Promise<void> {
     if (this.disposed || this.pending || pathname === this.accepted.pathname) return Promise.resolve();
     const target = { pathname, index: this.accepted.index + 1 };
     const guard = this.requiredGuard(target);
-    if (!guard) { this.push(target); return Promise.resolve(); }
+    if (!guard) { if (!beforePush || beforePush()) this.push(target); return Promise.resolve(); }
     return new Promise(resolve => {
-      this.pending = { kind: 'push', target, guard, asked: false, resolve };
+      this.pending = { kind: 'push', target, guard, beforePush, asked: false, resolve };
       this.advance();
     });
   }
@@ -117,7 +118,10 @@ export class CadHistoryNavigation {
     if (replay) { this.accept(this.observed); this.complete(); return; }
     if (request.decision === false) { this.complete(); return; }
     if (request.decision === true) {
-      if (request.kind === 'push') { this.push(request.target); this.complete(); }
+      if (request.kind === 'push') {
+        if (!request.beforePush || request.beforePush()) this.push(request.target);
+        this.complete();
+      }
       else { this.phase = 'replaying'; this.advance(); }
       return;
     }

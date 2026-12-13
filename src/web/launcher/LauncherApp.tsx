@@ -1,10 +1,12 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import type { DrawingTemplate } from '../../contracts/drawingTemplate';
 import { CAD_MODES, localCadEditorPath, type CadEditorMode, type CadLaunchMode } from '../../browser/editorModes';
 import { parseCadClientRoute, type CadClientRoute } from '../../browser/routes';
 import { LocalCadProjects, localCadProjectRecoveryKey, type LocalCadProject } from '../../host/LocalCadProjects';
 import { AsaLabCadProjectHost } from '../../host/AsaLabCadProjectHost';
 import { EditorModeContext } from '../EditorMode';
 import { useUiScaleSettingsOpen } from '../UiScaleSettings';
+import { LocalEditorContext } from './LocalEditorContext';
 import { LauncherPage } from './LauncherPage';
 import { ProjectDialog } from './ProjectDialog';
 import { CadNavigationContext, useCadNavigation } from './CadNavigation';
@@ -18,7 +20,8 @@ export function LauncherApp() {
   const catalog = useMemo(() => new LocalCadProjects(), []);
   const route = parseCadClientRoute(navigation.pathname);
   const [recent, setRecent] = useState<LocalCadProject[]>([]), [error, setError] = useState('');
-  const [dialog, setDialog] = useState<{ kind: 'new' | 'open'; mode: CadEditorMode } | null>(null);
+  const [createError, showError] = useState('');
+  const [dialog, setDialog] = useState<{ kind: 'new' | 'open'; mode: CadEditorMode; reopen?: () => void } | null>(null);
   const refresh = () => {
     try {
       const unreadable: string[] = [];
@@ -37,17 +40,23 @@ export function LauncherApp() {
     window.addEventListener('storage', update); window.addEventListener('focus', update);
     return () => { window.removeEventListener('storage', update); window.removeEventListener('focus', update); };
   }, [navigation.pathname]);
-  const launch = (kind: 'new' | 'open', mode: CadLaunchMode) => {
+  const launch = (kind: 'new' | 'open', mode: CadLaunchMode, reopen?: () => void) => {
     if (mode === 'vassalite') { setError('Vassalite недоступен: исходники редактора отсутствуют в ASA-CAD.'); return; }
-    refresh(); setDialog({ kind, mode });
+    refresh(); showError(''); setDialog({ kind, mode, reopen });
   };
   const open = (id: string, mode: CadEditorMode) => {
-    setDialog(null); void navigation.go(localCadEditorPath(mode, id));
+    setDialog(null);
+    if (route.kind === 'local-editor' && route.projectId === id) { dialog?.reopen?.(); return; }
+    void navigation.go(localCadEditorPath(mode, id));
   };
-  const create = (title: string) => {
+  const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate) => {
     if (!dialog) return;
-    try { open(catalog.create(dialog.mode, title), dialog.mode); }
-    catch (reason) { setError(String(reason)); setDialog(null); }
+    const id = crypto.randomUUID();
+    let failed = false;
+    void navigation.go(localCadEditorPath(dialog.mode, id), () => {
+      try { catalog.create(dialog.mode,title,kind,id,template); return true; }
+      catch (reason) { failed = true; showError('Не удалось создать проект. ' + String(reason)); return false; }
+    }).then(() => { if (!failed) setDialog(null); });
   };
   const identity = route.kind === 'local-editor' ? `local:${route.projectId}`
     : route.kind === 'editor' ? `server:${route.projectId}` : navigation.pathname;
@@ -64,9 +73,13 @@ export function LauncherApp() {
         detail="Этот адрес сохранён для интеграции с ASA Lab. Редактируемый локальный проект вместо версии не открывается."
         onHome={() => void navigation.go('/')} />
       : <EditorBoundary key={identity} onHome={() => void navigation.go('/')}>
-        <ProjectEditor key={identity} route={route} catalog={catalog} />
+        <LocalEditorContext.Provider value={route.kind === 'local-editor' ? {
+          choose: (kind, reopen) => launch(kind, route.mode, reopen), projects: () => catalog.list(() => undefined),
+        } : null}>
+          <ProjectEditor key={identity} route={route} catalog={catalog} />
+        </LocalEditorContext.Provider>
       </EditorBoundary>}
-    {dialog && <ProjectDialog {...dialog} projects={recent} onCreate={create}
+    {dialog && <ProjectDialog {...dialog} error={createError} projects={recent} onCreate={create}
       onOpen={id => open(id, dialog.mode)} onClose={() => setDialog(null)} />}
   </CadNavigationContext.Provider>;
 }

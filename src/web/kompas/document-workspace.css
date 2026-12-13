@@ -1,0 +1,63 @@
+.cad-app.kd-workspace {
+  display:flex; flex-direction:column; width:100%; height:100%; padding:0 0 env(safe-area-inset-bottom,0px); min-height:0; overflow:hidden;
+  font:13px/1.35 "Segoe UI",Arial,sans-serif; background:var(--k-panel); color:var(--k-text);
+}
+.kd-workspace * { box-sizing:border-box }
+.kd-workspace :is(button,input,textarea,select) { font:inherit; color:inherit; letter-spacing:normal }
+.kd-workspace :is(input,textarea,select) { min-width:0; background:var(--k-field); color:var(--k-field-text); padding:4px 6px; border:1px solid var(--k-field-border); border-radius:2px }
+.kd-workspace button { padding:4px 7px; background:transparent; border:1px solid transparent; border-radius:2px; cursor:pointer }
+.kd-workspace button:hover:enabled, .kd-workspace button[aria-expanded=true] { background:var(--k-btn-hover) }
+.kd-workspace button:disabled { opacity:.42; cursor:default }
+.kd-workspace button[aria-pressed=true] { background:var(--k-btn-press); border-color:#6b9fce }
+.kd-workspace :is(button,input,textarea,select):focus-visible { outline:2px solid #1485d8; outline-offset:-2px }
+#root:has(.kd-workspace) :is(.ui-scale-status,.mobile-ui-settings-launcher) { display:none }
+.kd-head,.kd-ribbon,.kd-status { zoom:var(--k-zoom); flex-shrink:0 }
+.kd-head { border-bottom:1px solid var(--k-frame); position:relative; z-index:4 }
+.kd-menu,.kd-tabs,.kd-title,.kd-tool,.kd-menu button,.kd-component,.kd-dropdown button { display:flex; align-items:center }
+.kd-menu { background:var(--k-menubar); border-bottom:1px solid var(--k-instr-sep); padding:0 6px }
+.kd-menu button { gap:7px; white-space:nowrap; min-height:28px }
+.kd-brand { font-weight:600!important; margin-right:12px }
+.kd-brand b { background:#126bc6; color:white; font:bold 15px/18px Arial; text-align:center; width:18px; border-radius:3px }
+.kd-search { position:relative; margin-left:auto; min-width:0 }
+.kd-search input { width:min(240px,22vw); font-size:12px; height:23px }
+.kd-tabs { background:var(--k-tabs); padding:3px 6px 0; gap:1px }
+.kd-tabs .kd-tool { padding:3px 6px; margin-bottom:2px }
+.kd-title { align-self:stretch; gap:8px; padding:2px 14px; margin-left:12px; min-width:0; background:var(--k-tab-active); color:var(--k-tab-active-text); border-radius:3px 3px 0 0 }
+.kd-title strong,.kd-message { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.kd-title strong { font-weight:500; max-width:32vw }
+.kd-title span { font-size:11px; opacity:.72; white-space:nowrap }
+.kd-message { margin-left:auto; padding:0 8px; max-width:45%; font-size:12px }
+.kd-dropdown { position:absolute; min-width:190px; max-height:65vh; overflow:auto; background:var(--k-panel); border:1px solid var(--k-frame); box-shadow:0 4px 12px #0002; padding:4px }
+.kd-search .kd-dropdown { right:0 }
+.kd-dropdown button { width:100%; gap:10px; text-align:left }
+.kd-notes { flex:1; overflow:auto; padding:24px; background:#d8dfe6 }
+.kd-notes article { margin:auto; padding:40px; background:white; color:#151923; max-width:930px; min-height:90%; box-shadow:0 4px 12px #0001; overflow:auto }
+.kd-notes h1 { font-size:22px; font-weight:500; margin:0 0 25px }
+.kd-notes textarea { width:100%; height:70vh; border:none; font:16px/1.6 Arial,sans-serif; background:white; color:#14171a; padding:5px }
+.kd-notes table { border-collapse:collapse; width:100%; margin:15px 0 }
+.kd-notes :is(th,td) { border:1px solid #333; font-size:14px; padding:5px; font-weight:400; text-align:center }
+.kd-notes table input { width:100%; border:0; min-width:65px }
+.kd-notes button { border-color:#aab8c5; background:#edf4fd; color:#19304a }
+.kd-notes button:hover:enabled { background:#dbeaf8 }
+.kd-component { gap:10px; flex-wrap:wrap }
+.kd-component input { width:72px }
+.kd-component select { max-width:270px }
+@media(max-width:800px) {
+  .kd-menu { flex-wrap:wrap; padding:0; font-size:12px }
+  .kd-menu button { padding:3px 5px }
+  .kd-brand { margin:0 }
+  .kd-menu { position:relative }
+  .kd-menu .kd-search .kd-dropdown { position:fixed; top:55px; left:10px; right:10px }
+  .kd-search input { width:86px }
+  .kd-menu .kd-search { min-width:0 }
+  .kd-menu .kd-search:focus-within { flex:1 }
+  .kd-menu .kd-search:focus-within input { width:100% }
+  .kd-tabs .kd-tool { padding:4px }
+  .kd-title { padding:2px 5px; margin-left:3px }
+  .kd-title span { display:none }
+  .kd-message { max-width:23%; font-size:11px }
+  .kd-notes { padding:10px }
+  .kd-notes article { padding:18px }
+  .kd-dropdown { left:5px; right:auto; max-width:94vw }
+  .kd-search .kd-dropdown { left:auto; right:0 }
+}

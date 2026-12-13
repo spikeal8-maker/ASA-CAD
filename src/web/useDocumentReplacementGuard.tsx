@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { serializeCadDocument, type CadDocument, type CadDocumentKind } from '../contracts/document';
 import { NewDocumentDialog } from './NewDocumentDialog';
+import { LocalEditorContext } from './launcher/LocalEditorContext';
 import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 
 type ReplacementAction = 'new' | 'open';
@@ -14,19 +15,22 @@ interface DocumentReplacementGuardOptions {
 }
 
 export function useDocumentReplacementGuard(options: DocumentReplacementGuardOptions) {
+  const local = useContext(LocalEditorContext);
   const [newDialogOpen, setNewDialogOpen] = useState(false);
   const [pending, setPending] = useState<ReplacementAction | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingEdit, setPendingEdit] = useState<{apply():Promise<boolean>} | null>(null);
   const [cleanFingerprint, setCleanFingerprint] = useState<string | null>(null);
   const fingerprint = serializeCadDocument(options.document);
-  const dirty = options.dirty && cleanFingerprint !== fingerprint;
+  const dirty = !!pendingEdit || options.dirty && cleanFingerprint !== fingerprint;
 
   const saveDocument = useCallback(async () => {
-    const savedFingerprint = fingerprint;
+    if (pendingEdit && !await pendingEdit.apply()) return false;
+    const savedFingerprint = serializeCadDocument(options.document);
     const saved = await options.save();
     if (saved) setCleanFingerprint(savedFingerprint);
     return saved;
-  }, [fingerprint, options.save]);
+  }, [options.document, pendingEdit, options.save]);
 
   const perform = useCallback(async (action: ReplacementAction) => {
     if (action === 'new') {
@@ -37,12 +41,17 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
   }, [options.open]);
 
   const request = useCallback(async (action: ReplacementAction) => {
+    // Local projects have separate slots. Navigation handles unsaved changes on leaving the current one.
+    if (local) {
+      local.choose(action, () => { if (dirty) setPending('open'); else void perform('open'); });
+      return;
+    }
     if (dirty) {
       setPending(action);
       return;
     }
     await perform(action);
-  }, [dirty, perform]);
+  }, [dirty, perform, local]);
 
   const newDocument = useCallback(async () => request('new'), [request]);
   const openDocument = useCallback(async () => request('open'), [request]);
@@ -80,5 +89,5 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
     </>
   );
 
-  return { newDocument, openDocument, saveDocument, dirty, dialogs };
+  return { newDocument, openDocument, saveDocument, dirty, dialogs, setPendingEdit, pendingEdit };
 }

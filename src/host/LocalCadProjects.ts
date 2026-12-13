@@ -1,3 +1,4 @@
+import { applyDrawingTemplate, type DrawingTemplate } from '../contracts/drawingTemplate';
 import type { CadProjectHost } from '../contracts/application';
 import { createEmptyCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
 import { migrateCadDocument } from '../contracts/migrations';
@@ -13,7 +14,8 @@ export function localCadProjectRecoveryKey(id: string): string {
 }
 
 export interface LocalCadProject {
-  id: string; title: string; mode: CadEditorMode; updatedAt?: string; legacy: boolean;
+  id: string; title: string; kind: CadDocument['kind']; documentId: CadDocument['documentId']; revision: number;
+  mode: CadEditorMode; updatedAt?: string; legacy: boolean;
 }
 export interface LocalCadBackup {
   format: 'asa-cad-local-backup'; version: 1; exportedAt: string;
@@ -74,7 +76,7 @@ export class LocalCadProjects {
         const saved = this.envelope(id);
         if (!saved) return [];
         const document = migrateCadDocument(saved.serializedDocument);
-        return [{ id, title: document.title, legacy: id === 'legacy',
+        return [{ id, title: document.title, kind: document.kind, documentId: document.documentId, revision: saved.revision, legacy: id === 'legacy',
           mode: saved.launcher?.mode === 'fusion' ? 'fusion' as const : 'kompas' as const,
           updatedAt: typeof saved.launcher?.updatedAt === 'string'
             && Number.isFinite(Date.parse(saved.launcher.updatedAt)) ? saved.launcher.updatedAt : undefined }];
@@ -86,11 +88,12 @@ export class LocalCadProjects {
     }).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
   }
 
-  create(mode: CadEditorMode, title: string): string {
+  create(mode: CadEditorMode, title: string, kind: CadDocument['kind'] = 'part', id: string = crypto.randomUUID(), template: DrawingTemplate = 'a4'): string {
     const normalized = title.trim();
     if (!normalized || normalized.length > 120) throw new Error('Введите название проекта длиной до 120 символов');
-    const id = crypto.randomUUID();
-    const document = createEmptyCadDocument('part', { title: normalized });
+    if (this.envelope(id)) throw Error('Проект с этим идентификатором уже существует');
+    const document = createEmptyCadDocument(kind, { title: normalized });
+    if (document.kind === 'drawing') applyDrawingTemplate(document,template);
     this.storage.setItem(`${this.key(id)}:state`, JSON.stringify({
       serializedDocument: serializeCadDocument(document), revision: 0, mutations: {},
       launcher: { mode, updatedAt: new Date().toISOString() },

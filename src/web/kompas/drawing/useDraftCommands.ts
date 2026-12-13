@@ -1,0 +1,135 @@
+import { baseLayer, visibleEntities } from '../../../contracts/draftLayers';
+import { useLayoutEffect, useState } from 'react';
+import { canonicalGeometry, linkDimension, canHatch, distance, isRound, validateGeometry, type DraftDocument, type DraftEntity, type DraftGeometry, type DraftType, type Point, type Stroke } from '../../../contracts/drafting';
+import type { WorkspaceProps } from '../WorkspaceProps';
+import type { CadApplication } from '../../../contracts/application';
+import type { CadDraftId, CadSheetId } from '../../../contracts/ids';
+import { editEnd, hints, parallel, toolIds, translated } from './geometry';
+
+export type DraftMode = DraftType | 'select' | 'pan' | 'trim' | 'extend' | 'offset' | 'hatch' | 'centerMark' | 'layers' | 'sheet';
+export type DraftController = ReturnType<typeof useDraftCommands>;
+const hintByMode = {
+  pan:'Перетаскивайте лист мышью', select:'Выберите объект или команду на панели',
+  trim:'Укажите отсекаемый конец отрезка', extend:'Укажите конец отрезка для продления',
+  offset:'Выберите отрезок или окружность, затем укажите сторону',
+  hatch:'Укажите замкнутый контур для штриховки', centerMark:'Выберите окружность или дугу',
+  layers:'Выберите текущий слой или создайте новый',
+  sheet:'Укажите параметры листа и заполните основную надпись',
+};
+
+export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPendingEdit: WorkspaceProps['setPendingEdit'], snap:boolean) {
+  const [sheetId,chooseSheet] = useState<CadSheetId>();
+  const sheets = doc.kind === 'drawing' ? doc.sheets : [];
+  const sheet = sheets.find(s => s.id === sheetId) ?? sheets[0];
+  const layers=(doc.kind==='drawing' ? sheet.layers : doc.layers) ?? [];
+  const [activeLayer,chooseLayer]=useState(baseLayer);
+  const layer=layers.some(l=>l.name===activeLayer && l.visible) ? activeLayer : baseLayer;
+  const list=visibleEntities(doc.kind==='drawing'?sheet.entities:doc.entities,layers);
+  const [selectedId,select] = useState<CadDraftId>();
+  const selected = list.find(e => e.id===selectedId);
+  const [mode,setMode] = useState<DraftMode>('select');
+  const [points,setPoints] = useState<Point[]>([]);
+  const [style,setStyle] = useState<Stroke>('main');
+  const [text,setText] = useState('');
+  const [sides,setSides] = useState(6);
+  const [gap,setGap] = useState(5);
+  const [direction,setDirection] = useState<NonNullable<DraftGeometry['direction']>>('aligned');
+  const [error,warn] = useState('');
+  const [panel,showPanel] = useState<'tree'|'props'>('tree');
+  useLayoutEffect(()=>{ start(); },[sheet?.id,doc]);
+  const type = mode in toolIds ? mode as DraftType : null;
+  const radial = type === 'diameter' || type === 'radius';
+  const hint = radial && !selected ? 'Укажите окружность или дугу'
+    : type ? hints[type][Math.min(points.length,hints[type].length-1)] : hintByMode[mode as keyof typeof hintByMode];
+
+  function start(next:DraftMode='select', keep?:DraftEntity) {
+    setMode(next); setPoints([]); warn('');
+    const target = keep;
+    select(target?.id);
+    showPanel(next==='select' && !target || next==='pan' ? 'tree' : 'props');
+    if (next==='text' || next==='leader') setText('');
+  }
+  function changeSheet(id?:CadSheetId) { start(); chooseSheet(id); }
+  function geometry(p:Point[]):DraftGeometry {
+    return { type:type!, points:p, ...(layer===baseLayer?{}:{layer}), style: mode==='axis' ? 'center' : ['linear','angular','radius','diameter','leader'].includes(mode) ? 'thin' : style,
+      ...(mode==='text'||mode==='leader'?{text}:{}), ...(mode==='polygon'?{sides}:{}),
+      ...(mode==='linear'?{direction}:{}), ...(radial ? {source:selected?.id} : {}) };
+  }
+  async function commit(g:DraftGeometry, entityId?:CadDraftId) {
+    if (snap && !entityId) g=linkDimension(g,list);
+    const payload={sheetId:sheet?.id, geometry:g};
+    const result = await app.execute(entityId ? {id:'draft.update',payload:{...payload,entityId}} : {id:'draft.create',payload});
+    if (!result.ok) { warn(result.error?.message ?? 'Не удалось построить объект'); return false; }
+    warn(''); setPoints([]);
+    const id=entityId ?? result.createdIds?.[0] as CadDraftId;
+    if (type) {
+      select(undefined);
+    } else {
+      start('select');
+      select(id); showPanel('props');
+    }
+    return true;
+  }
+  async function remove() {
+    if (!selected) return;
+    const r=await app.execute({id:'draft.delete',payload:{sheetId:sheet?.id, entityId:selected.id}});
+    if (!r.ok) warn(r.error?.message ?? 'Ошибка удаления');
+    else start();
+  }
+  function pick(p:Point, e?:DraftEntity) {
+    warn('');
+    try {
+      if (mode==='select') { start('select',e); return; }
+      if (mode==='trim' || mode==='extend') {
+        if (!e) throw Error('Укажите отрезок');
+        void commit(editEnd(e,p,list,mode==='extend'),e.id); return;
+      }
+      if (mode==='offset') {
+        if (selected) void commit(parallel(selected,p,gap));
+        else if (e && ['line','axis','circle'].includes(e.type)) select(e.id);
+        else throw Error('Выберите отрезок или окружность');
+        return;
+      }
+      if (mode==='hatch') {
+        if (!e || !canHatch(e)) throw Error('Нужен прямоугольник, окружность, эллипс, многоугольник или замкнутая ломаная');
+        void commit({...e,hatch:!e.hatch},e.id); return;
+      }
+      if (mode==='centerMark') {
+        if (!e || !isRound(e)) throw Error('Укажите окружность или дугу');
+        void commit({...e,centerMark:!e.centerMark},e.id); return;
+      }
+      if (!type) return;
+      if (radial && !selected) {
+        if (!e || !isRound(e)) throw Error('Укажите окружность или дугу');
+        select(e.id); return;
+      }
+      const next = [...points,p];
+      if (points.length && distance(points[0],p)<1e-5 && points.length===1) throw Error('Укажите другую точку');
+      if (type==='polyline') {
+        if (points.length>=3 && distance(points[0],p)<1e-5) void commit(geometry(next));
+        else setPoints(next);
+      } else if (next.length===hints[type].length) void commit(geometry(next));
+      else setPoints(next);
+    } catch (reason) { warn((reason as Error).message); }
+  }
+  function preview(p?:Point) {
+    if (!p) return;
+    try {
+      if (mode==='offset' && selected) return parallel(selected,p,gap);
+      if (!type || radial && !selected) return;
+      const next = [...points,p];
+      if (next.length<hints[type].length) {
+        if (next.length<2) return;
+        return {type:'polyline', points:type==='angular' && points.length===2 ? [points[1],points[0],p] : next, style:'thin'} as DraftGeometry;
+      }
+      const g = canonicalGeometry(geometry(next));
+      validateGeometry(g);
+      return g;
+    } catch { return; }
+  }
+  return { setPendingEdit,layer,layers,chooseLayer,mode,type,selected,list,sheets,sheet,changeSheet,points,style,setStyle,text,setText,sides,setSides,gap,setGap,
+    direction,setDirection,hint,error,warn,panel,showPanel,start,commit,remove,pick,geometry,preview,radial,
+    copy:()=>{ if (selected) void commit(translated(selected,[5,5])); },
+    finish:()=>{ if (type==='polyline' && points.length>=2) void commit(geometry(points)); },
+  };
+}

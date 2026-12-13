@@ -1,35 +1,45 @@
 import { useState } from 'react';
+import type { DrawingTemplate } from '../../contracts/drawingTemplate';
 import type { CadEditorMode } from '../../browser/editorModes';
+import type { CadDocumentKind } from '../../contracts/document';
 import type { LocalCadProject } from '../../host/LocalCadProjects';
+import { documentNames } from '../CadDocumentPresentation';
+import { DocumentKinds, DocumentModal } from '../NewDocumentDialog';
+
+const suggested = { part:'Новая деталь', assembly:'Новая сборка', drawing:'Новый чертеж', fragment:'Новый фрагмент',
+  text:'Новый текстовый документ', specification:'Новая спецификация' };
 
 export function ProjectDialog(props: {
-  kind: 'new' | 'open'; mode: CadEditorMode; projects: LocalCadProject[];
-  onCreate(title: string): void; onOpen(id: string): void; onClose(): void;
+  error: string; kind: 'new' | 'open'; mode: CadEditorMode; projects: LocalCadProject[];
+  onCreate(title: string, kind: CadDocumentKind, template:DrawingTemplate): void; onOpen(id: string): void; onClose(): void;
 }) {
-  const [title, setTitle] = useState('Новая деталь');
-  const modeName = props.mode === 'kompas' ? 'Компас' : 'Fusion';
-  return <div className="modal-backdrop" role="presentation" onMouseDown={event => {
-    if (event.target === event.currentTarget) props.onClose();
-  }}>
-    <section className="new-document-dialog launcher-project-dialog" role="dialog" aria-modal="true"
-      aria-labelledby="project-dialog-title" onKeyDown={event => {
-        if (event.key === 'Escape') { event.stopPropagation(); props.onClose(); }
-      }}>
-      <header><h2 id="project-dialog-title">{props.kind === 'new' ? 'Создать проект' : 'Открыть проект'} · {modeName}</h2>
-        <button type="button" aria-label="Закрыть" onClick={props.onClose}>×</button></header>
-      {props.kind === 'new' ? <form onSubmit={event => { event.preventDefault(); props.onCreate(title); }}>
-        <label>Название проекта<input autoFocus aria-label="Название проекта" value={title} maxLength={120}
-          required onChange={event => setTitle(event.target.value)} /></label>
-        <p>Проект сохранится в этом браузере. Компас и Fusion открывают один формат документа.</p>
-        <footer><button type="button" onClick={props.onClose}>Отмена</button>
-          <button className="primary" type="submit" disabled={!title.trim()}>Создать и открыть</button></footer>
-      </form> : <div className="launcher-project-picker">
-        <p>Каждую из этих моделей можно продолжить в выбранном редакторе.</p>
-        {props.projects.length ? props.projects.map(project => <button type="button" key={project.id}
-          onClick={() => props.onOpen(project.id)}><strong>{project.title}</strong>
-          <span>{project.legacy ? 'Из прежней версии' : project.mode === 'kompas' ? 'Компас' : 'Fusion'}</span></button>)
-          : <p>Сохранённых проектов пока нет. Создайте первую модель на главной странице.</p>}
-      </div>}
-    </section>
-  </div>;
+  const [kind, select] = useState<CadDocumentKind>('part');
+  const [custom, rename] = useState<string>();
+  const [template,setTemplate]=useState<DrawingTemplate>('a4');
+  const title = custom ?? (kind==='drawing' && template==='plate' ? 'Монтажная пластина' : suggested[kind]);
+  const kompas = props.mode === 'kompas';
+  const projects = props.projects.filter(p => kompas || p.kind === 'part');
+  return <DocumentModal title={`${props.kind === 'new' ? 'Создать проект' : 'Открыть проект'} · ${kompas ? 'Компас' : 'Fusion'}`} onClose={props.onClose}>
+    {props.kind === 'new' ? <form onSubmit={event => { event.preventDefault(); props.onCreate(title, kind, template); }}>
+      {kompas && <DocumentKinds selected={kind} choose={select} />}
+      <div className="cad-picker-options">
+      {kind==='drawing' && <label>Шаблон чертежа<select value={template} onChange={e=>setTemplate(e.target.value as DrawingTemplate)}>
+        <option value="a4">А4 · альбомный</option>
+        <option value="a4-portrait">А4 · книжный</option>
+        <option value="a3">А3 · альбомный</option>
+        <option value="plate">Учебный пример · Монтажная пластина</option>
+      </select></label>}
+      <label>Название проекта<input aria-label="Название проекта" value={title} maxLength={120} required
+        onFocus={event => event.target.select()} onChange={event => rename(event.target.value)} /></label>
+      </div>
+      {props.error && <p role="alert">{props.error}</p>}
+      <footer><span>Сохранение в этом браузере</span>
+        <button type="button" onClick={props.onClose}>Отмена</button>
+        <button className="primary" type="submit" disabled={!title.trim()}>Создать и открыть</button></footer>
+    </form> : <div className="cad-picker-list">
+      {projects.length ? projects.map(p => <button type="button" key={p.id} onClick={() => props.onOpen(p.id)}>
+        <strong>{p.title}</strong><span>{documentNames[p.kind]} · {p.legacy ? 'Из прежней версии' : p.mode === 'kompas' ? 'Компас' : 'Fusion'}</span>
+      </button>) : <p>{kompas ? 'Здесь появятся сохранённые документы.' : 'Нет сохранённых деталей для Fusion.'}</p>}
+    </div>}
+  </DocumentModal>;
 }
