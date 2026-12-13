@@ -1,3 +1,4 @@
+import { projectDrawing } from '../../src/application/drawingViews';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CadApplicationImpl, createEmptyCadDocument, linkDimension, migrateCadDocument, serializeCadDocument,
@@ -75,4 +76,17 @@ assert.equal(app.getCommandAvailability('draft.create').enabled,false);
 assert.equal((await create(line)).ok,false);
 const fixture=readFileSync('tests/fixtures/schema/v4-drawing.json','utf8');
 assert.deepEqual(migrateCadDocument(fixture),JSON.parse(fixture));
+// A symmetric box cannot reveal a mirrored left profile. Use a triangular prism.
+const prism={
+  bounds:{minX:0,minY:0,minZ:0,maxX:60,maxY:40,maxZ:10},runtimeRevision:'prism',
+  meshes:[{meshId:'wedge',positions:new Float32Array([0,0,0,0,40,0,0,0,10,60,0,0,60,40,0,60,0,10]),
+    indices:new Uint32Array([0,2,1,3,4,5,0,1,4,0,4,3,1,2,5,1,5,4,2,0,3,2,3,5]),
+    normals:new Float32Array(),faceGroups:[0,3,6,12,18].map((start,i)=>({start,count:i<2?3:6,faceIndex:i}))}],
+};
+const shape=projectDrawing(prism,'left',[0,0],5,15).flatMap(e=>e.points);
+assert.ok(shape.some(([x,y])=>x===20&&y===5),'High edge must be at the right of the left view');
+assert.ok(!shape.some(([x,y])=>x===-20&&y===5),'Left view must not mirror an asymmetric outline');
+const standard=projectDrawing(prism,'standard',[0,0],5,15).flatMap(e=>e.points);
+assert.ok(standard.some(([x,y])=>x===85&&y===5));
+assert.ok(!standard.some(([x,y])=>x===45&&y===5));
 console.log('Drafting PASS: v3 migration, dimensions, validation, history, sheets, fragment, reload');

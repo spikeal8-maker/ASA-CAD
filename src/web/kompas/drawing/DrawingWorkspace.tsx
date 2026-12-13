@@ -29,8 +29,8 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const c=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
   const [pos,position]=useState<{p:Point;label:string;zoom:number}>({p:[0,0],label:'',zoom:1});
   const [collapsed,collapse]=useState(()=>window.innerWidth<760);
-  const views=useModelViews(props.app,c);
   const files=useDrawingFiles(props.doc,c);
+  const views=useModelViews(props.app,c,files.prepare);
   const [stamp,editStamp]=useState('');
   const [removing,remove]=useState<CadSheetId>();
   useEffect(()=>{
@@ -56,7 +56,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     'draft.printPreview':{execute:()=>files.prepare(()=>view.current?.output('preview'))},
     'command.cancel':{execute:()=>c.start()},
   };
-  if(c.sheet)bindings['draft.newSheet']={execute:()=>changeSheet()};
+  if(c.sheet)bindings['draft.newSheet']={execute:()=>files.prepare(()=>void changeSheet())};
   if(c.sheet)bindings['drawing.stamp']={execute:()=>files.prepare(()=>editStamp('designation'))};
   if(c.mode==='polyline') bindings['draft.finish']={enabled:c.points.length>=2,execute:c.finish};
   for (const [id,mode] of Object.entries(modes)) {
@@ -109,9 +109,9 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
         </div>
         <DraftCanvas editStamp={key=>void files.prepare(()=>editStamp(key))} ref={view} c={c} title={props.doc.title} settings={settings} position={(p,label,zoom)=>position({p,label,zoom})}/>
         {c.sheet && <div className="kd-sheets">
-          {c.sheets.map(s=><button key={s.id} aria-pressed={s===c.sheet} onClick={()=>c.changeSheet(s.id)}
+          {c.sheets.map(s=><button key={s.id} aria-pressed={s===c.sheet} onClick={()=>void files.prepare(()=>c.changeSheet(s.id))}
             onDoubleClick={()=>{c.start('sheet');collapse(false);}}>{s.name} · {s.format}</button>)}
-          <button title="Добавить лист" aria-label="Добавить лист" onClick={()=>void changeSheet()}>＋</button>
+          <button title="Добавить лист" aria-label="Добавить лист" onClick={()=>void files.prepare(()=>void changeSheet())}>＋</button>
           {c.sheets.length>1 && <button title="Удалить текущий лист" aria-label="Удалить текущий лист" onClick={()=>remove(c.sheet?.id)}>−</button>}
           {removing && removing===c.sheet.id && <span>Удалить «{c.sheet.name}» с объектами? <button onClick={()=>void changeSheet(removing)}>Удалить лист</button>
             <button onClick={()=>remove(undefined)}>Отмена</button></span>}

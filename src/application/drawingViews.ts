@@ -8,7 +8,8 @@ const edgeKey=(p:readonly number[],q:readonly number[])=>[key(p),key(q)].sort().
 const project=(v:XYZ,plane:ViewPlane):Point=>{
   const [x,y,z]=v;
   if(plane==='front')return [x,z];
-  if(plane==='left')return [y,z];
+  // Looking along +X with +Z up places negative Y on the right of the sheet.
+  if(plane==='left')return [-y,z];
   if(plane==='iso')return [(x-y)*Math.sqrt(.75),z-(x+y)*.5];
   return [x,y];
 };

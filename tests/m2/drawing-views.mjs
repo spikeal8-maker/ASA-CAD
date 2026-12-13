@@ -28,7 +28,9 @@ await exercise('projections',async({p,action,save,snap,key,button,canvas,entitie
     assert.equal(await p.locator('dialog [role=alert]').count(),0,await p.locator('dialog').innerText());
     await button('Вставить на лист').click();await p.locator('[data-projection]').waitFor({state:'hidden'});
   };
+  await action('drawing.sheet');await p.getByLabel('Обозначение',{exact:true}).fill('АСА.60.40.10');
   await insert('draft.standard');
+  assert.match(await p.locator('[data-cell=designation]').textContent(),/АСА.60.40.10/);
   assert.deepEqual(await bounds(),[[60,10],[60,40],[40,10]]);
   await snap('standard-views');
   await action('system.undo');assert.equal(await entities.count(),0);
@@ -36,5 +38,6 @@ await exercise('projections',async({p,action,save,snap,key,button,canvas,entitie
   await action('system.undo');await insert('draft.view');assert.deepEqual(await bounds(),[[60,10]]);
   await action('system.undo');await action('system.redo');await save();
   await p.reload();await canvas.waitFor();assert.deepEqual(await bounds(),[[60,10]]);
+  assert.match(await p.locator('[data-cell=designation]').textContent(),/АСА.60.40.10/);
   await snap('model-view');
 });
