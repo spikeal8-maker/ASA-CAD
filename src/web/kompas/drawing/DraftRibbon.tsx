@@ -12,11 +12,12 @@ const annotations=['drawing.annotation.leader','drawing.annotation.centerline','
 const inspection=['draft.distance','draft.length'];
 const view=['view.fit','draft.zoomIn','draft.zoomOut','draft.pan','draft.tree','draft.properties'];
 const io=['draft.import','draft.dxf','draft.svg','draft.download'];
+const projections=['draft.view','draft.standard','draft.section'];
 const manage=['drawing.layer','draft.newSheet','drawing.sheet','drawing.stamp'];
 export const menus={
   Правка:['system.undo','system.redo',...edits,'draft.offset','draft.delete'],
   Выделить:['draft.select','draft.edit','command.cancel'],
-  Вид:[...view,'draft.grid'],Вставка:['draft.text','draft.import','draft.newSheet'],
+  Вид:[...view,'draft.grid'],Вставка:[...projections,'draft.text','draft.import','draft.newSheet'],
   Черчение:geometry,Ограничения:limits,Оформление:[...dimensions,...annotations],
   Диагностика:inspection,Управление:manage,Настройка:['draft.grid','draft.snap','draft.ortho','drawing.layer'],
   Приложения:io,Окно:['system.new','system.open','draft.tree','draft.properties'],Справка:['draft.help'],
@@ -30,7 +31,7 @@ const names:Record<string,string>={
 const groups:[string,string[],boolean?][]=[
   ['Системная',files,true],['Геометрия',geometry.slice(0,9)],['Правка',edits],['Размеры',dimensions,true],
   ['Обозначения',annotations,true],['Ограничения',limits,true],['Диагностика',inspection,true],
-  ['Листы',manage.slice(1)],['Вставка',io.slice(0,3),true],['Кривые',geometry.slice(9),true],
+  ['Виды',projections],['Листы',manage.slice(1),true],['Вставка',io.slice(0,3),true],['Кривые',geometry.slice(9),true],
   ['Выделение',['draft.select','draft.edit','draft.delete'],true],
 ];
 export function DraftRibbon({actions}:{actions:Actions}) {

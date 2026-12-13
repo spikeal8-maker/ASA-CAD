@@ -7,6 +7,7 @@ export type DrawingTemplate = 'a4' | 'a4-portrait' | 'a3' | 'plate';
 /** A new set of editable objects for each exercise, with references scoped to this copy. */
 export function applyDrawingTemplate(doc: CadDrawingDocument, template:DrawingTemplate) {
   const sheet = doc.sheets[0];
+  if (doc.title==='Новый чертеж' && template!=='plate') sheet.stamp.name='';
   if (template==='a4-portrait') sheet.orientation='portrait';
   if (template==='a3') sheet.format='A3';
   if (template!=='plate') return;

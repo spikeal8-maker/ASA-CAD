@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { exercise } from './drawing-lab.mjs';
+import { COMMIT, QUICK, PARAMS_READY, openParams } from './shell-selectors.mjs';
+
+await exercise('projections',async({p,action,save,snap,key,button,canvas,entities})=>{
+  p.setDefaultTimeout(15000);
+  await action('draft.view');await p.getByText(/Создайте и сохраните деталь/).waitFor();await button('Закрыть').click();
+  await action('system.new');await p.locator('[data-kind=part]').click();
+  await p.getByLabel('Название проекта').fill('Брусок');await button('Создать и открыть').click();
+  await p.getByRole('button',{name:/Создать эскиз/i}).click();
+  await p.getByText('Опорный объект',{exact:true}).waitFor();await p.getByRole('button',{name:/XY/}).click();
+  await p.locator(COMMIT).click();
+  await p.getByText('Эскиз 1',{exact:true}).waitFor();
+  await p.getByRole('button',{name:/Прямоугольник/i}).click();
+  await p.locator(PARAMS_READY).waitFor();await openParams(p);await p.locator(COMMIT).click();
+  await p.getByText('Прямоугольник 60×40 мм создан',{exact:true}).waitFor();
+  await p.locator('[data-command-id="sketch.finish"]').first().click();await p.getByText('Эскиз завершен',{exact:true}).waitFor();
+  await p.getByRole('button',{name:/Элемент выдавливания/i}).click();await p.locator(COMMIT).click();
+  await p.locator('.cad-app[data-runtime-status="ready"]').waitFor({timeout:120000});
+  await p.locator('[data-testid="cad-viewport"] canvas').waitFor({timeout:60000});
+  await p.locator('[data-testid="cad-viewport"][data-bounds]').waitFor();
+  await p.locator(QUICK+' [data-command-id="system.save"]').click();await p.locator('.kd-title[data-document-dirty="false"]').waitFor();
+  await p.getByRole('tab',{name:'Новый чертеж'}).click();await canvas.waitFor();
+  const bounds=()=>entities.evaluateAll(nodes=>nodes.map(n=>[n.getBBox().width,n.getBBox().height].map(Math.round)));
+  const insert=async id=>{
+    await action(id);await button('Построить вид').click();
+    await p.locator('[data-projection],dialog [role=alert]').first().waitFor({timeout:90000});
+    assert.equal(await p.locator('dialog [role=alert]').count(),0,await p.locator('dialog').innerText());
+    await button('Вставить на лист').click();await p.locator('[data-projection]').waitFor({state:'hidden'});
+  };
+  await insert('draft.standard');
+  assert.deepEqual(await bounds(),[[60,10],[60,40],[40,10]]);
+  await snap('standard-views');
+  await action('system.undo');assert.equal(await entities.count(),0);
+  await insert('draft.section');assert.deepEqual(await bounds(),[[60,40]]);
+  await action('system.undo');await insert('draft.view');assert.deepEqual(await bounds(),[[60,10]]);
+  await action('system.undo');await action('system.redo');await save();
+  await p.reload();await canvas.waitFor();assert.deepEqual(await bounds(),[[60,10]]);
+  await snap('model-view');
+});

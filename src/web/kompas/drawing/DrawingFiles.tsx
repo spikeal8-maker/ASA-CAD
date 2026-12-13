@@ -1,11 +1,13 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { serializeCadDocument } from '../../../contracts/document';
-import { validateDraft, type DraftDocument } from '../../../contracts/drafting';
-import { migrateCadDocument } from '../../../contracts/migrations';
+import type { DraftDocument } from '../../../contracts/drafting';
+import { openDraft } from '../../launcher/openDraft';
 import { LocalEditorContext } from '../../launcher/LocalEditorContext';
 import type { DraftController } from './useDraftCommands';
-import { readDxf,writeDxf } from './dxf';
+import { writeDxf } from './dxf';
 
+type NativePicker={showSaveFilePicker?:(options:{suggestedName:string})=>Promise<FileSystemFileHandle>};
+const hasPicker=typeof (window as NativePicker).showSaveFilePicker==='function';
 type Operation='saveAs'|'import'|'download'|'dxf'|'help';
 function download(name:string,data:string,type:string) {
   const blob=new Blob([data],{type}), link=document.createElement('a');
@@ -38,22 +40,21 @@ export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
   async function read(file:File) {
     const token=++id.current;
     load(undefined);report('');
-    if(file.size>5*1024*1024)throw Error('Размер файла превышает 5 МБ');
-    const data=await file.text();
+    const {doc:next,note}=await openDraft(file);
     if(token!==id.current)return;
-    if(/\.dxf$/i.test(file.name)) {
-      const result=readDxf(data,file.name.slice(0,-4));
-      report('Геометрия откроется во фрагменте на одном слое. Объектов '+result.doc.entities.length+
-        (result.skipped.length?' · Пропущены '+result.skipped.join(', '):''));
-      set(result.doc.title.slice(0,120));load(result.doc);
-    }else{
-      const dataDoc=migrateCadDocument(data);
-      if(dataDoc.kind!=='drawing' && dataDoc.kind!=='fragment')throw Error('Выберите чертёж или фрагмент ASA-CAD');
-      validateDraft(dataDoc);
-      set(dataDoc.title.slice(0,120));load(dataDoc);
-      report(dataDoc.kind==='drawing'?'Чертёж · листов '+dataDoc.sheets.length:'Фрагмент · объектов '+dataDoc.entities.length);
-    }
+    set(next.title.slice(0,120));load(next);report(note);
   }
+  const toDisk=()=>attempt(async()=>{
+    const dxf=op==='dxf',name=title.trim();
+    const data=dxf?writeDxf(c.list).text:serializeCadDocument({...doc,title:name});
+    try{
+      const handle=await (window as NativePicker).showSaveFilePicker!({suggestedName:name+(dxf?'.dxf':'.asa-cad.json')});
+      const stream=await handle.createWritable();
+      try{await stream.write(data);await stream.close();}
+      catch(e){await stream.abort().catch(()=>{});throw e;}
+      close();
+    }catch(e){if((e as Error).name!=='AbortError')throw e;}
+  });
   const submit=()=>attempt(async()=>{
     const name=title.trim();
     if(op==='import'&&incoming&&local){close();await local.copy(incoming,name,true).catch(e=>{show('import');throw e;});return;}
@@ -85,6 +86,7 @@ export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
         'Все листы, слои, размеры и штамп в одном файле .asa-cad.json. Место загрузки задаёт браузер.'}</p>
       {error&&<p role="alert">{error}</p>}
       <footer>{op==='saveAs'&&local && <button onClick={()=>show('download')}>Скачать на компьютер</button>}
+        {hasPicker&&(op==='download'||op==='dxf'||op==='saveAs')&&<button disabled={!title.trim()} onClick={toDisk}>Выбрать папку…</button>}
         <button onClick={close}>Отмена</button>
         <button className="kd-accept" disabled={!title.trim()||op==='import'&&!incoming} onClick={submit}>
           {op==='saveAs'&&local?'Создать копию':op==='import'?'Открыть в новой вкладке':'Скачать'}</button>

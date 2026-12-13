@@ -14,7 +14,7 @@ const initial = { zoom:1, x:0, y:0 };
 
 export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({editStamp,c,settings,title,position},ref) {
   const svg=useRef<SVGSVGElement>(null), drag=useRef<Drag>(), space=useRef(false);
-  const [size,resize]=useState({w:800,h:600}), [view,setView]=useState(initial);
+  const [size,resize]=useState({w:0,h:0}), [view,setView]=useState(initial);
   const [cursor,hover]=useState<Point>(), [snap,mark]=useState(''), [move,ghost]=useState<DraftEntity>();
   const {width:w,height:h,scale:s} = paperSize(c.sheet);
   const unit = 1/s, fit = Math.max(.02,Math.min((size.w-36)/w,(size.h-36)/h));
@@ -38,14 +38,19 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({edi
     });
     hover(undefined);
   }
-  useImperativeHandle(ref,()=>({
-    zoom, fit(){
+  const frameInitial=useRef(!c.sheet&&c.list.length>0);
+  useEffect(()=>{
+    if(frameInitial.current&&size.w>52&&size.h>52){frameInitial.current=false;fitAll();}
+  },[size.w,size.h]);
+  function fitAll(){
       const group=svg.current?.querySelector<SVGGElement>('[data-print]');
       if(c.sheet || !group || !c.list.length) return setView(initial);
       const b=group.getBBox();
       const f=Math.min((size.w-52)/Math.max(10,b.width),(size.h-52)/Math.max(10,b.height));
       setView({zoom:f/fit,x:(w/2-b.x-b.width/2)*f,y:(h/2-b.y-b.height/2)*f});
-    },
+  }
+  useImperativeHandle(ref,()=>({
+    zoom, fit:fitAll,
     output(print){outputSheet(svg.current!,title,print,!c.sheet);},
   }));
   useEffect(()=>{
@@ -77,7 +82,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({edi
     data-mode={c.mode} data-width={w} data-height={h} data-step={settings.step} data-zoom={fmt(view.zoom)}
     onDoubleClick={e=>{
       const cell=(e.target as SVGElement).closest('[data-cell]')?.getAttribute('data-cell');
-      if(cell && c.mode==='select')editStamp(cell);
+      if(cell && (c.mode==='select'||c.mode==='sheet'))editStamp(cell);
     }}
     onContextMenu={e=>e.preventDefault()} onPointerLeave={()=>{if(!drag.current)hover(undefined);}}
     onPointerDown={e=>{

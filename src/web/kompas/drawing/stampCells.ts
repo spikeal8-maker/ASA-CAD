@@ -46,7 +46,7 @@ export function stampCells(sheet:CadDrawingSheet,index:number,count:number) {
   for(let i=0;i<3;i++) place('letter'+i,'Литера '+(i+1),135+5*i,20,5,15,3.5);
   place('mass','Масса',150,20,17,15,3.5);
   place('scale','Масштаб',167,20,18,15,3.5,scaleText(sheet.scale),true);
-  place('page','Лист',135,35,20,5,2.5,'Лист '+(index+1),true);
+  place('page','Лист',135,35,20,5,2.5,count===1?'Лист':'Лист '+(index+1),true);
   place('pages','Листов',155,35,30,5,2.5,'Листов '+count,true);
   return cells;
 }

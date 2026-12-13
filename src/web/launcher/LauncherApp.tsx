@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import type { DraftDocument } from '../../contracts/drafting';
 import type { DrawingTemplate } from '../../contracts/drawingTemplate';
 import { CAD_MODES, localCadEditorPath, type CadEditorMode, type CadLaunchMode } from '../../browser/editorModes';
 import { parseCadClientRoute, type CadClientRoute } from '../../browser/routes';
@@ -51,12 +52,12 @@ export function LauncherApp() {
     if (route.kind === 'local-editor' && route.projectId === id) { dialog?.reopen?.(); return; }
     void navigation.go(localCadEditorPath(mode, id));
   };
-  const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate) => {
+  const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate, imported?:DraftDocument) => {
     if (!dialog) return;
     const id = crypto.randomUUID();
     let failed = false;
     void navigation.go(localCadEditorPath(dialog.mode, id), () => {
-      try { catalog.create(dialog.mode,title,kind,id,template); return true; }
+      try { if(imported)catalog.copyDraft(imported,id,title.slice(0,120));else catalog.create(dialog.mode,title,kind,id,template); return true; }
       catch (reason) { failed = true; showError('Не удалось создать проект. ' + String(reason)); return false; }
     }).then(() => { if (!failed) setDialog(null); });
   };
@@ -82,7 +83,7 @@ export function LauncherApp() {
           <ProjectEditor key={identity} route={route} catalog={catalog} />
         </LocalEditorContext.Provider>
       </EditorBoundary>}
-    {dialog && <ProjectDialog {...dialog} error={createError} projects={recent} onCreate={create}
+    {dialog && <ProjectDialog {...dialog} onImport={doc=>create(doc.title,doc.kind,'a4',doc)} error={createError} projects={recent} onCreate={create}
       onOpen={id => open(id, dialog.mode)} onClose={() => setDialog(null)} />}
   </CadNavigationContext.Provider>;
 }

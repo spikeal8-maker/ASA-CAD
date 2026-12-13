@@ -1,4 +1,5 @@
 import { editing,isEdit,type EditOp } from './operations';
+import { useModelViews } from './ModelViews';
 import { useDrawingFiles } from './DrawingFiles';
 import { StampEditor } from './StampEditor';
 import { run } from '../DocumentBar';
@@ -28,6 +29,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const c=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
   const [pos,position]=useState<{p:Point;label:string;zoom:number}>({p:[0,0],label:'',zoom:1});
   const [collapsed,collapse]=useState(()=>window.innerWidth<760);
+  const views=useModelViews(props.app,c);
   const files=useDrawingFiles(props.doc,c);
   const [stamp,editStamp]=useState('');
   const [removing,remove]=useState<CadSheetId>();
@@ -39,7 +41,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   },[]);
   useEffect(()=>{ remove(undefined); },[c.sheet?.id]);
   const editable=!!c.selected && c.mode==='select';
-  const bindings:Record<string,CadUiActionBinding>={...files.commands,
+  const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,
     'draft.delete':{enabled:editable,execute:c.remove}, 'draft.copy':{enabled:editable,execute:c.copy},
     'draft.edit':{enabled:editable,execute:()=>{c.showPanel('props');collapse(false);}},
     'draft.svg':{execute:()=>files.prepare(()=>view.current?.output(false))}, 'draft.print':{execute:()=>files.prepare(()=>view.current?.output(true))},
@@ -81,8 +83,8 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     Escape:'command.cancel',Delete:'draft.delete', Enter:'draft.finish', F8:'draft.ortho', F7:'draft.grid', Home:'view.fit',
   }}>
     <DraftRibbon actions={actions}/>
-    {files.dialog}
-    {stamp && c.sheet && <StampEditor app={props.app} sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}
+    {files.dialog}{views.dialog}
+    {stamp && c.sheet && <StampEditor setPendingEdit={props.setPendingEdit} app={props.app} sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}
       initial={stamp} close={()=>editStamp('')} save={()=>run(actions,'system.save')}/>}
     <div className="kd-body" data-active={active}>
       <div className="kd-rail">
@@ -105,7 +107,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}
         </div>
-        <DraftCanvas editStamp={editStamp} ref={view} c={c} title={props.doc.title} settings={settings} position={(p,label,zoom)=>position({p,label,zoom})}/>
+        <DraftCanvas editStamp={key=>void files.prepare(()=>editStamp(key))} ref={view} c={c} title={props.doc.title} settings={settings} position={(p,label,zoom)=>position({p,label,zoom})}/>
         {c.sheet && <div className="kd-sheets">
           {c.sheets.map(s=><button key={s.id} aria-pressed={s===c.sheet} onClick={()=>c.changeSheet(s.id)}
             onDoubleClick={()=>{c.start('sheet');collapse(false);}}>{s.name} · {s.format}</button>)}

@@ -47,6 +47,10 @@
 :root:not([data-k-theme=dark]) .kd-workspace :is(.kd-panel,.kd-viewbar,.kd-rail,.kd-ribbon,.kd-ribbon nav) { background:#f1f1f1 }
 :root:not([data-k-theme=dark]) .kd-workspace :is(.kd-panel-tabs,.kd-menu,.kd-ribbon section>span) { background:#e5e5e5; color:#27292b }
 .kd-workspace .kd-form details summary { cursor:pointer; padding:6px 3px; border-bottom:1px solid var(--k-instr-sep) }
+@media (min-width:1770px) {
+  .kd-workspace .kd-ribbon section { min-width:86px }
+  .kd-workspace .kd-ribbon section[aria-label="Диагностика"] { min-width:96px }
+}
 @media (max-width:1550px) {
   .kd-workspace .kd-ribbon section>div { padding-inline:2px }
   .kd-workspace .kd-ribbon .kd-tool { font-size:12px; padding-inline:1px }

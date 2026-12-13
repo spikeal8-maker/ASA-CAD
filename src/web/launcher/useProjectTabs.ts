@@ -41,6 +41,11 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
     put(list=>[...list,{id,mode:'kompas',dirty:false,title,kind:doc.kind}]);
     return Promise.resolve();
   }
-  return {active,tabs,pending,focus,close,copy,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
+  async function part(id:string,revision:number) {
+    const saved=await catalog.host(id,'kompas').load();
+    if(saved.document.kind!=='part'||saved.revision!==revision)throw Error('Деталь изменилась. Откройте список заново.');
+    return saved.document;
+  }
+  return {active,tabs,pending,focus,close,copy,part,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
     show({id:active,mode:route.mode,dirty,title,kind})};
 }

@@ -1,3 +1,4 @@
+import type { WorkspaceProps } from '../WorkspaceProps';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CadApplication } from '../../../contracts/application';
 import type { CadDrawingSheet } from '../../../contracts/document';
@@ -6,7 +7,8 @@ import { CellInk } from './SheetFrame';
 import { LetteringForm } from './LetteringForm';
 import './stamp.css';
 
-export function StampEditor({app,sheet,initial,index,count,close,save}:{
+export function StampEditor({app,sheet,initial,index,count,close,save,setPendingEdit}:{
+  setPendingEdit:WorkspaceProps['setPendingEdit'];
   app:CadApplication;sheet:CadDrawingSheet;initial:string;index:number;count:number;close():void;save():void;
 }) {
   const [stamp,set]=useState(sheet.stamp);
@@ -21,14 +23,18 @@ export function StampEditor({app,sheet,initial,index,count,close,save}:{
   useLayoutEffect(()=>{const el=dialog.current!;el.showModal();return ()=>el.close();},[]);
   useLayoutEffect(()=>{input.current?.focus();input.current?.select();},[cell.key]);
   function next(n:number) { select(editable[(editable.indexOf(cell)+n+editable.length)%editable.length].key); }
-  async function apply(alsoSave=false) {
+  useLayoutEffect(()=>{
+    if(stamp===sheet.stamp)return;
+    setPendingEdit({apply});
+    return ()=>setPendingEdit(null);
+  },[stamp,setPendingEdit]);
+  async function apply() {
     const r=await app.execute({id:'drawing.sheet',payload:{op:'edit',sheetId:sheet.id,settings:{...sheet,stamp}}});
-    if(!r.ok) {warn(r.error?.message??'Ошибка записи надписи');return;}
-    close();
-    if(alsoSave)save();
+    if(!r.ok) {warn(r.error?.message??'Ошибка записи надписи');return false;}
+    close();return true;
   }
   return <dialog ref={dialog} className="kd-stamp-dialog" aria-label="Основная надпись" onCancel={close}
-    onKeyDown={e=>{e.stopPropagation();if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();void apply(true);}}}>
+    onKeyDown={e=>{e.stopPropagation();if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();save();}}}>
     <header><strong>Основная надпись</strong><span>{sheet.name} · Форма {stamp.form==='2a'?'2а':'1'} · 185 × {height} мм</span>
       <button aria-label="Закрыть" onClick={close}>×</button></header>
     <div className="kd-stamp-preview">

@@ -1,3 +1,5 @@
+import { DraftFilePicker } from './DraftFilePicker';
+import type { DraftDocument } from '../../contracts/drafting';
 import { useState } from 'react';
 import type { DrawingTemplate } from '../../contracts/drawingTemplate';
 import type { CadEditorMode } from '../../browser/editorModes';
@@ -10,6 +12,7 @@ const suggested = { part:'Новая деталь', assembly:'Новая сбо�
   text:'Новый текстовый документ', specification:'Новая спецификация' };
 
 export function ProjectDialog(props: {
+  onImport(doc:DraftDocument):void;
   error: string; kind: 'new' | 'open'; mode: CadEditorMode; projects: LocalCadProject[];
   onCreate(title: string, kind: CadDocumentKind, template:DrawingTemplate): void; onOpen(id: string): void; onClose(): void;
 }) {
@@ -37,6 +40,8 @@ export function ProjectDialog(props: {
         <button type="button" onClick={props.onClose}>Отмена</button>
         <button className="primary" type="submit" disabled={!title.trim()}>Создать и открыть</button></footer>
     </form> : <div className="cad-picker-list">
+      {kompas&&<DraftFilePicker onOpen={props.onImport}/>}
+      {props.error&&<p role="alert">{props.error}</p>}
       {projects.length ? projects.map(p => <button type="button" key={p.id} onClick={() => props.onOpen(p.id)}>
         <strong>{p.title}</strong><span>{documentNames[p.kind]} · {p.legacy ? 'Из прежней версии' : p.mode === 'kompas' ? 'Компас' : 'Fusion'}</span>
       </button>) : <p>{kompas ? 'Здесь появятся сохранённые документы.' : 'Нет сохранённых деталей для Fusion.'}</p>}

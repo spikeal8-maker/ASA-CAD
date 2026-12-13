@@ -79,5 +79,8 @@ await exercise('exchange',async({p,action,draw,save,snap,key,click,button,canvas
   await action('draft.help');await button('Закрыть').click();
   await button('Закрыть Импорт 1').click();await countTabs(1);
   await button('Закрыть Новый чертеж').click();await button('Компас').waitFor();
+  await button('Открыть проект — Компас').click();
+  await p.locator('.cad-import input[type=file]').setInputFiles({name:own.name,mimeType:'application/json',buffer:Buffer.from(own.data)});
+  await p.locator('.cad-import button').click();await canvas.waitFor();assert.equal(await entities.count(),2);
   async function countTabs(n){await current.waitFor();assert.equal(await p.getByRole('tab').count(),n);}
 },null);

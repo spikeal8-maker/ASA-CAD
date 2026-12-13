@@ -41,9 +41,9 @@ await exercise('operations',async({p,action,draw,save,snap,key,click,button,canv
   await draw('draft.line',[130,85],[160,125]);await end();
   const sample=[145,105];
   for(const op of ['vertical','horizontal','perpendicular','parallel','equal']){
-    await draw('draft.'+op,...(op==='horizontal'||op==='vertical'?[]:[[65,80]]),sample);
+    await draw('draft.'+op,...(op==='horizontal'||op==='vertical'?[]:op==='equal'?[[70,115]]:[[65,80]]),sample);
     const [dx,dy]=await ink('line').last().locator('line').evaluate(n=>[n.x2.baseVal.value-130,n.y2.baseVal.value-85]);
-    if(op==='equal')assert.equal(Math.round(Math.hypot(dx,dy)),50);
+    if(op==='equal')assert.equal(Math.round(Math.hypot(dx,dy)),55);
     else assert.ok(Math.abs((op==='vertical'||op==='perpendicular')?dx:dy)<1e-4);
     await undo();
   }

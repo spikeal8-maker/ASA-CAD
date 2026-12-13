@@ -38,6 +38,9 @@
 .cad-picker .primary { color:white; background:#145ea9; border-color:#145ea9; font-weight:600 }
 .cad-picker .primary:hover { background:#114b85 }
 .cad-picker .primary:disabled { opacity:.45 }
+.cad-import { display:grid;gap:8px;padding:12px;border:1px solid #99b5cf;border-radius:4px; background:#e9f4ff; color:#153655 }
+.cad-import label { display:grid; gap:8px; font-size:14px; font-weight:500 }
+.cad-import input[type=file] { min-width:0; max-width:100%; height:auto; padding:6px; background:white; color:#18263f }
 .cad-picker-list { display:grid; gap:6px; margin-top:18px }
 .cad-picker-list button { text-align:left; overflow-wrap:anywhere }
 .cad-picker-list span { flex-shrink:0 }
