@@ -6,6 +6,7 @@ import type { CadCommandId } from './commands';
  */
 export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'document.rebuild',
+  'draft.batch',
   'draft.layers',
   'draft.create',
   'draft.update',

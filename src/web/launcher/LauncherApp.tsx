@@ -6,6 +6,7 @@ import { LocalCadProjects, localCadProjectRecoveryKey, type LocalCadProject } fr
 import { AsaLabCadProjectHost } from '../../host/AsaLabCadProjectHost';
 import { EditorModeContext } from '../EditorMode';
 import { useUiScaleSettingsOpen } from '../UiScaleSettings';
+import { useProjectTabs } from './useProjectTabs';
 import { LocalEditorContext } from './LocalEditorContext';
 import { LauncherPage } from './LauncherPage';
 import { ProjectDialog } from './ProjectDialog';
@@ -19,6 +20,7 @@ export function LauncherApp() {
   const navigation = useCadNavigation(), settings = useUiScaleSettingsOpen();
   const catalog = useMemo(() => new LocalCadProjects(), []);
   const route = parseCadClientRoute(navigation.pathname);
+  const session=useProjectTabs(route,navigation,catalog);
   const [recent, setRecent] = useState<LocalCadProject[]>([]), [error, setError] = useState('');
   const [createError, showError] = useState('');
   const [dialog, setDialog] = useState<{ kind: 'new' | 'open'; mode: CadEditorMode; reopen?: () => void } | null>(null);
@@ -74,6 +76,7 @@ export function LauncherApp() {
         onHome={() => void navigation.go('/')} />
       : <EditorBoundary key={identity} onHome={() => void navigation.go('/')}>
         <LocalEditorContext.Provider value={route.kind === 'local-editor' ? {
+          session:session!,
           choose: (kind, reopen) => launch(kind, route.mode, reopen), projects: () => catalog.list(() => undefined),
         } : null}>
           <ProjectEditor key={identity} route={route} catalog={catalog} />

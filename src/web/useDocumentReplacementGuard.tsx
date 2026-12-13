@@ -1,4 +1,4 @@
-import { useCallback, useContext, useState } from 'react';
+import { useLayoutEffect, useCallback, useContext, useState } from 'react';
 import { serializeCadDocument, type CadDocument, type CadDocumentKind } from '../contracts/document';
 import { NewDocumentDialog } from './NewDocumentDialog';
 import { LocalEditorContext } from './launcher/LocalEditorContext';
@@ -24,6 +24,15 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
   const fingerprint = serializeCadDocument(options.document);
   const dirty = !!pendingEdit || options.dirty && cleanFingerprint !== fingerprint;
 
+  const session=local?.session;
+  useLayoutEffect(()=>{
+    session?.update(options.document.title,options.document.kind,dirty);
+  },[session?.active,options.document.title,options.document.kind,dirty]);
+  useLayoutEffect(()=>{
+    if(!session)return;
+    session.pending.current=pendingEdit;
+    return ()=>{ session.pending.current=null; };
+  },[session?.pending,pendingEdit]);
   const saveDocument = useCallback(async () => {
     if (pendingEdit && !await pendingEdit.apply()) return false;
     const savedFingerprint = serializeCadDocument(options.document);

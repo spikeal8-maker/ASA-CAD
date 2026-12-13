@@ -1,3 +1,6 @@
+import type { Lettering, MeasureFormat } from '../../../contracts/drawingText';
+import { editing,isEdit,type EditOp } from './operations';
+import { useOperations } from './useOperations';
 import { baseLayer, visibleEntities } from '../../../contracts/draftLayers';
 import { useLayoutEffect, useState } from 'react';
 import { canonicalGeometry, linkDimension, canHatch, distance, isRound, validateGeometry, type DraftDocument, type DraftEntity, type DraftGeometry, type DraftType, type Point, type Stroke } from '../../../contracts/drafting';
@@ -6,10 +9,10 @@ import type { CadApplication } from '../../../contracts/application';
 import type { CadDraftId, CadSheetId } from '../../../contracts/ids';
 import { editEnd, hints, parallel, toolIds, translated } from './geometry';
 
-export type DraftMode = DraftType | 'select' | 'pan' | 'trim' | 'extend' | 'offset' | 'hatch' | 'centerMark' | 'layers' | 'sheet';
+export type DraftMode = EditOp | DraftType | 'select' | 'distance' | 'pan' | 'trim' | 'extend' | 'offset' | 'hatch' | 'centerMark' | 'layers' | 'sheet';
 export type DraftController = ReturnType<typeof useDraftCommands>;
-const hintByMode = {
-  pan:'Перетаскивайте лист мышью', select:'Выберите объект или команду на панели',
+const hintByMode = { ...editing,
+  distance:'Укажите первую и вторую точки', pan:'Перетаскивайте лист мышью', select:'Выберите объект или команду на панели',
   trim:'Укажите отсекаемый конец отрезка', extend:'Укажите конец отрезка для продления',
   offset:'Выберите отрезок или окружность, затем укажите сторону',
   hatch:'Укажите замкнутый контур для штриховки', centerMark:'Выберите окружность или дугу',
@@ -28,9 +31,11 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   const [selectedId,select] = useState<CadDraftId>();
   const selected = list.find(e => e.id===selectedId);
   const [mode,setMode] = useState<DraftMode>('select');
+  const [auto,setAuto]=useState(false);
   const [points,setPoints] = useState<Point[]>([]);
   const [style,setStyle] = useState<Stroke>('main');
   const [text,setText] = useState('');
+  const [lettering,setLettering]=useState<Lettering>({}), [measure,setMeasure]=useState<MeasureFormat>({});
   const [sides,setSides] = useState(6);
   const [gap,setGap] = useState(5);
   const [direction,setDirection] = useState<NonNullable<DraftGeometry['direction']>>('aligned');
@@ -43,6 +48,9 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     : type ? hints[type][Math.min(points.length,hints[type].length-1)] : hintByMode[mode as keyof typeof hintByMode];
 
   function start(next:DraftMode='select', keep?:DraftEntity) {
+    setAuto(false);
+    if(style==='auxiliary')setStyle('main');
+    setMeasure({}); setLettering(next==='text'?{align:'start'}:{});
     setMode(next); setPoints([]); warn('');
     const target = keep;
     select(target?.id);
@@ -52,6 +60,8 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   function changeSheet(id?:CadSheetId) { start(); chooseSheet(id); }
   function geometry(p:Point[]):DraftGeometry {
     return { type:type!, points:p, ...(layer===baseLayer?{}:{layer}), style: mode==='axis' ? 'center' : ['linear','angular','radius','diameter','leader'].includes(mode) ? 'thin' : style,
+      ...(['linear','angular','radius','diameter','text','leader'].includes(mode)?{lettering}:{}),
+      ...(['linear','angular','radius','diameter'].includes(mode)?{measure}:{}),
       ...(mode==='text'||mode==='leader'?{text}:{}), ...(mode==='polygon'?{sides}:{}),
       ...(mode==='linear'?{direction}:{}), ...(radial ? {source:selected?.id} : {}) };
   }
@@ -60,7 +70,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     const payload={sheetId:sheet?.id, geometry:g};
     const result = await app.execute(entityId ? {id:'draft.update',payload:{...payload,entityId}} : {id:'draft.create',payload});
     if (!result.ok) { warn(result.error?.message ?? 'Не удалось построить объект'); return false; }
-    warn(''); setPoints([]);
+    warn(''); setPoints(auto&&type==='line'?[g.points[1]]:[]);
     const id=entityId ?? result.createdIds?.[0] as CadDraftId;
     if (type) {
       select(undefined);
@@ -76,9 +86,12 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     if (!r.ok) warn(r.error?.message ?? 'Ошибка удаления');
     else start();
   }
+  const ops=useOperations(app,sheet?.id,selected,select,warn,()=>start(),commit,gap);
   function pick(p:Point, e?:DraftEntity) {
     warn('');
     try {
+      if(isEdit(mode))return ops.pick(mode,p,e);
+      if (mode==='distance') {setPoints(points.length===2?[p]:[...points,p]);return;}
       if (mode==='select') { start('select',e); return; }
       if (mode==='trim' || mode==='extend') {
         if (!e) throw Error('Укажите отрезок');
@@ -113,6 +126,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     } catch (reason) { warn((reason as Error).message); }
   }
   function preview(p?:Point) {
+    if(mode==='distance' && points.length && (points[1]||p))return {type:'line',style:'thin',points:[points[0],points[1]??p!]} as DraftGeometry;
     if (!p) return;
     try {
       if (mode==='offset' && selected) return parallel(selected,p,gap);
@@ -127,7 +141,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
       return g;
     } catch { return; }
   }
-  return { setPendingEdit,layer,layers,chooseLayer,mode,type,selected,list,sheets,sheet,changeSheet,points,style,setStyle,text,setText,sides,setSides,gap,setGap,
+  return { auto,setAuto,ops,lettering,setLettering,measure,setMeasure,toDimension:()=>{setMode('linear');setDirection('aligned');},setPendingEdit,layer,layers,chooseLayer,mode,type,selected,list,sheets,sheet,changeSheet,points,style,setStyle,text,setText,sides,setSides,gap,setGap,
     direction,setDirection,hint,error,warn,panel,showPanel,start,commit,remove,pick,geometry,preview,radial,
     copy:()=>{ if (selected) void commit(translated(selected,[5,5])); },
     finish:()=>{ if (type==='polyline' && points.length>=2) void commit(geometry(points)); },

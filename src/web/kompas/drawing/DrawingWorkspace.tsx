@@ -1,3 +1,7 @@
+import { editing,isEdit,type EditOp } from './operations';
+import { useDrawingFiles } from './DrawingFiles';
+import { StampEditor } from './StampEditor';
+import { run } from '../DocumentBar';
 import { useEffect, useRef, useState } from 'react';
 import type { CadSheetId } from '../../../contracts/ids';
 import { angle, distance, type DraftDocument, type DraftType, type Point } from '../../../contracts/drafting';
@@ -12,17 +16,20 @@ import { useDraftCommands, type DraftMode } from './useDraftCommands';
 import './drawing.css';
 
 const modes:Record<string,DraftMode> = {
-  'drawing.layer':'layers','draft.select':'select','draft.pan':'pan','draft.trim':'trim','draft.extend':'extend','draft.offset':'offset',
+  ...Object.fromEntries(Object.keys(editing).map(key=>['draft.'+key,key as EditOp])),
+  'draft.distance':'distance','drawing.layer':'layers','draft.select':'select','draft.pan':'pan','draft.trim':'trim','draft.extend':'extend','draft.offset':'offset',
   'drawing.annotation.centerMark':'centerMark','drawing.hatch':'hatch','drawing.sheet':'sheet',
   ...Object.fromEntries(Object.entries(toolIds).map(([type,id])=>[id,type as DraftType])),
 };
 
 export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const view=useRef<DraftView>(null);
-  const [settings,set]=useState({snap:true,grid:true,ortho:false,step:5});
+  const [settings,set]=useState({snap:true,grid:props.doc.kind==='fragment'||props.doc.sheets[0].orientation!=='portrait',ortho:false,step:5});
   const c=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
   const [pos,position]=useState<{p:Point;label:string;zoom:number}>({p:[0,0],label:'',zoom:1});
   const [collapsed,collapse]=useState(()=>window.innerWidth<760);
+  const files=useDrawingFiles(props.doc,c);
+  const [stamp,editStamp]=useState('');
   const [removing,remove]=useState<CadSheetId>();
   useEffect(()=>{
     const size = matchMedia('(max-width:759px)');
@@ -32,20 +39,30 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   },[]);
   useEffect(()=>{ remove(undefined); },[c.sheet?.id]);
   const editable=!!c.selected && c.mode==='select';
-  const bindings:Record<string,CadUiActionBinding>={
+  const bindings:Record<string,CadUiActionBinding>={...files.commands,
     'draft.delete':{enabled:editable,execute:c.remove}, 'draft.copy':{enabled:editable,execute:c.copy},
     'draft.edit':{enabled:editable,execute:()=>{c.showPanel('props');collapse(false);}},
-    'draft.svg':{execute:()=>view.current?.output(false)}, 'draft.print':{execute:()=>view.current?.output(true)},
+    'draft.svg':{execute:()=>files.prepare(()=>view.current?.output(false))}, 'draft.print':{execute:()=>files.prepare(()=>view.current?.output(true))},
     'view.fit':{execute:()=>view.current?.fit()},'draft.zoomIn':{execute:()=>view.current?.zoom(1.25)},
     'draft.zoomOut':{execute:()=>view.current?.zoom(.8)},
+    'draft.tree':{execute:()=>{collapse(false);c.showPanel('tree');}},
+    'draft.properties':{execute:()=>{collapse(false);c.showPanel('props');}},
+    'draft.horizontalSize':{execute:()=>{c.start('linear');c.setDirection('horizontal');}},
+    'draft.verticalSize':{execute:()=>{c.start('linear');c.setDirection('vertical');}},
+    'draft.aux':{checked:c.style==='auxiliary'&&c.type==='line',execute:()=>{c.start('line');c.setStyle('auxiliary');}},
+    'draft.autoline':{checked:c.auto,execute:()=>{c.start('line');c.setAuto(true);}},
+    'draft.printPreview':{execute:()=>files.prepare(()=>view.current?.output('preview'))},
     'command.cancel':{execute:()=>c.start()},
   };
+  if(c.sheet)bindings['draft.newSheet']={execute:()=>changeSheet()};
+  if(c.sheet)bindings['drawing.stamp']={execute:()=>files.prepare(()=>editStamp('designation'))};
   if(c.mode==='polyline') bindings['draft.finish']={enabled:c.points.length>=2,execute:c.finish};
   for (const [id,mode] of Object.entries(modes)) {
     if(mode==='sheet' && !c.sheet)continue;
     bindings[id]={checked:c.mode===mode,execute:()=>{
-      c.start(mode);
-      if(mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
+      c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length'].includes(mode)?c.selected:undefined);
+      if(mode==='linear')c.setDirection('aligned');
+      if(isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
     }};
   }
   for(const key of ['grid','snap','ortho'] as const) {
@@ -64,6 +81,9 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     Escape:'command.cancel',Delete:'draft.delete', Enter:'draft.finish', F8:'draft.ortho', F7:'draft.grid', Home:'view.fit',
   }}>
     <DraftRibbon actions={actions}/>
+    {files.dialog}
+    {stamp && c.sheet && <StampEditor app={props.app} sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}
+      initial={stamp} close={()=>editStamp('')} save={()=>run(actions,'system.save')}/>}
     <div className="kd-body" data-active={active}>
       <div className="kd-rail">
         <button aria-label={collapsed?'Развернуть панель':'Свернуть панель'} onClick={()=>collapse(!collapsed)}>{collapsed?'›':'‹'}</button>
@@ -85,7 +105,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}
         </div>
-        <DraftCanvas ref={view} c={c} title={props.doc.title} settings={settings} position={(p,label,zoom)=>position({p,label,zoom})}/>
+        <DraftCanvas editStamp={editStamp} ref={view} c={c} title={props.doc.title} settings={settings} position={(p,label,zoom)=>position({p,label,zoom})}/>
         {c.sheet && <div className="kd-sheets">
           {c.sheets.map(s=><button key={s.id} aria-pressed={s===c.sheet} onClick={()=>c.changeSheet(s.id)}
             onDoubleClick={()=>{c.start('sheet');collapse(false);}}>{s.name} · {s.format}</button>)}

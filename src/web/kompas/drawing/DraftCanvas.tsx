@@ -6,13 +6,13 @@ import { DraftInk } from './DraftInk';
 import { paperSize, SheetFrame } from './SheetFrame';
 import { outputSheet } from './export';
 
-export interface DraftView { zoom(by:number):void; fit():void; output(print:boolean):void }
+export interface DraftView { zoom(by:number):void; fit():void; output(print:boolean|'preview'):void }
 export type ViewSettings = { grid:boolean; snap:boolean; ortho:boolean; step:number };
-interface Props { c:DraftController; settings:ViewSettings; title:string; position:(p:Point, label:string, zoom:number)=>void }
+interface Props { editStamp(key:string):void; c:DraftController; settings:ViewSettings; title:string; position:(p:Point, label:string, zoom:number)=>void }
 type Drag = { x:number; y:number; start:Point; entity?:DraftEntity; moved?:boolean; pan:boolean };
 const initial = { zoom:1, x:0, y:0 };
 
-export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({c,settings,title,position},ref) {
+export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({editStamp,c,settings,title,position},ref) {
   const svg=useRef<SVGSVGElement>(null), drag=useRef<Drag>(), space=useRef(false);
   const [size,resize]=useState({w:800,h:600}), [view,setView]=useState(initial);
   const [cursor,hover]=useState<Point>(), [snap,mark]=useState(''), [move,ghost]=useState<DraftEntity>();
@@ -75,6 +75,10 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({c,s
   const transform=`translate(0 ${h}) scale(${s} ${-s})`;
   return <svg ref={svg} className="kd-canvas" aria-label={c.sheet?'Поле чертежа':'Поле фрагмента'}
     data-mode={c.mode} data-width={w} data-height={h} data-step={settings.step} data-zoom={fmt(view.zoom)}
+    onDoubleClick={e=>{
+      const cell=(e.target as SVGElement).closest('[data-cell]')?.getAttribute('data-cell');
+      if(cell && c.mode==='select')editStamp(cell);
+    }}
     onContextMenu={e=>e.preventDefault()} onPointerLeave={()=>{if(!drag.current)hover(undefined);}}
     onPointerDown={e=>{
       if(!e.isPrimary) return;
@@ -84,7 +88,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({c,s
       const hit=node.closest('[data-hit]')?.getAttribute('data-hit');
       const entity=c.list.find(t=>t.id===hit);
       const pan=e.button===1 || space.current || c.mode==='pan';
-      if(!pan && c.mode==='select' && !entity && node.closest('[data-stamp]')) { c.start('sheet');return; }
+      if(!pan && c.mode==='select' && !entity && node.closest('[data-cell]')) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       drag.current={x:e.clientX,y:e.clientY,start:point(e).point,entity,pan};
       e.preventDefault();

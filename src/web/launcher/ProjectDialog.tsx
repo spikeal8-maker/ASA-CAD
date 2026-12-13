@@ -15,7 +15,7 @@ export function ProjectDialog(props: {
 }) {
   const [kind, select] = useState<CadDocumentKind>('part');
   const [custom, rename] = useState<string>();
-  const [template,setTemplate]=useState<DrawingTemplate>('a4');
+  const [template,setTemplate]=useState<DrawingTemplate>('a4-portrait');
   const title = custom ?? (kind==='drawing' && template==='plate' ? 'Монтажная пластина' : suggested[kind]);
   const kompas = props.mode === 'kompas';
   const projects = props.projects.filter(p => kompas || p.kind === 'part');

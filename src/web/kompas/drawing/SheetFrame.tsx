@@ -1,39 +1,52 @@
 import type { CadDrawingSheet } from '../../../contracts/document';
 import { sheetFormats } from '../../../contracts/drafting';
-import { fmt } from './geometry';
+import { InkText } from './Lettering';
+import { additionalCells, stampCells, type Cell } from './stampCells';
+export { scaleText } from './stampCells';
 
 export function paperSize(sheet?: CadDrawingSheet) {
-  if (!sheet) return {width:300, height:200, scale:1};
-  const [a,b] = sheetFormats[sheet.format];
-  return sheet.orientation === 'portrait' ? {width:a,height:b,scale:sheet.scale} : {width:b,height:a,scale:sheet.scale};
+  const [a,b]=sheet?sheetFormats[sheet.format]:[200,300];
+  return {width:sheet?.orientation==='portrait'?a:b,height:sheet?.orientation==='portrait'?b:a,scale:sheet?.scale??1};
 }
-export function scaleText(x: number) { return x>=1 ? fmt(x)+':1' : '1:'+fmt(1/x); }
 
-export function SheetFrame({sheet, index, count}: {sheet:CadDrawingSheet; index:number; count:number}) {
-  const {width:w, height:h} = paperSize(sheet);
-  const s = sheet.stamp;
-  const field = (x:number,y:number,width:number,size:number,text:string) => {
-    const estimated = text.length*size*.59;
-    return <text x={x} y={y} fontSize={size} textAnchor="middle"
-      textLength={estimated>width ? width : undefined} lengthAdjust="spacingAndGlyphs">{text}</text>;
-  };
-  return <g stroke="#191d21" fill="none" strokeWidth=".5">
+export function CellInk({cell:c}:{cell:Cell}) {
+  const align=c.format.align, h=Math.min(c.format.height??c.size,c.h-1);
+  const x=align==='start'?c.x+.6:align==='end'?c.x+c.w-.6:c.x+c.w/2;
+  const lines=c.value.split('\n'), step=Math.min(1.5*h,(c.h-.5)/lines.length);
+  return <g stroke="none" color="#15181d">
+    {lines.map((line,i)=><InkText key={i} value={line} x={x} y={c.y+c.h/2+step*(i-(lines.length-1)/2)}
+      h={lines.length===1?h:Math.min(h,step*.78)} max={c.w-1} centered format={c.format}/>)}
+  </g>;
+}
+export function SheetFrame({sheet,index,count}: {sheet:CadDrawingSheet;index:number;count:number}) {
+  const {width:w, height:h} = paperSize(sheet), short=sheet.stamp.form==='2a';
+  return <g data-frame="" stroke="#191d21" fill="none" strokeWidth=".55">
     <rect x={20} y={5} width={w-25} height={h-10}/>
-    <g transform={`translate(${w-190} ${h-60})`} data-stamp="">
-      <path d="M0 55V0H185M65 0V55M0 25H65M65 15H185M65 40H135M135 15V55M135 20H185M135 35H185M135 40H185M150 15V35M167 15V35M150 35V40M7 0V25M17 0V55M40 0V55M55 0V55"/>
-      <path strokeWidth=".21" d="M0 5H65M0 10H65M0 15H65M0 20H65M0 30H65M0 35H65M0 40H65M0 45H65M0 50H65M140 20V35M145 20V35"/>
-      <g fontFamily="Arial, sans-serif" fontSize="2.6" fontStyle="italic" stroke="none" fill="#141619">
-        <text x={1} y={23.5}>Изм.</text><text x={9} y={23.5}>Лист</text>
-        <text x={23} y={23.5}>№ докум.</text><text x={42} y={23.5}>Подп.</text><text x={57} y={23.5}>Дата</text>
-        {['Разраб.','Пров.','Т. контр.','','Н. контр.','Утв.'].map((name,i) => <text key={i} x={1} y={28.5+5*i}>{name}</text>)}
-        {field(28.5,28.5,21,2.8,s.author)}{field(28.5,33.5,21,2.8,s.checked)}
-        {field(125,10,113,6,s.designation)}{field(100,29,65,5,s.name)}{field(100,49,65,4,s.material)}
-        <text x={139} y={18.5}>Лит.</text><text x={154} y={18.5}>Масса</text><text x={170} y={18.5}>Масштаб</text>
-        {field(176,29,16,4,scaleText(sheet.scale))}
-        <text x={137} y={38.5}>Лист {index+1}</text><text x={154} y={38.5}>Листов {count}</text>
-        {field(160,49,46,4,s.group)}
-        <text x={w>220 ? 158:153} y={58.6}>Формат {sheet.format}</text>
-      </g>
+    <g transform={'translate(8 '+(h-5)+') rotate(-90)'}>
+      {additionalCells(sheet).map(c=><g key={c.key} data-cell={c.key}>
+        <rect x={c.x} width={c.w} y={0} height={12}/>
+        <path strokeWidth=".2" d={'M'+c.x+' 5h'+c.w}/>
+        <InkText h={2.5} value={c.label} centered x={c.x+c.w/2} y={2.5} max={c.w-1}/>
+        <CellInk cell={c}/>
+        <rect data-pick="" x={c.x} width={c.w} height={12} fill="transparent" stroke="none"><title>{c.label}</title></rect>
+      </g>)}
     </g>
+    <g data-duplicate="designation" transform="translate(90 19) rotate(180)">
+      <rect x={0} y={0} width={70} height={14}/><InkText value={sheet.stamp.designation} x={35} y={7} h={5} max={68} centered/>
+      <rect data-pick="" width={70} height={14} fill="transparent" stroke="none"/>
+    </g>
+    <g transform={'translate('+(w-190)+' '+(h-(short?20:60))+')'} data-stamp="">
+      <path d={short?'M0 15V0H185M65 0V15M175 0V15M0 10H65M175 5H185':
+        'M0 55V0H185M65 0V55M0 25H65M65 15H185M65 40H185M135 15V55M135 20H185M135 35H185M150 15V35M167 15V35M155 35V40M0 20H65'}/>
+      <path strokeWidth=".22" d={short?'M0 5H65':'M0 5H65M0 10H65M0 15H65M0 30H65M0 35H65M0 40H65M0 45H65M0 50H65M140 20V35M145 20V35'}/>
+      <path d={'M7 0V'+(short?15:25)+'M17 0V'+(short?15:55)+'M40 0V'+(short?15:55)+'M55 0V'+(short?15:55)}/>
+      {stampCells(sheet,index,count).map(c=><g key={c.key} data-cell={c.fixed?undefined:c.key}>
+        <CellInk cell={c}/>
+        {!c.fixed && <rect data-pick="" x={c.x} y={c.y} width={c.w} height={c.h} stroke="none" fill="transparent">
+          <title>{c.label} · Дважды щёлкните для ввода</title>
+        </rect>}
+      </g>)}
+    </g>
+    <InkText value={'Формат '+sheet.format} x={w-15} y={h-1.6} h={2.5}/>
   </g>;
 }

@@ -1,0 +1,67 @@
+.kd-workspace:has(.kd-canvas) .kd-menu { padding-left:2px; min-height:29px }
+.kd-workspace:has(.kd-canvas) .kd-menu .kd-brand { margin:0 3px 0 0; padding:2px 3px; font-size:0!important; gap:0 }
+.kd-workspace:has(.kd-canvas) .kd-menu .kd-brand b { width:21px; line-height:21px }
+.kd-workspace:has(.kd-canvas) .kd-menu button { padding:2px 6px; min-height:28px; font-size:13px }
+.kd-workspace:has(.kd-canvas) .kd-menu .kd-dropdown button { padding:4px 11px }
+.kd-workspace:has(.kd-canvas) .kd-search input { width:min(216px,17vw) }
+.kd-workspace:has(.kd-canvas) .kd-tabs { padding:0 3px; height:30px; border-bottom:4px solid #676767; background:#b9b9b9 }
+.kd-workspace:has(.kd-canvas) .kd-tabs>.kd-tool { height:26px }
+.kd-workspace:has(.kd-canvas) .kd-message { color:#27313d; max-width:32% }
+.kd-workspace .kd-ribbon { background:var(--k-instr); min-height:106px; overflow-y:hidden }
+.kd-ribbon nav { display:flex; flex-direction:column; width:clamp(109px,7.4vw,145px); flex:none; border-right:1px solid var(--k-frame); padding:1px 0 }
+.kd-ribbon nav button { flex:1; text-align:left; border-radius:0; font-size:13px; white-space:nowrap; padding:2px 5px }
+.kd-ribbon nav button span { display:inline-block; width:23px; font-size:17px }
+.kd-ribbon nav button[aria-pressed=true] { color:#fff; background:#505050; border-color:#505050 }
+.kd-workspace .kd-ribbon section { flex:1 0 auto; align-items:stretch }
+.kd-workspace .kd-ribbon section>div { padding:0 4px; grid-template-rows:repeat(3,29px); column-gap:1px; align-items:stretch }
+.kd-workspace .kd-ribbon .kd-tool { font-size:13px; line-height:13px; padding:1px 3px; gap:4px; white-space:normal; min-height:0; border-radius:1px }
+.kd-workspace .kd-ribbon section>span { width:0; min-width:100%; overflow:hidden; padding:0 4px; text-overflow:ellipsis; white-space:nowrap; line-height:19px; font-size:12px }
+.kd-workspace .kd-captioned .kd-tool { width:clamp(100px,7.15vw,151px); overflow:hidden }
+.kd-workspace .kd-captioned .kd-tool span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal }
+.kd-workspace .kd-icons .kd-tool { justify-content:center; padding:1px; width:26px }
+.kd-workspace .kd-menu .kd-dropdown { z-index:12; max-height:min(65vh,640px) }
+.kd-workspace .kd-tool svg { color:var(--k-text) }
+.kd-workspace .kd-tool:hover:enabled { color:var(--k-text); border-color:#a0b6ca }
+.kd-workspace .kd-panel { width:clamp(295px,18.55vw,365px) }
+.kd-workspace .kd-panel .kd-scroll { padding:6px 9px }
+.kd-workspace .kd-panel-tabs { height:25px; padding:0 }
+.kd-workspace .kd-panel-tabs button { font-size:12px; height:25px }
+.kd-workspace .kd-panel-tabs button[aria-pressed=true] { border-bottom-color:var(--k-frame) }
+.kd-workspace .kd-tree button { padding:3px 5px 3px 14px; min-height:25px }
+.kd-workspace .kd-tree .kd-tool { padding:3px }
+.kd-workspace .kd-scroll .kd-tools-row { display:flex; border-bottom:1px solid var(--k-instr-sep); align-items:center; gap:1px; margin:-5px -5px 5px }
+.kd-workspace .kd-tree-head { display:flex; align-items:center; gap:4px }
+.kd-workspace .kd-tree-head button { border:1px solid var(--k-field-border); background:var(--k-field); flex:1; padding:3px 6px; text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.kd-tree-row { border-bottom:1px solid var(--k-instr-sep); width:100%; display:flex; align-items:center; gap:6px; padding:5px 6px }
+.kd-workspace .kd-tree-row strong { margin-left:auto; font-size:11px; font-weight:400 }
+.kd-workspace .kd-viewbar { align-self:center; max-width:100%; padding:0 5px; background:var(--k-instr); border:1px solid var(--k-frame); border-top:none }
+.kd-workspace .kd-viewbar .kd-tool { font-size:12px; padding:3px 4px; height:29px; gap:3px; border-radius:0 }
+.kd-workspace .kd-viewbar select { height:25px; padding:1px 3px; margin:0; width:63px }
+.kd-workspace .kd-status { height:22px; font-size:12px }
+.kd-workspace .kd-sheets { padding:0 7px; height:26px }
+.kd-workspace .kd-sheets button { padding:2px 6px }
+.kd-workspace .kd-paper { filter:none; stroke:#252525; stroke-width:.3 }
+.kd-workspace .kd-canvas [data-frame] { stroke:#0071ea }
+.kd-workspace .kd-canvas [data-frame] [data-ink] { stroke:currentColor }
+:root:not([data-k-theme=dark]) .kd-workspace :is(.kd-canvas,.kd-board) { background:#fff }
+:root:not([data-k-theme=dark]) .kd-workspace :is(.kd-panel,.kd-viewbar,.kd-rail,.kd-ribbon,.kd-ribbon nav) { background:#f1f1f1 }
+:root:not([data-k-theme=dark]) .kd-workspace :is(.kd-panel-tabs,.kd-menu,.kd-ribbon section>span) { background:#e5e5e5; color:#27292b }
+.kd-workspace .kd-form details summary { cursor:pointer; padding:6px 3px; border-bottom:1px solid var(--k-instr-sep) }
+@media (max-width:1550px) {
+  .kd-workspace .kd-ribbon section>div { padding-inline:2px }
+  .kd-workspace .kd-ribbon .kd-tool { font-size:12px; padding-inline:1px }
+  .kd-workspace .kd-ribbon .kd-icons .kd-tool { width:23px }
+  .kd-workspace .kd-captioned .kd-tool { width:106px; gap:1px; font-size:11.5px }
+  .kd-workspace:has(.kd-canvas) .kd-menu button { font-size:12px; padding-inline:4px }
+}
+@media (max-width:1130px) {
+  .kd-workspace:has(.kd-canvas) .kd-menu { overflow-x:auto; scrollbar-width:thin }
+  .kd-workspace:has(.kd-canvas) .kd-menu .kd-dropdown { position:fixed; top:29px; left:4px; right:auto }
+  .kd-workspace:has(.kd-canvas) .kd-search { min-width:160px }
+}
+@media (max-width:760px) {
+  .kd-workspace .kd-ribbon nav { width:104px }
+  .kd-workspace .kd-ribbon nav button { font-size:12px }
+  .kd-workspace .kd-ribbon nav button span,.kd-workspace .kd-message { display:none }
+  .kd-workspace .kd-panel { width:min(286px,calc(100vw - 33px)) }
+}

@@ -1,3 +1,5 @@
+import { createCadId, type CadDocumentId } from '../contracts/ids';
+import { validateDraft, type DraftDocument } from '../contracts/drafting';
 import { applyDrawingTemplate, type DrawingTemplate } from '../contracts/drawingTemplate';
 import type { CadProjectHost } from '../contracts/application';
 import { createEmptyCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
@@ -99,6 +101,16 @@ export class LocalCadProjects {
       launcher: { mode, updatedAt: new Date().toISOString() },
     } satisfies ProjectEnvelope));
     return id;
+  }
+
+  copyDraft(doc:DraftDocument, id:string, title:string) {
+    if(!title.trim() || title.length>120 || this.envelope(id))throw Error('Проверьте название и адрес копии');
+    validateDraft(doc);
+    const copy={...doc,title:title.trim(),documentId:createCadId<CadDocumentId>('doc')};
+    this.storage.setItem(this.key(id)+':state',JSON.stringify({
+      serializedDocument:serializeCadDocument(copy),revision:0,mutations:{},
+      launcher:{mode:'kompas',updatedAt:new Date().toISOString()},
+    } satisfies ProjectEnvelope));
   }
 
   host(id: string, mode: CadEditorMode | (() => CadEditorMode)): CadProjectHost {

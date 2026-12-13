@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ProjectTabs } from '../launcher/ProjectTabs';
+import { LocalEditorContext } from '../launcher/LocalEditorContext';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createCadUiActions, executeCadUiAction, indexCadUiActions, searchCadUiActions,
   type CadUiAction, type CadUiActionBindings, type CadUiCommandDefinition } from '../CadUiAction';
 import registry from '../../../spec/ui/command-registry.v1.json';
@@ -27,7 +29,10 @@ const icons: Record<string,string> = {
   'drawing.annotation.centerMark':'autoaxis','drawing.annotation.leader':'leader',
   'drawing.layer':'layers','draft.finish':'check','draft.point':'ctrlpoint','draft.text':'textT','draft.delete':'del','draft.copy':'copyobj','draft.edit':'params',
   'draft.pan':'move','draft.svg':'saveas','draft.zoomIn':'zoomin','draft.zoomOut':'zoomout',
-  'draft.ortho':'normal','drawing.sheet':'stamp','view.fit':'zoomwin',
+  'draft.ortho':'normal','drawing.sheet':'linkdraw','drawing.stamp':'stamp','draft.distance':'measure','draft.horizontalSize':'dimh','draft.verticalSize':'dimv','draft.fillet':'sfillet','draft.chamfer':'schamfer',
+  'draft.array':'gridpat','draft.length':'area','draft.aux':'auxline','draft.newSheet':'doc','draft.properties':'params',
+  'draft.printPreview':'preview','draft.help':'helpq',
+  'draft.saveAs':'saveas','draft.import':'open','draft.dxf':'saveas','draft.download':'save','view.fit':'zoomwin',
 };
 const custom: Record<string,string> = {
   'draft.select':'M5 3 19 14H12L9 21Z','draft.ellipse':'M2 12a10 6 0 1 0 20 0a10 6 0 1 0-20 0Z',
@@ -51,10 +56,12 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
   info: WorkspaceProps; actions: Actions; menus?: Record<string,string[]>; children:ReactNode;
   shortcuts?: Record<string,string>;
 }) {
+  const local=useContext(LocalEditorContext);
+  const drawing=info.doc.kind==='drawing'||info.doc.kind==='fragment';
   const home = useCadGoHome(), {theme} = useKompasShell();
   const [menu, open] = useState(''), [query, search] = useState('');
   const header = useRef<HTMLElement>(null), input=useRef<HTMLInputElement>(null);
-  const items = Object.entries({Файл:[...files,'draft.svg','draft.print'],Правка:[...history,'draft.edit','draft.copy','draft.delete'],...menus});
+  const items = Object.entries({Файл:[...files,'draft.saveAs','draft.download','draft.import','draft.dxf','draft.svg','draft.printPreview','draft.print'],Правка:[...history,'draft.edit','draft.copy','draft.delete'],...menus});
   const hits = searchCadUiActions([...actions.values()],query);
   function invoke(id:string) { search(''); open(''); run(actions,id); }
   useEffect(() => { document.documentElement.dataset.kTheme = theme; },[theme]);
@@ -67,7 +74,7 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
       const ctrl = e.ctrlKey || e.metaKey;
       const editing = (e.target as HTMLElement)?.matches?.('input,textarea,select,[contenteditable=true]');
       if (editing && e.key !== 'Escape' && !(ctrl && ['KeyS','KeyO','KeyN','KeyP'].includes(e.code))) return;
-      const id = ctrl ? (e.shiftKey && e.code === 'KeyZ' ? 'system.redo' : keys[e.code]) : shortcuts?.[e.key];
+      const id = ctrl ? (e.shiftKey && e.code === 'KeyS' ? 'draft.saveAs' : e.shiftKey && e.code === 'KeyZ' ? 'system.redo' : keys[e.code]) : shortcuts?.[e.key];
       if (id && actions.has(id)) { e.preventDefault(); invoke(id); }
     }
     window.addEventListener('keydown',key);
@@ -75,7 +82,7 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
     return () => { window.removeEventListener('keydown',key); document.removeEventListener('pointerdown',close); };
   });
   const popup = (list:CadUiAction[]) => <div className="kd-dropdown" role="menu">
-    {list.length ? list.map(a => <button key={a.id} disabled={!a.enabled} role="menuitem" onClick={()=>invoke(a.id)}>
+    {list.length ? list.map(a => <button key={a.id} disabled={!a.enabled} data-command-id={a.id} role="menuitem" onClick={()=>invoke(a.id)}>
       <DocIcon id={a.id}/>{a.label}</button>) : <span>Команды не найдены</span>}
   </div>;
   return <div className="cad-app kd-workspace" data-document-kind={info.doc.kind} data-shortcuts="central">
@@ -87,16 +94,16 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
           {menu===name && popup(ids.filter(id => actions.has(id)).map(id => actions.get(id)!))}
         </div>)}
         <div className="kd-search"><input type="search" ref={input} value={query} aria-label="Поиск по командам"
-          placeholder="Поиск" title="Поиск по командам (Alt+/)" onChange={e => {open('');search(e.target.value);}}
+          placeholder="Поиск по командам (Alt+/)" title="Поиск по командам (Alt+/)" onChange={e => {open('');search(e.target.value);}}
           onKeyDown={e=>{if(e.key==='Enter' && hits[0]) { e.preventDefault(); invoke(hits[0].id); e.currentTarget.blur(); }}}/>
           {query && popup(hits)}</div>
         <button aria-label="Переключить тему" onClick={()=>kompasShell.setTheme(theme==='dark'?'light':'dark')}>
           <KIcon name={theme==='dark'?'sun':'moon'}/></button>
       </div>
       <div className="kd-tabs">
-        {[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
-        <div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
-          <strong>{info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>
+        {drawing?<><button aria-label="Начальная страница" title="На главную" disabled={!home} onClick={home??undefined}><KIcon name="home" size={16}/></button><Tool action={actions.get('system.new')!}/></>:[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
+        {local ? <ProjectTabs/>:<div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
+          <strong>{info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>}
         <span className="kd-message" role="status">{info.notice}</span>
       </div>
     </header>

@@ -1,3 +1,5 @@
+import { LetteringForm } from './LetteringForm';
+import { dimensionGap, DimensionOptions, offsetDimension } from './DimensionOptions';
 import { baseLayer } from '../../../contracts/draftLayers';
 import { useEditForm } from './useEditForm';
 import { useState } from 'react';
@@ -24,6 +26,10 @@ export function lineStyle(value:Stroke, change:(value:Stroke)=>void) {
 export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:boolean}) {
   const {type:t,points}=g, [a,b,z]=points;
   const [coords,mode]=useState(false), [style,change]=useState(g.style);
+  const [letters,put]=useState(g.lettering??(t==='text'?{align:'start' as const}:{}));
+  const [measure,set]=useState(g.measure??{});
+  const dimension=['linear','radius','diameter','angular'].includes(t);
+  const scale=c.sheet?.scale??1;
   const [diameter,swap]=useState(false);
   const line=isLinear(g), rect=t==='rectangle' || t==='ellipse', circle=t==='circle'||t==='polygon'||t==='arc';
   const direct = !line && !rect && !circle;
@@ -59,11 +65,15 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
         if (t==='arc') next.push(polar(p,r,num('end')/deg));
       }
       const result:DraftGeometry={...g,points:next,style:edit?style:g.style};
+      if(edit && (text||dimension))result.lettering=letters;
+      if(edit && dimension)result.measure=measure;
       if (g.links) result.links=g.links.map((ref,i)=>distance(next[i],points[i])<1e-6 ? ref : null);
       if (edit && data.has('layer')) result.layer=String(data.get('layer'));
       if (text) result.text=String(data.get('text')??'');
       if (t==='polygon') result.sides=num('sides');
       if (t==='linear') result.direction=String(data.get('direction')) as DraftGeometry['direction'];
+      if (edit && t==='linear' && data.has('gap') && Math.abs(num('gap')-dimensionGap(g,scale))>1e-6)
+        result.points[2]=offsetDimension(result,num('gap'),scale);
       if (edit && isRound(g)) result.centerMark=data.has('mark');
       if (edit && canHatch(g)) result.hatch=data.has('hatch');
       return c.commit(result, edit?c.selected!.id:undefined);
@@ -72,6 +82,13 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
   return <form className="kd-form" {...form}>
     {text && <label>Содержание<input name="text" aria-label="Текст надписи" maxLength={240} required
       {...(edit?{defaultValue:g.text}:{value:c.text,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>c.setText(e.target.value)})}/></label>}
+    {text && <LetteringForm format={edit?letters:c.lettering} change={edit?put:c.setLettering} rotation={t==='text'} align={t==='text'}/>}
+    {edit && t==='linear' && <><Numeric name="gap" label="Отступ, мм" value={dimensionGap(g,scale)}/>
+      <small>От первой точки на бумаге. До контура от 10 мм, между параллельными размерами от 7 мм.</small></>}
+    {dimension && <details><summary>Размерная надпись и допуски</summary><div className="kd-form">
+      <DimensionOptions v={edit?measure:c.measure} set={edit?set:c.setMeasure} linear={t==='linear'}/>
+      <LetteringForm format={edit?letters:c.lettering} change={edit?put:c.setLettering} align={false}/>
+    </div></details>}
     {edit && !!c.layers.length && <label>Слой<select name="layer" defaultValue={g.layer ?? baseLayer}>
       <option>{baseLayer}</option>{c.layers.filter(l=>l.visible).map(l=><option key={l.name}>{l.name}</option>)}
     </select></label>}

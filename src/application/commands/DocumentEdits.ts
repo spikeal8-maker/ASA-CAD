@@ -4,7 +4,7 @@ import { canonicalGeometry, resolveAnchor, draftEntities, firstSheet, validateDr
 import { createCadId, type CadDraftId, type CadOccurrenceId, type CadSheetId } from '../../contracts/ids';
 
 const kinds: Record<string, CadDocumentKind[]> = {
-  'draft.layers':['drawing','fragment'],
+  'draft.batch':['drawing','fragment'], 'draft.layers':['drawing','fragment'],
   'draft.create': ['drawing','fragment'], 'draft.update': ['drawing','fragment'], 'draft.delete': ['drawing','fragment'],
   'drawing.sheet': ['drawing'], 'text.edit': ['text'], 'spec.rows': ['specification'], 'assembly.component': ['assembly'],
 };
@@ -22,6 +22,8 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
     if (p.op === 'add') {
       const id = createCadId<CadSheetId>('sheet');
       const s = firstSheet(id,doc.title);
+      s.orientation=doc.sheets[0].orientation; s.format=doc.sheets[0].format;
+      s.stamp={...structuredClone(doc.sheets[0].stamp),form:'2a'};
       let i = doc.sheets.length+1;
       while (doc.sheets.some(item => item.name === 'Лист '+i)) i++;
       doc.sheets.push({ ...s, name:'Лист '+i });
@@ -37,6 +39,20 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
         Object.assign(sheet, { format, orientation, scale, stamp:structuredClone(stamp) });
       }
     }
+    validateDraft(doc);
+  } else if ((doc.kind==='drawing'||doc.kind==='fragment')&&cmd.id==='draft.batch') {
+    const {sheetId,add,remove}=cmd.payload;
+    const list=draftEntities(doc,sheetId);
+    if(!add.length||add.length>500||remove.length>500||remove.some(id=>!list.some(e=>e.id===id)))
+      throw Error('Некорректный набор объектов');
+    if(list.some(e=>e.source&&remove.includes(e.source)||e.links?.some(ref=>ref&&remove.includes(ref.id))))
+      throw Error('Разбиение изменит привязки. Сначала снимите связанные размеры.');
+    for(let i=list.length-1;i>=0;i--)if(remove.includes(list[i].id))list.splice(i,1);
+    result.createdIds=add.map(geometry=>{
+      const id=createCadId<CadDraftId>('draft');
+      list.push({...canonicalGeometry(structuredClone(geometry)),id});
+      return id;
+    });
     validateDraft(doc);
   } else if ((doc.kind === 'drawing' || doc.kind === 'fragment') && cmd.id==='draft.layers') {
     const {sheetId,layers}=cmd.payload;

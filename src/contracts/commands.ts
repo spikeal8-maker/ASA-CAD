@@ -23,6 +23,7 @@ export interface CadSketchCommandReference {
 }
 
 export type CadCommandId =
+  | 'draft.batch'
   | 'draft.layers'
   | 'draft.create'
   | 'draft.update'
@@ -66,6 +67,7 @@ export type CadCommandId =
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
 
 export interface CadCommandMap {
+  'draft.batch': {sheetId?:CadSheetId; add:DraftGeometry[]; remove:CadDraftId[]};
   'draft.layers': { sheetId?: CadSheetId; layers:DraftLayer[] };
   'draft.create': { sheetId?: CadSheetId; geometry: DraftGeometry };
   'draft.update': { sheetId?: CadSheetId; entityId: CadDraftId; geometry: DraftGeometry };

@@ -1,3 +1,4 @@
+import { checkLettering, checkStamp, checkDimension, type Lettering, type MeasureFormat, type TitleBlock } from './drawingText';
 import { checkLayers } from './draftLayers';
 import type { CadDraftId, CadSheetId } from './ids';
 import type { CadDrawingDocument, CadDrawingSheet, CadFragmentDocument } from './document';
@@ -9,7 +10,7 @@ export type SheetSettings = {
   format: keyof typeof sheetFormats;
   orientation: 'portrait' | 'landscape';
   scale: number;
-  stamp: { designation: string; name: string; author: string; checked: string; material: string; group: string };
+  stamp: TitleBlock;
 };
 
 export function firstSheet(id: CadSheetId, title: string): CadDrawingSheet {
@@ -30,6 +31,8 @@ export interface DraftGeometry {
   style: Stroke;
   layer?: string;
   text?: string;
+  lettering?: Lettering;
+  measure?: MeasureFormat;
   sides?: number;
   hatch?: boolean;
   centerMark?: boolean;
@@ -55,6 +58,8 @@ export function draftEntities(doc: DraftDocument, sheetId?: CadSheetId) {
 }
 
 export function validateGeometry(e: DraftGeometry) {
+  checkLettering(e.lettering);
+  checkDimension(e.measure);
   if (!draftTypes.includes(e.type) || !strokes.includes(e.style)) throw Error('Неизвестный тип объекта или стиль линии');
   const p = e.points;
   const count = { point:1, text:1, radius:1, diameter:1, line:2, axis:2, rectangle:2, polygon:2, circle:2,
@@ -121,8 +126,8 @@ export function validateDraft(doc: DraftDocument) {
     if (typeof s.id !== 'string' || !s.id || ids.has(s.id) || typeof s.name !== 'string'
       || !Object.hasOwn(sheetFormats, s.format) || !['portrait','landscape'].includes(s.orientation)
       || !Number.isFinite(s.scale) || s.scale < 0.001 || s.scale > 1000
-      || !s.stamp || !['designation','name','author','checked','material','group'].every(k =>
-        typeof s.stamp[k as keyof typeof s.stamp] === 'string')) throw Error('Проверьте формат и основную надпись листа');
+       ) throw Error('Проверьте формат листа');
+    checkStamp(s.stamp);
     ids.add(s.id);
     validateEntities(s.entities, ids);
     checkLayers(s.layers,s.entities);

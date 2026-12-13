@@ -43,6 +43,7 @@ try {
   assert.equal(await p.locator('.cad-kinds button').count(),6);
   await p.locator('[data-kind=drawing]').click();
   await snap('choose');
+  await p.getByLabel('Шаблон чертежа').selectOption('a4');
   await choose('drawing','Монтажная пластина');
   await canvas.waitFor();
   await snap('drawing');

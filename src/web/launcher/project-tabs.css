@@ -1,0 +1,9 @@
+.kd-documents { display:flex; flex:1; align-items:stretch; align-self:stretch; min-width:85px; overflow-x:auto; scrollbar-width:thin }
+.kd-documents .kd-tab { display:flex; align-items:center; flex:none; gap:0; margin:0; padding:0; border-right:1px solid #8889; border-radius:0 }
+.kd-documents .kd-tab button { display:flex; align-items:center; gap:5px; background:none; cursor:pointer; padding:4px; font:13px 'Segoe UI',sans-serif; border:0; color:inherit }
+.kd-documents .kd-tab strong { max-width:min(23vw,255px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:400 }
+.kd-documents .kd-tab.kd-title { color:#fff; background:#63666b }
+.kd-documents .kd-tab .kd-tab-close { font-size:17px; line-height:17px; padding:1px 5px }
+.kd-documents .kd-tab button:hover { background:#2080bc3b }
+.kd-documents .kd-tab .kd-tab-close:hover { background:#be3d3d; color:#fff }
+@media(max-width:640px) { .kd-documents .kd-tab strong { max-width:110px } }
