@@ -4,7 +4,7 @@ import { delta, fmt, snapPoint, translated } from './geometry';
 import type { DraftController } from './useDraftCommands';
 import { DraftInk } from './DraftInk';
 import { paperSize, SheetFrame } from './SheetFrame';
-import { outputSheet } from './export';
+import { fragmentBounds, outputSheet } from './export';
 
 export interface DraftView { zoom(by:number):void; fit():void; output(print:boolean|'preview'):void }
 export type ViewSettings = { grid:boolean; snap:boolean; ortho:boolean; step:number };
@@ -43,9 +43,9 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({edi
     if(frameInitial.current&&size.w>52&&size.h>52){frameInitial.current=false;fitAll();}
   },[size.w,size.h]);
   function fitAll(){
-      const group=svg.current?.querySelector<SVGGElement>('[data-print]');
-      if(c.sheet || !group || !c.list.length) return setView(initial);
-      const b=group.getBBox();
+      if(c.sheet || !svg.current || !c.list.length) return setView(initial);
+      const b=fragmentBounds(svg.current);
+      if(!b) return setView(initial);
       const f=Math.min((size.w-52)/Math.max(10,b.width),(size.h-52)/Math.max(10,b.height));
       setView({zoom:f/fit,x:(w/2-b.x-b.width/2)*f,y:(h/2-b.y-b.height/2)*f});
   }
