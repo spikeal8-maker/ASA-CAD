@@ -1,0 +1,96 @@
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { serializeCadDocument } from '../../../contracts/document';
+import type { DraftDocument } from '../../../contracts/drafting';
+import { openDraft } from '../../launcher/openDraft';
+import { LocalEditorContext } from '../../launcher/LocalEditorContext';
+import type { DraftController } from './useDraftCommands';
+import { writeDxf } from './dxf';
+
+type NativePicker={showSaveFilePicker?:(options:{suggestedName:string})=>Promise<FileSystemFileHandle>};
+const hasPicker=typeof (window as NativePicker).showSaveFilePicker==='function';
+type Operation='saveAs'|'import'|'download'|'dxf'|'help';
+function download(name:string,data:string,type:string) {
+  const blob=new Blob([data],{type}), link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);link.download=name.replace(/[\\/:*?"<>|]/g,'_');
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
+  const local=useContext(LocalEditorContext)?.session;
+  const [op,show]=useState<Operation>();
+  const [error,warn]=useState(''), [title,set]=useState('');
+  const [incoming,load]=useState<DraftDocument>(), [note,report]=useState('');
+  const dialog=useRef<HTMLDialogElement>(null);
+  const close=()=>show(undefined);
+  useLayoutEffect(()=>{
+    if(!op)return;
+    const el=dialog.current!;el.showModal();return ()=>el.close();
+  },[op]);
+  async function prepare(action:()=>void) {
+    const pending=local?.pending.current;
+    if(pending&&!await pending.apply())return;
+    if(pending)requestAnimationFrame(action);else action();
+  }
+  function start(o:Operation) {
+    return prepare(()=>{warn('');load(undefined);report('');set((doc.title+(o==='saveAs'?' — копия':'')).slice(0,120));show(o);});
+  }
+  const attempt=async(fn:()=>Promise<void>|void)=>{
+    try{warn('');await fn();}catch(e){warn(e instanceof Error?e.message:String(e));}
+  };
+  const id=useRef(0);
+  async function read(file:File) {
+    const token=++id.current;
+    load(undefined);report('');
+    const {doc:next,note}=await openDraft(file);
+    if(token!==id.current)return;
+    set(next.title.slice(0,120));load(next);report(note);
+  }
+  const toDisk=()=>attempt(async()=>{
+    const dxf=op==='dxf',name=title.trim();
+    const data=dxf?writeDxf(c.list).text:serializeCadDocument({...doc,title:name});
+    try{
+      const handle=await (window as NativePicker).showSaveFilePicker!({suggestedName:name+(dxf?'.dxf':'.asa-cad.json')});
+      const stream=await handle.createWritable();
+      try{await stream.write(data);await stream.close();}
+      catch(e){await stream.abort().catch(()=>{});throw e;}
+      close();
+    }catch(e){if((e as Error).name!=='AbortError')throw e;}
+  });
+  const submit=()=>attempt(async()=>{
+    const name=title.trim();
+    if(op==='import'&&incoming&&local){close();await local.copy(incoming,name,true).catch(e=>{show('import');throw e;});return;}
+    if(op==='saveAs'&&local)await local.copy(doc,name,false);
+    else if(op==='dxf')download(name+'.dxf',writeDxf(c.list).text,'application/dxf');
+    else if(op==='download'||op==='saveAs')download(name+'.asa-cad.json',serializeCadDocument({...doc,title:name}),'application/json');
+    close();
+  });
+  const commands={
+    'draft.download':{execute:()=>start('download')},'draft.dxf':{execute:()=>start('dxf')},
+    'draft.saveAs':{execute:()=>start('saveAs')},'draft.import':{enabled:!!local,execute:()=>start('import')},
+    'draft.help':{execute:()=>start('help')},
+  };
+  const titles={download:'Скачать файл ASA-CAD',import:'Импорт файла',saveAs:'Сохранить как',dxf:'Экспорт DXF',help:'Работа с чертежом'};
+  return {commands,prepare,dialog:op && <dialog className="kd-stamp-dialog kd-file" ref={dialog} onCancel={close} aria-label={titles[op]}>
+    <header><strong>{titles[op]}</strong><button onClick={close} aria-label="Закрыть">×</button></header>
+    {op==='help'?<article>
+      <p>Построения выполняются в миллиметрах. Выберите команду, затем укажите точки мышью или введите координаты на панели параметров.</p>
+      <p>Щёлкните по объекту для изменения. Дважды щёлкните по графе рамки для заполнения основной надписи.</p>
+      <p>Колесо — масштаб, средняя кнопка — сдвиг, F7 — сетка, F8 — ортогональность, Alt — без привязок, Esc — отмена команды.</p>
+      <p>Ctrl+S — сохранить в проекте. Для переноса используйте файл ASA-CAD. Файл печати содержит активный лист.</p>
+    </article>:<>
+      {op==='import'&&<label>Чертёж ASA-CAD или текстовый DXF<input type="file" accept=".json,.dxf" onChange={e=>{
+        const file=e.target.files?.[0]; if(file)void attempt(()=>read(file));}}/></label>}
+      <label>Имя {op==='import'||op==='saveAs'?'проекта':'файла'}<input value={title} maxLength={120} onChange={e=>set(e.target.value)}/></label>
+      <p>{op==='dxf'?'DXF R12 · 1:1, мм. Только линии, полилинии, точки, окружности и дуги видимых слоёв. Без оформления, размеров, эллипсов и штриховки.':
+        op==='import'?'Оригинал сохранится. Создаётся новый проект. '+note:
+        op==='saveAs'&&local?'Копия появится в соседней вкладке в этом браузере. Исходный проект останется открытым.':
+        'Все листы, слои, размеры и штамп в одном файле .asa-cad.json. Место загрузки задаёт браузер.'}</p>
+      {error&&<p role="alert">{error}</p>}
+      <footer>{op==='saveAs'&&local && <button onClick={()=>show('download')}>Скачать на компьютер</button>}
+        {hasPicker&&(op==='download'||op==='dxf'||op==='saveAs')&&<button disabled={!title.trim()} onClick={toDisk}>Выбрать папку…</button>}
+        <button onClick={close}>Отмена</button>
+        <button className="kd-accept" disabled={!title.trim()||op==='import'&&!incoming} onClick={submit}>
+          {op==='saveAs'&&local?'Создать копию':op==='import'?'Открыть в новой вкладке':'Скачать'}</button>
+      </footer>
+    </>}
+  </dialog>};
+}

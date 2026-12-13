@@ -10,12 +10,12 @@ export const documentNames: Record<CadDocumentKind, string> = {
 };
 
 export const documentDescriptions: Record<CadDocumentKind, string> = {
-  part: 'Параметрическая трехмерная деталь',
-  assembly: 'Сборка деталей и подсборок',
-  drawing: 'Листовой ассоциативный чертеж',
-  fragment: 'Свободный двумерный фрагмент',
+  part: 'Эскиз и объёмная модель',
+  assembly: 'Состав и положение деталей',
+  drawing: 'Лист, размеры и оформление',
+  fragment: '2D-геометрия без рамки',
   specification: 'Состав изделия и позиции',
-  text: 'Инженерный текстовый документ',
+  text: 'Пояснительная записка',
 };
 
 export function documentKindIcon(kind: CadDocumentKind): string {

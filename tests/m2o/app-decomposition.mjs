@@ -8,7 +8,7 @@ const shellBottom = readFileSync('src/web/CadShellBottom.tsx', 'utf8');
 const newDocumentDialog = readFileSync('src/web/NewDocumentDialog.tsx', 'utf8');
 const unsavedChangesDialog = readFileSync('src/web/UnsavedChangesDialog.tsx', 'utf8');
 const replacementGuard = readFileSync('src/web/useDocumentReplacementGuard.tsx', 'utf8');
-const plannedDocumentStage = readFileSync('src/web/PlannedDocumentStage.tsx', 'utf8');
+const documentWorkspace = readFileSync('src/web/kompas/DocumentWorkspace.tsx', 'utf8');
 const documentPresentation = readFileSync('src/web/CadDocumentPresentation.ts', 'utf8');
 const tree = readFileSync('src/web/DocumentTree.tsx', 'utf8');
 const sketchTreeBranch = readFileSync('src/web/SketchTreeBranch.tsx', 'utf8');
@@ -26,7 +26,7 @@ for (const [importName, fileName] of [
   ['CadShellTop', 'CadShellTop'],
   ['CadShellMain', 'CadShellMain'],
   ['CadShellBottom', 'CadShellBottom'],
-  ['PlannedDocumentStage', 'PlannedDocumentStage'],
+  ['DocumentWorkspace', 'kompas/DocumentWorkspace'],
 ]) {
   assert.match(app, new RegExp(`import \\{ ${importName} \\} from '\\.\\/${fileName}';`));
   assert.match(app, new RegExp(`<${importName}\\b`));
@@ -165,7 +165,7 @@ for (const [name, source] of [
   ['CadShellBottom', shellBottom],
   ['NewDocumentDialog', newDocumentDialog],
   ['UnsavedChangesDialog', unsavedChangesDialog],
-  ['PlannedDocumentStage', plannedDocumentStage],
+  ['DocumentWorkspace', documentWorkspace],
   ['CadDocumentPresentation', documentPresentation],
   ['DocumentTree', tree],
   ['ParameterPanel', parameters],

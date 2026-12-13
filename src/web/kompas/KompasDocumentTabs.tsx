@@ -1,3 +1,6 @@
+import { ProjectTabs } from '../launcher/ProjectTabs';
+import { LocalEditorContext } from '../launcher/LocalEditorContext';
+import { useCadGoHome } from '../launcher/CadNavigation';
 import React from 'react';
 import type { CadDocumentKind } from '../../contracts/document';
 import { KIcon } from './KompasIcon';
@@ -9,6 +12,8 @@ const KIND_ICON: Record<CadDocumentKind, string> = {
 };
 /** Document strip: start page, document list, the real document tab and reference tools. */
 export function KompasDocumentTabs(props: { kind: CadDocumentKind; title: string; dirty: boolean; sketchMode: boolean }) {
+  const local=React.useContext(LocalEditorContext);
+  const home=useCadGoHome();
   const shell = useKompasShell();
   const theme = shell.theme;
 
@@ -19,7 +24,7 @@ export function KompasDocumentTabs(props: { kind: CadDocumentKind; title: string
 
   return (
     <div className="k-ui k-document-tabs" role="tablist" aria-label="Документы" data-mode={props.sketchMode ? 'sketch' : undefined}>
-      <button type="button" className="k-home-btn" data-tip="Начальная страница" aria-label="Начальная страница" onClick={() => kompasShell.toast('Начальной страницы в ASA-CAD пока нет')}><KIcon name="home" size={15} /></button>
+      <button type="button" className="k-home-btn" data-tip="Начальная страница" aria-label="Начальная страница" onClick={home??undefined} disabled={!home}><KIcon name="home" size={15} /></button>
       <button
         type="button"
         className="k-home-caret"
@@ -35,11 +40,11 @@ export function KompasDocumentTabs(props: { kind: CadDocumentKind; title: string
           }, { menu: null, drop: null });
         }}
       ><KIcon name="caret" size={10} /></button>
-      <div className="k-doc-tab" role="tab" aria-selected="true" data-document-dirty={props.dirty}>
+      {local ? <ProjectTabs/>:<div className="k-doc-tab" role="tab" aria-selected="true" data-document-dirty={props.dirty}>
         <KIcon name={KIND_ICON[props.kind]} size={15} />
         <span className="k-doc-title">{props.title}{props.dirty ? ' *' : ''}</span>
         <button type="button" className="k-tab-x" aria-label="Закрыть документ" data-tip="Закрыть документ" onClick={() => kompasShell.toast('Закрытия вкладок в ASA-CAD пока нет: создайте или откройте документ')}><KIcon name="cross" size={11} /></button>
-      </div>
+      </div>}
       <div className="k-proto-tools">
         <button type="button" className="k-chip" aria-pressed={shell.status} title="Показать, какие команды уже есть в ASA-CAD" onClick={() => kompasShell.set({ status: !shell.status })}>
           <span className="k-dots"><i style={{ background: 'var(--k-st-impl)' }} /><i style={{ background: 'var(--k-st-plan)' }} /><i style={{ background: 'var(--k-st-def)' }} /></span>

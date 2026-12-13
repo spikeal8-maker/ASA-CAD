@@ -6,7 +6,7 @@ import { CadHistoryNavigation, CadHistoryStepper, type CadHistoryEntry, type Cad
 
 interface Navigation {
   pathname: string;
-  go(path: string): Promise<void>;
+  go(path: string, beforePush?: () => boolean): Promise<void>;
   registerGuard(guard: CadLeaveGuard): () => void;
 }
 interface BrowserNavigation {
@@ -57,7 +57,7 @@ export function useCadNavigation(): Navigation {
   }, [session]);
   return {
     pathname,
-    go: path => session.controller.go(path),
+    go: (path, beforePush) => session.controller.go(path, beforePush),
     registerGuard: guard => session.controller.registerGuard(guard),
   };
 }

@@ -1,5 +1,5 @@
 import type {
-  CadBodyId,
+  CadBodyId, CadDraftId, CadSheetId, CadOccurrenceId,
   CadConstraintId,
   CadDimensionId,
   CadFeatureId,
@@ -7,6 +7,13 @@ import type {
   CadSketchId,
   CadStableReferenceId,
 } from './ids';
+
+import type { DraftLayer } from './draftLayers';
+import type { DraftGeometry, SheetSettings } from './drafting';
+import type { CadDocumentReference } from './document';
+
+export interface SpecRow { code: string; name: string; quantity: number; note: string }
+export interface ComponentPlacement { name: string; source: CadDocumentReference; translation: readonly [number, number, number] }
 
 export type CadSketchPointName = 'a' | 'b' | 'c';
 
@@ -16,6 +23,15 @@ export interface CadSketchCommandReference {
 }
 
 export type CadCommandId =
+  | 'draft.batch'
+  | 'draft.layers'
+  | 'draft.create'
+  | 'draft.update'
+  | 'draft.delete'
+  | 'drawing.sheet'
+  | 'text.edit'
+  | 'spec.rows'
+  | 'assembly.component'
   | 'document.rebuild'
   | 'sketch.create'
   | 'sketch.line'
@@ -51,6 +67,16 @@ export type CadCommandId =
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
 
 export interface CadCommandMap {
+  'draft.batch': {sheetId?:CadSheetId; add:DraftGeometry[]; remove:CadDraftId[]};
+  'draft.layers': { sheetId?: CadSheetId; layers:DraftLayer[] };
+  'draft.create': { sheetId?: CadSheetId; geometry: DraftGeometry };
+  'draft.update': { sheetId?: CadSheetId; entityId: CadDraftId; geometry: DraftGeometry };
+  'draft.delete': { sheetId?: CadSheetId; entityId: CadDraftId };
+  'drawing.sheet': { op: 'add' } | { op: 'remove'; sheetId: CadSheetId }
+    | { op: 'edit'; sheetId: CadSheetId; settings: SheetSettings };
+  'text.edit': { text: string };
+  'spec.rows': { rows: SpecRow[] };
+  'assembly.component': { op: 'add'; placement: ComponentPlacement } | { op: 'remove'; id: CadOccurrenceId };
   'document.rebuild': Record<string, never>;
   'sketch.create': {
     support: CadPlaneName | CadStableReferenceId;
@@ -216,6 +242,7 @@ export interface CadCommandResult {
   ok: boolean;
   changed: boolean;
   createdIds?: Array<
+    | CadDraftId | CadSheetId | CadOccurrenceId
     | CadSketchId
     | CadSketchEntityId
     | CadConstraintId
