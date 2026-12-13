@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { exercise } from './drawing-lab.mjs';
 
 await exercise('controls',async({p,action,draw,save,snap,key,click,button,canvas,entities})=>{
@@ -28,6 +29,18 @@ await exercise('controls',async({p,action,draw,save,snap,key,click,button,canvas
   await action('view.fit');assert.ok(Math.abs((await at())-x)<1);await key('Escape');
   await draw('draft.polyline',[130,90],[170,110],[175,120]);await button('Завершить ломаную ↵').click();await key('Escape');
   await draw('draft.aux',[40,75],[80,75]);await key('Escape');await save();
+  const [w,h,n,extra,style]=await printFrame(p,action);
+  assert.deepEqual([w,h,n,extra],['297mm','210mm',2,0]);assert.match(style,/size:297mm 210mm/);
+  await action('drawing.sheet');await p.locator('select[name=format]').selectOption('A3');
+  await p.locator('select[name=scale]').selectOption('0.5');await button('Применить').click();
+  assert.equal(await canvas.getAttribute('data-width'),'420');assert.match(await p.locator('[data-stamp]').textContent(),/1:2/);
+  await save();await p.reload();await canvas.waitFor();
+  assert.equal(await canvas.getAttribute('data-width'),'420');
+  await p.setViewportSize({width:390,height:844});await action('draft.circle');
+  assert.equal(await canvas.getAttribute('data-mode'),'circle');await key('Escape');await snap('phone');
+});
+
+async function printFrame(p,action){
   const printed=p.waitForEvent('frameattached');
   await p.evaluate(()=>{
     const observer=new MutationObserver(()=>{
@@ -42,13 +55,27 @@ await exercise('controls',async({p,action,draw,save,snap,key,click,button,canvas
     observer.observe(document.body,{childList:true});
   });
   await action('draft.print');await printed;
-  const [w,h,n,extra,style]=JSON.parse(await p.locator('body').getAttribute('data-result'));
-  assert.deepEqual([w,h,n,extra],['297mm','210mm',2,0]);assert.match(style,/size:297mm 210mm/);
-  await action('drawing.sheet');await p.locator('select[name=format]').selectOption('A3');
-  await p.locator('select[name=scale]').selectOption('0.5');await button('Применить').click();
-  assert.equal(await canvas.getAttribute('data-width'),'420');assert.match(await p.locator('[data-stamp]').textContent(),/1:2/);
-  await save();await p.reload();await canvas.waitFor();
-  assert.equal(await canvas.getAttribute('data-width'),'420');
-  await p.setViewportSize({width:390,height:844});await action('draft.circle');
-  assert.equal(await canvas.getAttribute('data-mode'),'circle');await key('Escape');await snap('phone');
+  return JSON.parse(await p.locator('body').getAttribute('data-result'));
+}
+
+await exercise('fragment-export',async({p,action,draw,key,button,canvas})=>{
+  await action('system.new');await p.locator('[data-kind=fragment]').click();
+  await button('Создать и открыть').click();await p.locator('[data-document-kind=fragment]').waitFor();
+  await draw('draft.aux',[40,70],[80,70]);await key('Escape');
+  const preview=p.locator('dialog[open] svg');
+  await action('draft.printPreview');
+  assert.equal(await preview.getAttribute('viewBox'),'0 0 300 200');
+  assert.equal(await preview.locator('[data-entity]').count(),0);
+  await button('Закрыть').click();
+  await draw('draft.line',[60,90],[110,110]);await key('Escape');
+  await action('view.fit');assert.ok(Number(await canvas.getAttribute('data-zoom'))>1);
+  await action('draft.printPreview');
+  assert.equal(await preview.getAttribute('viewBox'),'55 85 60 30');
+  await button('Закрыть').click();
+  const [download]=await Promise.all([p.waitForEvent('download'),action('draft.svg')]);
+  const svg=await readFile(await download.path(),'utf8');
+  assert.match(svg,/viewBox="55 85 60 30"/);assert.doesNotMatch(svg,/data-auxiliary/);
+  const [w,h,n,extra,style]=await printFrame(p,action);
+  assert.deepEqual([w,h,n,extra],['60mm','30mm',1,0]);assert.match(style,/size:60mm 30mm/);
+  assert.equal(await canvas.locator('[data-auxiliary]').count(),1);
 });

@@ -1,11 +1,28 @@
-/** Extract the exact visible document ink, excluding UI, handles, previews and grid. */
-export function outputSheet(view: SVGSVGElement, name: string, print: boolean|'preview', fragment: boolean) {
+function printableInk(view: SVGSVGElement) {
   const source = view.querySelector<SVGGElement>('[data-print]')!;
   const ink = source.cloneNode(true) as SVGGElement;
   ink.querySelectorAll('[data-auxiliary],[data-pick]').forEach(node => node.remove());
+  return ink;
+}
+
+export function fragmentBounds(view: SVGSVGElement, ink=printableInk(view)) {
+  const model=ink.querySelector<SVGGElement>('[data-model]')!;
+  if (!model.querySelector('[data-entity]')) return null;
+  // getBBox needs an attached SVG. Measure the wrapper to include the model transform.
+  const holder=document.createElementNS('http://www.w3.org/2000/svg','g');
+  holder.setAttribute('visibility','hidden');
+  holder.append(model);
+  view.append(holder);
+  try { return holder.getBBox(); }
+  finally { holder.remove(); ink.append(model); }
+}
+
+/** Extract the exact visible document ink, excluding UI, handles, previews and grid. */
+export function outputSheet(view: SVGSVGElement, name: string, print: boolean|'preview', fragment: boolean) {
+  const ink=printableInk(view);
   let x=0, y=0, w=Number(view.dataset.width), h=Number(view.dataset.height);
-  if (fragment && source.querySelector('[data-entity]')) {
-    const bounds = source.getBBox();
+  const bounds=fragment ? fragmentBounds(view,ink) : null;
+  if (bounds) {
     x=bounds.x-5; y=bounds.y-5; w=bounds.width+10; h=bounds.height+10;
   }
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
