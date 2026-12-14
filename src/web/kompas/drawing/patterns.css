@@ -1,0 +1,14 @@
+.kd-patterns {margin:4px;padding:3px;border-bottom:1px solid var(--k-frame);font-size:13px;white-space:normal}
+.kd-patterns summary {font-weight:600;cursor:pointer;padding:6px;color:var(--k-link)}
+.kd-patterns form {display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:center;padding:4px}
+.kd-patterns :is(label,small) {grid-column:1/-1}
+.kd-patterns label {display:flex;align-items:center;justify-content:space-between}
+.kd-patterns :is(input,button) {color:var(--k-text);border:1px solid var(--k-frame);background:var(--k-field);padding:4px;min-height:28px}
+.kd-patterns input {width:38%;text-align:right}
+.kd-patterns button:hover {background:#7dbcea44}
+.kd-patterns button[type=submit] {background:#1767a8;color:white}
+.kd-patterns [role=alert] {color:#dc5028}
+@media(max-width:950px){
+  .kd-patterns :is(input,button,summary) {min-height:36px}
+  .kd-patterns input {font-size:16px}
+}

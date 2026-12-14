@@ -149,6 +149,7 @@ export interface CadAssemblyDocument extends CadBaseDocument {
 }
 
 export interface CadDrawingSheet extends SheetSettings {
+  patterns?: import('./profilePattern').ProfilePattern[];
   id: CadSheetId;
   layers?: DraftLayer[];
   name: string;
