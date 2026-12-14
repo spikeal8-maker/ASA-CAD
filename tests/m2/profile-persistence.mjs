@@ -14,6 +14,15 @@ const {shapes}=dimensionChain([20,40],[0,0],[
   leg(10,0),leg(8,12,2),leg(10,0,1),leg(8,-12,1),leg(10,0,2)
 ],'main');
 batch({add:shapes});
+// Intersecting tangents can recover the two flat endpoints a few ulps apart.
+for(const h of [14,16]){
+  const {shapes}=dimensionChain([0,0],[0,0],[
+    leg(10,0),leg(8,h,2),leg(10,0,1),leg(8,-h,1),leg(10,0,2)
+  ],'main');
+  const pair=shapes.concat(shapes.map(e=>({...e,points:e.points.map(([x,y])=>[x+60,y])})));
+  const p=recognize(pair.map((e,i)=>({...e,id:'item'+i})));
+  assert.ok(p&&Math.abs(p.height-h)<1e-6);
+}
 const copy=gridCopies(sheet.entities,{...defaultOptions,x:60,nx:3,ny:1},'');
 batch({...copy,linkProfile:true});
 const saved=serializeCadDocument(doc);

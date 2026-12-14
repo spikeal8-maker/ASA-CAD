@@ -28,7 +28,7 @@ export function master(p:ProfilePattern){
   const h=Math.max(...v.map(q=>Math.abs(q[1]-base)));
   if(h<1e-5||Math.abs(width)>=Math.abs(pitch)-1e-6||Math.abs(v.at(-1)![1]-base)>1e-6)invalid();
   if(Math.abs(v[1][1]-base)>1e-6||Math.abs(v.at(-2)![1]-base)>1e-6||
-    !v.some((q,i)=>i>0&&Math.abs(q[1]-base)===h&&Math.abs(q[1]-v[i-1][1])<1e-6))invalid();
+    !v.some((q,i)=>i>0&&Math.abs(Math.abs(q[1]-base)-h)<1e-6&&Math.abs(q[1]-v[i-1][1])<1e-6))invalid();
   const points=v.map(([x,y]):Point=>[x,base+(y-base)*height/h]);
   const shapes:Point[][]=[];
   let start=points[0];
