@@ -1,3 +1,5 @@
+import type {DrawingRule} from '../../../contracts/drawingRules';
+import type {Layout} from '../../../contracts/drawingRepeats';
 import {gridCopies} from './dimensionChain';
 import { useState } from 'react';
 import { type DraftEntity, type DraftGeometry, type Point } from '../../../contracts/drafting';
@@ -8,7 +10,8 @@ import { isLinear } from './geometry';
 
 export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,selected:DraftEntity|undefined,
   select:(id?:CadDraftId)=>void,warn:(error:string)=>void,finish:()=>void,
-  commit:(g:DraftGeometry,id:CadDraftId)=>Promise<boolean>,gap:number) {
+  commit:(g:DraftGeometry,id:CadDraftId)=>Promise<boolean>,gap:number,rules:DrawingRule[]) {
+  const [persist,bind]=useState(true);
   const [values,set]=useState(defaultOptions);
   const [last,remember]=useState<CadDraftId[]>([]);
   async function batch(add:DraftGeometry[],remove:CadDraftId[]=[],chain=false,copySources?:CadDraftId[],linkProfile=false) {
@@ -18,6 +21,11 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
       finish();
     }else warn(r.error?.message??'Проверьте параметры операции');
     return r.ok;
+  }
+  async function repeat(source:DraftEntity[],layout:Layout){
+    const param={op:'repeat' as const,sources:source.map(e=>e.id),layout};
+    const r=await app.execute({id:'draft.batch',payload:{sheetId,add:[],remove:[],param}});
+    if(r.ok)finish();else warn(r.error?.message??'Проверьте параметры массива');
   }
   function apply(op:EditOp) {
     try{
@@ -29,18 +37,27 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
       else void commit(list[0],selected.id);
     }catch(error){warn((error as Error).message);}
   }
+  function constrain(e:DraftEntity,kind:'horizontal'|'vertical'|'parallel'|'perpendicular'|'equal',ref?:DraftEntity){
+    const oriented=orient(e,kind,ref);
+    if(!persist||e.type!=='line'||ref&&ref.type!=='line')return void commit(oriented,e.id);
+    const ids=ref?[ref.id,e.id]:[e.id];
+    const param={op:'solve' as const,rules:[...rules,{kind,ids}],seed:{id:e.id,points:oriented.points}};
+    void app.execute({id:'draft.batch',payload:{sheetId,add:[],remove:[],param}}).then(r=>{
+      if(r.ok)finish();else warn(r.error?.message??'Проверьте ограничения');
+    });
+  }
   function pick(op:EditOp,p:Point,e?:DraftEntity) {
     if(!e)throw Error('Укажите объект на чертеже');
     if(op==='split')return void batch(split(e,p),[e.id]);
-    if(op==='horizontal'||op==='vertical')return void commit(orient(e,op),e.id);
+    if(op==='horizontal'||op==='vertical')return constrain(e,op);
     if(op==='chamfer'||op==='fillet'){
       if(e.type==='rectangle')return void batch(corner(e,undefined,p,gap,op==='fillet'),[e.id]);
       if(!isLinear(e))throw Error('Укажите отрезок или прямоугольник');
       if(selected&&e.id!==selected.id)return void batch(corner(e,selected,p,gap,op==='fillet'),[e.id,selected.id]);
     }
-    if(['parallel','perpendicular','equal'].includes(op)){
+    if(op==='parallel'||op==='perpendicular'||op==='equal'){
       if(!isLinear(e))throw Error('Укажите отрезок');
-      if(selected&&e.id!==selected.id)return void commit(orient(e,op,selected),e.id);
+      if(selected&&e.id!==selected.id)return constrain(e,op,selected);
     }
     select(e.id);
   }
@@ -51,5 +68,5 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
     }
     catch(e){warn((e as Error).message);}
   }
-  return {values,set,pick,apply,batch,array,last};
+  return {values,set,pick,apply,batch,array,last,repeat,persist,bind};
 }

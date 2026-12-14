@@ -1,4 +1,6 @@
 import { checkLettering, checkStamp, checkDimension, type Lettering, type MeasureFormat, type TitleBlock } from './drawingText';
+import {checkDrawingState} from './drawingRules';
+import {verifyRules} from './ruleResidual';
 import {checkPatterns} from './profilePattern';
 import { checkLayers } from './draftLayers';
 import type { CadDraftId, CadSheetId } from './ids';
@@ -122,6 +124,7 @@ export function validateDraft(doc: DraftDocument) {
   if (doc.kind === 'fragment') {
     validateEntities(doc.entities, ids);
     checkLayers(doc.layers,doc.entities);
+    checkDrawingState(doc);if(doc.equations)verifyRules(doc.entities,doc.equations.rules);
     return;
   }
   if (!Array.isArray(doc.sheets) || !doc.sheets.length) throw Error('В чертеже нужен хотя бы один лист');
@@ -135,6 +138,7 @@ export function validateDraft(doc: DraftDocument) {
     validateEntities(s.entities, ids);
     checkLayers(s.layers,s.entities);
     checkPatterns(s.entities,s.patterns);
+    checkDrawingState(s);if(s.equations)verifyRules(s.entities,s.equations.rules);
   }
 }
 

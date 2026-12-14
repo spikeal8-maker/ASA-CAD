@@ -1,3 +1,4 @@
+import {ConstraintEditor} from './ConstraintEditor';
 import {ChainBuilder} from './ChainBuilder';
 import { steps,isExtra } from './extraTools';
 import { construction,isConstruction } from './construction';
@@ -39,6 +40,8 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const [collapsed,collapse]=useState(()=>compactScreen.matches);
   const files=useDrawingFiles(props.doc,c);
   const views=useModelViews(props.app,c,files.prepare);
+  const [rules,showRules]=useState(false);
+  const openRules=()=>files.prepare(()=>showRules(true));
   const [builder,openBuilder]=useState(false);
   useEffect(()=>{if(!c.auto||!c.points.length)openBuilder(false);},[c.auto,c.points.length]);
   const [stamp,editStamp]=useState('');
@@ -110,6 +113,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   }}>
     <DraftRibbon actions={actions}/>
     {files.dialog}{views.dialog}
+    {rules&&<ConstraintEditor state={props.doc.kind==='fragment'?props.doc:c.sheet} c={c} app={props.app} close={()=>{showRules(false);c.start();}}/>}
     {stamp && c.sheet && <StampEditor setPendingEdit={props.setPendingEdit} app={props.app} sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}
       initial={stamp} close={()=>editStamp('')} save={()=>run(actions,'system.save')}/>}
     <div className="kd-body" data-active={active}>
@@ -118,7 +122,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
         {(['tree','props'] as const).map(tab=><button key={tab} aria-pressed={!collapsed && c.panel===tab}
           onClick={()=>toggle(tab)} aria-label={tab==='tree'?'Дерево':'Параметры'} title={tab==='tree'?'Дерево':'Параметры'}><DocIcon id={tab==='tree'?'draft.tree':'draft.properties'} size={18}/></button>)}
       </div>
-      {!collapsed && <DraftPanel tree={tree} app={props.app} actions={actions} c={c} active={active}/>}
+      {!collapsed && <DraftPanel openRules={openRules} tree={tree} app={props.app} actions={actions} c={c} active={active}/>}
       {!collapsed && <PanelDivider/>}
       <main className="kd-board">
         <div className="kd-viewbar">
@@ -131,6 +135,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           <Tool action={actions.get('draft.ortho')!} label="Орто"/>
           <i/>
           <Tool action={actions.get('drawing.layer')!} label={c.layer}/>
+          <button className="kd-tool" aria-label="Параметрика и история" title="Параметрика и история" onClick={openRules}>ƒx <span>Параметрика</span></button>
           <ViewControls ref={fields} c={c} view={view}/>
           {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}

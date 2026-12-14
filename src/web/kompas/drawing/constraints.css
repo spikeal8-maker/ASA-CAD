@@ -1,0 +1,31 @@
+.kd-rel {color:var(--k-text);border:1px solid var(--k-frame);background:var(--k-instr);width:min(760px,96vw);max-width:96vw;max-height:92dvh;box-sizing:border-box;padding:10px;font:14px/1.35 "Segoe UI",sans-serif;box-shadow:0 10px 40px #0003}
+.kd-rel::backdrop {background:#13293c55}
+.kd-rel fieldset {border:none;margin:0;padding:0;min-width:0}
+.kd-rel :is(input,select,button) {color:inherit;background:var(--k-field);font:inherit;min-height:33px;min-width:0;max-width:100%;padding:4px 7px;border:1px solid var(--k-frame)}
+.kd-rel button:enabled:hover {background:#67a8e541}
+.kd-rel button[aria-pressed=true] {border-color:#3885c6;background:#4d9af02b;color:var(--k-link)}
+.kd-rel button.kd-rel-run {background:#1867a3;color:#fff}
+.kd-rel button.kd-rel-run:hover {background:#124d80}
+.kd-rel button:disabled:not([aria-pressed=true]) {opacity:.55}
+.kd-rel :is(form,section,.kd-rel-list) {display:grid;min-width:0;gap:6px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.kd-rel-grid {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:8px}
+.kd-rel-line {display:flex;align-items:center;gap:5px;margin:3px 0}
+.kd-rel-line>:not([aria-label="Закрыть параметрику"]) {flex:auto}
+.kd-rel-line select[aria-label^="Объект"] {width:50%}
+.kd-rel-line input {text-align:right;width:40%}
+.kd-rel :is(p,small) {margin:4px 0}
+.kd-rel [role=alert] {color:#dc5028}
+.kd-rel-list {max-height:33vh;overflow:auto}
+.kd-rel-list button,.kd-rel-step>button:first-child {text-align:left;flex:1}
+.kd-rel-step {display:flex;gap:6px}
+.kd-rel fieldset>.kd-rel-line {position:sticky;top:0;z-index:1;background:var(--k-instr)}
+.kd-rel fieldset>[role=alert] {position:sticky;top:52px;background:var(--k-instr);z-index:1}
+.kd-rel svg {width:100%;height:clamp(115px,24vh,240px);background:#fff;cursor:crosshair;touch-action:manipulation}
+.kd-rel svg g:hover>path:first-child {stroke:#d25a13}
+@media(max-width:670px){
+  .kd-rel {padding:6px;font-size:13px}
+  .kd-rel-grid {grid-template-columns:minmax(0,1fr);gap:9px}
+  .kd-rel :is(input,button,select){min-height:38px}
+  .kd-rel input {font-size:16px}
+  .kd-rel svg {height:17dvh}
+}
