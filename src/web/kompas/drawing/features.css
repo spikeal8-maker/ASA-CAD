@@ -5,8 +5,17 @@
 .kd-features summary{cursor:pointer;color:var(--k-link);padding:6px 0}
 .kd-features textarea{background:var(--k-field);color:inherit;border:1px solid var(--k-frame);margin-bottom:5px}
 .kd-features .kd-rel-line select{max-width:65%}
+.kd-rel .kd-features .kd-rel-grid svg.kd-control-preview{height:clamp(155px,25dvh,230px)}
+.kd-control-preview [role=button]{cursor:pointer}
+.kd-control-preview [role=button]:hover circle:last-of-type{stroke-width:2.5}
+.kd-control-preview [role=button]:focus{outline:2px solid #1661a8}
 .kd-f-pair{display:flex;gap:4px;flex-wrap:wrap;font-size:12px}
 .kd-f-pair label{min-width:0;flex:1 1 74px}
+.kd-rule-row{padding:7px 0;border-top:1px solid var(--k-frame);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.kd-rule-row>div{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px}
+.kd-rule-row :is(select,label){min-width:0;width:100%;box-sizing:border-box}
+.kd-rule-row>select[aria-label^="Вторая кривая"]{grid-column:span 2;grid-row:3}
+.kd-control-rules>button{width:100%;color:var(--k-link)}
 .kd-f-steps{max-height:34dvh;overflow:auto;overscroll-behavior:contain}
 .kd-f-step{border-bottom:1px solid var(--k-frame);padding-block:5px}
 .kd-f-step>b{display:inline-block;width:25px}

@@ -1,7 +1,9 @@
 import {createCadId,type CadDraftId} from '../../contracts/ids';
 import type {DrawingState} from '../../contracts/drawingRules';
 import type {PathPlan} from '../../contracts/pathPlan';
-import {geometry,type Feature,type FeatureAction} from '../../contracts/drawingFeatures';
+import {geometry,profiles,type Feature,type FeatureAction} from '../../contracts/drawingFeatures';
+import {solveControls} from './DrawingControls';
+import type {CadSketchSolverAdapter} from '../../contracts/sketchSolver';
 import {rebuild} from './DrawingRepeat';
 
 function pathSlots(p:PathPlan){
@@ -29,7 +31,7 @@ function adjustPath(s:DrawingState,f:Feature,p:PathPlan){
   f.ids=ids;
 }
 
-export function editFeature(s:DrawingState,action:FeatureAction){
+export function editFeature(s:DrawingState,action:FeatureAction,solver?:CadSketchSolverAdapter){
   const features=s.features??=[];
   if(action.op==='modify'){
     const index=features.findIndex(f=>f.key===action.key);
@@ -38,7 +40,23 @@ export function editFeature(s:DrawingState,action:FeatureAction){
     const f=features[index];
     if(f.plan.kind!==action.plan.kind)throw Error('Изменился тип построения');
     if(action.plan.kind==='path')adjustPath(s,f,action.plan);
+    const previous=f.plan;
     f.plan=structuredClone(action.plan);
+    if(f.plan.kind==='curve'&&previous.kind==='curve'){
+      if(f.plan.mode!==previous.mode||f.plan.controls.length!==previous.controls.length)throw Error('Изменился тип кривой');
+      if(!!previous.gap!==!!f.plan.gap){
+        if(s.repeats?.some(r=>r.sources.some(id=>f.ids.includes(id))))throw Error('Сначала отделите массив от кривой');
+        if(f.plan.gap){
+          const id=createCadId<CadDraftId>('draft'),source=s.entities.find(e=>e.id===f.ids[0])!;
+          s.entities.push({...source,id,points:[]});
+          f.ids.push(id);
+        }else{
+          const remove=f.ids.pop();
+          s.entities=s.entities.filter(e=>e.id!==remove);
+        }
+      }
+      solveControls(features,solver,f.plan,previous);
+    }
     if(action.name!==undefined)f.name=action.name;
     rebuild(s);
     return f.ids.slice();
@@ -51,7 +69,7 @@ export function editFeature(s:DrawingState,action:FeatureAction){
     if(!old||old.type!==e.type||JSON.stringify(old.points)!==JSON.stringify(e.points))
       throw Error('Исходные объекты изменились');
   }
-  const out=geometry(plan,byId);
+  const out=geometry(plan,byId,profiles(features,byId));
   const ids=out.map((g,i)=>{
     const old=source[i];
     const id=old?.id??createCadId<CadDraftId>('draft');
@@ -73,6 +91,7 @@ export function editFeature(s:DrawingState,action:FeatureAction){
     }
   }
   features.push({key:createCadId<CadDraftId>('draft'),name:action.name,ids,plan});
+  if(plan.kind==='curve')solveControls(features,solver);
   rebuild(s);
   return ids.slice();
 }
