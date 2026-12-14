@@ -84,4 +84,43 @@ export async function verifyReopenedDraft(page, url) {
   await open(page, 80);
   assert.equal(await page.locator(DIRTY).count(), 0);
   console.log('  ✓ reopening a newer revision protects an edit back to the old value');
+
+  // Acknowledge a single write even if the user saves twice during an
+  // IndexedDB wait, then edits back to the previously stored value.
+  await editWidth(page, 80, 90);
+  const oldRevision = await page.evaluate(key => JSON.parse(localStorage.getItem(key + ':state')).revision, slot);
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('asa-cad-recovery');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction('projects', 'readwrite');
+    const deadline = performance.now() + 30_000;
+    let active = true;
+    window.releaseRecoveryWrite = () => { active = false; };
+    const hold = () => {
+      if (active && performance.now() < deadline) tx.objectStore('projects').count().onsuccess = hold;
+    };
+    tx.oncomplete = () => db.close();
+    hold();
+  });
+  try {
+    await action(page, 'save');
+    await action(page, 'save');
+    await editWidth(page, 90, 80);
+    assert.deepEqual(await saved(page), first, 'Test must still be holding the write');
+    assert.ok(await page.locator(DIRTY).count(), 'A pending save must guard changes made while waiting');
+  } finally {
+    await page.evaluate(() => window.releaseRecoveryWrite());
+  }
+  await page.getByText(/Предыдущая версия сохранена.*новые несохранённые изменения/).waitFor();
+  assert.equal((await saved(page)).dimensions.find(d => d.name === 'width').value, 90);
+  assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key + ':state')).revision, slot), oldRevision + 1);
+  await action(page, 'open');
+  await prompt.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await width(page, 80).waitFor();
+  await save(page);
+  assert.deepEqual(await saved(page), first);
+  console.log('  ✓ edits during a double save remain protected after acknowledgement');
 }

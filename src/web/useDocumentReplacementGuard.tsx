@@ -11,6 +11,7 @@ interface DocumentReplacementGuardOptions {
   state: Readonly<CadApplicationState>;
   document: Readonly<CadDocument>;
   save(): Promise<boolean>;
+  onNewerEdits(): void;
   open(): Promise<boolean>;
   onCreate(kind: CadDocumentKind): void | Promise<void>;
 }
@@ -25,16 +26,18 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
   // state for each change, while unrelated panel renders retain that state.
   const fingerprint = useMemo(() => serializeCadDocument(options.document), [options.document, options.state]);
   const [cleanFingerprint, setCleanFingerprint] = useState(fingerprint);
-  const saveGeneration = useRef(0);
+  const activeSave = useRef<symbol | null>(null);
+  const [saving, setSaving] = useState(false);
   const currentFingerprint = useRef(fingerprint);
-  const dirty = !!pendingEdit || options.state.dirty && cleanFingerprint !== fingerprint;
+  const dirty = saving || !!pendingEdit || options.state.dirty && cleanFingerprint !== fingerprint;
 
   useLayoutEffect(() => {
     currentFingerprint.current = fingerprint;
     if (!options.state.dirty) {
       // Reopening the same project can load a different revision. Retire
       // any in-flight acknowledgements and adopt the newly opened contents.
-      saveGeneration.current++;
+      activeSave.current = null;
+      setSaving(false);
       setCleanFingerprint(fingerprint);
     }
   }, [options.document, options.state.dirty, fingerprint]);
@@ -49,15 +52,27 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
     return ()=>{ session.pending.current=null; };
   },[session?.pending,pendingEdit]);
   const saveDocument = useCallback(async () => {
-    const request = ++saveGeneration.current;
-    if (pendingEdit && !await pendingEdit.apply()) return false;
-    if (request !== saveGeneration.current) return false;
-    const savedFingerprint = serializeCadDocument(options.document);
-    const saved = await options.save();
-    if (!saved || request !== saveGeneration.current) return false;
-    setCleanFingerprint(savedFingerprint);
-    return currentFingerprint.current === savedFingerprint;
-  }, [options.document, pendingEdit, options.save]);
+    if (activeSave.current) return false;
+    const request = Symbol();
+    activeSave.current = request;
+    setSaving(true);
+    try {
+      if (pendingEdit && !await pendingEdit.apply()) return false;
+      if (request !== activeSave.current) return false;
+      const savedFingerprint = serializeCadDocument(options.document);
+      const saved = await options.save();
+      if (!saved || request !== activeSave.current) return false;
+      setCleanFingerprint(savedFingerprint);
+      if (currentFingerprint.current === savedFingerprint) return true;
+      options.onNewerEdits();
+      return false;
+    } finally {
+      if (activeSave.current === request) {
+        activeSave.current = null;
+        setSaving(false);
+      }
+    }
+  }, [options.document, pendingEdit, options.save, options.onNewerEdits]);
 
   const perform = useCallback(async (action: ReplacementAction) => {
     if (action === 'new') {
