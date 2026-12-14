@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import {createSharedBrowserSketchSolverClient} from '../browser/SharedBrowserSketchSolver';
 import { CadApplicationImpl } from '../application/CadApplicationImpl';
 import { BrowserPartRuntimeAdapter } from '../browser/BrowserPartRuntimeAdapter';
 import { createEmptyCadDocument } from '../contracts/document';
@@ -7,7 +8,7 @@ import { createEmptyCadDocument } from '../contracts/document';
 export function useCadApplicationSession() {
   const initialDocument = useMemo(() => createEmptyCadDocument('part', { title: 'Деталь 1' }), []);
   const runtime = useMemo(() => new BrowserPartRuntimeAdapter(), []);
-  const app = useMemo(() => new CadApplicationImpl(initialDocument, runtime), [initialDocument, runtime]);
+  const app = useMemo(() => new CadApplicationImpl(initialDocument, runtime, createSharedBrowserSketchSolverClient()), [initialDocument, runtime]);
   const [revisionToken, setRevisionToken] = useState(0);
   useEffect(() => {
     const unsubscribe = app.subscribe(() => setRevisionToken(value => value + 1));

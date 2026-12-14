@@ -13,7 +13,7 @@ import { toolIds } from './geometry';
 import type { DraftController } from './useDraftCommands';
 import type { DraftGeometry } from '../../../contracts/drafting';
 
-export function DraftPanel({c,actions,app,active,tree}:{tree:()=>void;c:DraftController;actions:Actions;app:CadApplication;active:string}) {
+export function DraftPanel({c,actions,app,active,tree,openRules}:{openRules:()=>void;tree:()=>void;c:DraftController;actions:Actions;app:CadApplication;active:string}) {
   const [expanded,expand]=useState(true);
   const [pages,togglePages]=useState(false);
   const [filter,search]=useState('');
@@ -47,6 +47,7 @@ export function DraftPanel({c,actions,app,active,tree}:{tree:()=>void;c:DraftCon
             onClick={()=>c.changeSheet(page.id)} onDoubleClick={()=>c.start('sheet')}>{page.name}<strong>{page.format} · {scaleText(page.scale)}</strong></button>)}
         </>}
         <button className="kd-tree-row" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'▾':'▸'} <DocIcon id="draft.tree" size={16}/>Системный вид ({scaleText(sheet?.scale??1)})<strong>Объекты · {c.list.length}</strong></button>
+        <button className="kd-tree-row" onClick={openRules}>ƒx　Ограничения и история</button>
         <PatternEditor key={sheet?.id} c={c} app={app}/>
         <div className="kd-tree" hidden={!expanded&&!filter}>
           {items.map(({e,name})=><button key={e.id} aria-pressed={e.id===c.selected?.id} title={name}

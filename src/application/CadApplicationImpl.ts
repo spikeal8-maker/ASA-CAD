@@ -27,6 +27,8 @@ import {
   isSketchGrowthCommandId,
 } from './commands/SketchCommandHandlers';
 
+import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
+import {drawingChange,needsCore} from './commands/DrawingChange';
 import { applyDocumentEdit, editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
 import { applyFeature } from './commands/PartFeatures';
 
@@ -45,7 +47,7 @@ export class CadApplicationImpl implements CadApplication {
   private rebuildRequest = 0;
   private state: CadApplicationState;
 
-  constructor(document: CadDocument, runtime: CadRuntimeAdapter) {
+  constructor(document: CadDocument, runtime: CadRuntimeAdapter, private readonly drawingSolver?:CadSketchSolverAdapter) {
     this.document = cloneDocument(document);
     this.runtime = runtime;
     this.state = {
@@ -114,6 +116,12 @@ export class CadApplicationImpl implements CadApplication {
 
     const before = cloneDocument(this.document);
     try {
+      if((command.id==='draft.batch'||command.id==='draft.update')&&
+        (this.document.kind==='drawing'||this.document.kind==='fragment')&&needsCore(this.document,command)){
+        const owner=this.documentRequest();
+        await this.drawingSolver?.init();
+        this.assertCurrent(owner);
+      }
       const result = this.applyDocumentCommand(command);
       if (result.changed) {
         this.documentGeneration++;
@@ -257,7 +265,16 @@ export class CadApplicationImpl implements CadApplication {
     if (isEdit(command)) {
       // Validate before publishing. Failed commands must leave live references held by the editor intact.
       const candidate = cloneDocument(this.document);
-      const result = applyDocumentEdit(candidate, command);
+      const result=(this.document.kind==='drawing'||this.document.kind==='fragment')&&
+        (candidate.kind==='drawing'||candidate.kind==='fragment')&&
+        (command.id==='draft.batch'||command.id==='draft.update'||command.id==='draft.create'||command.id==='draft.delete'||command.id==='draft.layers')
+        ?drawingChange(this.document,candidate,command,this.drawingSolver)
+        :applyDocumentEdit(candidate,command);
+      // A fragment owns the optional feature data at its root. Rewinding
+      // before the first feature removes keys that Object.assign would retain.
+      if(this.document.kind==='fragment'&&candidate.kind==='fragment'){
+        for(const key of ['equations','patterns','repeats'] as const)if(!(key in candidate))delete this.document[key];
+      }
       Object.assign(this.document, candidate);
       return result;
     }

@@ -1,3 +1,4 @@
+import {joinedProfile} from './DrawingJoins';
 import type {CadDrawingSheet} from '../../contracts/document';
 import {resolveAnchor,validateGeometry,type Point} from '../../contracts/drafting';
 import {checkPatterns,close,instances,minus,step,type PatternAction,type ProfilePattern} from '../../contracts/profilePattern';
@@ -29,7 +30,9 @@ export function editPattern(sheet:CadDrawingSheet,action:PatternAction){
   const next={...old,height:action.height,pitch:action.pitch};
   if(next.pitch*old.pitch<=0)throw Error('Сохраните направление шага');
   const patterns=all.map(p=>p===old?next:p);
+  const spans=sheet.repeats?.filter(f=>joinedProfile(sheet,f)===old)??[];
   sheet.entities=rebuild(sheet,next,patterns);
+  for(const f of spans)if(f.layout.kind==='grid')f.layout.x=next.pitch;
   sheet.patterns=patterns;
 }
 

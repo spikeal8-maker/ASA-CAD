@@ -108,6 +108,8 @@ async function draw(mobile){
     const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,x+' != '+y);
     const radius=([o,q])=>Math.hypot(o[0]-q[0],o[1]-q[1]);
     for(const [i,e] of b.entries())if(e.type==='arc')near(radius(e.points),radius(a[i].points));
+    const spans=before.repeats?.findIndex(f=>f.layout.kind==='grid'&&f.layout.nx===5&&f.layout.ny===1)??-1;
+    if(spans>=0)assert.equal(after.repeats[spans].layout.x,-832);
     const rows=after.patterns[0].rows;
     const get=id=>b.find(e=>e.id===id);
     for(const [i,row] of rows.entries()){

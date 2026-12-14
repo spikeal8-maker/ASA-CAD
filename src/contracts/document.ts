@@ -11,6 +11,7 @@ import type {
   CadSketchId,
   CadStableReferenceId,
 } from './ids';
+import type {DrawingState} from './drawingRules';
 import type { DraftLayer } from './draftLayers';
 import { firstSheet, validateDraft, type DraftEntity, type SheetSettings } from './drafting';
 import { createCadId } from './ids';
@@ -148,7 +149,7 @@ export interface CadAssemblyDocument extends CadBaseDocument {
   stableReferences: CadStableReference[];
 }
 
-export interface CadDrawingSheet extends SheetSettings {
+export interface CadDrawingSheet extends SheetSettings, DrawingState {
   patterns?: import('./profilePattern').ProfilePattern[];
   id: CadSheetId;
   layers?: DraftLayer[];
@@ -162,7 +163,7 @@ export interface CadDrawingDocument extends CadBaseDocument {
   modelReferences: CadDocumentReference[];
 }
 
-export interface CadFragmentDocument extends CadBaseDocument {
+export interface CadFragmentDocument extends CadBaseDocument, DrawingState {
   kind: 'fragment';
   entities: DraftEntity[];
   layers: DraftLayer[];
