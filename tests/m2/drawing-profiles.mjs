@@ -54,9 +54,26 @@ try{
         const snap=kind=>p.screenshot({path:out+'/'+device+'-'+title+'-'+kind+'.png'});
         await snap('import');
         if(!folder||name==='1509-608.dxf'){
-          await command('Геометрия','slot');
+          if(mobile)await command('Геометрия','slot');
+          else{
+            await hit(btn('Все команды · Геометрия'));
+            const search=p.getByLabel('Найти инструмент');
+            await search.fill('паз');
+            await search.press('Enter');
+            await p.locator('.kd-palette').waitFor({state:'detached'});
+            assert.equal(await p.locator('.kd-canvas').getAttribute('data-mode'),'slot');
+          }
           const origin=folder?[11730,-7330]:[35,30];
-          for(const [x,y] of [[0,0],[70,0],[35,10]])await point([origin[0]+x,origin[1]+y]);
+          for(const [x,y] of [[0,0],[70,0],[35,10]]){
+            if(mobile)await point([origin[0]+x,origin[1]+y]);
+            else{
+              const h=p.getByLabel('Координата X, мм'),v=p.getByLabel('Координата Y, мм');
+              await h.click();await h.fill(String(origin[0]+x));await h.press('Enter');
+              assert.ok(await v.evaluate(n=>document.activeElement===n));
+              await v.fill(String(origin[1]+y));await v.press('Enter');
+            }
+          }
+          await entities.nth(n+3).waitFor({state:'attached'});
           assert.equal(await entities.count(),n+4);
           await snap('slot');
         }
