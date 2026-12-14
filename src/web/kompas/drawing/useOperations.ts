@@ -11,8 +11,8 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
   commit:(g:DraftGeometry,id:CadDraftId)=>Promise<boolean>,gap:number) {
   const [values,set]=useState(defaultOptions);
   const [last,remember]=useState<CadDraftId[]>([]);
-  async function batch(add:DraftGeometry[],remove:CadDraftId[]=[],chain=false) {
-    const r=await app.execute({id:'draft.batch',payload:{sheetId,add,remove}});
+  async function batch(add:DraftGeometry[],remove:CadDraftId[]=[],chain=false,copySources?:CadDraftId[]) {
+    const r=await app.execute({id:'draft.batch',payload:{sheetId,add,remove,copySources}});
     if(r.ok){
       if(chain)remember((r.createdIds??[]) as CadDraftId[]);
       finish();
@@ -45,7 +45,10 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
     select(e.id);
   }
   function array(source:DraftEntity[],intervals:string){
-    try{void batch(gridCopies(source,values,intervals));}
+    try{
+      const {add,copySources}=gridCopies(source,values,intervals);
+      void batch(add,[],false,copySources);
+    }
     catch(e){warn((e as Error).message);}
   }
   return {values,set,pick,apply,batch,array,last};
