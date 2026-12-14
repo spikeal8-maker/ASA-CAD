@@ -3,15 +3,17 @@ import {distance,type DraftEntity as E,type DraftGeometry as G,type Point} from 
 import {at,delta,dot,eps,isLinear,parameter,radius,turn,vertices} from './curveBase';
 import {crossings} from './curveBoundaries';
 import {angle} from './drafting';
-import {roots,type Profiles} from './curveClip';
+import {closed} from './curvePairs';
+import {roots,ellipseHits,type Profiles} from './curveClip';
 import {evaluator} from './curvePlan';
 
-type Bound={id:CadDraftId;index:number;count:number};
+type Bound={exact?:true;id:CadDraftId;index:number;count:number};
 export type TrimPlan={kind:'trim';source:E;limits:[number,number];left?:Bound;right?:Bound;offset:number};
 
-function hits(source:E,other:E,curves:Profiles){
-  const p=curves.get(other.id);
+function hits(source:E,other:E,curves:Profiles,exact=true){
+  const p=exact&&curves.get(other.id);
   if(p){
+    if(closed(p)&&source.type==='circle')return ellipseHits(p,source).map(hit=>hit.u);
     const f=evaluator(p),params=roots(p,source,true).map(t=>parameter(source,f(t)));
     if(source.type==='circle')return params;
     return params.filter(t=>t>eps&&t<1-eps).sort((a,b)=>a-b);
@@ -47,7 +49,7 @@ export function trimAt(source:E,p:Point,others:E[],last?:Point,curves:Profiles=n
   const all=others.flatMap(o=>{
     if(o.id===source.id)return [];
     const ps=hits(source,o,curves);
-    return ps.map((t,index)=>({t,ref:{id:o.id,index,count:ps.length}}));
+    return ps.map((t,index)=>({t,ref:{id:o.id,index,count:ps.length,...(curves.has(o.id)?{exact:true as const}:{})}}));
   }).sort((a,b)=>a.t-b.t);
   if(!all.length)throw Error('Нет пересечений внутри кривой');
   const bound=(x:typeof all[number])=>{
@@ -67,7 +69,8 @@ export function trimShape(s:TrimPlan,byId:Map<CadDraftId,E>,curves:Profiles=new 
   const {source:e,left,right,offset}=s;
   function resolve(bound:Bound){
     const other=byId.get(bound.id);
-    const ps=other&&hits(e,other,curves);
+    if(bound.exact&&!curves.has(bound.id))throw Error('Граница усечения должна сохранять параметры кривой');
+    const ps=other&&hits(e,other,curves,!!bound.exact);
     if(!ps||ps.length!==bound.count||ps[bound.index]===undefined)
       throw Error('Граница усечения потеряна или изменилось число пересечений');
     return ps[bound.index];

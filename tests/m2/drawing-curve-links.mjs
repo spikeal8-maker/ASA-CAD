@@ -7,7 +7,7 @@ import {createEmptyCadDocument,parseCadDocument,serializeCadDocument} from '../.
 import {PlaneGCSSketchSolverRuntime} from '../../src/runtime/PlaneGCSSketchSolverRuntime';
 import {clipAt} from '../../src/contracts/curveClip';
 import {trimAt} from '../../src/contracts/trimPlan';
-import {curveShape} from '../../src/contracts/curvePlan';
+import {checkSeam} from './curve-seam.mjs';
 const line=(a,b)=>({type:'line',style:'main',points:[a,b]});
 const solver=new PlaneGCSSketchSolverRuntime();
 await solver.init();
@@ -116,6 +116,7 @@ try{
     const oval=plan('ellipseTilt',[[0,0],[8,0],[0,5]]);
     const horizontal=plan('bezier',[[-15,0],[-10,0],[8,0],[14,0]]);
     assert.equal(pairRoots(horizontal,oval).length,2);
-    console.log(kind,'bidirectional control links, fixed chain, PlaneGCS, two cuts, later cutters, branch rollback, reopen PASS');
+    await checkSeam({add,build,find,edit,move,sheet,reopen});
+    console.log(kind,'ellipse seam, bidirectional control links, fixed chain, PlaneGCS, two cuts, later cutters, branch rollback, reopen PASS');
   }
 }finally{solver.dispose()}

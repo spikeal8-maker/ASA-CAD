@@ -60,9 +60,9 @@ function FeatureForm({f,state,run,style,layer}:Props&{f?:Feature}){
         </>}
         {p.clip&&<small>Границы усечения · {[p.clip,p.secondClip].map(c=>c&&
           (c.start?'начало':'конец')+' по №'+(state.entities.findIndex(e=>e.id===c.id)+1)).filter(Boolean).join(', ')}</small>}
-        {p.gap&&<button type="button" onClick={()=>set({...p,clip:undefined,secondClip:undefined,gap:undefined})}>Восстановить вырезанный участок</button>}
-        {!p.gap&&p.clip&&<button type="button" onClick={()=>set({...p,clip:p.secondClip,secondClip:undefined})}>Снять усечение по границе</button>}
-        {!p.gap&&p.secondClip&&<button type="button" onClick={()=>set({...p,secondClip:undefined})}>Снять вторую границу</button>}
+        {(p.gap||p.loop)&&<button type="button" onClick={()=>set({...p,clip:undefined,secondClip:undefined,gap:undefined,loop:undefined})}>Восстановить вырезанный участок</button>}
+        {!p.gap&&!p.loop&&p.clip&&<button type="button" onClick={()=>set({...p,clip:p.secondClip,secondClip:undefined})}>Снять усечение по границе</button>}
+        {!p.gap&&!p.loop&&p.secondClip&&<button type="button" onClick={()=>set({...p,secondClip:undefined})}>Снять вторую границу</button>}
         {f&&<CurveControls p={p} set={set} features={state.features??[]} current={f}/>}
         <small>Координаты контрольных точек, мм. Границы участка задаются в процентах параметра кривой.</small>
         {p.controls.map((pt,i)=><div className="kd-f-pair" key={i}>
@@ -74,7 +74,7 @@ function FeatureForm({f,state,run,style,layer}:Props&{f?:Feature}){
           <Numeric name="Начало, %" value={p.lo*100} onChange={t=>set({...p,lo:t/100})}/>
           <Numeric name="Конец, %" value={p.hi*100} onChange={t=>set({...p,hi:t/100})}/>
         </div>
-        <button type="button" onClick={()=>set({...p,lo:0,hi:1,clip:undefined,secondClip:undefined,gap:undefined})}>Вся кривая</button>
+        <button type="button" onClick={()=>set({...p,lo:0,hi:1,clip:undefined,secondClip:undefined,gap:undefined,loop:undefined})}>Вся кривая</button>
       </>}
       {p.kind==='round'&&<>
         <Numeric name="Радиус скругления, мм" value={p.radius} onChange={radius=>set({...p,radius})}/>

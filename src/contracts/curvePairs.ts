@@ -5,8 +5,8 @@ import {evaluator,type CurvePlan} from './curvePlan';
 
 const cross=([x,y]:Point,[u,v]:Point)=>x*v-y*u;
 type Fn=(t:number)=>Point;
-function derivative(f:Fn,t:number):Point{
-  const a=Math.max(0,t-1e-6),b=Math.min(1,t+1e-6);
+function derivative(f:Fn,t:number,p:CurvePlan):Point{
+  const a=Math.max(p.lo,t-1e-6),b=Math.min(p.hi,t+1e-6);
   const [x,y]=delta(f(a),f(b));
   return [x/(b-a),y/(b-a)];
 }
@@ -20,7 +20,7 @@ function intervals(p:CurvePlan,f:Fn){
       y:Math.min(a[1],b[1])-pad,Y:Math.max(a[1],b[1])+pad};
   });
 }
-function closed(p:CurvePlan){
+export function closed(p:CurvePlan){
   return p.mode.startsWith('ellipse')&&p.mode!=='ellipseArc'&&p.lo===0&&p.hi===1;
 }
 // Use small parameter boxes only for seeds. Newton iterations run on both
@@ -34,11 +34,12 @@ export function pairRoots(p:CurvePlan,q:CurvePlan){
     const seed=(v:Point)=>Math.abs(det)<1e-15?.5:Math.min(1,Math.max(0,cross(d,v)/det));
     let t=a.t+a.h*seed(b.v),u=b.t+b.h*seed(a.v);
     for(let i=0;i<18;i++){
-      const x=f(t),y=g(u),r=delta(x,y),v=derivative(f,t),w=derivative(g,u),j=cross(v,w);
+      const x=f(t),y=g(u),r=delta(x,y),v=derivative(f,t,p),w=derivative(g,u,q),j=cross(v,w);
       if(Math.abs(j)<=1e-7*Math.hypot(...v)*Math.hypot(...w)||!Number.isFinite(j))break;
       const dt=cross(r,w)/j,du=cross(r,v)/j;
       if(distance(x,y)<1e-8&&Math.abs(dt)+Math.abs(du)<1e-9){
-        if(t<=p.lo+1e-7||t>=p.hi-1e-7)break;
+        if(closed(p)){if(t>1-1e-8)t=0;}
+        else if(t<=p.lo+1e-7||t>=p.hi-1e-7)break;
         if(closed(q)&&u>1-1e-8)u=0;
         if(!hits.some(h=>Math.abs(h.t-t)<1e-7&&Math.abs(h.u-u)<1e-7))
           hits.push({t,u,side:Math.sign(j)});
