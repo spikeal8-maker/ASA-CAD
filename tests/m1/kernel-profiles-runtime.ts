@@ -6,8 +6,12 @@ import {
   PlaneGCSSketchSolverRuntime,
   SolvedSketchPartRuntimeAdapter,
   createEmptyCadDocument,
+  parseCadDocument,
+  serializeCadDocument,
+  type CadDimensionId,
   type CadFeatureId,
   type CadPlaneName,
+  type CadSketchEntityId,
   type CadSketchId,
   type CadStableReferenceId,
 } from '../../src';
@@ -134,6 +138,43 @@ for (const [plane, expected] of [
   const cut = await p.analysis();
   near(cut.volume, (2400 - Math.PI * 36) * 10 - 10 * 10 * 4, 1e-2, 'blind square pocket volume');
   console.log('  ✓ square blind pocket on a captured top face cuts against the outward normal');
+  p.dispose();
+}
+
+{
+  // #323: the wall is drawn off-centre, then dimensioned after both solids and the bore exist.
+  const p = await part('Кронштейн');
+  const base = await p.sketch('XY');
+  await p.run({ id: 'sketch.rectangle', payload: { sketchId: base, origin: [-50, -20], width: 100, height: 40 } });
+  const [baseId] = await p.run({ id: 'feature.extrude', payload: { sketchId: base, distance: 10 } });
+  const top = await p.app.captureReference({
+    kind: 'face', sourceFeatureId: baseId as CadFeatureId, point: [0, 0, 10], semanticRole: 'top-face',
+  });
+  const wall = await p.sketch(top);
+  const [edge] = await p.run({ id: 'sketch.rectangle', payload: { sketchId: wall, origin: [-29, -13], width: 8, height: 26 } });
+  await p.run({ id: 'feature.extrude', payload: { sketchId: wall, distance: 24 } });
+  const bore = await p.sketch('XY');
+  await p.run({ id: 'sketch.circle', payload: { sketchId: bore, center: [0, 0], diameter: 10 } });
+  await p.run({ id: 'feature.cutExtrude', payload: { sketchId: bore, end: 'through-all' } });
+  const checkWall = async (width: number) => {
+    const result = await p.analysis();
+    near(result.volume, (100 * 40 - Math.PI * 25) * 10 + width * 26 * 24, 1e-3, 'bracket volume');
+    p.assertBounds(result.bounds, [-50, -20, 0, 50, 20, 34], 'bracket bounds');
+  };
+  await checkWall(8);
+  const [dimension] = await p.run({
+    id: 'dimension.linear', payload: { sketchId: wall, entityIds: [edge as CadSketchEntityId], value: 12 },
+  });
+  await checkWall(12);
+  for (const value of [20, 12]) {
+    await p.run({ id: 'part.dimension.setValue', payload: { dimensionId: dimension as CadDimensionId, value } });
+    await checkWall(value);
+  }
+  const saved = serializeCadDocument(p.app.getDocument());
+  await p.app.replaceDocument(parseCadDocument(saved));
+  await checkWall(12);
+  assert.equal(serializeCadDocument(p.app.getDocument()), saved);
+  console.log('  ✓ bracket wall stays closed after 8 → 12 → 20 → 12 and reopen');
   p.dispose();
 }
 

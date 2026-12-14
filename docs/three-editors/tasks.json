@@ -1,6 +1,6 @@
 {
   "format": "asa-cad-design-backlog/1.0",
-  "purpose": "Предложение по последовательности работ, без полномочий исполнения",
+  "purpose": "Зависимости и критерии ТЗ. Исполнение определяется штатными источниками репозиториев",
   "stateAuthority": {
     "CAD": "spec/process/active-work.v1.json",
     "LAB": "docs/execution/current.yaml"

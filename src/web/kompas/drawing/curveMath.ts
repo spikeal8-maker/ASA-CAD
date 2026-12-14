@@ -1,32 +1,8 @@
 import {angle,distance,polar,type DraftEntity as Entity,type Point} from '../../../contracts/drafting';
 import {add,delta,dot,isLinear,tau} from './geometry';
 
-export const eps=1e-6;
-export const unit=(t:number)=>polar([0,0],1,t);
-export const normal=(a:Point,b:Point)=>angle(a,b)+Math.PI/2;
-export const radius=(e:Entity)=>distance(e.points[0],e.points[1]);
-export const turn=(a:number,b:number)=>(b-a+tau)%tau;
-export function closest<T>(list:T[],score:(x:T)=>number){
-  if(!list.length)throw Error('Для выбранных объектов нет решения');
-  return list.reduce((a,b)=>score(a)<score(b)?a:b);
-}
-export function at(e:Entity,t:number):Point{
-  const [a,b,c]=e.points;
-  if(isLinear(e))return polar(a,t*radius(e),angle(a,b));
-  const sweep=c?turn(angle(a,b),angle(a,c)):tau;
-  return polar(a,radius(e),angle(a,b)+sweep*t);
-}
-export function parameter(e:Entity,p:Point){
-  const [a,b,c]=e.points;
-  if(isLinear(e)){
-    const t=dot(delta(a,p),unit(angle(a,b)))/radius(e);
-    return e.style==='auxiliary'?t:Math.max(0,Math.min(1,t));
-  }
-  const t=turn(angle(a,b),angle(a,p));
-  if(!c)return t/tau;
-  const sweep=turn(angle(a,b),angle(a,c));
-  return t<=sweep?t/sweep:distance(p,b)<distance(p,c)?0:1;
-}
+import {eps,unit,normal,radius,turn,closest,at,parameter} from '../../../contracts/curveBase';
+export {eps,unit,normal,radius,turn,closest,at,parameter};
 export function common(a:Entity,b:Entity,p:Point){
   const x=a.points[0],y=b.points[0],d=distance(x,y),dir=angle(x,y);
   const choices:Point[][]=[];

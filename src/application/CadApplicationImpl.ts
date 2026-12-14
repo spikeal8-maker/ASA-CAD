@@ -273,7 +273,7 @@ export class CadApplicationImpl implements CadApplication {
       // A fragment owns the optional feature data at its root. Rewinding
       // before the first feature removes keys that Object.assign would retain.
       if(this.document.kind==='fragment'&&candidate.kind==='fragment'){
-        for(const key of ['equations','patterns','repeats'] as const)if(!(key in candidate))delete this.document[key];
+        for(const key of ['equations','patterns','repeats','features'] as const)if(!(key in candidate))delete this.document[key];
       }
       Object.assign(this.document, candidate);
       return result;

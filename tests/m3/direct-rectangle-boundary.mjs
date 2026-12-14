@@ -52,9 +52,10 @@ assert.match(editing, /rectangleTool\.reset\(\)/, 'Rectangle activation/cancel m
 assert.match(editing, /hasRectangleDraft/, 'central commit must distinguish direct Rectangle from numeric fallback');
 assert.match(editing, /commitParametricRectangle/, 'numeric Rectangle must delegate to its focused parametric owner');
 assert.match(parametricRectangle, /id:\s*'dimension\.linear'/, 'numeric/driving Rectangle fallback must retain driving dimensions');
-assert.match(parametricRectangle, /constraint\.horizontal/, 'numeric Rectangle must retain horizontal relations');
-assert.match(parametricRectangle, /constraint\.vertical/, 'numeric Rectangle must retain vertical relations');
-assert.match(parametricRectangle, /constraint\.coincident/, 'numeric Rectangle must keep all four edges connected');
+assert.match(parametricRectangle, /id:\s*'sketch\.rectangle'/, 'both entry paths must use the same rectangle command');
+for (const source of [tool, parametricRectangle]) {
+  assert.doesNotMatch(source, /id:\s*'constraint\./, 'Rectangle relations belong to the geometry transaction, not UI follow-ups');
+}
 assert.match(stage, /SketchEditingStage/, 'Part stage must delegate direct Sketch presentation');
 assert.match(sketchStage, /<SketchDirectToolLayers/, 'Sketch editing stage must delegate direct-tool composition');
 assert.match(directTools, /SketchRectangleInteractionLayer/, 'direct-tool owner must compose Rectangle outside B-Rep Three interaction');

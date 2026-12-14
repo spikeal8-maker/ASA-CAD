@@ -5,6 +5,10 @@ import { vectorEdit } from './vectorEdit';
 import { construction, checkBase, construct, isConstruction, reference, type Construction } from './construction';
 import { hintByMode } from './modeHints';
 import { isEdit,type EditOp } from './operations';
+import {profiles} from '../../../contracts/drawingFeatures';
+import {clipAt} from '../../../contracts/curveClip';
+import {trimAt} from '../../../contracts/trimPlan';
+import {curveNames,isCurve} from '../../../contracts/curvePlan';
 import { useOperations } from './useOperations';
 import { baseLayer, visibleEntities } from '../../../contracts/draftLayers';
 import { useLayoutEffect, useState } from 'react';
@@ -26,6 +30,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   useLayoutEffect(()=>{
     if(sheet)try{sessionStorage.setItem(sheetKey,sheet.id);}catch{/* optional */}
   },[sheetKey,sheet?.id]);
+  const features=(doc.kind==='fragment'?doc:sheet).features??[];
   const layers=(doc.kind==='drawing' ? sheet.layers : doc.layers) ?? [];
   const [activeLayer,chooseLayer]=useState(baseLayer);
   const layer=layers.some(l=>l.name===activeLayer && l.visible) ? activeLayer : baseLayer;
@@ -115,6 +120,9 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
         if(next.length<steps[extra].length){
           referenceObjects(targets);setPoints(next);return;
         }
+        if(isCurve(extra))return void ops.buildPlan({kind:'curve',mode:extra,controls:next,lo:0,hi:1},curveNames[extra],style,layer);
+        if(extra==='roundAll')return void ops.buildPlan({kind:'round',sides:[targets[0]],point:next[0],radius:gap,all:true},'Скруглить все углы');
+        if(extra==='trimSpan')return void ops.buildPlan(trimAt(targets[0],next[0],list,next[1]),'Усечение участка');
         const result=compute(extra,next,targets,list,gap,instances,style,layer===baseLayer?undefined:layer,sweep);
         if(!result.add.length&&!window.confirm('Удалить объектов — '+result.remove?.length+'?')){start();return;}
         if(result.update)void commit(result.add[0],result.update);
@@ -141,6 +149,18 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
       if (mode==='select') { start('select',e); return; }
       if (mode==='trim' || mode==='extend') {
         if (!e) throw Error('Укажите отрезок');
+        if(mode==='trim'&&e.type==='polyline'){
+          const f=features.find(t=>t.ids.includes(e.id));
+          if(f?.plan.kind!=='curve')throw Error('Для усечения нужен сплайн, кривая Безье или эллиптическая дуга');
+          const all=doc.kind==='fragment'?doc.entities:sheet.entities;
+          const curves=profiles(features,new Map(all.map(t=>[t.id,t])));
+          const plan=clipAt(f.plan,new Map(list.map(t=>[t.id,t])),p,curves,e.id);
+          return void ops.changePlan(f.key,plan,f.name);
+        }
+        if(mode==='trim'){
+          const all=doc.kind==='fragment'?doc.entities:sheet.entities;
+          return void ops.buildPlan(trimAt(e,p,list,undefined,profiles(features,new Map(all.map(t=>[t.id,t])))),'Усечение до границы');
+        }
         if(isRound(e)){
           const add=cutRound(e,p,list,mode==='extend');
           if(e.type==='arc'&&add.length===1)void commit({...e,points:add[0].points},e.id);
@@ -222,7 +242,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     warn('');
   }
   return { arraySelection,arcStep,origin,toggleArc:()=>{setArcStep(!arcStep);setPoints(points.slice(0,1));warn('');},
-    extra,refs,sweep,setSweep,extraPreview,targetStep,instances,setInstances,build,baseHint,backPoint:()=>{
+    features,extra,refs,sweep,setSweep,extraPreview,targetStep,instances,setInstances,build,baseHint,backPoint:()=>{
     if(extra&&steps[extra][points.length-1]?.startsWith('#'))referenceObjects(refs.slice(0,-1));
     if(auto&&points.length===1)setOrigin(undefined);
     setPoints(points.slice(0,-1));warn('');},auto,setAuto,ops,lettering,setLettering,measure,setMeasure,toDimension:()=>{setMode('linear');setDirection('aligned');},setPendingEdit,layer,layers,chooseLayer,mode,type,selected,list,sheets,sheet,changeSheet,points,style,setStyle,text,setText,sides,setSides,gap,setGap,

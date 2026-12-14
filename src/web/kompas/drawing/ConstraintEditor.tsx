@@ -1,3 +1,5 @@
+import {outputs} from '../../../contracts/drawingFeatures';
+import {FeatureEditor} from './FeatureEditor';
 import {HistoryPanel} from './HistoryPanel';
 import {generated} from '../../../contracts/drawingRepeats';
 import {RepeatEditor} from './RepeatEditor';
@@ -17,10 +19,12 @@ export function ConstraintEditor({state,c,app,close}:Props){
   },[]);
   const [busy,lock]=useState(false),[message,warn]=useState('');
   const [index,choose]=useState(-1),[query,filter]=useState('');
-  const [tab,show]=useState(0);
+  const [featureKey,focus]=useState<string>();
+  const [tab,show]=useState(c.selected&&outputs(state).has(c.selected.id)?3:0);
   const {equations:eq,track}=state;
   const rules=eq?.rules??[],current=rules[index];
   const excluded=new Set(state.patterns?.flatMap(p=>p.rows.flat()));
+  for(const id of outputs(state))excluded.add(id);
   for(const id of generated(state))excluded.add(id);
   const list=c.list.filter(e=>supported(e)&&!excluded.has(e.id));
   const order=new Map(state.entities.map((e,i)=>[e.id,'№'+(i+1)]));
@@ -29,9 +33,13 @@ export function ConstraintEditor({state,c,app,close}:Props){
   async function run(param:ParamAction,next=-1){
     if(busy)return;
     warn('');lock(true);
+    if(param.op==='modify')focus(param.key);
+    if(param.op==='build')focus(undefined);
     try{
       const result=await app.execute({id:'draft.batch',payload:{sheetId:c.sheet?.id,add:[],remove:[],param}});
-      if(result.ok){choose(next);offer(undefined);filter('');}
+      if(result.ok){
+        choose(next);offer(undefined);filter('');
+      }
       else warn(result.error?.message??'Ошибка перестроения');
     }finally{lock(false);}
   }
@@ -41,19 +49,22 @@ export function ConstraintEditor({state,c,app,close}:Props){
     choose(i);warn('');
     dialog.current?.scrollTo({top:0});
   }
+  const curves=(state.features??[]).flatMap((f,i)=>f.plan.kind==='curve'&&f.plan.rules?.length?
+    [{key:f.key,label:(i+1)+' · '+f.name,count:f.plan.rules.length}]:[]);
   const rows=rules.map((r,i)=>({i,title:ruleNames[r.kind]+' '+r.ids.map(id=>order.get(id)).join(' / ')+
     (r.value?' = '+r.value+(r.kind==='angle'?'°':' мм'):'')+(r.off?' · откл.':'')})).reverse();
   return <dialog className="kd-rel" ref={dialog} aria-label="Параметрика и история" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <fieldset disabled={busy}>
       <div className="kd-rel-line">
-        <button aria-pressed={tab===0} onClick={()=>show(0)}>Ограничения · {rules.filter(r=>!r.off).length}</button>
+        <button aria-pressed={tab===0} onClick={()=>show(0)}>Ограничения · {rules.filter(r=>!r.off).length+curves.reduce((n,f)=>n+f.count,0)}</button>
+        <button aria-pressed={tab===3} onClick={()=>show(3)}>Построения · {state.features?.length??0}</button>
         <button aria-pressed={tab===1} onClick={()=>show(1)}>Массивы · {state.repeats?.length??0}</button>
         <button aria-pressed={tab===2} onClick={()=>show(2)}>История · {cursor}/{length}</button>
         <button onClick={close} aria-label="Закрыть параметрику">✕</button>
       </div>
       {cursor<length&&<p>Следующее изменение заменит шаги после №{cursor}.</p>}
       {message&&<p role="alert">{message}</p>}
-      {tab===1?<RepeatEditor features={state.repeats??[]} order={order} run={run}/>:tab===2?<HistoryPanel track={track} rules={rules} go={go} edit={i=>{choose(i);show(0);warn('');}}/>:<div className="kd-rel-grid">
+      {tab===3?<FeatureEditor key={cursor} state={state} selected={state.features?.find(f=>f.key===featureKey)?.ids[0]??c.selected?.id} run={run} style={c.style} layer={c.layer}/>:tab===1?<RepeatEditor features={state.repeats??[]} order={order} run={run}/>:tab===2?<HistoryPanel keys={state.features?.map(f=>f.key)??[]} showFeature={key=>{focus(key);show(3);dialog.current?.scrollTo({top:0});}} track={track} rules={rules} go={go} edit={i=>{choose(i);show(0);warn('');}}/>:<div className="kd-rel-grid">
         <div>
           <RuleForm key={index+'-'+cursor} list={list} rule={current} initial={c.selected} label={e=>order.get(e.id)!}
             submit={r=>solve(current?rules.map((x,i)=>i===index?r:x):[...rules,r])}/>
@@ -63,6 +74,9 @@ export function ConstraintEditor({state,c,app,close}:Props){
           </div>}
         </div>
         <section>
+          {curves.map(f=><button key={f.key} onClick={()=>{focus(f.key);show(3);dialog.current?.scrollTo({top:0});}}>
+            {f.label} · Связи точек ({f.count})
+          </button>)}
           <strong>PlaneGCS · {eq?.dof==null?'нет оценки':eq.dof+' степ. свободы'}</strong>
           <small>Для связанных объектов{eq?.redundant?' · избыточные связи':''}</small>
           {candidate?<div>
