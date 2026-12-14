@@ -72,10 +72,10 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
   function point(e:React.PointerEvent<SVGSVGElement>) {
     const box=e.currentTarget.getBoundingClientRect();
     const p:Point=[(e.clientX-box.left-x)*px,(y+h*k-e.clientY+box.top)*px];
-    const free=c.targetStep||['select','extend','trim','offset','centerMark','hatch'].includes(c.mode);
+    const free=c.targetStep||['select','extend','trim','split','offset','centerMark','hatch'].includes(c.mode);
     if (c.mode==='polyline' && c.points.length>=3 && !e.altKey && settings.snap
       && Math.hypot(...delta(c.points[0],p))<8*px) return {point:c.points[0],label:'Замыкание'};
-    const ortho=['line','polyline','axis'].includes(c.mode) && (settings.ortho||e.shiftKey);
+    const ortho=!c.arcStep&&['line','polyline','axis'].includes(c.mode) && (settings.ortho||e.shiftKey);
     return free || e.altKey ? {point:p,label:''} : snapPoint(p,c.list,
       8*px,settings.snap && settings.grid ? settings.step : 0,settings.snap,c.points.at(-1),ortho);
   }

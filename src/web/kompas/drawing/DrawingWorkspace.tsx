@@ -70,7 +70,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     'draft.horizontalSize':{execute:()=>files.prepare(()=>{c.start('linear');c.setDirection('horizontal');})},
     'draft.verticalSize':{execute:()=>files.prepare(()=>{c.start('linear');c.setDirection('vertical');})},
     'draft.aux':{checked:c.style==='auxiliary'&&c.type==='line',execute:()=>files.prepare(()=>{c.start('line');c.setStyle('auxiliary');})},
-    'draft.autoline':{checked:c.auto,execute:()=>files.prepare(()=>{c.start('line');c.setAuto(true);})},
+    'draft.autoline':{checked:c.auto,execute:()=>files.prepare(()=>{c.start('line');c.setAuto(true);if(compactScreen.matches)collapse(true);})},
     'draft.printPreview':{execute:()=>files.prepare(()=>view.current?.output('preview'))},
     'command.cancel':{execute:()=>c.start()},
   };
@@ -132,6 +132,12 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}
         </div>
+        {c.auto&&<div className="kd-chain" role="group" aria-label="Автолиния">
+          <button aria-pressed={!c.arcStep} onClick={()=>c.arcStep&&c.toggleArc()}>Отрезок</button>
+          <button aria-pressed={c.arcStep} onClick={()=>!c.arcStep&&c.toggleArc()}>Дуга</button>
+          <button disabled={!c.origin||c.arcStep&&c.points.length!==2} onClick={()=>c.origin&&c.pick(c.origin)}>Замкнуть</button>
+          <button disabled={!c.points.length} onClick={()=>{c.start('line');c.setAuto(true);}} aria-label="Начать новый контур">Новый контур</button>
+        </div>}
         <DraftCanvas editStamp={key=>void files.prepare(()=>editStamp(key))} ref={view} c={c} title={props.doc.title} settings={settings} fields={fields} position={(p,label)=>{fields.current?.point(p);showPosition(readout.current,a,p,label);}}/>
         {c.sheet && <SheetTabs c={c} actions={actions} removing={removing} cancel={()=>remove(undefined)}
           confirm={changeSheet} focus={id=>void files.prepare(()=>c.changeSheet(id))} edit={()=>{c.start('sheet');collapse(false);}}/>}
@@ -139,7 +145,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     </div>
     <footer className="kd-status">
       <button className="kd-parameters" onClick={()=>toggle('props')}>{!collapsed&&c.panel==='props'?'К листу':'Параметры'}</button>
-      <strong>{actions.get(active)?.label}</strong><span className={c.error?'kd-error':''}>{c.error||c.hint}</span>
+      <strong>{c.auto?'Автолиния':actions.get(active)?.label}</strong><span className={c.error?'kd-error':''}>{c.error||c.hint}</span>
       <span className="kd-readout" ref={readout}/>
     </footer>
   </DocumentBar>;

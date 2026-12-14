@@ -22,7 +22,7 @@ export function SheetForm({app,c}:{app:CadApplication;c:DraftController}) {
     <label>Ориентация<select name="orientation" defaultValue={s.orientation}>
       <option value="landscape">Альбомная</option><option value="portrait">Книжная</option>
     </select></label>
-    <label>Масштаб<select name="scale" defaultValue={s.scale}>{Array.from(new Set([.01,.02,.05,.1,.2,.4,.5,1,2,2.5,5,10,20,s.scale])).sort((a,b)=>a-b)
+    <label>Масштаб<select name="scale" defaultValue={s.scale}>{Array.from(new Set([.01,.02,.025,.04,.05,.1,.2,.4,.5,1,2,2.5,5,10,20,s.scale])).sort((a,b)=>a-b)
       .map(x=><option key={x} value={x}>{scaleText(x)}</option>)}</select></label>
     <div className="kd-subtitle">Основная надпись</div>
     <label>Форма<select name="form" defaultValue={s.stamp.form??'1'}>
