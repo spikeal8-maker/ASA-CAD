@@ -29,7 +29,7 @@ export function transform(e:DraftEntity,op:EditOp,o:typeof defaultOptions):Draft
   if(op==='explode'){
     const points=vertices(e);
     if(!['polyline','rectangle','polygon'].includes(e.type)||points.length<3)throw Error('Выберите составной контур');
-    if(e.hatch)throw Error('Перед разбиением снимите штриховку');
+    if(e.hatch||e.solid)throw Error('Перед разбиением снимите штриховку или заливку');
     return points.slice(1).map((b,i)=>({type:'line',points:[points[i],b],style:e.style,layer:e.layer}));
   }
   if(op==='divide'){

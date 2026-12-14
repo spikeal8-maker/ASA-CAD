@@ -57,7 +57,7 @@ export const ViewControls=forwardRef<Fields,{c:DraftController;view:RefObject<Dr
       }
     }
   }),[]);
-  const enabled=(c.mode==='copyVector'||c.mode==='reflectLine')&&!!c.selected||!!c.build&&(!c.baseHint||!!c.selected)||!!c.type && (!c.radial||!!c.selected)||c.mode==='distance';
+  const enabled=!!c.extra&&!c.targetStep||(c.mode==='copyVector'||c.mode==='reflectLine')&&!!c.selected||!!c.build&&(!c.baseHint||!!c.selected)||!!c.type && (!c.radial||!!c.selected)||c.mode==='distance';
   function point(){
     if(!enabled)return;
     const values=[x.current!,y.current!].map(el=>el.value.trim()?Number(el.value.replace(',','.')):NaN);

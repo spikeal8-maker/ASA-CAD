@@ -1,3 +1,4 @@
+import { steps,isExtra } from './extraTools';
 import { construction,isConstruction } from './construction';
 import { SheetTabs } from './SheetTabs';
 import { editing,isEdit,type EditOp } from './operations';
@@ -21,6 +22,7 @@ import './adaptive.css';
 import { compactScreen } from '../usePortable';
 
 const modes:Record<string,DraftMode> = {
+  ...Object.fromEntries(Object.keys(steps).map(key=>['draft.'+key,key as DraftMode])),
   ...Object.fromEntries(Object.keys(construction).map(key=>['draft.'+key,key as DraftMode])),
   ...Object.fromEntries(Object.keys(editing).map(key=>['draft.'+key,key as EditOp])),
   'draft.distance':'distance','drawing.layer':'layers','draft.select':'select','draft.pan':'pan','draft.trim':'trim','draft.extend':'extend','draft.offset':'offset',
@@ -82,7 +84,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length','polarArray','divide','explode','copyVector','reflectLine'].includes(mode)?c.selected:undefined);
       if(mode==='linear')c.setDirection('aligned');
       if(compactScreen.matches)collapse(!['layers','sheet','text','leader','offset'].includes(mode));
-      else if(isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
+      else if(isExtra(mode)||isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
     })};
   }
   for(const key of ['grid','snap','ortho'] as const) {

@@ -1,3 +1,4 @@
+import { curveIcons } from './drawing/curveIcons';
 import { usePortable } from './usePortable';
 import { ProjectTabs } from '../launcher/ProjectTabs';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
@@ -41,6 +42,7 @@ const icons: Record<string,string> = {
   'draft.saveAs':'saveas','draft.import':'open','draft.dxf':'saveas','draft.download':'save','view.fit':'zoomwin',
 };
 const custom: Record<string,string> = {
+  ...curveIcons,
   'draft.triEllipse':'M2 12a10 6 0 1 0 20 0a10 6 0 1 0-20 0M12 3V21M1 12H23','draft.diamond':'M12 3 22 12 12 21 2 12Z',
   'draft.select':'M5 3 19 14H12L9 21Z','draft.ellipse':'M2 12a10 6 0 1 0 20 0a10 6 0 1 0-20 0Z',
   'draft.polygon':'M2 12 7 3H17L22 12 17 21H7Z','drawing.hatch':'M3 3H21V21H3ZM3 10 10 3M3 17 17 3M6 21 21 6M13 21 21 13',
