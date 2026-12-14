@@ -21,9 +21,15 @@ const hintByMode = { ...editing,
 };
 
 export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPendingEdit: WorkspaceProps['setPendingEdit'], snap:boolean) {
-  const [sheetId,chooseSheet] = useState<CadSheetId>();
+  const sheetKey='asa-cad:last-sheet:'+doc.documentId;
+  const [sheetId,chooseSheet] = useState<CadSheetId|undefined>(()=>{
+    try{return (sessionStorage.getItem(sheetKey)??undefined) as CadSheetId|undefined;}catch{return undefined;}
+  });
   const sheets = doc.kind === 'drawing' ? doc.sheets : [];
   const sheet = sheets.find(s => s.id === sheetId) ?? sheets[0];
+  useLayoutEffect(()=>{
+    if(sheet)try{sessionStorage.setItem(sheetKey,sheet.id);}catch{/* optional */}
+  },[sheetKey,sheet?.id]);
   const layers=(doc.kind==='drawing' ? sheet.layers : doc.layers) ?? [];
   const [activeLayer,chooseLayer]=useState(baseLayer);
   const layer=layers.some(l=>l.name===activeLayer && l.visible) ? activeLayer : baseLayer;

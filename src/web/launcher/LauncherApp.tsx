@@ -50,7 +50,7 @@ export function LauncherApp() {
   const open = (id: string, mode: CadEditorMode) => {
     setDialog(null);
     if (route.kind === 'local-editor' && route.projectId === id) { dialog?.reopen?.(); return; }
-    void navigation.go(localCadEditorPath(mode, id));
+    void navigation.go(localCadEditorPath(mode, id),undefined,session?.switchTab);
   };
   const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate, imported?:DraftDocument) => {
     if (!dialog) return;
@@ -59,7 +59,7 @@ export function LauncherApp() {
     void navigation.go(localCadEditorPath(dialog.mode, id), () => {
       try { if(imported)catalog.copyDraft(imported,id,title.slice(0,120));else catalog.create(dialog.mode,title,kind,id,template); return true; }
       catch (reason) { failed = true; showError('Не удалось создать проект. ' + String(reason)); return false; }
-    }).then(() => { if (!failed) setDialog(null); });
+    },session?.switchTab).then(() => { if (!failed) setDialog(null); });
   };
   const identity = route.kind === 'local-editor' ? `local:${route.projectId}`
     : route.kind === 'editor' ? `server:${route.projectId}` : navigation.pathname;
@@ -83,7 +83,7 @@ export function LauncherApp() {
           <ProjectEditor key={identity} route={route} catalog={catalog} />
         </LocalEditorContext.Provider>
       </EditorBoundary>}
-    {dialog && <ProjectDialog {...dialog} onImport={doc=>create(doc.title,doc.kind,'a4',doc)} error={createError} projects={recent} onCreate={create}
+    {dialog && <ProjectDialog initialKind={session?.switchTab?session.tabs.find(t=>t.id===session.active)?.kind:undefined} {...dialog} onImport={doc=>create(doc.title,doc.kind,'a4',doc)} error={createError} projects={recent} onCreate={create}
       onOpen={id => open(id, dialog.mode)} onClose={() => setDialog(null)} />}
   </CadNavigationContext.Provider>;
 }
