@@ -1,4 +1,5 @@
 import type {DrawingRule} from '../../../contracts/drawingRules';
+import type {Plan} from '../../../contracts/drawingFeatures';
 import type {Layout} from '../../../contracts/drawingRepeats';
 import {gridCopies} from './dimensionChain';
 import { useState } from 'react';
@@ -20,6 +21,18 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
       if(chain)remember((r.createdIds??[]) as CadDraftId[]);
       finish();
     }else warn(r.error?.message??'Проверьте параметры операции');
+    return r.ok;
+  }
+  async function changePlan(key:CadDraftId,plan:Plan,name:string){
+    const param={op:'modify' as const,key,plan,name};
+    const r=await app.execute({id:'draft.batch',payload:{sheetId,add:[],remove:[],param}});
+    if(r.ok)finish();else warn(r.error?.message??'Проверьте параметры построения');
+  }
+  async function buildPlan(plan:Plan,name:string,style?:DraftGeometry['style'],layer?:string){
+    const param={op:'build' as const,plan,name,style,layer};
+    const r=await app.execute({id:'draft.batch',payload:{sheetId,add:[],remove:[],param}});
+    if(r.ok){if(plan.kind==='path')remember(r.createdIds as CadDraftId[]);finish();}
+    else warn(r.error?.message??'Проверьте параметры построения');
     return r.ok;
   }
   async function repeat(source:DraftEntity[],layout:Layout){
@@ -51,6 +64,8 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
     if(op==='split')return void batch(split(e,p),[e.id]);
     if(op==='horizontal'||op==='vertical')return constrain(e,op);
     if(op==='chamfer'||op==='fillet'){
+      if(op==='fillet'&&(e.type==='rectangle'||selected&&selected.id!==e.id&&isLinear(e)&&isLinear(selected)))
+        return void buildPlan({kind:'round',sides:e.type==='rectangle'?[e]:[e,selected!],point:p,radius:gap},'Скругление');
       if(e.type==='rectangle')return void batch(corner(e,undefined,p,gap,op==='fillet'),[e.id]);
       if(!isLinear(e))throw Error('Укажите отрезок или прямоугольник');
       if(selected&&e.id!==selected.id)return void batch(corner(e,selected,p,gap,op==='fillet'),[e.id,selected.id]);
@@ -68,5 +83,5 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
     }
     catch(e){warn((e as Error).message);}
   }
-  return {values,set,pick,apply,batch,array,last,repeat,persist,bind};
+  return {values,set,pick,apply,batch,array,last,buildPlan,changePlan,repeat,persist,bind};
 }

@@ -24,6 +24,7 @@ export function pickTarget(c:DraftController,node:SVGElement,x:number,y:number){
     return id?c.list.find(t=>t.id===id):undefined;
   };
   const top=lookup(node);
+  if(c.mode==='trim'&&top?.type==='polyline'&&c.features.some(f=>f.plan.kind==='curve'&&f.ids.includes(top.id)))return top;
   if(['divide','split','trim','extend'].includes(c.mode)){
     const matrix=node.ownerSVGElement?.querySelector<SVGGElement>('[data-model]')?.getScreenCTM();
     if(matrix){

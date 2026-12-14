@@ -60,6 +60,8 @@ export function DraftPanel({c,actions,app,active,tree,openRules}:{openRules:()=>
         <div className="kd-subtitle">{c.auto?'Автолиния · '+(c.arcStep?'Дуга':'Отрезок'):g?label(g):actions.get(active)?.label}</div>
         <p className="kd-tip">{c.selected && c.mode==='select' ? 'Измените параметры или перетащите объект на поле.' : c.hint}</p>
         {c.error && <p className="kd-alert" role="alert">{c.error}</p>}
+        {c.mode==='select'&&c.selected&&c.features.some(f=>f.ids.includes(c.selected!.id))&&
+          <button className="kd-tree-row" onClick={openRules}>ƒx　Изменить построение</button>}
         {c.mode==='select'&&c.selected&&<PatternEditor key={c.selected.id} c={c} app={app} selected/>}
         {c.extra?<div className="kd-form">
           {lineStyle(c.style,c.setStyle)}

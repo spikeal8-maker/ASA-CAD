@@ -1,3 +1,4 @@
+import {evaluateFeatures,type Feature,type FeatureAction} from './drawingFeatures';
 import type {DraftLayer} from './draftLayers';
 import {evaluateRepeats,type RepeatAction,type RepeatFeature} from './drawingRepeats';
 import type {CadDraftId} from './ids';
@@ -16,18 +17,20 @@ export interface DrawingRule {
   kind:RuleKind;ids:CadDraftId[];ports?:Port[];value?:number;off?:boolean;
   lock?:Point[];
 }
-export type ParamAction=RepeatAction|{op:'solve';rules:DrawingRule[];seed?:{id:CadDraftId;points:Point[]}}|{op:'replay';index:number};
+export type ParamAction=FeatureAction|RepeatAction|{op:'solve';rules:DrawingRule[];seed?:{id:CadDraftId;points:Point[]}}|{op:'replay';index:number};
 export interface EquationSet {rules:DrawingRule[];dof:number|null;redundant:boolean}
 export interface Revision {
   // Positions relative to the corresponding side of the edit, not topology references.
   items:{index:number;entity:DraftEntity}[];
-  layers?:DraftLayer[];repeats?:RepeatFeature[];equations?:EquationSet;patterns?:ProfilePattern[];
+  append?:{key:CadDraftId;ids:CadDraftId[];step:import('./pathPlan').Step};
+  features?:Feature[];layers?:DraftLayer[];repeats?:RepeatFeature[];equations?:EquationSet;patterns?:ProfilePattern[];
 }
 export interface DrawingTrack {
   cursor:number;
   steps:{label:string;before:Revision;after:Revision}[];
 }
 export interface DrawingState {
+  features?:Feature[];
   layers?:DraftLayer[];
   entities:DraftEntity[];
   equations?:EquationSet;
@@ -72,6 +75,7 @@ export function checkRules(state:DrawingState,rules:DrawingRule[]){
   }
 }
 export function checkDrawingState(state:DrawingState){
+  evaluateFeatures(state);
   evaluateRepeats(state);
   if(state.equations)checkRules(state,state.equations.rules);
   const h=state.track;

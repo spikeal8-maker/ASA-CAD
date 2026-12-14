@@ -24,6 +24,7 @@ function Preview({shapes,first,end}:{shapes:DraftGeometry[];first:Point;end:Poin
 
 export function ChainBuilder({c,close}:{c:DraftController;close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
+  const [linked,link]=useState(false);
   const [legs,set]=useState<Leg[]>([]);
   const [edit,change]=useState(-1);
   const [offset,shift]=useState<Point>([0,0]);
@@ -87,11 +88,15 @@ export function ChainBuilder({c,close}:{c:DraftController;close:()=>void}){
           }}>Замкнуть</button>
         </footer>
       </form>
+      <label><input type="checkbox" checked={linked} onChange={e=>link(e.target.checked)}/> Сохранить размеры в ƒx → Построения</label>
       {error&&<div role="alert">{error}</div>}
       <footer><button disabled={!legs.length||edit>=0} onClick={async()=>{
         lock(true);
         try{
-          if(await c.ops.batch(plan.shapes,[],true))close();
+          const ok=linked?await c.ops.buildPlan({kind:'path',origin:plan.first,steps:legs.map(({polar,u,v,radius})=>({
+            kind:polar?'line':'delta',u,v,radius
+          }))},'Контур '+(c.features.length+1),c.style,c.layer):await c.ops.batch(plan.shapes,[],true);
+          if(ok)close();
           else warn('Не удалось создать контур. Проверьте геометрию.');
         }finally{lock(false);}
       }}>Создать контур</button><button onClick={close}>Отмена</button></footer>

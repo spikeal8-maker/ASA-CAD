@@ -99,28 +99,7 @@ export function split(e:DraftEntity,p:Point):DraftGeometry[] {
   const q=polar(a,d,t);
   return [{...e,points:[a,q]},{...e,points:[q,b]}];
 }
-export function corner(e:DraftGeometry,ref:DraftGeometry|undefined,p:Point,r:number,round:boolean):DraftGeometry[] {
-  let a:Point,b:Point,o:Point,rest:Point[]=[];
-  if(e.type==='rectangle'){
-    const v=vertices(e).slice(0,4);
-    o=v.reduce((x,y)=>distance(x,p)<distance(y,p)?x:y);
-    const i=v.indexOf(o);
-    a=v[(i+3)%4];b=v[(i+1)%4];rest=[v[(i+2)%4]];
-  }else if(ref&&isLinear(e)&&isLinear(ref)) {
-    const common=e.points.find(q=>ref.points.some(t=>distance(q,t)<1e-5));
-    if(!common)throw Error('Нужны отрезки с общей вершиной');
-    o=common;a=e.points.find(x=>x!==common)!;b=ref.points.find(x=>distance(x,o)>1e-5)!;
-  }else throw Error('Укажите два отрезка или прямоугольник');
-  const t=angle(o,a), sweep=Math.atan2(Math.sin(angle(o,b)-t),Math.cos(angle(o,b)-t));
-  const half=Math.abs(sweep/2), gap=round?r/Math.tan(half):r;
-  if(!(gap>1e-5)||half<1e-5||Math.PI/2-half<1e-5||gap>=Math.min(distance(o,a),distance(o,b)))
-    throw Error('Проверьте величину и длины сторон');
-  const x=polar(o,gap,t),y=polar(o,gap,t+sweep);
-  const piece=(points:Point[],type:DraftGeometry['type']='line'):DraftGeometry=>({type,points,style:e.style,layer:e.layer});
-  const center=polar(o,r/Math.sin(half),t+sweep/2);
-  return [rest.length?piece([y,b,...rest,a,x],'polyline'):piece([a,x]),
-    ...(!rest.length?[piece([y,b])]:[]),round?piece(sweep>0?[center,y,x]:[center,x,y],'arc'):piece([x,y])];
-}
+export {corner} from '../../../contracts/curveBase';
 export function inspect(e:DraftEntity) {
   const [a,b,c]=e.points;
   let length=0, area=0;
