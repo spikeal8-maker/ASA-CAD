@@ -61,7 +61,16 @@ async function run(touch){
     await field('Название детали').fill('Плита с отверстием');
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await snap('profile');
-    await hit(btn('Построить 3D'));const v=await check();
+    // A click during the cold kernel load must not invalidate the job and leave the dialog disabled.
+    let resume;
+    const gate=new Promise(resolve=>{resume=resolve;});
+    await p.route('**/opencascade*.wasm',async route=>{await gate;await route.continue();},{times:1});
+    try{
+      await hit(btn('Построить 3D'));
+      await dialog.locator('polygon.hole').dispatchEvent('click');
+      assert.equal(await dialog.locator('polygon.hole').count(),1);
+    }finally{resume();}
+    const v=await check();
     await snap('preview');
     await field('Расстояние, мм').fill('25');
     assert.equal(await btn('Создать в новой вкладке').count(),0);

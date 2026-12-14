@@ -69,9 +69,9 @@ function SolidDialog({doc,c,close}:{doc:DraftDocument;c:DraftController;close:()
       <button aria-label="Закрыть" onClick={close}>×</button></header>
     <div className="kd-solid-main">
       <div className="kd-solid-inspect">
-        <div className="kd-solid-stage">
+        <div className="kd-solid-stage" aria-busy={busy}>
           {preview?<CadViewport model={preview.model} viewCommand={{sequence:0,view:'isometric'}}/>:<ContourDiagram {...{loops,outer,excluded}} holes={active}
-            choose={l=>holes.includes(l)?toggle(l):choose(loops.indexOf(l))}/>}
+            choose={l=>{if(!busy){if(holes.includes(l))toggle(l);else choose(loops.indexOf(l));}}}/>}
         </div>
         <div className="kd-solid-info">{b?<><b>Габариты XYZ, мм</b> {[b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ].map(mm).join(' × ')}</>:
           outer?<><b>{size(outer)} мм</b> · Отверстий {active.length} · Синий — профиль, белый — вырез</>:
@@ -103,7 +103,7 @@ function SolidDialog({doc,c,close}:{doc:DraftDocument;c:DraftController;close:()
     {error&&<div role="alert">{error}</div>}
     <footer>
       <button onClick={close}>Отмена</button>
-      {preview&&<button onClick={reset}>К контурам</button>}
+      {preview&&<button disabled={busy} onClick={reset}>К контурам</button>}
       {preview&&<button disabled={busy} onClick={()=>download(preview.part.title+'.asa-cad.json',serializeCadDocument(preview.part),'application/json')}>Скачать деталь</button>}
       {!preview?<button className="primary" disabled={busy||!ready} onClick={build}>{busy?'Построение…':'Построить 3D'}</button>:
         session&&<button className="primary" disabled={busy} onClick={create}>Создать в новой вкладке</button>}
