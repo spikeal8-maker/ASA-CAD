@@ -1,6 +1,6 @@
 import type {CadDraftId} from './ids';
 import {distance,type DraftEntity as E,type DraftGeometry as G,type Point} from './drafting';
-import {at,eps,isLinear,parameter,radius,turn} from './curveBase';
+import {at,delta,dot,eps,isLinear,parameter,radius,turn,vertices} from './curveBase';
 import {crossings} from './curveBoundaries';
 import {angle} from './drafting';
 
@@ -8,8 +8,25 @@ type Bound={id:CadDraftId;index:number;count:number};
 export type TrimPlan={kind:'trim';source:E;limits:[number,number];left?:Bound;right?:Bound;offset:number};
 
 function hits(source:E,other:E){
-  return crossings(source,[other]).map(q=>parameter(source,q)).filter(t=>
-    source.type==='circle'||t>eps&&t<1-eps).sort((a,b)=>a-b);
+  const points=crossings(source,[other]);
+  if(source.type!=='circle')return points.map(q=>parameter(source,q)).filter(t=>t>eps&&t<1-eps).sort((a,b)=>a-b);
+  // A circle has no distinguished first hit. Order by position along the
+  // cutter, or signed side of the centre line for two circular curves.
+  function order(q:Point){
+    const [a,b]=other.points;
+    if(isLinear(other))return dot(delta(a,b),delta(a,q));
+    if(other.type==='circle'||other.type==='arc'){
+      const [x,y]=delta(source.points[0],a),[u,v]=delta(a,q);
+      return x*v-y*u;
+    }
+    const v=vertices(other);
+    for(let i=1;i<v.length;i++){
+      const n=distance(v[i-1],v[i]),t=distance(v[i-1],q);
+      if(n>eps&&Math.abs(t+distance(q,v[i])-n)<eps)return i+t/n;
+    }
+    throw Error('Неоднозначная граница усечения');
+  }
+  return points.sort((a,b)=>order(a)-order(b)).map(q=>parameter(source,q));
 }
 export function trimAt(source:E,p:Point,others:E[],last?:Point):TrimPlan{
   const k=parameter(source,p);

@@ -16,7 +16,16 @@ export type FeatureAction={op:'build';name:string;plan:Plan;style?:G['style'];la
 export function roundShape(s:RoundPlan):G[]{
   const [e,f]=s.sides,r=s.radius;
   if(!Number.isFinite(r)||r<=0)throw Error('Радиус должен быть положительным');
-  if(!s.all)return corner(e,f,s.point,r,true);
+  if(!s.all){
+    const shapes=corner(e,f,s.point,r,true);
+    if(f){
+      // corner() walks into the vertex on one side and away on the other.
+      // Keep original start/end roles for all external references.
+      if(distance(shapes[0].points[0],e.points[1])<1e-6)shapes[0].points.reverse();
+      if(distance(shapes[1].points[1],f.points[0])<1e-6)shapes[1].points.reverse();
+    }
+    return shapes;
+  }
   if(e.type!=='rectangle')throw Error('Нужен прямоугольник');
   const v=vertices(e).slice(0,4);
   const ccw=(v[2][0]-v[0][0])*(v[2][1]-v[0][1])>0;

@@ -64,6 +64,31 @@ try{
     near(find(sides[0]).points[1][0],10);
     await edit(ref,plan);
     assert.deepEqual(sheet().features.at(-1).ids,sides);
+    // Crossing zero on a circle must not exchange the residual arc and the cutout.
+    const circle=await add({type:'circle',points:[[0,0],[10,0]],style:'main'});
+    const knife=await add(line([-20,1],[20,1]));
+    await build(trimAt(find(circle),[0,10],[find(knife)]));
+    reopen();
+    for(const y of [-1,0,1]){
+      await move(knife,line([-20,y],[20,y]));
+      reopen();
+      const [,left,right]=find(circle).points;
+      assert.ok(left[0]<0&&right[0]>0);near(left[1],y);near(right[1],y);
+    }
+    await run('draft.layers',{layers:[{name:'B',visible:true}]});
+    const edge0=await add(line([20,140],[0,140]));
+    const edge1=await add({...line([20,160],[20,140]),layer:'B',style:'thin'});
+    const dim=await add({type:'linear',style:'thin',points:[[0,140],[30,140],[15,148]],
+      links:[{id:edge0,role:'end'},null]});
+    await build({kind:'round',point:[20,140],sides:[find(edge0),find(edge1)],radius:4});reopen();
+    assert.deepEqual(find(dim).points[0],[0,140]);
+    assert.deepEqual(find(edge1).points[0],[20,160]);
+    assert.equal(find(edge1).style,'thin');assert.equal(find(edge1).layer,'B');
+    const strip=await add(line([0,5],[30,5]));
+    const span=await add({type:'linear',style:'thin',points:[[0,5],[30,5],[15,10]],
+      links:[{id:strip,role:'start'},{id:strip,role:'end'}]});
+    const pieces=await build(trimAt(find(strip),[10,5],[],[20,5]));reopen();
+    assert.equal(find(span).links[1].id,pieces[1]);near(find(span).points[1][0],30);
     const end=sheet().track.cursor;
     const saved=serializeCadDocument(app.getDocument());
     await act({op:'replay',index:0});reopen();assert.equal(sheet().entities.length,0);
