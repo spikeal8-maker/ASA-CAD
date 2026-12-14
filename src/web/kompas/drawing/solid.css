@@ -18,7 +18,8 @@
 .kd-solid-stage polygon{cursor:pointer;stroke-width:1.6;stroke:#096fc0;fill:#d7eaff}
 .kd-solid-stage polygon.hole{fill:#fff}
 .kd-solid-stage polygon.unused{stroke:#788392;stroke-width:1;fill:#979ea822}
-.kd-solid-stage polygon:hover{stroke:#239364;stroke-width:2.5}
+.kd-solid-stage[aria-busy=true] polygon{cursor:progress}
+.kd-solid-stage[aria-busy=false] polygon:hover{stroke:#239364;stroke-width:2.5}
 .kd-solid-stage polyline{stroke:#dc7730;fill:none;stroke-dasharray:4 2;pointer-events:none}
 .kd-solid .notice,.kd-solid [role=alert]{padding:6px 9px;background:#fff2d6;color:#783700}
 .kd-solid footer{justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;z-index:4;border-top:1px solid var(--k-field-border)}

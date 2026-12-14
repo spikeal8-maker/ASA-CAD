@@ -49,6 +49,29 @@ try{
   assert.equal(model.sketches[0].entities.filter(e=>e.type==='arc').length,2);
   assert.ok(Math.abs(analysis.volume-(200+25*Math.PI)*8)<1e-3);
   assert.ok(Math.abs(analysis.bounds.minZ+8)<1e-4&&Math.abs(analysis.bounds.minX+5)<1e-4);
+  // A hole close to an arc must not disappear behind a chord of the display polygon.
+  const circle=(x:number,y:number,r:number)=>e('circle',[x,y],[x+r,y]);
+  for(const [big,r,x,y] of [[1000,.5,998.15,49],[100,10,89.84,4.41]]){
+    const pair=drawingContours([circle(0,0,big),circle(x,y,r)]).loops;
+    const inside=interiorLoops(pair,pair[0]);
+    assert.equal(inside.holes.length,1);
+    const annulus=await rebuild(drawingSolid(pair[0],inside.holes,opts));
+    assert.ok(Math.abs(annulus.volume-Math.PI*(big**2-r**2)*opts.distance)<1e-3);
+  }
+  const plate=e('rectangle',[0,0],[100,80]);
+  const clash=drawingContours([plate,circle(20,20,5),circle(29.98,20.5,5)]).loops;
+  assert.throws(()=>drawingSolid(clash[0],clash.slice(1),opts),/пересекаются/);
+  const slant=drawingContours([e('polyline',[0,0],[1000,0],[1000,500],[0,1000],[0,0]),circle(500,638.23,100)]).loops;
+  assert.equal(interiorLoops(slant,slant[0]).conflicts.length,1);
+  assert.throws(()=>drawingSolid(slant[0],slant.slice(1),opts),/пересекаются/);
+  const ring=[e('arc',[0,0],[100,0],[-100,0]),e('arc',[0,0],[-100,0],[100,0])];
+  for(const pieces of [ring,[...ring].reverse()]){
+    const pair=drawingContours([...pieces,circle(89.84,4.41,10)]).loops;
+    assert.equal(interiorLoops(pair,pair[0]).holes.length,1);
+    assert.ok(Math.abs(pair[0].loop.area-10000*Math.PI)<1e-6);
+    const crossing=drawingContours([...pieces,circle(89.95,4.41,10)]).loops;
+    assert.equal(interiorLoops(crossing,crossing[0]).conflicts.length,1);
+  }
   const gap=[e('polyline',[0,0],[20,0],[20,10],[0,10],[0,.01])];
   assert.equal(drawingContours(gap).loops.length,0);
   const fixed=drawingContours(gap,false,true);
