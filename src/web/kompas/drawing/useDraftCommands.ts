@@ -5,6 +5,7 @@ import { vectorEdit } from './vectorEdit';
 import { construction, checkBase, construct, isConstruction, reference, type Construction } from './construction';
 import { hintByMode } from './modeHints';
 import { isEdit,type EditOp } from './operations';
+import {profiles} from '../../../contracts/drawingFeatures';
 import {clipAt} from '../../../contracts/curveClip';
 import {trimAt} from '../../../contracts/trimPlan';
 import {curveNames,isCurve} from '../../../contracts/curvePlan';
@@ -151,10 +152,15 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
         if(mode==='trim'&&e.type==='polyline'){
           const f=features.find(t=>t.ids.includes(e.id));
           if(f?.plan.kind!=='curve')throw Error('Для усечения нужен сплайн, кривая Безье или эллиптическая дуга');
-          const plan=clipAt(f.plan,new Map(list.map(t=>[t.id,t])),p);
-          return void ops.changePlan(f.key,plan,'Усечение · '+f.name);
+          const all=doc.kind==='fragment'?doc.entities:sheet.entities;
+          const curves=profiles(features,new Map(all.map(t=>[t.id,t])));
+          const plan=clipAt(f.plan,new Map(list.map(t=>[t.id,t])),p,curves,e.id);
+          return void ops.changePlan(f.key,plan,f.name);
         }
-        if(mode==='trim')return void ops.buildPlan(trimAt(e,p,list),'Усечение до границы');
+        if(mode==='trim'){
+          const all=doc.kind==='fragment'?doc.entities:sheet.entities;
+          return void ops.buildPlan(trimAt(e,p,list,undefined,profiles(features,new Map(all.map(t=>[t.id,t])))),'Усечение до границы');
+        }
         if(isRound(e)){
           const add=cutRound(e,p,list,mode==='extend');
           if(e.type==='arc'&&add.length===1)void commit({...e,points:add[0].points},e.id);

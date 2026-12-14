@@ -15,7 +15,13 @@ export function target(doc:DraftDocument,cmd:DraftCmd){
   return sheet;
 }
 export function needsCore(doc:DraftDocument,cmd:DraftCmd){
-  if(cmd.id==='draft.batch')return cmd.payload.param?.op==='solve';
+  if(cmd.id==='draft.batch'){
+    const a=cmd.payload.param;
+    if(a?.op==='solve')return true;
+    if((a?.op==='modify'||a?.op==='build')&&a.plan?.kind==='curve')
+      return !!a.plan.rules?.length||!!target(doc,cmd).features?.some(f=>f.plan.kind==='curve'&&f.plan.rules?.length);
+    return false;
+  }
   if(cmd.id!=='draft.update')return false;
   return !!target(doc,cmd).equations?.rules.some(r=>!r.off&&r.ids.includes(cmd.payload.entityId));
 }
@@ -33,7 +39,7 @@ export function drawingChange(before:DraftDocument,doc:DraftDocument,cmd:DraftCm
   }
   let result;
   if(action?.op==='build'||action?.op==='modify'){
-    const createdIds=editFeature(sheet,action);
+    const createdIds=editFeature(sheet,action,solver);
     validateDraft(doc);
     result={...done,createdIds};
   }else if(action?.op==='repeat'||action?.op==='revise'){
