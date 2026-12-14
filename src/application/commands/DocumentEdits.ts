@@ -48,11 +48,28 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
     if(list.some(e=>e.source&&remove.includes(e.source)||e.links?.some(ref=>ref&&remove.includes(ref.id))))
       throw Error('Разбиение изменит привязки. Сначала снимите связанные размеры.');
     for(let i=list.length-1;i>=0;i--)if(remove.includes(list[i].id))list.splice(i,1);
-    result.createdIds=add.map(geometry=>{
-      const id=createCadId<CadDraftId>('draft');
-      list.push({...canonicalGeometry(structuredClone(geometry)),id});
-      return id;
+    const ids=add.map(()=>createCadId<CadDraftId>('draft'));
+    const sources=cmd.payload.copySources;
+    if(sources&&(!sources.length||remove.length||!add.length||add.length%sources.length||
+      new Set(sources).size!==sources.length||sources.some(id=>!list.some(e=>e.id===id))))
+      throw Error('Некорректная группа массива');
+    const copies=add.map((geometry,i)=>{
+      const copy=canonicalGeometry(structuredClone(geometry));
+      if(sources){
+        // Each source owns a consecutive run of copies in the same grid order.
+        const count=ids.length/sources.length;
+        const remap=(id:CadDraftId)=>{
+          const index=sources.indexOf(id);
+          if(index<0)throw Error('Добавьте измеряемый объект в группу массива');
+          return ids[index*count+i%count];
+        };
+        if(copy.source)copy.source=remap(copy.source);
+        copy.links?.forEach(ref=>{if(ref)ref.id=remap(ref.id);});
+      }
+      return {...copy,id:ids[i]};
     });
+    list.push(...copies);
+    result.createdIds=ids;
     validateDraft(doc);
   } else if ((doc.kind === 'drawing' || doc.kind === 'fragment') && cmd.id==='draft.layers') {
     const {sheetId,layers}=cmd.payload;

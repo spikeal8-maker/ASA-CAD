@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {applyDocumentEdit} from '../../src/application/commands/DocumentEdits';
+import {dimensionChain,gridCopies} from '../../src/web/kompas/drawing/dimensionChain';
 import {curveDistance} from '../../src/web/kompas/drawing/pickTarget';
 import {defaultOptions,transform} from '../../src/web/kompas/drawing/operations';
 import {baseLayer} from '../../src/contracts/draftLayers';
@@ -73,6 +75,44 @@ for(const [e,p] of [[quarter,[Math.sqrt(50),-Math.sqrt(50)]],[circle(0,0,10),[Ma
 for(const cut of [0,-1,10,11,NaN])assert.throws(()=>atLength(diagonal,cut));
 assert.throws(()=>atLength(quarter,5*Math.PI));
 assert.throws(()=>atLength({...circle(0,0,10),solid:true},2));
+const leg=(u,v,radius=0)=>({u,v,radius,polar:false});
+const chain=(...legs)=>dimensionChain([1,2],[5,7],legs,'thin','test');
+for(const y of [20,-20]){
+  const {shapes}=chain(leg(20,0),leg(0,y,5));
+  equal(shapes[1].points[0],[21,9+Math.sign(y)*5]);
+  equal(shapes[0].points[1],[21,9]);
+  equal(shapes[2].points[0],[26,9+Math.sign(y)*5]);
+  for(const g of shapes){validateGeometry(g);assert.equal(g.layer,'test');}
+}
+assert.throws(()=>chain(leg(20,0),leg(0,10,7),leg(20,0,4)));
+assert.throws(()=>chain(leg(20,0),leg(10,0,2)));
+const grid={...defaultOptions,nx:3,ny:2,y:50};
+const source=[diagonal,quarter];
+const {add:copies}=gridCopies(source,grid,'20,5; 30');
+assert.equal(copies.length,10);
+equal(copies[1].points[0],[53.5,5]);
+equal(copies[9].points[0],[50.5,50]);
+const measured=line([10,20],[60,20]);
+const size={...entity('linear',...measured.points,[20,30]),direction:'horizontal',
+  links:['start','end'].map(role=>({id:measured.id,role}))};
+const ring=circle(20,50,5);
+const radius={...entity('radius',[25,60]),source:ring.id};
+const group=[size,measured,ring,radius];
+const fragment={kind:'fragment',entities:group.slice()};
+assert.throws(()=>gridCopies([size],grid,''),/измеряемый/);
+assert.throws(()=>gridCopies([radius],grid,''),/измеряемый/);
+applyDocumentEdit(fragment,{id:'draft.batch',payload:{remove:[],...gridCopies(group,{...grid,ny:1,x:80},'')}});
+const [, , , ,s1,s2,l1,l2,r1,r2,d1,d2]=fragment.entities;
+for(const [dim,segment,round,radial,x] of [[s1,l1,r1,d1,90],[s2,l2,r2,d2,170]]){
+  equal(dim.points[0],[x,20]);equal(dim.points[1],[x+50,20]);
+  assert.ok(dim.links.every(ref=>ref.id===segment.id));
+  assert.equal(radial.source,round.id);
+}
+for(const original of [measured,ring])applyDocumentEdit(fragment,{id:'draft.delete',payload:{entityId:original.id}});
+assert.equal(fragment.entities.length,8);
+assert.ok([s1,s2,d1,d2].every(e=>fragment.entities.includes(e)));
+for(const text of ['20;0','20;-30','20;','5','a;b'])assert.throws(()=>gridCopies(source,grid,text));
+assert.throws(()=>gridCopies(source,{...grid,nx:130},''));
 for(const k of [-2,-1,-0.5,0.5,1,2]){
   for(const records of [['LWPOLYLINE',90,2,70,0,10,0,20,0,42,k,10,20,20,0],
     ['POLYLINE',70,0,0,'VERTEX',10,0,20,0,42,k,0,'VERTEX',10,20,20,0,0,'SEQEND']]){

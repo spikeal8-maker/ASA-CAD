@@ -215,7 +215,13 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     if(next.length!==steps[extra].length)return [];
     try{return compute(extra,next,refs,list,gap,instances,style,undefined,sweep).add;}catch{return [];}
   }
-  return { arcStep,origin,toggleArc:()=>{setArcStep(!arcStep);setPoints(points.slice(0,1));warn('');},
+  function arraySelection(items:DraftEntity[]){
+    if(mode!=='array')return;
+    referenceObjects(items);
+    select(undefined);
+    warn('');
+  }
+  return { arraySelection,arcStep,origin,toggleArc:()=>{setArcStep(!arcStep);setPoints(points.slice(0,1));warn('');},
     extra,refs,sweep,setSweep,extraPreview,targetStep,instances,setInstances,build,baseHint,backPoint:()=>{
     if(extra&&steps[extra][points.length-1]?.startsWith('#'))referenceObjects(refs.slice(0,-1));
     if(auto&&points.length===1)setOrigin(undefined);
