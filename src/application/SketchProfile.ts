@@ -1,3 +1,4 @@
+import { insideLoop, loopsIntersect, profileArea, profileTolerance as TOLERANCE } from './ProfileCurves';
 import type { CadPoint2, CadSketch } from '../contracts/document';
 import type { CadSketchEntityId } from '../contracts/ids';
 
@@ -11,7 +12,7 @@ import type { CadSketchEntityId } from '../contracts/ids';
  * aligned.
  */
 
-const TOLERANCE = 1e-5;
+
 const ARC_SAMPLES_PER_TURN = 64;
 const TWO_PI = Math.PI * 2;
 
@@ -31,7 +32,7 @@ export type CadProfileSegment =
 export interface CadProfileLoop {
   circle?: { entityId: CadSketchEntityId; center: CadPoint2; radius: number };
   segments: CadProfileSegment[];
-  /** Polyline approximation for containment/intersection checks only. */
+  /** Display outline and self-intersection check. Inter-loop tests use analytic edges. */
   outline: CadPoint2[];
   area: number;
 }
@@ -107,12 +108,12 @@ export function buildSketchProfile(sketch: Readonly<CadSketch>): CadSketchProfil
   }
   for (let i = 0; i < loops.length; i += 1) {
     for (let j = i + 1; j < loops.length; j += 1) {
-      if (outlinesIntersect(loops[i].outline, loops[j].outline)) fail('контуры пересекаются друг с другом');
+      if (loopsIntersect(loops[i], loops[j])) fail('контуры пересекаются друг с другом');
     }
   }
 
   const depth = loops.map((loop, index) => loops.filter((other, otherIndex) => (
-    otherIndex !== index && pointInPolygon(loop.outline[0], other.outline)
+    otherIndex !== index && insideLoop(loop.outline[0], other)
   )).length);
   const outers = loops.filter((_, index) => depth[index] === 0);
   if (depth.some((value) => value > 1)) fail('вложенные острова внутри отверстий пока не поддерживаются');
@@ -178,7 +179,7 @@ function chainLoops(items: ChainItem[]): CadProfileLoop[] {
       if (next === undefined) break;
       edgeIndex = next;
     }
-    loops.push({ segments, outline, area: Math.abs(signedArea(outline)) });
+    loops.push({ segments, outline, area: profileArea(segments) });
   }
   return loops;
 }
@@ -223,13 +224,10 @@ function outlineSelfIntersects(outline: CadPoint2[]): boolean {
   return false;
 }
 
-function outlinesIntersect(a: CadPoint2[], b: CadPoint2[]): boolean {
-  for (let i = 0; i < a.length; i += 1) {
-    for (let j = 0; j < b.length; j += 1) {
-      if (anyIntersection(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) return true;
-    }
-  }
-  return false;
+/** Compare already validated contours without rebuilding every edge for each possible hole. */
+export function profileLoopRelation(outer: CadProfileLoop, other: CadProfileLoop) {
+  if (loopsIntersect(outer, other)) return 'intersect';
+  return insideLoop(other.outline[0], outer) ? 'inside' : 'outside';
 }
 
 function cross(a: CadPoint2, b: CadPoint2, c: CadPoint2): number {
@@ -244,34 +242,6 @@ function properIntersection(a: CadPoint2, b: CadPoint2, c: CadPoint2, d: CadPoin
   const eps = TOLERANCE * TOLERANCE;
   return ((d1 > eps && d2 < -eps) || (d1 < -eps && d2 > eps))
     && ((d3 > eps && d4 < -eps) || (d3 < -eps && d4 > eps));
-}
-
-function anyIntersection(a: CadPoint2, b: CadPoint2, c: CadPoint2, d: CadPoint2): boolean {
-  if (properIntersection(a, b, c, d)) return true;
-  return onSegment(a, b, c) || onSegment(a, b, d) || onSegment(c, d, a) || onSegment(c, d, b);
-}
-
-function onSegment(a: CadPoint2, b: CadPoint2, p: CadPoint2): boolean {
-  if (Math.abs(cross(a, b, p)) > TOLERANCE * Math.max(1, distance(a, b))) return false;
-  return p[0] >= Math.min(a[0], b[0]) - TOLERANCE && p[0] <= Math.max(a[0], b[0]) + TOLERANCE
-    && p[1] >= Math.min(a[1], b[1]) - TOLERANCE && p[1] <= Math.max(a[1], b[1]) + TOLERANCE;
-}
-
-function pointInPolygon(p: CadPoint2, polygon: CadPoint2[]): boolean {
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
-    const [xi, yi] = polygon[i];
-    const [xj, yj] = polygon[j];
-    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function signedArea(outline: CadPoint2[]): number {
-  return outline.reduce((sum, current, index) => {
-    const next = outline[(index + 1) % outline.length];
-    return sum + current[0] * next[1] - next[0] * current[1];
-  }, 0) / 2;
 }
 
 function polar(center: CadPoint2, radius: number, angle: number): CadPoint2 {
