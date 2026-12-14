@@ -9,6 +9,7 @@ import { DraftInk } from './DraftInk';
 import { paperSize, SheetFrame } from './SheetFrame';
 import { fragmentBounds, outputSheet } from './export';
 
+import { usePinch } from './usePinch';
 export interface DraftView { zoom(by:number):void; fit():void; output(print:boolean|'preview'):void }
 export type ViewSettings = { grid:boolean; snap:boolean; ortho:boolean; step:number };
 interface Props { fields:React.RefObject<Fields>; editStamp(key:string):void; c:DraftController; settings:ViewSettings; title:string; position:(p:Point, label:string)=>void }
@@ -18,6 +19,7 @@ const initial = { zoom:1, x:0, y:0 };
 export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fields,editStamp,c,settings,title,position},ref) {
   const svg=useRef<SVGSVGElement>(null), drag=useRef<Drag>(), space=useRef(false);
   const [size,resize]=useState({w:0,h:0}), [view,setView]=useState(initial);
+  const pinch=usePinch(setView);
   const [cursor,hover]=useState<Point>(), [snap,mark]=useState(''), [move,ghost]=useState<DraftEntity>();
   const {width:w,height:h,scale:s} = paperSize(c.sheet);
   const unit = 1/s, fit = Math.max(.02,Math.min((size.w-36)/w,(size.h-36)/h));
@@ -96,6 +98,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
     }}
     onContextMenu={e=>e.preventDefault()} onPointerLeave={()=>{if(!drag.current)hover(undefined);}}
     onPointerDown={e=>{
+      if(pinch.down(e)){drag.current=undefined;ghost(undefined);hover(undefined);return;}
       if(!e.isPrimary) return;
       e.currentTarget.focus();
       if(e.button===2){ c.start();return; }
@@ -108,6 +111,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
       e.preventDefault();
     }}
     onPointerMove={e=>{
+      if(pinch.move(e))return;
       if (!e.isPrimary) return;
       if(c.mode==='select'&&!drag.current){position(point(e).point,'');return;}
       const d=drag.current;
@@ -126,6 +130,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
       }
     }}
     onPointerUp={e=>{
+      if(pinch.up(e))return;
       if(!e.isPrimary)return;
       const d=drag.current;drag.current=undefined;
       if(!d || d.pan)return;
@@ -136,7 +141,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
       const p=point(e).point;
       c.pick(p,d.entity); hover(undefined);
     }}
-    onPointerCancel={()=>{drag.current=undefined;ghost(undefined);hover(undefined);}} tabIndex={0}>
+    onPointerCancel={e=>{pinch.up(e);drag.current=undefined;ghost(undefined);hover(undefined);}} tabIndex={0}>
     <defs>
       <pattern id="kd-grid" width={stride} height={stride} patternUnits="userSpaceOnUse" y={h}>
         <circle cx={0} cy={0} r={1.2/k} fill="#82a2bd"/>

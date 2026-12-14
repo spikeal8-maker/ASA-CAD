@@ -1,6 +1,8 @@
 import { construction } from './construction';
+import { CommandPalette, type Palette, type PaletteGroup } from './CommandPalette';
 import { useState } from 'react';
 import { type Actions, Tool } from '../DocumentBar';
+import { usePortable } from '../usePortable';
 import './desktop.css';
 
 const files=['system.new','draft.print','system.undo','system.open','draft.printPreview','system.redo','system.save','draft.saveAs'];
@@ -40,16 +42,32 @@ const groups:[string,string[],boolean?][]=[
 const compact:Record<string,string>={Обозначения:'Обозн.',Ограничения:'Связи',Листы:'Лист',Диагностика:'Изм.',Выделение:'Выд.',Вставка:'Файл'};
 export function DraftRibbon({actions}:{actions:Actions}) {
   const [mode,choose]=useState(0);
-  const selected:[string,string[],boolean?][]=mode===3?[
-    groups[0],['Кривые',geometry.slice(0,9)],['Контуры',geometry.slice(9)],['Окружности и дуги',methods('circleTwo','circleThree','arcThree')],
+  const small=usePortable();
+  const [palette,show]=useState<Palette>();
+  const curves:PaletteGroup[]=[
+    ['Кривые',geometry.slice(0,9)],['Контуры',geometry.slice(9)],['Окружности и дуги',methods('circleTwo','circleThree','arcThree')],
     ['Прямоугольники и точки',methods('centerRect','tiltedRect','halfPoint')],['Построения',methods('normalMid','guideX','guideY')],['Отрезки',methods('parallelLine','normalLine','tangentLine')],['Фигуры',methods('triEllipse','diamond','bisector')]
-  ]:mode===4?[groups[0],['Преобразования',edits],['Копирование и разбиение',moreEdits],['Углы и смещения',['draft.chamfer','draft.fillet','draft.offset']],['Объект',['draft.select','draft.edit','draft.delete']]]:
-  mode===0?groups:mode===1?[
+  ];
+  const changes:PaletteGroup[]=[['Преобразования',edits],['Копирование и разбиение',moreEdits],['Углы и смещения',['draft.chamfer','draft.fillet','draft.offset']],['Объект',['draft.select','draft.edit','draft.delete']]];
+  const selected:PaletteGroup[]=mode===0?groups:mode===1?[
     groups[0],['Управление',manage],['Файлы',[...io,'draft.saveAs','draft.printPreview']],['Вид',view],['Диагностика',inspection],
   ]:[groups[0],['Размеры',dimensions],['Обозначения',annotations],['Лист',manage],['Экспорт',io]];
+  const popup=palette&&<CommandPalette actions={actions} palette={palette} close={()=>show(undefined)}/>;
+  function expand(name:string,sections:PaletteGroup[]){
+    return <button key={name} className="kd-expand-group" aria-haspopup="dialog" aria-expanded={palette?.name===name}
+      onClick={e=>show({name,anchor:e.currentTarget,groups:sections})}
+      title={'Все команды · '+name} aria-label={'Все команды · '+name}>{name} ▾</button>;
+  }
+  if(small)return <div className="kd-ribbon kd-portable" role="toolbar" aria-label="Черчение">
+    {popup}
+    {expand('Геометрия',curves)}{expand('Правка',changes)}
+    {expand('Размеры',[['Размеры',dimensions],['Обозначения',annotations]])}
+    {expand('Ещё',[['Файл',[...files,...io]],['Управление',manage],['Вид',[...view,'draft.ortho','draft.snap','draft.grid']],['Виды',projections],['Ограничения',limits],['Диагностика',inspection],['Справка',['draft.help']]])}
+  </div>;
   return <div className="kd-ribbon" role="toolbar" data-palette={mode} aria-label="Черчение">
+    {popup}
     <nav>{['Черчение','Управление','Оформление'].map((m,i)=><button key={m} aria-pressed={i===mode} title={i===0?'Основная лента':m} onClick={()=>choose(i)}>
-      <span>{i===0&&mode>=3?'←':['▤','▦','✎'][i]}</span>{m}</button>)}</nav>
+      <span>{['▤','▦','✎'][i]}</span>{m}</button>)}</nav>
     {selected.map(([group,items,icons])=>items.some(id=>actions.has(id))&&<section key={group} aria-label={group}>
       <div className={icons?'kd-icons':'kd-captioned'}>
         {items.map(id=>{
@@ -57,8 +75,7 @@ export function DraftRibbon({actions}:{actions:Actions}) {
           return a && <Tool key={id} action={a} label={icons?undefined:names[id]??a.label}/>;
         })}
       </div>
-      {group==='Геометрия'||group==='Правка'?<button className="kd-expand-group" onClick={()=>choose(group==='Геометрия'?3:4)}
-        title={'Все команды · '+group} aria-label={'Все команды · '+group}>{group}　▾</button>:
+      {group==='Геометрия'||group==='Правка'?expand(group,group==='Геометрия'?curves:changes):
         <span title={group} data-short={compact[group]}>{group}</span>}
     </section>)}
   </div>;

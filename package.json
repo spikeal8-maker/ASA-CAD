@@ -34,7 +34,7 @@
     "test:m1:migrations": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/migrations.ts",
     "test:m1:command-registry": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/command-registry.ts",
     "test:drawing": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/drafting.ts",
-    "test:drawing:browser": "node tests/m2/drawing-browser.mjs && node tests/m2/drawing-operations.mjs && node tests/m2/drawing-exchange.mjs && node tests/m2/drawing-controls.mjs && node tests/m2/drawing-navigation.mjs && node tests/m2/drawing-views.mjs && node tests/m2/drawing-lessons.mjs && node tests/m2/drawing-construction.mjs",
+    "test:drawing:browser": "node tests/m2/drawing-browser.mjs && node tests/m2/drawing-operations.mjs && node tests/m2/drawing-exchange.mjs && node tests/m2/drawing-controls.mjs && node tests/m2/drawing-navigation.mjs && node tests/m2/drawing-views.mjs && node tests/m2/drawing-lessons.mjs && node tests/m2/drawing-construction.mjs && node tests/m2/drawing-adaptive.mjs",
     "test:m1:application": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/application.ts",
     "test:m1:host": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/host.ts",
     "test:m1:solver": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/sketch-solver.ts",
