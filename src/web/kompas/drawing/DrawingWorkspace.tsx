@@ -1,3 +1,4 @@
+import {ChainBuilder} from './ChainBuilder';
 import { steps,isExtra } from './extraTools';
 import { construction,isConstruction } from './construction';
 import { SheetTabs } from './SheetTabs';
@@ -38,6 +39,8 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const [collapsed,collapse]=useState(()=>compactScreen.matches);
   const files=useDrawingFiles(props.doc,c);
   const views=useModelViews(props.app,c,files.prepare);
+  const [builder,openBuilder]=useState(false);
+  useEffect(()=>{if(!c.auto||!c.points.length)openBuilder(false);},[c.auto,c.points.length]);
   const [stamp,editStamp]=useState('');
   const [removing,remove]=useState<CadSheetId>();
   useEffect(()=>{
@@ -83,7 +86,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>files.prepare(()=>{
       c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length','polarArray','divide','explode','copyVector','reflectLine'].includes(mode)?c.selected:undefined);
       if(mode==='linear')c.setDirection('aligned');
-      if(compactScreen.matches)collapse(!['layers','sheet','text','leader','offset'].includes(mode));
+      if(compactScreen.matches)collapse(!(mode==='array'&&c.ops.last.length)&&!['layers','sheet','text','leader','offset'].includes(mode));
       else if(isExtra(mode)||isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
     })};
   }
@@ -132,7 +135,9 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}
         </div>
+        {builder&&c.auto&&c.points.length===1&&<ChainBuilder c={c} close={()=>openBuilder(false)}/>}
         {c.auto&&<div className="kd-chain" role="group" aria-label="Автолиния">
+          <button disabled={c.points.length!==1||c.arcStep} title="Укажите начальную точку, затем задайте стороны контура" onClick={()=>openBuilder(true)}>По размерам</button>
           <button aria-pressed={!c.arcStep} onClick={()=>c.arcStep&&c.toggleArc()}>Отрезок</button>
           <button aria-pressed={c.arcStep} onClick={()=>!c.arcStep&&c.toggleArc()}>Дуга</button>
           <button disabled={!c.origin||c.arcStep&&c.points.length!==2} onClick={()=>c.origin&&c.pick(c.origin)}>Замкнуть</button>

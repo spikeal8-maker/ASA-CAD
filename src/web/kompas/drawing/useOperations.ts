@@ -1,3 +1,4 @@
+import {gridCopies} from './dimensionChain';
 import { useState } from 'react';
 import { type DraftEntity, type DraftGeometry, type Point } from '../../../contracts/drafting';
 import type { CadApplication } from '../../../contracts/application';
@@ -9,9 +10,14 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
   select:(id?:CadDraftId)=>void,warn:(error:string)=>void,finish:()=>void,
   commit:(g:DraftGeometry,id:CadDraftId)=>Promise<boolean>,gap:number) {
   const [values,set]=useState(defaultOptions);
-  async function batch(add:DraftGeometry[],remove:CadDraftId[]=[]) {
-    const r=await app.execute({id:'draft.batch',payload:{sheetId,add,remove}});
-    if(r.ok)finish();else warn(r.error?.message??'Проверьте параметры операции');
+  const [last,remember]=useState<CadDraftId[]>([]);
+  async function batch(add:DraftGeometry[],remove:CadDraftId[]=[],chain=false,copySources?:CadDraftId[]) {
+    const r=await app.execute({id:'draft.batch',payload:{sheetId,add,remove,copySources}});
+    if(r.ok){
+      if(chain)remember((r.createdIds??[]) as CadDraftId[]);
+      finish();
+    }else warn(r.error?.message??'Проверьте параметры операции');
+    return r.ok;
   }
   function apply(op:EditOp) {
     try{
@@ -38,5 +44,12 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
     }
     select(e.id);
   }
-  return {values,set,pick,apply,batch};
+  function array(source:DraftEntity[],intervals:string){
+    try{
+      const {add,copySources}=gridCopies(source,values,intervals);
+      void batch(add,[],false,copySources);
+    }
+    catch(e){warn((e as Error).message);}
+  }
+  return {values,set,pick,apply,batch,array,last};
 }

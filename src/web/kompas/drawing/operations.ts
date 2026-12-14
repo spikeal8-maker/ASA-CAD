@@ -9,7 +9,7 @@ export const editing={
   reflectLine:'Выберите объект, затем две точки оси симметрии.',
   move:'Укажите объект и введите смещение.', rotate:'Укажите объект. Поворот относительно указанной точки.',
   scale:'Укажите объект и коэффициент масштаба.',mirror:'Укажите объект. Выберите ось отражения.',
-  array:'Выберите исходный объект и задайте шаг по осям.', split:'Укажите точку разбиения на отрезке или дуге.',
+  array:'Выберите объект или группу. Задайте число позиций с учётом исходной и шаг по осям.', split:'Укажите точку разбиения на отрезке или дуге.',
   chamfer:'Укажите два отрезка с общим концом или угол прямоугольника.',
   fillet:'Укажите два отрезка с общим концом или угол прямоугольника.',
   horizontal:'Укажите отрезок. Первая точка останется на месте.',vertical:'Укажите отрезок. Первая точка останется на месте.',
@@ -99,7 +99,7 @@ export function split(e:DraftEntity,p:Point):DraftGeometry[] {
   const q=polar(a,d,t);
   return [{...e,points:[a,q]},{...e,points:[q,b]}];
 }
-export function corner(e:DraftEntity,ref:DraftEntity|undefined,p:Point,r:number,round:boolean):DraftGeometry[] {
+export function corner(e:DraftGeometry,ref:DraftGeometry|undefined,p:Point,r:number,round:boolean):DraftGeometry[] {
   let a:Point,b:Point,o:Point,rest:Point[]=[];
   if(e.type==='rectangle'){
     const v=vertices(e).slice(0,4);
