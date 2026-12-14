@@ -15,6 +15,7 @@ CAD geometry/solving runs on the active client device. ASA Lab provides identity
 - **Continuous quality/audit contract:** [`docs/DEVELOPMENT_QUALITY_GATES.md`](docs/DEVELOPMENT_QUALITY_GATES.md)
 - **Which other docs to read for a task:** [`docs/DOCS_POLICY.md`](docs/DOCS_POLICY.md)
 - **Coding-agent rules:** [`AGENTS.md`](AGENTS.md)
+- [Three editors, one core · проект ТЗ и порядок работ](docs/three-editors/START_HERE.md) · [GitHub #366](https://github.com/spikeal8-maker/ASA-CAD/issues/366)
 
 Do not read the entire documentation tree before ordinary changes; use `DOCS_POLICY.md` for task-scoped context.
 
