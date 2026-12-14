@@ -1,3 +1,4 @@
+import {PatternEditor} from './PatternEditor';
 import { isEdit } from './operations';
 import { OperationPanel } from './OperationPanel';
 import { DistancePanel } from './DimensionOptions';
@@ -46,6 +47,7 @@ export function DraftPanel({c,actions,app,active,tree}:{tree:()=>void;c:DraftCon
             onClick={()=>c.changeSheet(page.id)} onDoubleClick={()=>c.start('sheet')}>{page.name}<strong>{page.format} · {scaleText(page.scale)}</strong></button>)}
         </>}
         <button className="kd-tree-row" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'▾':'▸'} <DocIcon id="draft.tree" size={16}/>Системный вид ({scaleText(sheet?.scale??1)})<strong>Объекты · {c.list.length}</strong></button>
+        <PatternEditor key={sheet?.id} c={c} app={app}/>
         <div className="kd-tree" hidden={!expanded&&!filter}>
           {items.map(({e,name})=><button key={e.id} aria-pressed={e.id===c.selected?.id} title={name}
             onClick={()=>{ if (c.targetStep||c.build&&c.baseHint&&!c.selected||isEdit(c.mode)||c.radial && !c.selected || c.mode==='hatch' || c.mode==='centerMark' || c.mode==='offset') c.pick(e.points[0],e);
@@ -57,6 +59,7 @@ export function DraftPanel({c,actions,app,active,tree}:{tree:()=>void;c:DraftCon
         <div className="kd-subtitle">{c.auto?'Автолиния · '+(c.arcStep?'Дуга':'Отрезок'):g?label(g):actions.get(active)?.label}</div>
         <p className="kd-tip">{c.selected && c.mode==='select' ? 'Измените параметры или перетащите объект на поле.' : c.hint}</p>
         {c.error && <p className="kd-alert" role="alert">{c.error}</p>}
+        {c.mode==='select'&&c.selected&&<PatternEditor key={c.selected.id} c={c} app={app} selected/>}
         {c.extra?<div className="kd-form">
           {lineStyle(c.style,c.setStyle)}
           {c.extra==='arcSweep'&&<label>Угол раствора, °<input type="number" step="any" value={c.sweep} onChange={e=>c.setSweep(Number(e.target.value))}/></label>}

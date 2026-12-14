@@ -1,13 +1,16 @@
+import {canPattern} from '../../../contracts/profileRecognition';
 import {useState} from 'react';
 import { inspect, type EditOp } from './operations';
 import type { DraftController } from './useDraftCommands';
 
 export function OperationPanel({c,op}:{c:DraftController;op:EditOp}){
   const group=c.refs.length>0;
+  const [linked,link]=useState(true);
   const [intervals,steps]=useState('');
   const last=op==='array'?c.list.filter(e=>c.ops.last.includes(e.id)):[];
   const available=last.length>0&&last.length===c.ops.last.length;
   const {values:v,set,apply}=c.ops;
+  const canLink=op==='array'&&!!c.sheet&&v.ny===1&&v.nx>=2&&(v.nx===2||!intervals.trim())&&canPattern(c.refs,v.x);
   const number=(key:Exclude<keyof typeof v,'axis'|'copy'|'byLength'>,name:string)=><label>{name}
     <input type="number" step="any" defaultValue={v[key]} required onChange={e=>set({...v,[key]:e.target.valueAsNumber})}/></label>;
   if(op==='copyVector'||op==='reflectLine')return <div className="kd-form">
@@ -30,7 +33,7 @@ export function OperationPanel({c,op}:{c:DraftController;op:EditOp}){
   const move=op==='array'||op==='move';
   return <form className="kd-form" onSubmit={e=>{
     e.preventDefault();
-    if(op==='array')c.ops.array(group?c.refs:c.selected?[c.selected]:[],v.nx>2?intervals:'');
+    if(op==='array')c.ops.array(group?c.refs:c.selected?[c.selected]:[],v.nx>2?intervals:'',canLink&&linked);
     else apply(op);
   }}>
     {available&&<label><input type="checkbox" checked={group&&last.length===c.refs.length&&last.every(e=>c.refs.includes(e))}
@@ -54,6 +57,7 @@ export function OperationPanel({c,op}:{c:DraftController;op:EditOp}){
         <option value="vertical">Вертикальная</option><option value="horizontal">Горизонтальная</option>
       </select></label>}
       {op==='array'?<>{number('nx','Столбцов')}{number('ny','Строк')}
+        {canLink&&<label><input type="checkbox" checked={linked} onChange={e=>link(e.target.checked)}/>Связать высоту и шаг</label>}
         {v.nx>2&&<label>Разные шаги X, мм<input type="text" value={intervals} placeholder="Например, 50; 55" onChange={e=>steps(e.target.value)}/>
           <small>Через точку с запятой вместо общего смещения X. Оставьте пустым для равномерного шага.</small></label>}</>:
         <label><input type="checkbox" checked={v.copy} onChange={e=>set({...v,copy:e.target.checked})}/>Оставить исходный объект</label>}
