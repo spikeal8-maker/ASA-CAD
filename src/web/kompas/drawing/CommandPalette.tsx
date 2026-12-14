@@ -38,7 +38,11 @@ export function CommandPalette({palette,actions,close}:{palette:Palette;actions:
     <header>{palette.name}<button aria-label="Закрыть инструменты" onClick={close}>×</button>
       <input type="search" aria-label="Найти инструмент" placeholder="Поиск инструмента" value={query}
         onChange={e=>{filter(e.target.value);ref.current!.scrollTop=0;}}
-        onKeyDown={e=>{if(e.key==='Enter')ref.current?.querySelector<HTMLButtonElement>('.kd-tool:enabled')?.click();}}/>
+        onKeyDown={e=>{
+          if(e.key!=='Enter'||e.nativeEvent.isComposing)return;
+          e.preventDefault();e.stopPropagation();
+          if(!e.repeat)ref.current?.querySelector<HTMLButtonElement>('.kd-tool:enabled')?.click();
+        }}/>
     </header>
     {!groups.length&&<p role="status">Таких инструментов в группе нет</p>}
     <div className="kd-palette-list" onClick={e=>{
