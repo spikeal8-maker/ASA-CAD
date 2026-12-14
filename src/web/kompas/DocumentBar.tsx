@@ -102,7 +102,7 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
       </div>
       <div className="kd-tabs">
         {drawing?<><button aria-label="Начальная страница" title="На главную" disabled={!home} onClick={home??undefined}><KIcon name="home" size={16}/></button><Tool action={actions.get('system.new')!}/></>:[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
-        {local ? <ProjectTabs/>:<div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
+        {local ? <ProjectTabs create={drawing?()=>invoke('system.new'):undefined}/>:<div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
           <strong>{info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>}
         <span className="kd-message" role="status">{info.notice}</span>
       </div>

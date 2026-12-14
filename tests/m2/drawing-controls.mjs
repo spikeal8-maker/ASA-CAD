@@ -18,6 +18,14 @@ await exercise('controls',async({p,action,draw,save,snap,key,click,button,canvas
   await action('draft.select');await click(70,95);await action('draft.edit');
   await p.getByLabel('Длина',{exact:true}).fill('50');await button('Применить').click();
   assert.equal(await entities.locator('line').getAttribute('x2'),'100');
+  const grip=canvas.locator('[data-grip="1"]');
+  const box=await grip.boundingBox();
+  const scale=await p.locator('[data-model]').evaluate(n=>n.getScreenCTM().a);
+  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();
+  await p.mouse.move(box.x+box.width/2+20*scale,box.y+box.height/2,{steps:5});await p.mouse.up();
+  assert.equal(await entities.locator('line').getAttribute('x2'),'120');
+  await key('Control+z');assert.equal(await entities.locator('line').getAttribute('x2'),'100');
+  await click(70,95);
   await action('draft.copy');assert.equal(await entities.count(),2);
   await action('draft.delete');assert.equal(await entities.count(),1);
   await action('system.undo');await action('system.redo');assert.equal(await entities.count(),1);
@@ -38,6 +46,19 @@ await exercise('controls',async({p,action,draw,save,snap,key,click,button,canvas
   assert.equal(await canvas.getAttribute('data-width'),'420');
   await p.setViewportSize({width:390,height:844});await action('draft.circle');
   assert.equal(await canvas.getAttribute('data-mode'),'circle');await key('Escape');await snap('phone');
+});
+
+await exercise('ellipse-grip',async({p,draw,key,click,canvas,entities,save})=>{
+  await draw('draft.ellipse',[80,100],[110,120]);await key('Escape');await click(110,100);
+  const grip=canvas.locator('[data-grip="0"]');
+  await grip.waitFor();
+  const box=await grip.boundingBox();
+  const scale=await p.locator('[data-model]').evaluate(n=>n.getScreenCTM().a);
+  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();
+  await p.mouse.move(box.x+box.width/2+10*scale,box.y+box.height/2,{steps:4});await p.mouse.up();
+  await save();await p.reload();await canvas.waitFor();
+  const shape=await entities.locator('ellipse').evaluate(n=>['cx','cy','rx','ry'].map(k=>Number(n.getAttribute(k))));
+  assert.deepEqual(shape,[90,100,30,20]);
 });
 
 async function printFrame(p,action){

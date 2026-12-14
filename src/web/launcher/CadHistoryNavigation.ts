@@ -3,7 +3,7 @@ import { parseCadClientRoute } from '../../browser/routes';
 export interface CadHistoryEntry { pathname: string; index: number; key?: string }
 export interface CadLeaveGuard {
   isDirty(): boolean;
-  confirmLeave(): Promise<boolean>;
+  confirmLeave(switchTab?:boolean): Promise<boolean>;
   /** Release the modal only after the accepted URL is actually reached. */
   settled(): void;
 }
@@ -19,6 +19,7 @@ interface PendingNavigation {
   target: CadHistoryEntry;
   guard: CadLeaveGuard;
   beforePush?: () => boolean;
+  switchTab?: boolean;
   asked: boolean;
   decision?: boolean;
   resolve(): void;
@@ -55,13 +56,13 @@ export class CadHistoryNavigation {
     };
   }
 
-  go(pathname: string, beforePush?: () => boolean): Promise<void> {
+  go(pathname: string, beforePush?: () => boolean, switchTab=false): Promise<void> {
     if (this.disposed || this.pending || pathname === this.accepted.pathname) return Promise.resolve();
     const target = { pathname, index: this.accepted.index + 1 };
     const guard = this.requiredGuard(target);
     if (!guard) { if (!beforePush || beforePush()) this.push(target); return Promise.resolve(); }
     return new Promise(resolve => {
-      this.pending = { kind: 'push', target, guard, beforePush, asked: false, resolve };
+      this.pending = { kind: 'push', target, guard, beforePush, switchTab, asked: false, resolve };
       this.advance();
     });
   }
@@ -131,7 +132,7 @@ export class CadHistoryNavigation {
     // A save may have completed while restoration was in progress.
     if (!request.guard.isDirty()) { request.decision = true; this.advance(); return; }
     try {
-      void request.guard.confirmLeave().then(
+      void request.guard.confirmLeave(request.switchTab).then(
         allowed => this.decide(request, allowed),
         () => this.decide(request, false),
       );

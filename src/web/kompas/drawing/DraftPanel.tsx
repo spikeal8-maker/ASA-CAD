@@ -13,6 +13,8 @@ import type { DraftController } from './useDraftCommands';
 import type { DraftGeometry } from '../../../contracts/drafting';
 
 export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Actions;app:CadApplication;active:string}) {
+  const [expanded,expand]=useState(true);
+  const [pages,togglePages]=useState(false);
   const [filter,search]=useState('');
   const label=(e:DraftGeometry)=>actions.get(toolIds[e.type])!.label;
   const g=c.type ? c.geometry(c.points) : c.mode==='select' ? c.selected : null;
@@ -31,15 +33,20 @@ export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Act
             actions.has(id)&&<Tool key={id} action={actions.get(id)!} size={17}/>)}
         </div>
         <div className="kd-tree-head">
-          <button onClick={()=>sheet?c.start('sheet'):run(actions,'view.fit')}>0　Системный вид ▾</button>
-          <button onClick={()=>c.start('layers')}>0　{c.layer==='Основной'?'Системный слой':c.layer} ▾</button>
+          <button onClick={()=>sheet?c.start('sheet'):run(actions,'view.fit')}><b>0</b>Системный вид ▾</button>
+          <button onClick={()=>c.start('layers')}><b>{Math.max(0,c.layers.findIndex(l=>l.name===c.layer)+1)}</b>{c.layer==='Основной'?'Системный слой':c.layer} ▾</button>
         </div>
         <input type="search" aria-label="Найти объект" placeholder="Поиск по дереву" value={filter} onChange={e=>search(e.target.value)}/>
-        {sheet && <button className="kd-tree-row" onClick={()=>c.start('sheet')}>
-          <DocIcon id="drawing.sheet" size={16}/>Листы · {sheet.name}<strong>{sheet.format} · {sheet.orientation==='landscape'?'Альбомная':'Книжная'}</strong>
-        </button>}
-        <div className="kd-tree-row"><DocIcon id="draft.tree" size={16}/>Системный вид ({scaleText(sheet?.scale??1)})<strong>Объекты · {c.list.length}</strong></div>
-        <div className="kd-tree">
+        {sheet && <>
+          <div className="kd-tree-row"><DocIcon id="drawing.sheet" size={17}/>Чертеж<strong>{sheet.format} · {sheet.orientation==='landscape'?'Альбомная':'Книжная'}</strong></div>
+          <button className="kd-tree-row" aria-expanded={pages} onClick={()=>togglePages(!pages)}>
+            {pages?'▾':'▸'} <DocIcon id="draft.import" size={16}/>Листы<strong>{sheet.name} / {c.sheets.length}</strong>
+          </button>
+          {pages&&c.sheets.map(page=><button key={page.id} className="kd-tree-row kd-page" aria-pressed={page.id===sheet.id}
+            onClick={()=>c.changeSheet(page.id)} onDoubleClick={()=>c.start('sheet')}>{page.name}<strong>{page.format} · {scaleText(page.scale)}</strong></button>)}
+        </>}
+        <button className="kd-tree-row" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'▾':'▸'} <DocIcon id="draft.tree" size={16}/>Системный вид ({scaleText(sheet?.scale??1)})<strong>Объекты · {c.list.length}</strong></button>
+        <div className="kd-tree" hidden={!expanded&&!filter}>
           {items.map(({e,name})=><button key={e.id} aria-pressed={e.id===c.selected?.id} title={name}
             onClick={()=>{ if (isEdit(c.mode)||c.radial && !c.selected || c.mode==='hatch' || c.mode==='centerMark' || c.mode==='offset') c.pick(e.points[0],e);
               else c.start('select',e); }}>

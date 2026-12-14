@@ -2,17 +2,17 @@ import { editing,isEdit,type EditOp } from './operations';
 import { useModelViews } from './ModelViews';
 import { useDrawingFiles } from './DrawingFiles';
 import { StampEditor } from './StampEditor';
-import { run } from '../DocumentBar';
 import { useEffect, useRef, useState } from 'react';
 import type { CadSheetId } from '../../../contracts/ids';
-import { angle, distance, type DraftDocument, type DraftType, type Point } from '../../../contracts/drafting';
+import { type Fields, PanelDivider, ViewControls, showPosition } from './ViewControls';
+import { type DraftDocument, type DraftType } from '../../../contracts/drafting';
 import type { CadUiActionBinding } from '../../CadUiAction';
-import { DocumentBar, actionsFor, Tool } from '../DocumentBar';
+import { DocIcon, run, DocumentBar, actionsFor, Tool } from '../DocumentBar';
 import type { WorkspaceProps } from '../WorkspaceProps';
 import { DraftCanvas, type DraftView } from './DraftCanvas';
 import { DraftPanel } from './DraftPanel';
 import { DraftRibbon, menus } from './DraftRibbon';
-import { fmt, toolIds } from './geometry';
+import { toolIds } from './geometry';
 import { useDraftCommands, type DraftMode } from './useDraftCommands';
 import './drawing.css';
 
@@ -24,10 +24,10 @@ const modes:Record<string,DraftMode> = {
 };
 
 export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
-  const view=useRef<DraftView>(null);
+  const view=useRef<DraftView>(null), fields=useRef<Fields>(null);
   const [settings,set]=useState({snap:true,grid:props.doc.kind==='fragment'||props.doc.sheets[0].orientation!=='portrait',ortho:false,step:5});
   const c=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
-  const [pos,position]=useState<{p:Point;label:string;zoom:number}>({p:[0,0],label:'',zoom:1});
+  const readout=useRef<HTMLSpanElement>(null);
   const [collapsed,collapse]=useState(()=>window.innerWidth<760);
   const files=useDrawingFiles(props.doc,c);
   const views=useModelViews(props.app,c,files.prepare);
@@ -90,9 +90,10 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       <div className="kd-rail">
         <button aria-label={collapsed?'Развернуть панель':'Свернуть панель'} onClick={()=>collapse(!collapsed)}>{collapsed?'›':'‹'}</button>
         {(['tree','props'] as const).map(tab=><button key={tab} aria-pressed={!collapsed && c.panel===tab}
-          onClick={()=>{collapse(!collapsed && c.panel===tab);c.showPanel(tab);}}>{tab==='tree'?'Дерево':'Параметры'}</button>)}
+          onClick={()=>{collapse(!collapsed && c.panel===tab);c.showPanel(tab);}} aria-label={tab==='tree'?'Дерево':'Параметры'} title={tab==='tree'?'Дерево':'Параметры'}><DocIcon id={tab==='tree'?'draft.tree':'draft.properties'} size={18}/></button>)}
       </div>
       {!collapsed && <DraftPanel app={props.app} actions={actions} c={c} active={active}/>}
+      {!collapsed && <PanelDivider/>}
       <main className="kd-board">
         <div className="kd-viewbar">
           {['view.fit','draft.zoomIn','draft.zoomOut','draft.pan'].map(id=><Tool key={id} action={actions.get(id)!}/>)}
@@ -104,10 +105,11 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           <Tool action={actions.get('draft.ortho')!} label="Орто"/>
           <i/>
           <Tool action={actions.get('drawing.layer')!} label={c.layer}/>
+          <ViewControls ref={fields} c={c} view={view}/>
           {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}
         </div>
-        <DraftCanvas editStamp={key=>void files.prepare(()=>editStamp(key))} ref={view} c={c} title={props.doc.title} settings={settings} position={(p,label,zoom)=>position({p,label,zoom})}/>
+        <DraftCanvas editStamp={key=>void files.prepare(()=>editStamp(key))} ref={view} c={c} title={props.doc.title} settings={settings} fields={fields} position={(p,label)=>{fields.current?.point(p);showPosition(readout.current,a,p,label);}}/>
         {c.sheet && <div className="kd-sheets">
           {c.sheets.map(s=><button key={s.id} aria-pressed={s===c.sheet} onClick={()=>void files.prepare(()=>c.changeSheet(s.id))}
             onDoubleClick={()=>{c.start('sheet');collapse(false);}}>{s.name} · {s.format}</button>)}
@@ -120,8 +122,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     </div>
     <footer className="kd-status">
       <strong>{actions.get(active)?.label}</strong><span className={c.error?'kd-error':''}>{c.error||c.hint}</span>
-      <span className="kd-readout">{a && 'L '+fmt(distance(a,pos.p))+'  ∠ '+fmt(angle(a,pos.p)*180/Math.PI)+'°　'}
-        {pos.label}　X {fmt(pos.p[0])}　Y {fmt(pos.p[1])} мм</span>
+      <span className="kd-readout" ref={readout}/>
     </footer>
   </DocumentBar>;
 }

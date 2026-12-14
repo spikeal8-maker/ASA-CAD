@@ -12,14 +12,19 @@ const suggested = { part:'Новая деталь', assembly:'Новая сбо�
   text:'Новый текстовый документ', specification:'Новая спецификация' };
 
 export function ProjectDialog(props: {
+  initialKind?:CadDocumentKind;
   onImport(doc:DraftDocument):void;
   error: string; kind: 'new' | 'open'; mode: CadEditorMode; projects: LocalCadProject[];
   onCreate(title: string, kind: CadDocumentKind, template:DrawingTemplate): void; onOpen(id: string): void; onClose(): void;
 }) {
-  const [kind, select] = useState<CadDocumentKind>('part');
+  const [kind, select] = useState<CadDocumentKind>(props.initialKind??'part');
   const [custom, rename] = useState<string>();
   const [template,setTemplate]=useState<DrawingTemplate>('a4-portrait');
-  const title = custom ?? (kind==='drawing' && template==='plate' ? 'Монтажная пластина' : suggested[kind]);
+  const base=kind==='drawing' && template==='plate' ? 'Монтажная пластина' : suggested[kind];
+  const taken=new Set(props.projects.map(p=>p.title));
+  let proposal=base;
+  for(let n=2;props.mode==='kompas'&&(kind==='drawing'||kind==='fragment')&&taken.has(proposal);n++)proposal=base+' '+n;
+  const title=custom??proposal;
   const kompas = props.mode === 'kompas';
   const projects = props.projects.filter(p => kompas || p.kind === 'part');
   return <DocumentModal title={`${props.kind === 'new' ? 'Создать проект' : 'Открыть проект'} · ${kompas ? 'Компас' : 'Fusion'}`} onClose={props.onClose}>
@@ -36,7 +41,7 @@ export function ProjectDialog(props: {
         onFocus={event => event.target.select()} onChange={event => rename(event.target.value)} /></label>
       </div>
       {props.error && <p role="alert">{props.error}</p>}
-      <footer><span>Сохранение в этом браузере</span>
+      <footer><span>{props.initialKind?'Новая вкладка · текущий документ сохранится в браузере':'Сохранение в этом браузере'}</span>
         <button type="button" onClick={props.onClose}>Отмена</button>
         <button className="primary" type="submit" disabled={!title.trim()}>Создать и открыть</button></footer>
     </form> : <div className="cad-picker-list">
