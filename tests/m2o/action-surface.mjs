@@ -32,7 +32,7 @@ assert.match(kSearch, /KompasCommandSearch/, 'canonical shell must expose a comm
 for (const id of ['system.new','system.open','system.save','system.undo','system.redo']) {
   assert.ok(kMenu.includes(`id:'${id}'`), 'KOMPAS menu must bind shared '+id);
 }
-assert.match(replacementGuard, /options\.dirty/, 'document replacement guard must own dirty gating');
+assert.match(replacementGuard, /options\.state\.dirty/, 'document replacement guard must own dirty gating');
 assert.match(replacementGuard, /await options\.save\(\)/, 'save-and-continue must reuse existing save path');
 assert.doesNotMatch(replacementGuard, /window\.(confirm|alert)/, 'replacement guard must not use browser confirm/alert');
 assert.match(kRibbon, /kompasShell\.run\(command\.id, command\.label\)/,
