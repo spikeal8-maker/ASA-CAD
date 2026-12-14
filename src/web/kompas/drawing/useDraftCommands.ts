@@ -104,7 +104,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     if (!r.ok) warn(r.error?.message ?? 'Ошибка удаления');
     else start();
   }
-  const ops=useOperations(app,sheet?.id,selected,select,warn,()=>start(),commit,gap);
+  const ops=useOperations(app,sheet?.id,selected,select,warn,()=>start(),commit,gap,(doc.kind==='fragment'?doc:sheet).equations?.rules??[]);
   function pick(p:Point, e?:DraftEntity) {
     warn('');
     try {
