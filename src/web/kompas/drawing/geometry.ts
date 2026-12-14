@@ -19,23 +19,8 @@ export const hints: Record<DraftType, string[]> = {
 };
 export const styleNames = { main:'Основная', thin:'Тонкая', dashed:'Штриховая', center:'Осевая', auxiliary:'Вспомогательная' };
 export const fmt = (n: number) => String(+n.toFixed(3));
-export const tau = 2 * Math.PI;
-export const delta = (a: Point, b: Point): Point => [b[0]-a[0], b[1]-a[1]];
-export const add = (a: Point, b: Point): Point => [a[0]+b[0], a[1]+b[1]];
-export const midpoint = (a: Point,b: Point): Point => [(a[0]+b[0])/2,(a[1]+b[1])/2];
-export const dot = (a: Point,b: Point) => a[0]*b[0]+a[1]*b[1];
-export const isLinear = (g: DraftGeometry) => g.type === 'line' || g.type === 'axis';
-
-export function vertices(g: DraftGeometry): Point[] {
-  const [a,b] = g.points;
-  if (g.type === 'rectangle') return [a,[b[0],a[1]],b,[a[0],b[1]],a];
-  if (g.type === 'polygon') {
-    const n = g.sides!;
-    return Array.from({length:n+1},(_,i) => polar(a, distance(a,b), angle(a,b)+i*tau/n));
-  }
-  if (isLinear(g) || g.type === 'polyline') return g.points;
-  return [];
-}
+import {tau,delta,add,midpoint,dot,isLinear,vertices} from '../../../contracts/curveBase';
+export {tau,delta,add,midpoint,dot,isLinear,vertices};
 
 export function translated(g: DraftGeometry, by: Point): DraftGeometry {
   if (g.links?.some(Boolean)) return { ...g, points:g.points.map((p,i) => i===g.points.length-1 ? add(p,by) : p) };

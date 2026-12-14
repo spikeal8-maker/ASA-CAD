@@ -14,17 +14,18 @@ function measure(k:RuleKind,[a,b]:DraftEntity[]){
 }
 function path(e:DraftEntity){
   const [o,a,b]=e.points;
+  if(e.type==='polyline')return 'M'+e.points.join('L');
   if(e.type==='line')return 'M'+o+'L'+a;
   const r=distance(o,a);
   const arc=' A'+r+' '+r+' 0 ';
   if(e.type==='circle')return 'M'+a+arc+'1 1 '+[2*o[0]-a[0],2*o[1]-a[1]]+arc+'1 1 '+a;
   return 'M'+a+arc+(Math.sin(angle(o,b)-angle(o,a))<0?1:0)+' 1 '+b;
 }
-function preview(list:DraftEntity[],chosen:DraftEntity[],pick:(e:DraftEntity)=>void){
+export function preview(list:DraftEntity[],chosen:DraftEntity[],pick:(e:DraftEntity)=>void){
   const pts=list.flatMap<readonly number[]>(e=>{
     const [[x,y],p]=e.points;
     const r=distance([x,y],p);
-    return e.type==='line'?e.points:[[x-r,y-r],[x+r,y+r]];
+    return e.type==='line'||e.type==='polyline'?e.points:[[x-r,y-r],[x+r,y+r]];
   });
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.max(...ys);
   const w=Math.max(...xs)-x,h=y-Math.min(...ys),d=Math.max(w,h)*.045;
