@@ -1,0 +1,13 @@
+.kd-chain-editor {color:var(--k-text);background:var(--k-panel);border:1px solid var(--k-frame);width:min(460px,96vw);max-height:92dvh;overflow:auto;padding:12px;font:14px 'Segoe UI',sans-serif}
+.kd-chain-editor::backdrop {background:#16222e66}
+.kd-chain-editor svg {display:block;width:100%;height:clamp(80px,24dvh,220px);margin:8px 0;background:var(--k-field);color:var(--k-link)}
+.kd-chain-editor fieldset {margin:0;border:0;padding:0;min-width:0}
+.kd-chain-editor header,.kd-chain-editor footer,.kd-chain-fields {display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.kd-chain-editor header {justify-content:space-between;font-weight:600}
+.kd-chain-editor label {display:block;flex:1;min-width:80px}
+.kd-chain-editor :is(input,select,button) {color:inherit;background:var(--k-field);padding:4px 6px;border:1px solid var(--k-frame);min-height:34px}
+.kd-chain-editor :is(input,select) {display:block;width:100%;font-size:16px}
+.kd-chain-editor footer button:first-child {background:#1767a8;color:white}
+.kd-chain-editor :disabled {opacity:.55}
+.kd-chain-editor [role=alert] {color:#dc4b29}
+.kd-chain-editor button:not(:disabled) {cursor:pointer}
