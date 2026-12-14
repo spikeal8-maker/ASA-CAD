@@ -1,3 +1,4 @@
+import {evaluateFeatures} from '../../contracts/drawingFeatures';
 import {joinedProfile} from './DrawingJoins';
 import {createCadId,type CadDraftId} from '../../contracts/ids';
 import {resolveAnchor} from '../../contracts/drafting';
@@ -5,6 +6,7 @@ import type {DrawingState} from '../../contracts/drawingRules';
 import {positions,evaluateRepeats,type RepeatAction,type RepeatFeature} from '../../contracts/drawingRepeats';
 
 export function rebuild(state:DrawingState){
+  evaluateFeatures(state,true);
   evaluateRepeats(state,true);
   const byId=new Map(state.entities.map(e=>[e.id,e]));
   for(const e of state.entities){

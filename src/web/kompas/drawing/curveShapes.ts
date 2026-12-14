@@ -1,3 +1,4 @@
+import {curveShape,isCurve} from '../../../contracts/curvePlan';
 import {angle,distance,polar,type Point,type DraftGeometry as G,type DraftEntity as Entity} from '../../../contracts/drafting';
 import {delta,dot,isLinear,midpoint} from './geometry';
 import {at,common,eps,normal,parameter,tangentSolution,turn,unit} from './curveMath';
@@ -80,19 +81,6 @@ export function shapes(mode:ExtraMode,points:Point[],refs:Entity[],gap:number,co
     const x=polar(a,r+w,t),y=polar(a,r+w,s),z=polar(a,r-w,s),v=polar(a,r-w,t);
     return [arc(a,x,y),arc(a,v,z),arc(b,v,x),arc(polar(a,r,s),y,z)];
   }
-  // Sample cubic Hermite and Bernstein bases to editable polyline vertices.
-  const path:Point[]=[];
-  for(let i=0;i<=96;i++){
-    const t=i/96,u=1-t;
-    const coord=(k:number)=>{
-      if(mode==='conic')return u*u*a[k]+2*u*t*b[k]+t*t*c[k];
-      if(mode==='bezier')return u**3*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t**3*d[k];
-      const j=Math.min(2,Math.floor(t*3)),v=t*3-j;
-      const x=points[j][k],y=points[j+1][k];
-      const l=(y-points[Math.max(0,j-1)][k])/2,r=(points[Math.min(3,j+2)][k]-x)/2;
-      return x+(y-x)*v*v*(3-2*v)+v*(1-v)*((1-v)*l-v*r);
-    };
-    path.push([coord(0),coord(1)]);
-  }
-  return [{type:'polyline',style:'main',points:path}];
+  if(!isCurve(mode))throw Error('Неизвестная кривая');
+  return [curveShape({kind:'curve',mode,controls:points,lo:0,hi:1})];
 }

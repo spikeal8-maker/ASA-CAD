@@ -1,7 +1,8 @@
 import {isDriver,type DrawingTrack,type DrawingRule} from '../../../contracts/drawingRules';
 
-type Props={track?:DrawingTrack;rules:DrawingRule[];edit:(i:number)=>void;go:(i:number)=>void};
-export function HistoryPanel({track,rules,go,edit}:Props){
+import type {CadDraftId} from '../../../contracts/ids';
+type Props={showFeature:(key:CadDraftId)=>void;keys:CadDraftId[];track?:DrawingTrack;rules:DrawingRule[];edit:(i:number)=>void;go:(i:number)=>void};
+export function HistoryPanel({track,rules,go,edit,keys,showFeature}:Props){
   const cursor=track?.cursor??0,length=track?.steps.length??0;
   // A past value is only editable at the tip via a unique live driver.
   // Never identify a geometry reference by a display number.
@@ -25,8 +26,14 @@ export function HistoryPanel({track,rules,go,edit}:Props){
     <small>Выберите шаг, чтобы вернуть состояние листа. «Изменить размер» открывает действующий параметр с сохранением последующих связей.</small>
     {['Исходное состояние',...(track?.steps??[]).map(s=>s.label)].map((t,i)=>{
       const index=driver(i);
+      const step=track?.steps[i-1];
+      const changed=step?.after.features?.filter(f=>keys.includes(f.key)&&
+        !step.before.features?.some(b=>b.key===f.key&&JSON.stringify(f.plan)===JSON.stringify(b.plan)));
+      const key=step?.after.append?.key??(changed?.length===1?changed[0].key:undefined);
+      const feature=cursor===length&&key&&keys.includes(key)?key:undefined;
       return <div key={i} className="kd-rel-step">
         <button aria-pressed={cursor===i} disabled={i===cursor} onClick={()=>go(i)}>{i}　{t}</button>
+        {feature&&<button onClick={()=>showFeature(feature)}>Параметры</button>}
         {index>=0&&<button onClick={()=>edit(index)}>Изменить размер</button>}
       </div>;
     })}
