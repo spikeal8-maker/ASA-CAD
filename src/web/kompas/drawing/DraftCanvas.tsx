@@ -1,6 +1,7 @@
 import { useMemo, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type DraftEntity, type Point } from '../../../contracts/drafting';
 import type { Fields } from './ViewControls';
+import { pickTarget } from './pickTarget';
 import { Grips, reshape } from './GripEdit';
 import { delta, fmt, snapPoint } from './geometry';
 import type { DraftController } from './useDraftCommands';
@@ -99,8 +100,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
       e.currentTarget.focus();
       if(e.button===2){ c.start();return; }
       const node=e.target as SVGElement;
-      const hit=node.closest('[data-hit]')?.getAttribute('data-hit');
-      const entity=c.list.find(t=>t.id===hit);
+      const entity=pickTarget(c,node,e.clientX,e.clientY);
       const pan=e.button===1 || space.current || c.mode==='pan';
       if(!pan && c.mode==='select' && !entity && node.closest('[data-cell]')) return;
       e.currentTarget.setPointerCapture(e.pointerId);

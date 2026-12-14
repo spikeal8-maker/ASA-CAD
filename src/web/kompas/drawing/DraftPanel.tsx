@@ -4,7 +4,7 @@ import { DistancePanel } from './DimensionOptions';
 import { useState } from 'react';
 import { run, DocIcon, Tool, type Actions } from '../DocumentBar';
 import type { CadApplication } from '../../../contracts/application';
-import { GeometryForm } from './GeometryForm';
+import { GeometryForm,lineStyle } from './GeometryForm';
 import { LayerPanel } from './LayerPanel';
 import { SheetForm } from './SheetForm';
 import { scaleText } from './SheetFrame';
@@ -48,7 +48,7 @@ export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Act
         <button className="kd-tree-row" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'▾':'▸'} <DocIcon id="draft.tree" size={16}/>Системный вид ({scaleText(sheet?.scale??1)})<strong>Объекты · {c.list.length}</strong></button>
         <div className="kd-tree" hidden={!expanded&&!filter}>
           {items.map(({e,name})=><button key={e.id} aria-pressed={e.id===c.selected?.id} title={name}
-            onClick={()=>{ if (isEdit(c.mode)||c.radial && !c.selected || c.mode==='hatch' || c.mode==='centerMark' || c.mode==='offset') c.pick(e.points[0],e);
+            onClick={()=>{ if (c.build&&c.baseHint&&!c.selected||isEdit(c.mode)||c.radial && !c.selected || c.mode==='hatch' || c.mode==='centerMark' || c.mode==='offset') c.pick(e.points[0],e);
               else c.start('select',e); }}>
             <DocIcon id={toolIds[e.type]} size={17}/><span>{name}</span></button>)}
         </div>
@@ -57,7 +57,13 @@ export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Act
         <div className="kd-subtitle">{g?label(g):actions.get(active)?.label}</div>
         <p className="kd-tip">{c.selected && c.mode==='select' ? 'Измените параметры или перетащите объект на поле.' : c.hint}</p>
         {c.error && <p className="kd-alert" role="alert">{c.error}</p>}
-        {isEdit(c.mode)?<OperationPanel key={c.mode} c={c} op={c.mode}/>:c.mode==='distance'? <DistancePanel c={c}/> : c.mode==='layers' ? <LayerPanel app={app} c={c}/> : c.mode==='sheet' && sheet ? <SheetForm key={JSON.stringify([sheet.id,sheet.stamp,sheet.scale,sheet.orientation,sheet.format])} app={app} c={c}/>
+        {c.build?<div className="kd-form">
+          {!['guideX','guideY','normalMid','bisector','halfPoint'].includes(c.build)&&lineStyle(c.style,c.setStyle)}
+          {c.points.map(([x,y],i)=><div key={i}>Точка {i+1}　 X {+x.toFixed(3)}　 Y {+y.toFixed(3)}</div>)}
+          <small>Щёлкните на листе или задайте X и Y на панели над ним. Enter подтверждает координаты.</small>
+          <div className="kd-switch"><button disabled={!c.points.length} onClick={c.backPoint}>Шаг назад</button>
+          <button onClick={()=>c.start()}>Завершить</button></div>
+        </div>:isEdit(c.mode)?<OperationPanel key={c.mode} c={c} op={c.mode}/>:c.mode==='distance'? <DistancePanel c={c}/> : c.mode==='layers' ? <LayerPanel app={app} c={c}/> : c.mode==='sheet' && sheet ? <SheetForm key={JSON.stringify([sheet.id,sheet.stamp,sheet.scale,sheet.orientation,sheet.format])} app={app} c={c}/>
           : g && (!c.radial || c.selected) ? <GeometryForm key={c.type?c.type+JSON.stringify(c.points):JSON.stringify(c.selected)}
             c={c} g={g} edit={!c.type}/>
           : c.mode==='offset' ? <div className="kd-form"><label>Расстояние<input type="number" step="any" min={0} value={c.gap} onChange={e=>c.setGap(Number(e.target.value))}/></label></div>
