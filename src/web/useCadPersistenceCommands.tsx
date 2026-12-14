@@ -55,5 +55,8 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
       options.setNotice(copied ? 'Копия добавлена в список проектов. Теперь можно сохранить открытый проект.'
         : 'В другой вкладке уже обработали этот черновик.');
     }} />;
-  return { save, open, dialog };
+  const onNewerEdits = useCallback(() => {
+    options.setNotice('Предыдущая версия сохранена. Есть новые несохранённые изменения.');
+  }, [options.setNotice]);
+  return { save, open, dialog, onNewerEdits };
 }

@@ -27,8 +27,10 @@ export class CadEditorPersistence {
   }
 
   async save(): Promise<{ revision: number }> {
+    // Capture the same revision the user requested, even on a slow first open.
+    const snapshot = this.snapshotDocument();
     await this.ensureSessionOpened();
-    return this.session.save(this.snapshotDocument());
+    return this.session.save(snapshot);
   }
 
   async open(): Promise<CadProjectSessionOpenResult> {

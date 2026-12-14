@@ -45,7 +45,7 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
   const resetAfterOpen = useCallback((kind: CadDocumentKind) => { setActivePanel('tree'); resetForDocument(kind); }, [resetForDocument]);
   const io = useCadPersistenceCommands({ persistence, remoteHost: !!props.projectHost, setNotice, onOpened: resetAfterOpen });
   const startup = useEditorStartup(props.autoOpen, io.open);
-  const r = useDocumentReplacementGuard({ dirty: state.dirty, document, ...io, onCreate: createDocument });
+  const r = useDocumentReplacementGuard({ state, document, ...io, onCreate: createDocument });
   const history = (op: 'undo'|'redo', done: string) => async () => {
     clearTransientSelection();
     const result = await app[op]();
