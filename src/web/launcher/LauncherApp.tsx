@@ -57,7 +57,7 @@ export function LauncherApp() {
     const id = crypto.randomUUID();
     let failed = false;
     void navigation.go(localCadEditorPath(dialog.mode, id), () => {
-      try { if(imported)catalog.copyDraft(imported,id,title.slice(0,120));else catalog.create(dialog.mode,title,kind,id,template); return true; }
+      try { if(imported)catalog.copyDraft(imported,id,title.slice(0,120),dialog.mode);else catalog.create(dialog.mode,title,kind,id,template); return true; }
       catch (reason) { failed = true; showError('Не удалось создать проект. ' + String(reason)); return false; }
     },session?.switchTab).then(() => { if (!failed) setDialog(null); });
   };

@@ -44,7 +44,8 @@ await exercise('controls',async({p,action,draw,save,snap,key,click,button,canvas
   assert.equal(await canvas.getAttribute('data-width'),'420');assert.match(await p.locator('[data-stamp]').textContent(),/1:2/);
   await save();await p.reload();await canvas.waitFor();
   assert.equal(await canvas.getAttribute('data-width'),'420');
-  await p.setViewportSize({width:390,height:844});await action('draft.circle');
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('.kd-portable').getByRole('button',{name:'Все команды · Геометрия'}).click();await action('draft.circle');
   assert.equal(await canvas.getAttribute('data-mode'),'circle');await key('Escape');await snap('phone');
 });
 

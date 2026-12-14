@@ -103,13 +103,13 @@ export class LocalCadProjects {
     return id;
   }
 
-  copyDraft(doc:DraftDocument, id:string, title:string) {
+  copyDraft(doc:DraftDocument, id:string, title:string, mode:CadEditorMode='kompas') {
     if(!title.trim() || title.length>120 || this.envelope(id))throw Error('Проверьте название и адрес копии');
     validateDraft(doc);
     const copy={...doc,title:title.trim(),documentId:createCadId<CadDocumentId>('doc')};
     this.storage.setItem(this.key(id)+':state',JSON.stringify({
       serializedDocument:serializeCadDocument(copy),revision:0,mutations:{},
-      launcher:{mode:'kompas',updatedAt:new Date().toISOString()},
+      launcher:{mode,updatedAt:new Date().toISOString()},
     } satisfies ProjectEnvelope));
   }
 

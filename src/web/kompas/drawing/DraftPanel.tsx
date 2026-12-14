@@ -12,7 +12,7 @@ import { toolIds } from './geometry';
 import type { DraftController } from './useDraftCommands';
 import type { DraftGeometry } from '../../../contracts/drafting';
 
-export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Actions;app:CadApplication;active:string}) {
+export function DraftPanel({c,actions,app,active,tree}:{tree:()=>void;c:DraftController;actions:Actions;app:CadApplication;active:string}) {
   const [expanded,expand]=useState(true);
   const [pages,togglePages]=useState(false);
   const [filter,search]=useState('');
@@ -23,7 +23,7 @@ export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Act
     .filter(x=>x.name.toLowerCase().includes(filter.trim().toLowerCase()));
   return <aside className="kd-panel">
     <div className="kd-switch kd-panel-tabs">
-      <button aria-pressed={c.panel==='tree'} onClick={()=>c.showPanel('tree')}>{sheet?'Дерево чертежа':'Дерево фрагмента'}</button>
+      <button aria-pressed={c.panel==='tree'} onClick={tree}>{sheet?'Дерево чертежа':'Дерево фрагмента'}</button>
       <button aria-pressed={c.panel==='props'} onClick={()=>c.showPanel('props')}>Параметры</button>
     </div>
     <div className="kd-scroll">

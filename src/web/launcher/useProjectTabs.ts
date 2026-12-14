@@ -31,7 +31,8 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
   if(route.kind!=='local-editor')return null;
   const active=route.projectId;
   const current=tabs.find(t=>t.id===active);
-  const switchTab=route.mode==='kompas'&&(current?.kind==='drawing'||current?.kind==='fragment');
+  const mode=route.mode;
+  const switchTab=(current?.kind==='drawing'||current?.kind==='fragment');
   function show(tab:Tab) {
     put(list=>{
       const next=list.map(t=>t.id===tab.id?tab:t.dirty?{...t,dirty:false}:t);
@@ -48,15 +49,15 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
   }
   function copy(doc:DraftDocument,title:string,open:boolean) {
     const id=crypto.randomUUID();
-    const store=()=>{catalog.copyDraft(doc,id,title);return true;};
+    const store=()=>{catalog.copyDraft(doc,id,title,mode);return true;};
     if(open){
       let failure:unknown;
-      return navigation.go(localCadEditorPath('kompas',id),()=>{
+      return navigation.go(localCadEditorPath(mode,id),()=>{
         try{return store();} catch(err){failure=err;return false;}
       },switchTab).then(()=>{if(failure)throw failure;});
     }
     store();
-    put(list=>[...list,{id,mode:'kompas',dirty:false,title,kind:doc.kind}]);
+    put(list=>[...list,{id,mode,dirty:false,title,kind:doc.kind}]);
     return Promise.resolve();
   }
   async function part(id:string,revision:number) {

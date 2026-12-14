@@ -23,13 +23,15 @@ export function ProjectDialog(props: {
   const base=kind==='drawing' && template==='plate' ? 'Монтажная пластина' : suggested[kind];
   const taken=new Set(props.projects.map(p=>p.title));
   let proposal=base;
-  for(let n=2;props.mode==='kompas'&&(kind==='drawing'||kind==='fragment')&&taken.has(proposal);n++)proposal=base+' '+n;
+  for(let n=2;(kind==='drawing'||kind==='fragment')&&taken.has(proposal);n++)proposal=base+' '+n;
   const title=custom??proposal;
   const kompas = props.mode === 'kompas';
-  const projects = props.projects.filter(p => kompas || p.kind === 'part');
+  const projects = props.projects.filter(p => kompas || p.kind === 'part' || p.kind==='drawing' || p.kind==='fragment');
   return <DocumentModal title={`${props.kind === 'new' ? 'Создать проект' : 'Открыть проект'} · ${kompas ? 'Компас' : 'Fusion'}`} onClose={props.onClose}>
     {props.kind === 'new' ? <form onSubmit={event => { event.preventDefault(); props.onCreate(title, kind, template); }}>
-      {kompas && <DocumentKinds selected={kind} choose={select} />}
+      {kompas ? <DocumentKinds selected={kind} choose={select} /> : <label>Тип документа<select value={kind} onChange={e=>select(e.target.value as CadDocumentKind)}>
+        <option value="part">Деталь</option><option value="drawing">Чертёж</option><option value="fragment">Фрагмент</option>
+      </select></label>}
       <div className="cad-picker-options">
       {kind==='drawing' && <label>Шаблон чертежа<select value={template} onChange={e=>setTemplate(e.target.value as DrawingTemplate)}>
         <option value="a4">А4 · альбомный</option>
@@ -45,11 +47,11 @@ export function ProjectDialog(props: {
         <button type="button" onClick={props.onClose}>Отмена</button>
         <button className="primary" type="submit" disabled={!title.trim()}>Создать и открыть</button></footer>
     </form> : <div className="cad-picker-list">
-      {kompas&&<DraftFilePicker onOpen={props.onImport}/>}
+      <DraftFilePicker onOpen={props.onImport}/>
       {props.error&&<p role="alert">{props.error}</p>}
       {projects.length ? projects.map(p => <button type="button" key={p.id} onClick={() => props.onOpen(p.id)}>
         <strong>{p.title}</strong><span>{documentNames[p.kind]} · {p.legacy ? 'Из прежней версии' : p.mode === 'kompas' ? 'Компас' : 'Fusion'}</span>
-      </button>) : <p>{kompas ? 'Здесь появятся сохранённые документы.' : 'Нет сохранённых деталей для Fusion.'}</p>}
+      </button>) : <p>{kompas ? 'Здесь появятся сохранённые документы.' : 'Нет сохранённых проектов для Fusion.'}</p>}
     </div>}
   </DocumentModal>;
 }
