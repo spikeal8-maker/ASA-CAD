@@ -3,7 +3,7 @@ import { add, delta, dot, fmt, isLinear, tau, translated, vertices } from './geo
 
 export const editing={
   polarArray:'Выберите объект, укажите центр и общее число позиций с исходной.',
-  divide:'Выберите отрезок, окружность или дугу и задайте число равных частей.',
+  divide:'Выберите отрезок, окружность или дугу и задайте число частей или расстояние от начала кривой.',
   explode:'Выберите прямоугольник, многоугольник или ломаную.',
   copyVector:'Выберите объект, затем укажите начальную и конечную точки переноса.',
   reflectLine:'Выберите объект, затем две точки оси симметрии.',
@@ -18,7 +18,7 @@ export const editing={
 };
 export type EditOp=keyof typeof editing;
 export function isEdit(op:string):op is EditOp {return Object.hasOwn(editing,op);}
-export const defaultOptions={x:10,y:10,ox:0,oy:0,factor:2,angle:90,nx:2,ny:2,count:6,sweep:360,axis:'vertical',copy:false};
+export const defaultOptions={x:10,y:10,ox:0,oy:0,factor:2,angle:90,nx:2,ny:2,count:6,byLength:false,cut:10,sweep:360,axis:'vertical',copy:false};
 export function transform(e:DraftEntity,op:EditOp,o:typeof defaultOptions):DraftGeometry[] {
   if(op==='polarArray'){
     if(!Number.isInteger(o.count)||o.count<2||o.count>500||!Number.isFinite(o.sweep)||o.sweep===0||Math.abs(o.sweep)>360)
@@ -35,6 +35,16 @@ export function transform(e:DraftEntity,op:EditOp,o:typeof defaultOptions):Draft
   if(op==='divide'){
     if(e.style==='auxiliary')throw Error('Для деления выберите конечную кривую');
     const [a,b,c]=e.points,n=o.count;
+    if(o.byLength){
+      const r=distance(a,b);
+      const round=e.type==='arc'||e.type==='circle';
+      if(!isLinear(e)&&!round||e.hatch||e.solid)throw Error('Выберите отрезок, окружность или дугу без заполнения');
+      const length=round?r*(e.type==='arc'?(angle(a,c)-angle(a,b)+tau)%tau:tau):r;
+      if(!(o.cut>1e-5&&o.cut<length-1e-5))throw Error('Введите расстояние внутри кривой длиной '+fmt(length)+' мм');
+      const q=round?polar(a,r,angle(a,b)+o.cut/r):polar(a,o.cut,angle(a,b));
+      if(e.type==='circle')return [[a,b,q],[a,q,b]].map(points=>({type:'arc',points,style:e.style,layer:e.layer}));
+      return split(e,q);
+    }
     if(!Number.isInteger(n)||n<2||n>500)throw Error('Допустимо от 2 до 500 частей');
     if(isLinear(e)){
       const at=(i:number):Point=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n];

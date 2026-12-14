@@ -33,6 +33,8 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   const [selectedId,select] = useState<CadDraftId>();
   const selected = list.find(e => e.id===selectedId);
   const [mode,setMode] = useState<DraftMode>('select');
+  const [arcStep,setArcStep]=useState(false);
+  const [origin,setOrigin]=useState<Point>();
   const [auto,setAuto]=useState(false);
   const [points,setPoints] = useState<Point[]>([]);
   const [style,setStyle] = useState<Stroke>('main');
@@ -54,11 +56,11 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   const extra=isExtra(mode)?mode:null;
   const step=extra?steps[extra][points.length]:'';
   const targetStep=step?.startsWith('#');
-  const hint = extra ? step?.replace(/^#/,'') : build ? (!selected&&baseHint||construction[build][points.length]) : radial && !selected ? 'Укажите окружность или дугу'
+  const hint = auto&&arcStep ? construction.arcThree[points.length] : extra ? step?.replace(/^#/,'') : build ? (!selected&&baseHint||construction[build][points.length]) : radial && !selected ? 'Укажите окружность или дугу'
     : type ? hints[type][Math.min(points.length,hints[type].length-1)] : hintByMode[mode as keyof typeof hintByMode];
 
   function start(next:DraftMode='select', keep?:DraftEntity) {
-    setAuto(false);referenceObjects([]);
+    setAuto(false);setArcStep(false);setOrigin(undefined);referenceObjects([]);
     if(style==='auxiliary')setStyle('main');
     setMeasure({}); setLettering(next==='text'?{align:'start'}:{});
     setMode(next); setPoints([]); warn('');
@@ -75,12 +77,18 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
       ...(mode==='text'||mode==='leader'?{text}:{}), ...(mode==='polygon'?{sides}:{}),
       ...(mode==='linear'?{direction}:{}), ...(radial ? {source:selected?.id} : {}) };
   }
-  async function commit(g:DraftGeometry, entityId?:CadDraftId) {
+  async function commit(g:DraftGeometry, entityId?:CadDraftId, end?:Point) {
     if (snap && !entityId) g=linkDimension(g,list);
     const payload={sheetId:sheet?.id, geometry:g};
     const result = await app.execute(entityId ? {id:'draft.update',payload:{...payload,entityId}} : {id:'draft.create',payload});
     if (!result.ok) { warn(result.error?.message ?? 'Не удалось построить объект'); return false; }
-    warn(''); setPoints(auto&&type==='line'?[g.points[1]]:[]);
+    warn('');
+    if(auto && type==='line' && !entityId){
+      const last=end??g.points[1];
+      if(origin&&distance(last,origin)<1e-6){setOrigin(undefined);setPoints([]);}
+      else {setOrigin(origin??(end?points[0]:g.points[0]));setPoints([last]);}
+      setArcStep(false);
+    }else setPoints([]);
     const id=entityId ?? result.createdIds?.[0] as CadDraftId;
     if (type||build) {
       select(undefined);
@@ -162,6 +170,11 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
       }
       const next = [...points,p];
       if (points.length && distance(points[0],p)<1e-5 && points.length===1) throw Error('Укажите другую точку');
+      if(auto&&arcStep){
+        if(next.length===3)void commit(construct('arcThree',next,style,layer===baseLayer?undefined:layer),undefined,p);
+        else setPoints(next);
+        return;
+      }
       if (type==='polyline') {
         if (points.length>=3 && distance(points[0],p)<1e-5) void commit(geometry(next));
         else setPoints(next);
@@ -184,6 +197,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
       }
       if (!type || radial && !selected) return;
       const next = [...points,p];
+      if(auto&&arcStep&&next.length===3)return construct('arcThree',next,style,undefined);
       if (next.length<hints[type].length) {
         if (next.length<2) return;
         return {type:'polyline', points:type==='angular' && points.length===2 ? [points[1],points[0],p] : next, style:'thin'} as DraftGeometry;
@@ -201,8 +215,10 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
     if(next.length!==steps[extra].length)return [];
     try{return compute(extra,next,refs,list,gap,instances,style,undefined,sweep).add;}catch{return [];}
   }
-  return { extra,refs,sweep,setSweep,extraPreview,targetStep,instances,setInstances,build,baseHint,backPoint:()=>{
+  return { arcStep,origin,toggleArc:()=>{setArcStep(!arcStep);setPoints(points.slice(0,1));warn('');},
+    extra,refs,sweep,setSweep,extraPreview,targetStep,instances,setInstances,build,baseHint,backPoint:()=>{
     if(extra&&steps[extra][points.length-1]?.startsWith('#'))referenceObjects(refs.slice(0,-1));
+    if(auto&&points.length===1)setOrigin(undefined);
     setPoints(points.slice(0,-1));warn('');},auto,setAuto,ops,lettering,setLettering,measure,setMeasure,toDimension:()=>{setMode('linear');setDirection('aligned');},setPendingEdit,layer,layers,chooseLayer,mode,type,selected,list,sheets,sheet,changeSheet,points,style,setStyle,text,setText,sides,setSides,gap,setGap,
     direction,setDirection,hint,error,warn,panel,showPanel,start,commit,remove,pick,geometry,preview,radial,
     copy:()=>{ if (selected) void commit(translated(selected,[5,5])); },
