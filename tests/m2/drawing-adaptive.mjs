@@ -78,6 +78,12 @@ try{
     if(width===390)await btn('К листу').tap();
     else await p.setViewportSize({width:768,height:1024});
     await p.locator('.kd-panel').waitFor({state:'hidden'});
+    if(width===1024){
+      await pick('Геометрия','draft.line');
+      await tap(55,80);await tap(150,80);
+      await p.locator('.kd-stop').tap();
+      assert.equal(await count(),3);
+    }
     await p.locator('.kd-quick [data-command-id="system.save"]').tap();
     await p.locator('.kd-title[data-document-dirty="false"]').waitFor();
     await p.reload();await canvas.waitFor();
@@ -90,7 +96,7 @@ try{
   assert.equal(await count(),0);
   await p.getByRole('tab',{name:'Новый чертеж',exact:true}).tap();
   await p.locator('[data-entity]').first().waitFor();
-  assert.equal(await count(),2);
+  assert.equal(await count(),3);
   for(const width of [1024,1366,1920]){
     await p.setViewportSize({width,height:768});
     await p.locator('.kd-ribbon nav').waitFor();

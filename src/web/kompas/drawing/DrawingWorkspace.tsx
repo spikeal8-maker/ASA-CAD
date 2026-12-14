@@ -40,10 +40,10 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const [removing,remove]=useState<CadSheetId>();
   useEffect(()=>{
     const size = compactScreen;
-    const update=()=>collapse(size.matches);
+    const update=()=>{void files.prepare(()=>collapse(size.matches));};
     size.addEventListener('change',update);
     return ()=>size.removeEventListener('change',update);
-  },[]);
+  },[files.prepare]);
   useEffect(()=>{ remove(undefined); },[c.sheet?.id]);
   useEffect(()=>{
     if(!compactScreen.matches)return;
@@ -65,10 +65,10 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     'draft.zoomOut':{execute:()=>view.current?.zoom(.8)},
     'draft.tree':{execute:tree},
     'draft.properties':{execute:()=>{collapse(false);c.showPanel('props');}},
-    'draft.horizontalSize':{execute:()=>{c.start('linear');c.setDirection('horizontal');}},
-    'draft.verticalSize':{execute:()=>{c.start('linear');c.setDirection('vertical');}},
-    'draft.aux':{checked:c.style==='auxiliary'&&c.type==='line',execute:()=>{c.start('line');c.setStyle('auxiliary');}},
-    'draft.autoline':{checked:c.auto,execute:()=>{c.start('line');c.setAuto(true);}},
+    'draft.horizontalSize':{execute:()=>files.prepare(()=>{c.start('linear');c.setDirection('horizontal');})},
+    'draft.verticalSize':{execute:()=>files.prepare(()=>{c.start('linear');c.setDirection('vertical');})},
+    'draft.aux':{checked:c.style==='auxiliary'&&c.type==='line',execute:()=>files.prepare(()=>{c.start('line');c.setStyle('auxiliary');})},
+    'draft.autoline':{checked:c.auto,execute:()=>files.prepare(()=>{c.start('line');c.setAuto(true);})},
     'draft.printPreview':{execute:()=>files.prepare(()=>view.current?.output('preview'))},
     'command.cancel':{execute:()=>c.start()},
   };
@@ -78,12 +78,12 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   if(c.mode==='polyline') bindings['draft.finish']={enabled:c.points.length>=2,execute:c.finish};
   for (const [id,mode] of Object.entries(modes)) {
     if(mode==='sheet' && !c.sheet)continue;
-    bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>{
+    bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>files.prepare(()=>{
       c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length','polarArray','divide','explode','copyVector','reflectLine'].includes(mode)?c.selected:undefined);
       if(mode==='linear')c.setDirection('aligned');
       if(compactScreen.matches)collapse(!['layers','sheet','text','leader','offset'].includes(mode));
       else if(isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
-    }};
+    })};
   }
   for(const key of ['grid','snap','ortho'] as const) {
     bindings['draft.'+key]={checked:settings[key],execute:()=>set({...settings,[key]:!settings[key]})};
@@ -113,7 +113,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
         {(['tree','props'] as const).map(tab=><button key={tab} aria-pressed={!collapsed && c.panel===tab}
           onClick={()=>toggle(tab)} aria-label={tab==='tree'?'Дерево':'Параметры'} title={tab==='tree'?'Дерево':'Параметры'}><DocIcon id={tab==='tree'?'draft.tree':'draft.properties'} size={18}/></button>)}
       </div>
-      {(!collapsed||c.panel==='props') && <DraftPanel hidden={collapsed} tree={tree} app={props.app} actions={actions} c={c} active={active}/>}
+      {!collapsed && <DraftPanel tree={tree} app={props.app} actions={actions} c={c} active={active}/>}
       {!collapsed && <PanelDivider/>}
       <main className="kd-board">
         <div className="kd-viewbar">
