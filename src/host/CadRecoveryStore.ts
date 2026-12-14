@@ -30,14 +30,17 @@ export class PendingRecoveryError extends Error {
   }
 }
 
-// undefined keeps the unconditional store API. null only permits an empty slot.
 // Compare the entire snapshot so legacy records without mutation IDs are protected too.
+export function sameRecovery(a: CadRecoveryRecord | null, b: CadRecoveryRecord): boolean {
+  return a !== null && a.projectKey === b.projectKey && a.pendingMutationId === b.pendingMutationId
+    && a.baseRevision === b.baseRevision && a.savedAt === b.savedAt
+    && serializeCadDocument(a.document) === serializeCadDocument(b.document);
+}
+
+// undefined keeps the unconditional store API. null only permits an empty slot.
 function matches(current: StoredRecoveryRecord | undefined, previous?: CadRecoveryRecord | null): boolean {
   if (!current || previous === undefined) return true;
-  return previous !== null && current.projectKey === previous.projectKey
-    && current.pendingMutationId === previous.pendingMutationId
-    && current.baseRevision === previous.baseRevision && current.savedAt === previous.savedAt
-    && serializeCadDocument(migrateCadDocument(current.serializedDocument)) === serializeCadDocument(previous.document);
+  return previous !== null && sameRecovery({ ...current, document: migrateCadDocument(current.serializedDocument) }, previous);
 }
 
 /** Browser crash/network recovery only. ASA Lab remains cross-device authority. */
@@ -101,8 +104,10 @@ export class IndexedDbCadRecoveryStore implements CadRecoveryStore {
         // Never allow another tab to slip a new record between the check and the write.
         const request = store.get(key);
         request.onsuccess = () => {
-          if (matches(request.result, previous)) write(store);
-          else blocked = true;
+          try {
+            if (matches(request.result, previous)) write(store);
+            else blocked = true;
+          } catch { tx.abort(); }
         };
       }
       await this.transaction(tx);

@@ -47,9 +47,13 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
 
   const dialog = pending && <LocalRecoveryDialog record={pending} close={() => setPending(null)}
     keep={async () => {
-      await options.persistence.keepLocalCopy(pending);
-      setPending(null);
-      options.setNotice('Копия добавлена в список проектов. Теперь можно сохранить открытый проект.');
+      const { copied, next } = await options.persistence.keepLocalCopy(pending);
+      setPending(next);
+      if (next) return copied
+        ? 'Копия создана. В другой вкладке появился новый вариант. Можно сохранить и его.'
+        : 'Черновик изменился в другой вкладке. Сейчас показан новый вариант.';
+      options.setNotice(copied ? 'Копия добавлена в список проектов. Теперь можно сохранить открытый проект.'
+        : 'В другой вкладке уже обработали этот черновик.');
     }} />;
   return { save, open, dialog };
 }

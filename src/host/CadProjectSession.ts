@@ -1,6 +1,6 @@
 import type { CadProjectHost } from '../contracts/application';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
-import type { CadRecoveryRecord, CadRecoveryStore } from './CadRecoveryStore';
+import { PendingRecoveryError, sameRecovery, type CadRecoveryRecord, type CadRecoveryStore } from './CadRecoveryStore';
 
 export interface CadProjectSessionOptions {
   projectKey: string;
@@ -26,6 +26,7 @@ export class CadProjectSession {
   private revision: number | null = null;
   private revisionEpoch = 0;
   private ownPending: CadRecoveryRecord | null = null;
+  private copied: CadRecoveryRecord | null = null;
 
   constructor(private readonly options: CadProjectSessionOptions) {
     if (!options.projectKey) throw new Error('projectKey is required');
@@ -77,13 +78,25 @@ export class CadProjectSession {
     return this.options.copyLocalDraft ? this.options.recovery.load(this.options.projectKey) : null;
   }
 
-  async keepLocalCopy(record: CadRecoveryRecord): Promise<void> {
+  async keepLocalCopy(record: CadRecoveryRecord) {
     if (!this.options.copyLocalDraft || record.projectKey !== this.options.projectKey) {
       throw new Error('Черновик относится к другому проекту.');
     }
-    // A failed copy (including quota exhaustion) must leave recovery intact.
-    await this.options.copyLocalDraft(record.document);
-    await this.options.recovery.clear(this.options.projectKey, record);
+    const current = await this.localDraft();
+    if (!sameRecovery(current, record)) return { copied: false, next: current };
+    // If only cleanup failed, retry the compare/delete without duplicating the project.
+    if (!sameRecovery(this.copied, record)) {
+      await this.options.copyLocalDraft(record.document);
+      this.copied = record;
+    }
+    try {
+      await this.options.recovery.clear(this.options.projectKey, record);
+    } catch (error) {
+      if (error instanceof PendingRecoveryError) return { copied: true, next: await this.localDraft() };
+      throw new Error('Копия создана. Не удалось завершить восстановление. Повторите попытку.');
+    }
+    this.copied = null;
+    return { copied: true, next: null };
   }
 
   async retryRecovery(): Promise<{ revision: number } | null> {

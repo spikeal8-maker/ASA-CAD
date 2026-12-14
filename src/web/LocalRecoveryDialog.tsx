@@ -4,7 +4,7 @@ import { DocumentModal } from './NewDocumentDialog';
 
 export function LocalRecoveryDialog(props: {
   record: CadRecoveryRecord;
-  keep(): Promise<void>;
+  keep(): Promise<string | void>;
   close(): void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -12,13 +12,12 @@ export function LocalRecoveryDialog(props: {
   const save = async () => {
     if (busy) return;
     setBusy(true);
-    try { await props.keep(); }
+    try { setError(await props.keep() || ''); }
     catch (reason) {
       setError(reason instanceof DOMException && reason.name === 'QuotaExceededError'
         ? 'Нет места для копии. Черновик сохранён в браузере. Освободите место и повторите попытку.'
         : reason instanceof Error ? reason.message : String(reason));
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   };
   return <DocumentModal title="Остались несохранённые изменения" onClose={() => { if (!busy) props.close(); }}>
     <div className="cad-recovery-copy">

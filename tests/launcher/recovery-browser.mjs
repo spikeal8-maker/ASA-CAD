@@ -39,11 +39,33 @@ try {
   await save(b);
   await b.getByText(/revision conflict|конфликт/i).first().waitFor();
   assert.deepEqual(await state(b), saved);
-  await b.close();
 
   // An editor already open before the conflict must not silently replace it either.
   const prompt = p => p.getByRole('dialog', { name: 'Остались несохранённые изменения' });
+  const copy = p => prompt(p).getByRole('button', { name: 'Создать копию' }).click();
   await save(a);
+  await prompt(a).waitFor();
+  const mutation = async previous => {
+    const db = await new Promise(resolve => {
+      const request = indexedDB.open('asa-cad-recovery');
+      request.onsuccess = () => resolve(request.result);
+    });
+    const read = db.transaction('projects').objectStore('projects').getAll();
+    db.close();
+    return new Promise(resolve => {
+      read.onsuccess = () => {
+        const id = read.result[0]?.pendingMutationId;
+        resolve(id !== previous && id);
+      };
+    });
+  };
+  const previous = await b.evaluate(mutation);
+  assert.ok(previous);
+  await save(b);
+  await b.waitForFunction(mutation, previous);
+  await b.close();
+  await copy(a);
+  await prompt(a).getByRole('alert').filter({ hasText: /изменился/ }).waitFor();
   await prompt(a).getByRole('button', { name: 'Позже' }).click();
   assert.deepEqual(await state(a), saved);
   await a.close();
@@ -63,8 +85,24 @@ try {
       return set.call(this, k, v);
     };
   });
-  const copy = p => prompt(p).getByRole('button', { name: 'Создать копию' }).click();
+  // Hold a competing IndexedDB transaction while pressing Escape during the copy.
+  await reopened.evaluate(async () => {
+    const db = await new Promise(resolve => {
+      const request = indexedDB.open('asa-cad-recovery');
+      request.onsuccess = () => resolve(request.result);
+    });
+    const tx = db.transaction('projects', 'readwrite');
+    let active = true;
+    const deadline = performance.now() + 10_000;
+    window.finishTransaction = () => { active = false; };
+    const hold = () => { if (active && performance.now() < deadline) tx.objectStore('projects').count().onsuccess = hold; };
+    hold();
+    tx.oncomplete = () => db.close();
+  });
   await copy(reopened);
+  await reopened.keyboard.press('Escape');
+  assert.equal(await prompt(reopened).isVisible(), true);
+  await reopened.evaluate(() => window.finishTransaction());
   await prompt(reopened).getByRole('alert').filter({ hasText: /Нет места/ }).waitFor();
   assert.deepEqual(await state(reopened), saved);
   await reopened.close();
