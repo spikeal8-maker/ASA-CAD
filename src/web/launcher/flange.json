@@ -1,0 +1,224 @@
+{
+  "kind": "drawing",
+  "schemaVersion": 4,
+  "engineVersion": "0.1.0-m1",
+  "documentId": "doc_flange_0",
+  "title": "Фланец",
+  "units": "mm",
+  "metadata": {},
+  "linkedDocuments": [],
+  "sheets": [
+    {
+      "id": "sheet_flange_1",
+      "name": "Лист 1",
+      "format": "A4",
+      "orientation": "landscape",
+      "scale": 1,
+      "entities": [
+        {
+          "type": "circle",
+          "points": [
+            [
+              150,
+              130
+            ],
+            [
+              90,
+              130
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_2",
+          "centerMark": true
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              150,
+              130
+            ],
+            [
+              130,
+              130
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_3"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              195,
+              130
+            ],
+            [
+              190,
+              130
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_4"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              172.5,
+              168.97114317029974
+            ],
+            [
+              170,
+              164.64101615137753
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_5"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              127.50000000000001,
+              168.97114317029974
+            ],
+            [
+              130,
+              164.64101615137756
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_6"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              105,
+              130
+            ],
+            [
+              110,
+              130
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_7"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              127.49999999999997,
+              91.02885682970027
+            ],
+            [
+              129.99999999999997,
+              95.35898384862247
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_8"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              172.5,
+              91.02885682970026
+            ],
+            [
+              170,
+              95.35898384862246
+            ]
+          ],
+          "style": "main",
+          "id": "draft_flange_9"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              150,
+              130
+            ],
+            [
+              195,
+              130
+            ]
+          ],
+          "style": "center",
+          "id": "draft_flange_10"
+        },
+        {
+          "type": "diameter",
+          "points": [
+            [
+              70,
+              175
+            ]
+          ],
+          "style": "thin",
+          "lettering": {},
+          "measure": {},
+          "source": "draft_flange_3",
+          "id": "draft_flange_11"
+        },
+        {
+          "type": "diameter",
+          "points": [
+            [
+              235,
+              185
+            ]
+          ],
+          "style": "thin",
+          "lettering": {},
+          "measure": {},
+          "source": "draft_flange_2",
+          "id": "draft_flange_12"
+        },
+        {
+          "type": "text",
+          "points": [
+            [
+              225,
+              110
+            ]
+          ],
+          "style": "center",
+          "lettering": {
+            "align": "start"
+          },
+          "text": "6 отв. Ø10",
+          "id": "draft_flange_13"
+        },
+        {
+          "type": "text",
+          "points": [
+            [
+              225,
+              100
+            ]
+          ],
+          "style": "center",
+          "lettering": {
+            "align": "start"
+          },
+          "text": "по окружности Ø90",
+          "id": "draft_flange_14"
+        }
+      ],
+      "stamp": {
+        "designation": "АСА.14.001",
+        "name": "Фланец",
+        "author": "",
+        "checked": "",
+        "material": "Сталь 20",
+        "group": "ASA CAD"
+      }
+    }
+  ],
+  "modelReferences": []
+}

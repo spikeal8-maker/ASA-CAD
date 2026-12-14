@@ -16,7 +16,7 @@ export async function exercise(name,work,template='a4') {
   const action=async id=>{
     const a=p.locator('[data-command-id="'+id+'"]').first();
     if(!(await a.count())){
-      const menu={'draft.download':'Файл','draft.help':'Справка','draft.tree':'Вид','draft.properties':'Вид'}[id];
+      const menu={'draft.download':'Файл','draft.help':'Справка','draft.tree':'Вид','draft.properties':'Вид','draft.removeSheet':'Управление'}[id]??(['polarArray','reflectLine','divide','explode','copyVector'].includes(id.split('.')[1])?'Правка':'Черчение');
       assert.ok(menu,'No command surface for '+id);await p.locator('.kd-menu').getByRole('button',{name:menu,exact:true}).click();
     }
     await a.click();

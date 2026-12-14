@@ -1,7 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useRef,useState } from 'react';
 import { documentNames } from '../CadDocumentPresentation';
 import { LauncherArt } from './LauncherArt';
 import './launcher.css';
+import './workshop.css';
+import { Blueprint } from './Blueprint';
 
 export type LauncherModeId = 'kompas' | 'fusion' | 'vassalite';
 
@@ -24,6 +26,7 @@ export interface LauncherPageProps {
   onCreate(mode: LauncherModeId): void;
   onOpen(mode: LauncherModeId): void;
   onContinue(projectId: string, mode: 'kompas' | 'fusion'): void;
+  onExercise?(name:'flange'|'slot'):Promise<void>;
   onSettings(): void;
   onBackup?(): void;
   error?: string;
@@ -51,6 +54,8 @@ function SavedDate({ value }: { value?: string }) {
 
 /** Presentation only: all navigation, identity and project data belong to the host. */
 export function LauncherPage(props: LauncherPageProps) {
+  const [query,find]=useState(''), [opening,setOpening]=useState(false);
+  const filtered=props.recent.filter(p=>p.title.toLowerCase().includes(query.trim().toLowerCase()));
   const projects = useRef<HTMLElement>(null);
   function showProjects() {
     projects.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -74,7 +79,6 @@ export function LauncherPage(props: LauncherPageProps) {
         <section className="asa-launcher-intro" aria-labelledby="asa-launcher-title">
           <p className="asa-launcher-eyebrow">Учебная мастерская</p>
           <h1 id="asa-launcher-title">Выберите редактор</h1>
-          <p>Создайте чертеж или 3D-модель. Продолжить работу можно в недавних проектах.</p>
         </section>
 
         {props.error && <div className="asa-launcher-error" role="alert">{props.error}</div>}
@@ -83,9 +87,10 @@ export function LauncherPage(props: LauncherPageProps) {
           {props.modes.map((mode) => (
             <article className={`asa-launcher-card asa-launcher-card-${mode.id}`} key={mode.id} aria-labelledby={`asa-mode-${mode.id}`}>
               <button type="button" className="asa-launcher-art" disabled={!mode.available} aria-label={`Выбрать ${mode.title}`} onClick={() => props.onCreate(mode.id)}>
-                <LauncherArt mode={mode.id} />
+                {mode.id==='kompas'?<Blueprint/>:<LauncherArt mode={mode.id} />}
               </button>
               <div className="asa-launcher-card-body">
+                <span className="workshop-kind">{mode.id==='kompas'?'01  /  ЧЕРЧЕНИЕ И 3D':mode.id==='fusion'?'02  /  МОДЕЛИРОВАНИЕ':'03  /  ДЛЯ НАЧИНАЮЩИХ'}</span>
                 <h2 id={`asa-mode-${mode.id}`}><button disabled={!mode.available} onClick={() => props.onCreate(mode.id)}>{mode.title}</button></h2>
                 <p className="asa-launcher-description">{mode.description}</p>
                 {!mode.available && <p className="asa-launcher-unavailable">{mode.status}</p>}
@@ -98,14 +103,26 @@ export function LauncherPage(props: LauncherPageProps) {
           ))}
         </section>
 
+        {props.onExercise&&<section className="workshop-lessons" aria-label="Учебные чертежи">
+          <h2>Учебные чертежи</h2>
+          {(['flange','slot'] as const).map(k=><button key={k} disabled={opening} type="button"
+            onClick={async()=>{setOpening(true);try{await props.onExercise!(k);}finally{setOpening(false);}}}>
+            <Blueprint sample={k}/><span><strong>{k==='flange'?'Фланец':'Пластина с пазом'}</strong>
+            <small>{k==='flange'?'Окружности и круговой массив':'Дуги, отрезки и размеры'}</small></span>
+            <Glyph name="arrow"/>
+          </button>)}
+        </section>}
+
         <section className="asa-launcher-recent" ref={projects} tabIndex={-1} aria-labelledby="asa-recent-title">
           <div className="asa-launcher-section-heading">
             <div><h2 id="asa-recent-title">Недавние проекты</h2><p>Документы, сохранённые в этом браузере.</p></div>
+            {!!props.recent.length&&<input type="search" aria-label="Найти проект" placeholder="Найти проект" value={query} onChange={e=>find(e.target.value)}/>}
             {props.onBackup && <button type="button" className="asa-launcher-backup" onClick={props.onBackup}><Glyph name="backup" /><span>Скачать резервную копию</span></button>}
           </div>
           {props.recent.length ? (
             <ul className="asa-launcher-project-list">
-              {props.recent.map((project) => (
+              {!filtered.length&&<li className="workshop-miss">Проектов с таким названием нет</li>}
+              {filtered.map((project) => (
                 <li key={`${project.mode}:${project.id}`}>
                   <button className="asa-launcher-project" type="button" aria-label={`Продолжить: ${project.title}`} onClick={() => props.onContinue(project.id, project.mode)}>
                     <span className="asa-launcher-project-icon"><Glyph name="folder" /></span>
