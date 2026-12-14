@@ -36,7 +36,7 @@ const icons: Record<string,string> = {
   'drawing.annotation.centerMark':'autoaxis','drawing.annotation.leader':'leader',
   'drawing.layer':'layers','draft.finish':'check','draft.point':'ctrlpoint','draft.text':'textT','draft.delete':'del','draft.copy':'copyobj','draft.edit':'params',
   'draft.pan':'move','draft.svg':'saveas','draft.zoomIn':'zoomin','draft.zoomOut':'zoomout',
-  'draft.ortho':'normal','drawing.sheet':'linkdraw','drawing.stamp':'stamp','draft.view':'v_front','draft.standard':'layout','draft.section':'sectionview','draft.distance':'measure','draft.horizontalSize':'dimh','draft.verticalSize':'dimv','draft.fillet':'sfillet','draft.chamfer':'schamfer',
+  'draft.ortho':'normal','drawing.sheet':'linkdraw','drawing.stamp':'stamp','draft.toPart':'extrude','draft.view':'v_front','draft.standard':'layout','draft.section':'sectionview','draft.distance':'measure','draft.horizontalSize':'dimh','draft.verticalSize':'dimv','draft.fillet':'sfillet','draft.chamfer':'schamfer',
   'draft.array':'gridpat','draft.length':'area','draft.aux':'auxline','draft.newSheet':'doc','draft.properties':'params',
   'draft.printPreview':'preview','draft.help':'helpq',
   'draft.saveAs':'saveas','draft.import':'open','draft.dxf':'saveas','draft.download':'save','view.fit':'zoomwin',

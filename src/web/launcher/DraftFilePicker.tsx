@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import type { DraftDocument } from '../../contracts/drafting';
+import type { ImportedProject } from './openDraft';
 
-export function DraftFilePicker({onOpen}:{onOpen(doc:DraftDocument):void}){
-  const [picked,set]=useState<{doc:DraftDocument;note:string}>();
+export function DraftFilePicker({onOpen}:{onOpen(doc:ImportedProject):void}){
+  const [picked,set]=useState<{doc:ImportedProject;note:string}>();
   const [error,warn]=useState('');
   const current=useRef(0);
   async function read(file:File){
@@ -15,7 +15,7 @@ export function DraftFilePicker({onOpen}:{onOpen(doc:DraftDocument):void}){
     }catch(e){if(id===current.current)warn((e as Error).message);}
   }
   return <section className="cad-import">
-    <label>Чертёж ASA-CAD или текстовый DXF<input type="file" accept=".json,.dxf" onChange={e=>{
+    <label>Деталь, чертёж ASA-CAD или текстовый DXF<input type="file" accept=".json,.dxf" onChange={e=>{
       const file=e.target.files?.[0];if(file)void read(file);
     }}/></label>
     {error&&<p role="alert">{error}</p>}
