@@ -57,10 +57,13 @@ function intersections(a: Point, b: Point, e: DraftEntity) {
     const u = cross(q,r)/m;
     if (u>=-1e-8 && u<=1+1e-8) hits.push(cross(q,s)/m);
   }
-  if (e.type === 'circle') {
+  if (e.type === 'circle'||e.type==='arc') {
     const [center,edge] = e.points, q = delta(center,a);
     const t = -dot(q,r)/dot(r,r), disc = t*t-(dot(q,q)-distance(center,edge)**2)/dot(r,r);
-    if (disc>=0) hits.push(t-Math.sqrt(disc),t+Math.sqrt(disc));
+    if(disc>=0)for(const d of [t-Math.sqrt(disc),t+Math.sqrt(disc)]){
+      const offset=(p:Point)=>(angle(center,p)-angle(center,edge)+tau)%tau;
+      if(e.type==='circle'||offset(polar(a,d*distance(a,b),angle(a,b)))<=offset(e.points[2])+1e-8)hits.push(d);
+    }
   }
   return hits;
 }
@@ -85,10 +88,10 @@ export function parallel(g: DraftEntity, click: Point, gap: number): DraftGeomet
     const side = cross(delta(a,b),delta(a,click))<0 ? -1 : 1;
     return translated(g,polar([0,0],side*gap,angle(a,b)+Math.PI/2));
   }
-  if (g.type === 'circle') {
+  if (g.type === 'circle'||g.type==='arc') {
     const r = distance(a,b)+(distance(a,click)<distance(a,b) ? -gap : gap);
     if (r <= 0) throw Error('Радиус должен быть положительным');
-    return { ...g,points:[a,polar(a,r,angle(a,b))] };
+    return { ...g,points:[a,...g.points.slice(1).map(p=>polar(a,r,angle(a,p)))] };
   }
   throw Error('Выберите отрезок или окружность');
 }

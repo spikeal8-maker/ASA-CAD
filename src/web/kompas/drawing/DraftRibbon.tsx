@@ -9,6 +9,22 @@ const files=['system.new','draft.print','system.undo','system.open','draft.print
 const geometry=['draft.autoline','draft.rectangle','draft.line','draft.circle','draft.arc','draft.aux','draft.chamfer','draft.fillet','drawing.hatch',
   'draft.polyline','draft.polygon','draft.ellipse','draft.point','draft.offset'];
 const methods=(...ids:(keyof typeof construction)[])=>ids.map(k=>'draft.'+k);
+const curveGroups:PaletteGroup[]=[
+  ['Вспомогательные построения',['draft.pointGap','draft.allCross','draft.guideOuter','draft.guideCommon']],
+  ['Дуги и контуры',['draft.centerAngleRect','draft.arcSweep','draft.splinePoles']],
+  ['Эллипсы',['draft.ellipseTangent','draft.ellipseBox','draft.ellipseTilt','draft.ellipsePara','draft.ellipseCenterPara','draft.ellipseFit','draft.ellipseArc']],
+  ['Обработка углов',['draft.roundAll','draft.bevelAll']],
+  ['Пазы и линии',["draft.slot","draft.arcSlot","draft.multiLine"]],
+  ['Кривые по точкам',["draft.splinePoints","draft.bezier","draft.conic","draft.arcEnds","draft.arcTangent"]],
+  ['Касания',["draft.circleOn","draft.touchCircle","draft.touchTwo","draft.touchThree","draft.tangentAt","draft.commonTangent"]],
+  ['Точки и прямые',["draft.onCurve","draft.crossPoint","draft.dividePoints","draft.guideParallel","draft.guideNormal","draft.guideTouch"]],
+  ['Контуры и заливка',["draft.joinChain","draft.likeObject","draft.fillShape"]],
+];
+const editGroups:PaletteGroup[]=[
+  ['Перемещение и копии',["draft.moveBy","draft.copyPath","draft.copyRings"]],
+  ['Восстановление',["draft.trimSpan","draft.restoreSpan","draft.alignEdge","draft.removeCorner"]],
+  ['Изменение формы',["draft.stretchBox","draft.rotateBox","draft.scaleBox","draft.clearBox","draft.removeGuides","draft.toSpline"]],
+];
 const moreEdits=['draft.polarArray','draft.copyVector','draft.reflectLine','draft.divide','draft.explode'];
 const edits=['draft.trim','draft.move','draft.copy','draft.extend','draft.rotate','draft.array','draft.split','draft.mirror','draft.scale'];
 const limits=['draft.horizontal','draft.vertical','draft.parallel','draft.perpendicular','draft.equal','draft.ortho'];
@@ -20,10 +36,10 @@ const io=['draft.import','draft.dxf','draft.svg','draft.download'];
 const projections=['draft.view','draft.standard','draft.section'];
 const manage=['drawing.layer','draft.newSheet','drawing.sheet','drawing.stamp','draft.removeSheet'];
 export const menus={
-  Правка:['system.undo','system.redo',...edits,...moreEdits,'draft.offset','draft.delete'],
+  Правка:['system.undo','system.redo',...edits,...moreEdits,...editGroups.flatMap(g=>g[1]),'draft.offset','draft.delete'],
   Выделить:['draft.select','draft.edit','command.cancel'],
   Вид:[...view,'draft.grid'],Вставка:[...projections,'draft.text','draft.import','draft.newSheet'],
-  Черчение:[...geometry,...Object.keys(construction).map(k=>'draft.'+k)],Ограничения:limits,Оформление:[...dimensions,...annotations],
+  Черчение:[...geometry,...curveGroups.flatMap(g=>g[1]),...Object.keys(construction).map(k=>'draft.'+k)],Ограничения:limits,Оформление:[...dimensions,...annotations],
   Диагностика:inspection,Управление:manage,Настройка:['draft.grid','draft.snap','draft.ortho','drawing.layer'],
   Приложения:io,Окно:['system.new','system.open','draft.tree','draft.properties'],Справка:['draft.help'],
 };
@@ -46,9 +62,9 @@ export function DraftRibbon({actions}:{actions:Actions}) {
   const [palette,show]=useState<Palette>();
   const curves:PaletteGroup[]=[
     ['Кривые',geometry.slice(0,9)],['Контуры',geometry.slice(9)],['Окружности и дуги',methods('circleTwo','circleThree','arcThree')],
-    ['Прямоугольники и точки',methods('centerRect','tiltedRect','halfPoint')],['Построения',methods('normalMid','guideX','guideY')],['Отрезки',methods('parallelLine','normalLine','tangentLine')],['Фигуры',methods('triEllipse','diamond','bisector')]
+    ['Прямоугольники и точки',methods('centerRect','tiltedRect','halfPoint')],['Построения',methods('normalMid','guideX','guideY')],['Отрезки',methods('parallelLine','normalLine','tangentLine')],['Фигуры',methods('triEllipse','diamond','bisector')],...curveGroups
   ];
-  const changes:PaletteGroup[]=[['Преобразования',edits],['Копирование и разбиение',moreEdits],['Углы и смещения',['draft.chamfer','draft.fillet','draft.offset']],['Объект',['draft.select','draft.edit','draft.delete']]];
+  const changes:PaletteGroup[]=[...editGroups,['Преобразования',edits],['Копирование и разбиение',moreEdits],['Углы и смещения',['draft.chamfer','draft.fillet','draft.offset']],['Объект',['draft.select','draft.edit','draft.delete']]];
   const selected:PaletteGroup[]=mode===0?groups:mode===1?[
     groups[0],['Управление',manage],['Файлы',[...io,'draft.saveAs','draft.printPreview']],['Вид',view],['Диагностика',inspection],
   ]:[groups[0],['Размеры',dimensions],['Обозначения',annotations],['Лист',manage],['Экспорт',io]];

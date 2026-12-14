@@ -75,7 +75,10 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
       if (edit && t==='linear' && data.has('gap') && Math.abs(num('gap')-dimensionGap(g,scale))>1e-6)
         result.points[2]=offsetDimension(result,num('gap'),scale);
       if (edit && isRound(g)) result.centerMark=data.has('mark');
-      if (edit && canHatch(g)) result.hatch=data.has('hatch');
+      if(edit&&canHatch(g)){
+        result.hatch=data.has('hatch');result.solid=data.has('solid');
+        if(result.hatch&&result.solid)throw Error('Выберите заливку или штриховку');
+      }
       return c.commit(result, edit?c.selected!.id:undefined);
     } catch (reason) { c.warn((reason as Error).message); return false; }
   });
@@ -117,6 +120,7 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
         {t==='arc' && <Numeric name="end" label="Конец, °" value={z?angle(a,z)*deg:90}/>}
       </>}
     {edit && isRound(g) && <label><input type="checkbox" name="mark" defaultChecked={g.centerMark}/>Обозначить центр</label>}
+    {edit&&canHatch(g)&&<label><input type="checkbox" name="solid" defaultChecked={g.solid}/>Заливка</label>}
     {edit && canHatch(g) && <label><input type="checkbox" name="hatch" defaultChecked={g.hatch}/>Штриховка</label>}
     {g.links?.some(Boolean) && <small>Размер связан с геометрией. Ввод других координат разорвёт привязку.</small>}
     {edit && t==='circle' && <small>Диаметр ⌀{fmt(length*2)} мм</small>}
