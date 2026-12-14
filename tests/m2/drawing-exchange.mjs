@@ -50,7 +50,8 @@ await exercise('exchange',async({p,action,draw,save,snap,key,click,button,canvas
   await tab('Лист Б').click();await canvas.waitFor();await countTabs(2);
   assert.equal(await current.getAttribute('aria-label'),'Лист Б');
   await action('draft.grid');await draw('draft.line',[110,200],[140,230]);await key('Escape');
-  await tab('Новый чертеж').click();await button('Остаться').click();
+  await tab('Новый чертеж').click();await entities.nth(1).waitFor();
+  await tab('Лист Б').click();await entities.nth(2).waitFor();
   assert.equal(await current.getAttribute('aria-label'),'Лист Б');
   await save();await tab('Новый чертеж').click();await p.locator('[role=tab][aria-selected=true][aria-label="Новый чертеж"]').waitFor();
   await entities.nth(1).waitFor();assert.equal(await entities.count(),2);

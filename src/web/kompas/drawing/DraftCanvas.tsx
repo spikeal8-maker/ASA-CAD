@@ -1,6 +1,8 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useMemo, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type DraftEntity, type Point } from '../../../contracts/drafting';
-import { delta, fmt, snapPoint, translated } from './geometry';
+import type { Fields } from './ViewControls';
+import { Grips, reshape } from './GripEdit';
+import { delta, fmt, snapPoint } from './geometry';
 import type { DraftController } from './useDraftCommands';
 import { DraftInk } from './DraftInk';
 import { paperSize, SheetFrame } from './SheetFrame';
@@ -8,16 +10,17 @@ import { fragmentBounds, outputSheet } from './export';
 
 export interface DraftView { zoom(by:number):void; fit():void; output(print:boolean|'preview'):void }
 export type ViewSettings = { grid:boolean; snap:boolean; ortho:boolean; step:number };
-interface Props { editStamp(key:string):void; c:DraftController; settings:ViewSettings; title:string; position:(p:Point, label:string, zoom:number)=>void }
-type Drag = { x:number; y:number; start:Point; entity?:DraftEntity; moved?:boolean; pan:boolean };
+interface Props { fields:React.RefObject<Fields>; editStamp(key:string):void; c:DraftController; settings:ViewSettings; title:string; position:(p:Point, label:string)=>void }
+type Drag = { x:number; y:number; start:Point; entity?:DraftEntity; grip?:number; moved?:boolean; pan:boolean };
 const initial = { zoom:1, x:0, y:0 };
 
-export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({editStamp,c,settings,title,position},ref) {
+export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fields,editStamp,c,settings,title,position},ref) {
   const svg=useRef<SVGSVGElement>(null), drag=useRef<Drag>(), space=useRef(false);
   const [size,resize]=useState({w:0,h:0}), [view,setView]=useState(initial);
   const [cursor,hover]=useState<Point>(), [snap,mark]=useState(''), [move,ghost]=useState<DraftEntity>();
   const {width:w,height:h,scale:s} = paperSize(c.sheet);
   const unit = 1/s, fit = Math.max(.02,Math.min((size.w-36)/w,(size.h-36)/h));
+  useEffect(()=>fields.current?.scale(view.zoom),[fields,view.zoom]);
   const k = fit*view.zoom, px=1/(k*s);
   const x = (size.w-w*k)/2+view.x, y = (size.h-h*k)/2+view.y;
   useEffect(()=>{
@@ -78,6 +81,12 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({edi
   const left=-x/k,top=-y/k;
   const area=c.sheet ? {x:0,y:0,width:w,height:h} : {x:left,y:top,width:size.w/k,height:size.h/k};
   const transform=`translate(0 ${h}) scale(${s} ${-s})`;
+  const frame=useMemo(()=>c.sheet && <SheetFrame sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}/>,[c.sheet,c.sheets]);
+  const objects=useMemo(()=>c.list.map(e=><g key={e.id} data-entity={e.id} data-type={e.type}
+    data-auxiliary={e.style==='auxiliary'?true:undefined} data-selected={e.id===c.selected?.id||undefined}>
+    <DraftInk value={e} list={c.list} u={unit}/>
+  </g>),[c.list,c.selected,unit]);
+  const hits=useMemo(()=>c.list.map(e=><g data-hit={e.id} key={e.id}><DraftInk value={e} list={c.list} u={unit}/></g>),[c.list,unit]);
   return <svg ref={svg} className="kd-canvas" aria-label={c.sheet?'Поле чертежа':'Поле фрагмента'}
     data-mode={c.mode} data-width={w} data-height={h} data-step={settings.step} data-zoom={fmt(view.zoom)}
     onDoubleClick={e=>{
@@ -95,30 +104,35 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({edi
       const pan=e.button===1 || space.current || c.mode==='pan';
       if(!pan && c.mode==='select' && !entity && node.closest('[data-cell]')) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      drag.current={x:e.clientX,y:e.clientY,start:point(e).point,entity,pan};
+      drag.current={x:e.clientX,y:e.clientY,start:point(e).point,entity,grip:node.hasAttribute('data-grip')?Number(node.getAttribute('data-grip')):undefined,pan};
       e.preventDefault();
     }}
     onPointerMove={e=>{
       if (!e.isPrimary) return;
+      if(c.mode==='select'&&!drag.current){position(point(e).point,'');return;}
       const d=drag.current;
       if(d?.pan){
         const dx=e.clientX-d.x,dy=e.clientY-d.y;
         setView(prev=>({...prev,x:prev.x+dx,y:prev.y+dy}));d.x=e.clientX;d.y=e.clientY;return;
       }
       const {point:p,label}=point(e);
-      hover(p);mark(label ?? '');position(p,label ?? '',view.zoom);
+      hover(p);mark(label ?? '');position(p,label ?? '');
       if(d?.entity && c.mode==='select' && Math.hypot(e.clientX-d.x,e.clientY-d.y)>4) {
         d.moved=true;
         const by=delta(d.start,p);
         const shift=by.map(v=>!e.altKey && settings.snap && settings.grid ? Math.round(v/settings.step)*settings.step : v) as [number,number];
-        ghost({...d.entity,...translated(d.entity,shift)});
+        try {ghost(reshape(d.entity,d.grip,shift));}
+        catch {ghost(undefined);}
       }
     }}
     onPointerUp={e=>{
       if(!e.isPrimary)return;
       const d=drag.current;drag.current=undefined;
       if(!d || d.pan)return;
-      if(d.moved && move) {void c.commit(move,move.id); ghost(undefined); return;}
+      if(d.moved) {
+        if(move)void c.commit(move,move.id);else c.warn('Недопустимая точка');
+        ghost(undefined);return;
+      }
       const p=point(e).point;
       c.pick(p,d.entity); hover(undefined);
     }}
@@ -137,21 +151,17 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({edi
             <path d={`M0 0V${3*unit}`} stroke="#20252b" strokeWidth={.4*unit}/>
           </pattern>
         </defs>
-        {c.sheet && <SheetFrame sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}/>}
-        <g transform={transform} data-model="">
-          {c.list.map(e=><g key={e.id} data-entity={e.id} data-type={e.type} data-auxiliary={e.style==='auxiliary'?true:undefined}
-            data-selected={e.id===c.selected?.id || undefined}>
-            <DraftInk value={e} list={c.list} u={unit}/>
-          </g>)}
-        </g>
+        {frame}
+        <g transform={transform} data-model="">{objects}</g>
       </g>
       <g transform={transform}>
         <g className="kd-hits" style={{'--hit':11*px} as React.CSSProperties}>
-          {c.list.map(e=><g data-hit={e.id} key={e.id}><DraftInk value={e} list={c.list} u={unit}/></g>)}
+          {hits}
         </g>
+        {c.mode==='select'&&c.selected&&<Grips entity={c.selected} px={px}/>}
         <g pointerEvents="none">
           {preview && <g color="#0581df" opacity=".85"><DraftInk value={preview} list={c.list} u={unit}/></g>}
-          {[...c.points,...(c.selected?.points ?? [])].map((p,i)=>
+          {c.points.map((p,i)=>
             <rect key={i} x={p[0]-3*px} y={p[1]-3*px} width={6*px} height={6*px} fill="#0c78cf"/>)}
           {cursor && c.mode!=='select' && c.mode!=='pan' && <g transform={`translate(${cursor}) scale(${px})`}>
             <path d="M-14 0H14M0 -14V14" stroke="#156bab" strokeWidth="1.1"/>
