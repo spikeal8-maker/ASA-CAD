@@ -50,6 +50,12 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     if(c.mode==='select'&&!c.selected)collapse(true);
     if(c.selected&&['rotate','move','scale','mirror','array','divide','explode','length'].includes(c.mode))collapse(false);
   },[c.mode,c.selected?.id]);
+  const tree=()=>files.prepare(()=>{collapse(false);c.showPanel('tree');});
+  function toggle(tab=c.panel){
+    if(!collapsed&&c.panel===tab)void files.prepare(()=>collapse(true));
+    else if(tab==='tree')void tree();
+    else {collapse(false);c.showPanel('props');}
+  }
   const editable=!!c.selected && c.mode==='select';
   const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,
     'draft.delete':{enabled:editable,execute:c.remove}, 'draft.copy':{enabled:editable,execute:c.copy},
@@ -57,7 +63,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     'draft.svg':{execute:()=>files.prepare(()=>view.current?.output(false))}, 'draft.print':{execute:()=>files.prepare(()=>view.current?.output(true))},
     'view.fit':{execute:()=>view.current?.fit()},'draft.zoomIn':{execute:()=>view.current?.zoom(1.25)},
     'draft.zoomOut':{execute:()=>view.current?.zoom(.8)},
-    'draft.tree':{execute:()=>{collapse(false);c.showPanel('tree');}},
+    'draft.tree':{execute:tree},
     'draft.properties':{execute:()=>{collapse(false);c.showPanel('props');}},
     'draft.horizontalSize':{execute:()=>{c.start('linear');c.setDirection('horizontal');}},
     'draft.verticalSize':{execute:()=>{c.start('linear');c.setDirection('vertical');}},
@@ -103,11 +109,11 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       initial={stamp} close={()=>editStamp('')} save={()=>run(actions,'system.save')}/>}
     <div className="kd-body" data-active={active}>
       <div className="kd-rail">
-        <button aria-label={collapsed?'Развернуть панель':'Свернуть панель'} onClick={()=>collapse(!collapsed)}>{collapsed?'›':'‹'}</button>
+        <button aria-label={collapsed?'Развернуть панель':'Свернуть панель'} onClick={()=>toggle()}>{collapsed?'›':'‹'}</button>
         {(['tree','props'] as const).map(tab=><button key={tab} aria-pressed={!collapsed && c.panel===tab}
-          onClick={()=>{collapse(!collapsed && c.panel===tab);c.showPanel(tab);}} aria-label={tab==='tree'?'Дерево':'Параметры'} title={tab==='tree'?'Дерево':'Параметры'}><DocIcon id={tab==='tree'?'draft.tree':'draft.properties'} size={18}/></button>)}
+          onClick={()=>toggle(tab)} aria-label={tab==='tree'?'Дерево':'Параметры'} title={tab==='tree'?'Дерево':'Параметры'}><DocIcon id={tab==='tree'?'draft.tree':'draft.properties'} size={18}/></button>)}
       </div>
-      {!collapsed && <DraftPanel app={props.app} actions={actions} c={c} active={active}/>}
+      {(!collapsed||c.panel==='props') && <DraftPanel hidden={collapsed} tree={tree} app={props.app} actions={actions} c={c} active={active}/>}
       {!collapsed && <PanelDivider/>}
       <main className="kd-board">
         <div className="kd-viewbar">
@@ -130,7 +136,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       </main>
     </div>
     <footer className="kd-status">
-      <button className="kd-parameters" onClick={()=>{c.showPanel('props');collapse(!collapsed && c.panel==='props');}}>{!collapsed&&c.panel==='props'?'К листу':'Параметры'}</button>
+      <button className="kd-parameters" onClick={()=>toggle('props')}>{!collapsed&&c.panel==='props'?'К листу':'Параметры'}</button>
       <strong>{actions.get(active)?.label}</strong><span className={c.error?'kd-error':''}>{c.error||c.hint}</span>
       <span className="kd-readout" ref={readout}/>
     </footer>

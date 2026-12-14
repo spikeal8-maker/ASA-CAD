@@ -12,7 +12,7 @@ import { toolIds } from './geometry';
 import type { DraftController } from './useDraftCommands';
 import type { DraftGeometry } from '../../../contracts/drafting';
 
-export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Actions;app:CadApplication;active:string}) {
+export function DraftPanel({c,actions,app,active,hidden,tree}:{hidden:boolean;tree:()=>void;c:DraftController;actions:Actions;app:CadApplication;active:string}) {
   const [expanded,expand]=useState(true);
   const [pages,togglePages]=useState(false);
   const [filter,search]=useState('');
@@ -21,9 +21,9 @@ export function DraftPanel({c,actions,app,active}:{c:DraftController;actions:Act
   const sheet=c.sheet;
   const items = c.list.map((e,i)=>({e,name:label(e)+' '+(i+1)+(e.text?' · '+e.text:'')}))
     .filter(x=>x.name.toLowerCase().includes(filter.trim().toLowerCase()));
-  return <aside className="kd-panel">
+  return <aside className="kd-panel" hidden={hidden}>
     <div className="kd-switch kd-panel-tabs">
-      <button aria-pressed={c.panel==='tree'} onClick={()=>c.showPanel('tree')}>{sheet?'Дерево чертежа':'Дерево фрагмента'}</button>
+      <button aria-pressed={c.panel==='tree'} onClick={tree}>{sheet?'Дерево чертежа':'Дерево фрагмента'}</button>
       <button aria-pressed={c.panel==='props'} onClick={()=>c.showPanel('props')}>Параметры</button>
     </div>
     <div className="kd-scroll">
