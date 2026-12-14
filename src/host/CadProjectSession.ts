@@ -1,11 +1,12 @@
 import type { CadProjectHost } from '../contracts/application';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
-import type { CadRecoveryRecord, CadRecoveryStore } from './CadRecoveryStore';
+import { PendingRecoveryError, sameRecovery, type CadRecoveryRecord, type CadRecoveryStore } from './CadRecoveryStore';
 
 export interface CadProjectSessionOptions {
   projectKey: string;
   host: CadProjectHost;
   recovery: CadRecoveryStore;
+  copyLocalDraft?: (document: CadDocument) => void | Promise<void>;
   mutationIdFactory?: () => string;
   now?: () => Date;
 }
@@ -24,6 +25,8 @@ export interface CadProjectSessionOpenResult {
 export class CadProjectSession {
   private revision: number | null = null;
   private revisionEpoch = 0;
+  private ownPending: CadRecoveryRecord | null = null;
+  private copied: CadRecoveryRecord | null = null;
 
   constructor(private readonly options: CadProjectSessionOptions) {
     if (!options.projectKey) throw new Error('projectKey is required');
@@ -39,6 +42,7 @@ export class CadProjectSession {
       this.options.recovery.load(this.options.projectKey),
     ]);
     this.revisionEpoch += 1;
+    this.ownPending = null;
     this.revision = remote.revision;
     return { document: remote.document, revision: remote.revision, recovery };
   }
@@ -55,7 +59,8 @@ export class CadProjectSession {
       pendingMutationId: mutationId,
     };
 
-    await this.options.recovery.save(record);
+    await this.options.recovery.save(record, this.options.copyLocalDraft ? this.ownPending : undefined);
+    if (this.options.copyLocalDraft && epoch === this.revisionEpoch) this.ownPending = record;
     const result = await this.options.host.save({
       document: record.document,
       baseRevision: record.baseRevision,
@@ -63,7 +68,35 @@ export class CadProjectSession {
     });
     this.acknowledgeRevision(result.revision, epoch);
     await this.options.recovery.clearAcknowledged(this.options.projectKey, mutationId);
+    if (this.ownPending === record) this.ownPending = null;
     return result;
+  }
+
+  get canCopyLocalDraft(): boolean { return !!this.options.copyLocalDraft; }
+
+  async localDraft(): Promise<CadRecoveryRecord | null> {
+    return this.options.copyLocalDraft ? this.options.recovery.load(this.options.projectKey) : null;
+  }
+
+  async keepLocalCopy(record: CadRecoveryRecord) {
+    if (!this.options.copyLocalDraft || record.projectKey !== this.options.projectKey) {
+      throw new Error('Черновик относится к другому проекту.');
+    }
+    const current = await this.localDraft();
+    if (!sameRecovery(current, record)) return { copied: false, next: current };
+    // If only cleanup failed, retry the compare/delete without duplicating the project.
+    if (!sameRecovery(this.copied, record)) {
+      await this.options.copyLocalDraft(record.document);
+      this.copied = record;
+    }
+    try {
+      await this.options.recovery.clear(this.options.projectKey, record);
+    } catch (error) {
+      if (error instanceof PendingRecoveryError) return { copied: true, next: await this.localDraft() };
+      throw new Error('Копия создана. Не удалось завершить восстановление. Повторите попытку.');
+    }
+    this.copied = null;
+    return { copied: true, next: null };
   }
 
   async retryRecovery(): Promise<{ revision: number } | null> {
