@@ -1,0 +1,1260 @@
+{
+  "format": "asa-cad-test-vectors/1",
+  "purpose": "Входы и независимые эталоны тестов. Не файл проекта и не скрипт импорта.",
+  "conventions": {
+    "axis": "Правосторонние XYZ, Z вверх. Все линейные величины в мм, объёмы в мм³. Углы в градусах.",
+    "shape": "center — центр тела, size и extent — габарит XYZ. У цилиндра один центр и ось симметрии.",
+    "ops": "Порядок steps обязателен. Каждый шаг создаёт значение по id. Сравнить только результат последнего шага. mirror отражает относительно плоскости через собственный центр с нормалью по axisNormal.",
+    "expected": "components — число связных объёмных компонент. contains и excludes — контрольные точки внутри материала или вне него. При разрешённом отказе сохранённые данные неизменны."
+  },
+  "cases": [
+    {
+      "id": "G01",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            30,
+            30,
+            30
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            10,
+            40,
+            40
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "D",
+          "op": "difference",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 18000,
+        "components": 2
+      }
+    },
+    {
+      "id": "G02",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            30,
+            30,
+            30
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            10,
+            40,
+            40
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "D",
+          "op": "difference",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        },
+        {
+          "id": "C",
+          "shape": "box",
+          "size": [
+            10,
+            10,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "D",
+            "C"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 19000,
+        "components": 1,
+        "contains": [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "G03",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            30,
+            30,
+            30
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            10,
+            40,
+            40
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "C",
+          "shape": "box",
+          "size": [
+            10,
+            10,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "D",
+          "op": "union",
+          "inputs": [
+            "A",
+            "C"
+          ]
+        },
+        {
+          "id": "E",
+          "op": "difference",
+          "inputs": [
+            "D",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 18000,
+        "components": 2,
+        "excludes": [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "G04-x-0",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "x",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 8000,
+        "components": 1,
+        "extent": [
+          20,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-x-5",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "x",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 10000,
+        "components": 1,
+        "extent": [
+          25,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-x-30",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            30,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "x",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 16000,
+        "components": 2,
+        "extent": [
+          50,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-y-0",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "y",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 8000,
+        "components": 1,
+        "extent": [
+          20,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-y-5",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "y",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 10000,
+        "components": 1,
+        "extent": [
+          25,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-y-30",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            30,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "y",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 16000,
+        "components": 2,
+        "extent": [
+          50,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-z-0",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "z",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 8000,
+        "components": 1,
+        "extent": [
+          20,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-z-5",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "z",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 10000,
+        "components": 1,
+        "extent": [
+          25,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G04-z-30",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            30,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "M",
+          "op": "mirror",
+          "input": "B",
+          "axisNormal": "z",
+          "about": "ownCenter"
+        },
+        {
+          "id": "E",
+          "op": "union",
+          "inputs": [
+            "A",
+            "M"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 16000,
+        "components": 2,
+        "extent": [
+          50,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G05-60-12",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            60,
+            40,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "cylinder",
+          "axis": "z",
+          "diameter": 12,
+          "height": 14,
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "C",
+          "op": "difference",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 22869.026644708,
+        "extent": [
+          60,
+          40,
+          10
+        ],
+        "components": 1,
+        "excludes": [
+          [
+            0,
+            0,
+            5
+          ]
+        ],
+        "throughHoleDiameter": 12
+      }
+    },
+    {
+      "id": "G05-60-14",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            60,
+            40,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "cylinder",
+          "axis": "z",
+          "diameter": 14,
+          "height": 14,
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "C",
+          "op": "difference",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 22460.619599741,
+        "extent": [
+          60,
+          40,
+          10
+        ],
+        "components": 1,
+        "excludes": [
+          [
+            0,
+            0,
+            5
+          ]
+        ],
+        "throughHoleDiameter": 14
+      }
+    },
+    {
+      "id": "G05-80-12",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            80,
+            40,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "cylinder",
+          "axis": "z",
+          "diameter": 12,
+          "height": 14,
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "C",
+          "op": "difference",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 30869.026644708,
+        "extent": [
+          80,
+          40,
+          10
+        ],
+        "components": 1,
+        "excludes": [
+          [
+            0,
+            0,
+            5
+          ]
+        ],
+        "throughHoleDiameter": 12
+      }
+    },
+    {
+      "id": "G05-80-14",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            80,
+            40,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "cylinder",
+          "axis": "z",
+          "diameter": 14,
+          "height": 14,
+          "center": [
+            0,
+            0,
+            5
+          ]
+        },
+        {
+          "id": "C",
+          "op": "difference",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 30460.619599741,
+        "extent": [
+          80,
+          40,
+          10
+        ],
+        "components": 1,
+        "excludes": [
+          [
+            0,
+            0,
+            5
+          ]
+        ],
+        "throughHoleDiameter": 14
+      }
+    },
+    {
+      "id": "G06-0",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            10,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "op": "rotate",
+          "input": "A",
+          "axis": "z",
+          "degrees": 0,
+          "about": "ownCenter"
+        },
+        {
+          "id": "C",
+          "op": "worldScale",
+          "input": "B",
+          "scale": [
+            2,
+            1,
+            1
+          ],
+          "about": "origin"
+        }
+      ],
+      "expected": {
+        "volume": 4000,
+        "extent": [
+          40,
+          10,
+          10
+        ],
+        "components": 1,
+        "allowExplicitRefusalBeforeCommit": false
+      }
+    },
+    {
+      "id": "G06-45",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            10,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "op": "rotate",
+          "input": "A",
+          "axis": "z",
+          "degrees": 45,
+          "about": "ownCenter"
+        },
+        {
+          "id": "C",
+          "op": "worldScale",
+          "input": "B",
+          "scale": [
+            2,
+            1,
+            1
+          ],
+          "about": "origin"
+        }
+      ],
+      "expected": {
+        "volume": 4000,
+        "extent": [
+          42.426406871,
+          21.213203436,
+          10
+        ],
+        "components": 1,
+        "allowExplicitRefusalBeforeCommit": true
+      }
+    },
+    {
+      "id": "G06-90",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            10,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "op": "rotate",
+          "input": "A",
+          "axis": "z",
+          "degrees": 90,
+          "about": "ownCenter"
+        },
+        {
+          "id": "C",
+          "op": "worldScale",
+          "input": "B",
+          "scale": [
+            2,
+            1,
+            1
+          ],
+          "about": "origin"
+        }
+      ],
+      "expected": {
+        "volume": 4000,
+        "extent": [
+          20,
+          20,
+          10
+        ],
+        "components": 1,
+        "allowExplicitRefusalBeforeCommit": false
+      }
+    },
+    {
+      "id": "G07",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            30,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "C",
+          "op": "intersection",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 0,
+        "components": 0,
+        "result": "valid-empty"
+      }
+    },
+    {
+      "id": "G08",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "C",
+          "op": "intersection",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 6000,
+        "components": 1,
+        "extent": [
+          15,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G09",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "shape": "box",
+          "size": [
+            20,
+            20,
+            20
+          ],
+          "center": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "C",
+          "op": "difference",
+          "inputs": [
+            "A",
+            "B"
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 2000,
+        "components": 1,
+        "extent": [
+          5,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "id": "G10",
+      "steps": [
+        {
+          "id": "A",
+          "shape": "box",
+          "size": [
+            60,
+            40,
+            10
+          ],
+          "center": [
+            0,
+            0,
+            5
+          ]
+        }
+      ],
+      "expected": {
+        "volume": 24000,
+        "extent": [
+          60,
+          40,
+          10
+        ],
+        "components": 1
+      }
+    }
+  ]
+}
