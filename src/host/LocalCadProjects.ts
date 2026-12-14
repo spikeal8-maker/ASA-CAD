@@ -2,7 +2,7 @@ import { createCadId, type CadDocumentId } from '../contracts/ids';
 import { validateDraft, type DraftDocument } from '../contracts/drafting';
 import { applyDrawingTemplate, type DrawingTemplate } from '../contracts/drawingTemplate';
 import type { CadProjectHost } from '../contracts/application';
-import { createEmptyCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
+import { createEmptyCadDocument, serializeCadDocument, type CadDocument, type CadPartDocument } from '../contracts/document';
 import { migrateCadDocument } from '../contracts/migrations';
 import { isLocalCadProjectId, type CadEditorMode } from '../browser/editorModes';
 import { LocalStorageCadProjectHost, DEFAULT_STANDALONE_CAD_STORAGE_KEY } from './LocalStorageCadProjectHost';
@@ -103,9 +103,9 @@ export class LocalCadProjects {
     return id;
   }
 
-  copyDraft(doc:DraftDocument, id:string, title:string, mode:CadEditorMode='kompas') {
+  copyDraft(doc:DraftDocument|CadPartDocument, id:string, title:string, mode:CadEditorMode='kompas') {
     if(!title.trim() || title.length>120 || this.envelope(id))throw Error('Проверьте название и адрес копии');
-    validateDraft(doc);
+    if(doc.kind!=='part')validateDraft(doc);
     const copy={...doc,title:title.trim(),documentId:createCadId<CadDocumentId>('doc')};
     this.storage.setItem(this.key(id)+':state',JSON.stringify({
       serializedDocument:serializeCadDocument(copy),revision:0,mutations:{},

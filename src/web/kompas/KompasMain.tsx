@@ -42,6 +42,14 @@ export function KompasMain(props: CadShellMainProps) {
   const stage = slotProps<React.ComponentProps<typeof CoincidentPartStage>>(props.modelContent, CoincidentPartStage);
   const sketchMode = stage?.activeWorkspace === 'sketch' && Boolean(stage.activeSketch);
   const support = stage?.activeSketch?.support;
+  // A loaded solid needs the whole phone stage. Respect subsequent manual panel toggles.
+  const seen = React.useRef<string | undefined>(undefined);
+  const loaded = stage?.document;
+  React.useLayoutEffect(() => {
+    if (!loaded || seen.current === loaded.documentId) return;
+    seen.current = loaded.documentId;
+    if (!desktop && loaded.bodies.length && !props.activeCommand) props.setActivePanel('closed');
+  }, [desktop, loaded, props.activeCommand, props.setActivePanel]);
   const sketchPlane: CadPlaneName | null = support === 'XY' || support === 'XZ' || support === 'YZ' ? support as CadPlaneName : null;
   const [extraTab, setExtraTab] = React.useState<'vars' | 'libs' | null>(null);
   const open = props.activePanel !== 'closed';

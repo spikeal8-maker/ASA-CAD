@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import type { DraftDocument } from '../../contracts/drafting';
+import type { ImportedProject } from './openDraft';
 import type { DrawingTemplate } from '../../contracts/drawingTemplate';
 import { CAD_MODES, localCadEditorPath, type CadEditorMode, type CadLaunchMode } from '../../browser/editorModes';
 import { parseCadClientRoute, type CadClientRoute } from '../../browser/routes';
@@ -52,7 +52,7 @@ export function LauncherApp() {
     if (route.kind === 'local-editor' && route.projectId === id) { dialog?.reopen?.(); return; }
     void navigation.go(localCadEditorPath(mode, id),undefined,session?.switchTab);
   };
-  const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate, imported?:DraftDocument) => {
+  const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate, imported?:ImportedProject) => {
     if (!dialog) return;
     const id = crypto.randomUUID();
     let failed = false;

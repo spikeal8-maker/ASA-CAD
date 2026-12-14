@@ -4,6 +4,7 @@ import { steps,isExtra } from './extraTools';
 import { construction,isConstruction } from './construction';
 import { SheetTabs } from './SheetTabs';
 import { editing,isEdit,type EditOp } from './operations';
+import { useDrawingSolid } from './DrawingSolidDialog';
 import { useModelViews } from './ModelViews';
 import { useDrawingFiles } from './DrawingFiles';
 import { StampEditor } from './StampEditor';
@@ -39,6 +40,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const readout=useRef<HTMLSpanElement>(null);
   const [collapsed,collapse]=useState(()=>compactScreen.matches);
   const files=useDrawingFiles(props.doc,c);
+  const solid=useDrawingSolid(props.doc,c,files.prepare);
   const views=useModelViews(props.app,c,files.prepare);
   const [rules,showRules]=useState(false);
   const openRules=()=>files.prepare(()=>showRules(true));
@@ -65,7 +67,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     else {collapse(false);c.showPanel('props');}
   }
   const editable=!!c.selected && c.mode==='select';
-  const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,
+  const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,...solid.commands,
     'draft.delete':{enabled:editable,execute:c.remove}, 'draft.copy':{enabled:editable,execute:c.copy},
     'draft.edit':{enabled:editable,execute:()=>{c.showPanel('props');collapse(false);}},
     'draft.svg':{execute:()=>files.prepare(()=>view.current?.output(false))}, 'draft.print':{execute:()=>files.prepare(()=>view.current?.output(true))},
@@ -112,7 +114,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     Escape:'command.cancel',Delete:'draft.delete', Enter:'draft.finish', F8:'draft.ortho', F7:'draft.grid', Home:'view.fit',
   }}>
     <DraftRibbon actions={actions}/>
-    {files.dialog}{views.dialog}
+    {files.dialog}{views.dialog}{solid.dialog}
     {rules&&<ConstraintEditor state={props.doc.kind==='fragment'?props.doc:c.sheet} c={c} app={props.app} close={()=>{showRules(false);c.start();}}/>}
     {stamp && c.sheet && <StampEditor setPendingEdit={props.setPendingEdit} app={props.app} sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}
       initial={stamp} close={()=>editStamp('')} save={()=>run(actions,'system.save')}/>}
@@ -135,6 +137,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           <Tool action={actions.get('draft.ortho')!} label="Орто"/>
           <i/>
           <Tool action={actions.get('drawing.layer')!} label={c.layer}/>
+          <button className="kd-tool kd-to-part" data-command-id="draft.toPart" aria-label="Создать 3D-деталь" title="Создать 3D-деталь" onClick={()=>run(actions,'draft.toPart')}>3D</button>
           <button className="kd-tool" aria-label="Параметрика и история" title="Параметрика и история" onClick={openRules}>ƒx <span>Параметрика</span></button>
           <ViewControls ref={fields} c={c} view={view}/>
           {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
