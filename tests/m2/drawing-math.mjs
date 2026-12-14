@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {defaultOptions,transform} from '../../src/web/kompas/drawing/operations';
+import {baseLayer} from '../../src/contracts/draftLayers';
 import {compute} from '../../src/web/kompas/drawing/extraTools';
 import {cutRound,crossings} from '../../src/web/kompas/drawing/curveIntersections';
 import {common,tangentSolution} from '../../src/web/kompas/drawing/curveMath';
@@ -17,6 +19,20 @@ const run=(id,points,refs=[])=>{
 };
 const axis=line([-80,0],[80,0]),side=line([0,-80],[0,80]),edge=line([40,-80],[40,80]);
 const a=circle(0,0,10),b=circle(40,0,10);
+for(const key of ['solid','hatch']){
+  const options={...defaultOptions,count:4};
+  assert.throws(()=>transform({...a,[key]:true},'divide',options));
+  const parts=transform({...a,[key]:false},'divide',options);
+  assert.equal(parts.length,4);parts.forEach(g=>validateGeometry(g));
+}
+const explicit={...line([0,0],[10,0]),layer:baseLayer};
+const implicit=line([10,0],[10,10]);
+const different={...line([10,0],[12,7]),layer:'Контур'};
+const joined=compute('joinChain',[[5,0]],[explicit],[explicit,implicit,different],5,6,'main');
+assert.deepEqual(joined.remove,[explicit.id,implicit.id]);
+assert.equal(joined.add[0].points.length,3);
+const guides=[explicit,implicit,different].map(e=>({...e,style:'auxiliary'}));
+assert.deepEqual(compute('removeGuides',[[5,0]],[guides[0]],guides,5,6,'main').remove,joined.remove);
 const [top,bottom,left,right]=run('slot',[[0,0],[70,0],[35,10]]);
 equal(top.points[0],[0,10]);equal(bottom.points[1],[70,-10]);
 equal(left.points[2],bottom.points[0]);equal(right.points[2],top.points[1]);

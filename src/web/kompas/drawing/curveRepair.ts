@@ -1,7 +1,9 @@
+import {baseLayer} from '../../../contracts/draftLayers';
 import {angle,distance,polar,type DraftGeometry as G,type DraftEntity as Entity,type Point} from '../../../contracts/drafting';
 import {delta,dot,isLinear,vertices} from './geometry';
 import {at,eps,normal,parameter,radius,turn,unit} from './curveMath';
 
+export const sameLayer=(a:Entity,b:Entity)=>(a.layer??baseLayer)===(b.layer??baseLayer);
 export function intersection(a:Point,b:Point,c:Point,d:Point){
   const n=unit(normal(c,d)),v=unit(angle(a,b)),k=dot(v,n);
   if(Math.abs(k)<eps)throw Error('Прямые параллельны');
@@ -36,7 +38,7 @@ export function chain(e:Entity,list:Entity[]){
   for(let side=0;side<2;side++){
     while(distance(points[0],points.at(-1)!)>eps){
       const p=points.at(-1)!;
-      const matches=list.filter(g=>g.layer===e.layer&&g.style===e.style&&isLinear(g)&&!ids.includes(g.id)&&g.points.some(q=>distance(q,p)<eps));
+      const matches=list.filter(g=>sameLayer(g,e)&&g.style===e.style&&isLinear(g)&&!ids.includes(g.id)&&g.points.some(q=>distance(q,p)<eps));
       if(matches.length>1)throw Error('В цепочке есть развилка');
       if(!matches.length)break;
       const g=matches[0];
@@ -50,7 +52,7 @@ export function chain(e:Entity,list:Entity[]){
 export function undoCorner(e:Entity,list:Entity[]){
   const [x,y]=e.points.slice(-2);
   function attached(p:Point){
-    const hits=list.filter(g=>g.id!==e.id&&g.layer===e.layer&&(isLinear(g)||g.type==='polyline')&&
+    const hits=list.filter(g=>g.id!==e.id&&sameLayer(g,e)&&(isLinear(g)||g.type==='polyline')&&
       (distance(g.points[0],p)<eps||distance(g.points.at(-1)!,p)<eps));
     if(hits.length!==1)throw Error('Укажите фаску или скругление между двумя сторонами');
     const g=hits[0],start=distance(g.points[0],p)<eps;
