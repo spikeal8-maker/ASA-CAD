@@ -32,9 +32,16 @@ export function gridCopies(source:DraftEntity[],opts:typeof defaultOptions,inter
     throw Error('Укажите по одному ненулевому шагу одного знака между соседними столбцами');
   const shifts=[0];
   for(const gap of gaps)shifts.push(shifts.at(-1)!+gap);
-  return source.flatMap(e=>{
-    const copies=transform(e,'array',gaps.length?{...opts,x:1}:opts);
-    if(!gaps.length)return copies;
-    return copies.map((_,i)=>translated(e,[shifts[(i+1)%opts.nx],Math.floor((i+1)/opts.nx)*opts.y]));
+  const copySources=source.map(e=>e.id);
+  const add=source.flatMap(e=>{
+    if(e.source&&!copySources.includes(e.source)||e.links?.some(ref=>ref&&!copySources.includes(ref.id)))
+      throw Error('Добавьте измеряемый объект в группу массива');
+    const free={...e,links:undefined};
+    const copies=transform(free,'array',gaps.length?{...opts,x:1}:opts);
+    return copies.map((copy,i)=>{
+      const moved=gaps.length?translated(free,[shifts[(i+1)%opts.nx],Math.floor((i+1)/opts.nx)*opts.y]):copy;
+      return {...moved,links:e.links};
+    });
   });
+  return {add,copySources};
 }

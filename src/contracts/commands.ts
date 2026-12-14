@@ -67,7 +67,7 @@ export type CadCommandId =
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
 
 export interface CadCommandMap {
-  'draft.batch': {sheetId?:CadSheetId; add:DraftGeometry[]; remove:CadDraftId[]};
+  'draft.batch': {sheetId?:CadSheetId; add:DraftGeometry[]; remove:CadDraftId[]; copySources?:CadDraftId[]};
   'draft.layers': { sheetId?: CadSheetId; layers:DraftLayer[] };
   'draft.create': { sheetId?: CadSheetId; geometry: DraftGeometry };
   'draft.update': { sheetId?: CadSheetId; entityId: CadDraftId; geometry: DraftGeometry };
