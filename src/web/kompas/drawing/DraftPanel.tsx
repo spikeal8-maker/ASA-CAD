@@ -54,7 +54,7 @@ export function DraftPanel({c,actions,app,active,tree}:{tree:()=>void;c:DraftCon
         </div>
 
       </> : <>
-        <div className="kd-subtitle">{g?label(g):actions.get(active)?.label}</div>
+        <div className="kd-subtitle">{c.auto?'Автолиния · '+(c.arcStep?'Дуга':'Отрезок'):g?label(g):actions.get(active)?.label}</div>
         <p className="kd-tip">{c.selected && c.mode==='select' ? 'Измените параметры или перетащите объект на поле.' : c.hint}</p>
         {c.error && <p className="kd-alert" role="alert">{c.error}</p>}
         {c.extra?<div className="kd-form">
@@ -65,8 +65,8 @@ export function DraftPanel({c,actions,app,active,tree}:{tree:()=>void;c:DraftCon
           {['copyPath','copyRings','dividePoints'].includes(c.extra)&&<label>Число позиций<input type="number" min="2" max="100" value={c.instances} onChange={e=>c.setInstances(Number(e.target.value))}/></label>}
           <button disabled={!c.points.length} onClick={c.backPoint}>На шаг назад</button>
           <button onClick={()=>c.start()}>Отмена</button>
-        </div>:c.build?<div className="kd-form">
-          {!['guideX','guideY','normalMid','bisector','halfPoint'].includes(c.build)&&lineStyle(c.style,c.setStyle)}
+        </div>:c.build||c.auto&&c.arcStep?<div className="kd-form">
+          {(!c.build||!['guideX','guideY','normalMid','bisector','halfPoint'].includes(c.build))&&lineStyle(c.style,c.setStyle)}
           {c.points.map(([x,y],i)=><div key={i}>Точка {i+1}　 X {+x.toFixed(3)}　 Y {+y.toFixed(3)}</div>)}
           <small>Щёлкните на листе или задайте X и Y на панели над ним. Enter подтверждает координаты.</small>
           <div className="kd-switch"><button disabled={!c.points.length} onClick={c.backPoint}>Шаг назад</button>

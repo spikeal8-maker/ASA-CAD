@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {curveDistance} from '../../src/web/kompas/drawing/pickTarget';
 import {defaultOptions,transform} from '../../src/web/kompas/drawing/operations';
 import {baseLayer} from '../../src/contracts/draftLayers';
 import {compute} from '../../src/web/kompas/drawing/extraTools';
@@ -56,6 +57,22 @@ const curved=entity('arc',[0,0],[10,0],[-10,0]);
 const parts=cutRound(curved,[0,10],[line([-5,0],[-5,20]),line([5,0],[5,20])],false);
 assert.equal(parts.length,2);
 near(parts[0].points[2][0],5);near(parts[1].points[1][0],-5);
+const atLength=(e,cut)=>transform(e,'divide',{...defaultOptions,byLength:true,cut});
+const diagonal=line([3,5],[9,13]);
+equal(atLength(diagonal,2.5)[0].points[1],[4.5,7]);
+const quarter=entity('arc',[0,0],[0,-10],[10,0]);
+near(curveDistance(diagonal,[0,1]),5);
+near(curveDistance(quarter,[0,10]),Math.sqrt(200));
+near(curveDistance(quarter,[3,-4]),5);
+near(curveDistance(circle(0,0,10),[0,11]),1);
+for(const [e,p] of [[quarter,[Math.sqrt(50),-Math.sqrt(50)]],[circle(0,0,10),[Math.sqrt(50),Math.sqrt(50)]]]){
+  const pair=atLength(e,Math.PI*2.5);
+  equal(pair[0].points[2],p);equal(pair[1].points[1],p);
+  for(const g of pair)validateGeometry(g);
+}
+for(const cut of [0,-1,10,11,NaN])assert.throws(()=>atLength(diagonal,cut));
+assert.throws(()=>atLength(quarter,5*Math.PI));
+assert.throws(()=>atLength({...circle(0,0,10),solid:true},2));
 for(const k of [-2,-1,-0.5,0.5,1,2]){
   for(const records of [['LWPOLYLINE',90,2,70,0,10,0,20,0,42,k,10,20,20,0],
     ['POLYLINE',70,0,0,'VERTEX',10,0,20,0,42,k,0,'VERTEX',10,20,20,0,0,'SEQEND']]){

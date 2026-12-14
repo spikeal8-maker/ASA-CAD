@@ -58,7 +58,13 @@
   .kd-workspace .kd-sheets {height:38px}
   .kd-workspace .kd-sheets button {height:34px;padding-inline:6px}
 }
+.kd-chain {display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:2px;background:var(--k-instr)}
+.kd-chain button {color:var(--k-text);border:1px solid var(--k-frame);font-size:13px;padding:3px 8px;background:var(--k-field)}
+.kd-chain button[aria-pressed=true] {background:#1767a8;color:white}
+.kd-chain button:disabled {opacity:.5}
 @media(max-width:680px){
+  .kd-chain button {font-size:12px;padding:2px 5px;min-height:34px}
+  .kd-workspace .kd-coordinates label input:not(:read-only) {width:clamp(54px,21vw,100px);font-size:16px}
   .kd-palette-list {columns:2;padding:4px;column-gap:4px}
   .kd-workspace .kd-portable .kd-palette .kd-tool {font-size:13px;gap:4px;padding-inline:3px}
   .kd-workspace .kd-viewbar {width:100%}

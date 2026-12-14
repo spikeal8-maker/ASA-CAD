@@ -3,7 +3,7 @@ import type { DraftController } from './useDraftCommands';
 
 export function OperationPanel({c,op}:{c:DraftController;op:EditOp}){
   const {values:v,set,apply}=c.ops;
-  const number=(key:Exclude<keyof typeof v,'axis'|'copy'>,name:string)=><label>{name}
+  const number=(key:Exclude<keyof typeof v,'axis'|'copy'|'byLength'>,name:string)=><label>{name}
     <input type="number" step="any" defaultValue={v[key]} required onChange={e=>set({...v,[key]:e.target.valueAsNumber})}/></label>;
   if(op==='copyVector'||op==='reflectLine')return <div className="kd-form">
     <strong>{!c.selected?'Выберите объект':c.points.length?'Укажите вторую точку':'Укажите первую точку'}</strong>
@@ -11,7 +11,14 @@ export function OperationPanel({c,op}:{c:DraftController;op:EditOp}){
     <button onClick={()=>c.start()}>Отмена</button></div>;
   if(['polarArray','divide','explode'].includes(op))return <form className="kd-form" onSubmit={e=>{e.preventDefault();apply(op);}}>
     {op==='polarArray'&&<>{number('ox','Центр X')}{number('oy','Центр Y')}{number('sweep','Угол массива, °')}</>}
-    {op!=='explode'&&number('count',op==='divide'?'Число частей':'Всего позиций')}
+    {op==='divide'&&c.selected&&<strong>{inspect(c.selected)}</strong>}
+    {op==='divide'&&<label>Способ деления<select value={v.byLength?'length':'equal'}
+      onChange={e=>set({...v,byLength:e.target.value==='length'})}>
+      <option value="equal">На равные части</option><option value="length">По длине от начала</option>
+    </select></label>}
+    {op==='divide'&&v.byLength?<div key="length">{number('cut','От начала, мм')}
+      <small>Для дуги и окружности длина отсчитывается против часовой стрелки от исходной точки.</small></div>
+      :op!=='explode'&&number('count',op==='divide'?'Число частей':'Всего позиций')}
     <button type="submit" className="kd-primary" disabled={!c.selected}>Применить</button>
     <button type="button" onClick={()=>c.start()}>Отмена</button>
   </form>;
