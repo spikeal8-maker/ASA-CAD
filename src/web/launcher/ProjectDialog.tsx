@@ -1,5 +1,5 @@
 import { DraftFilePicker } from './DraftFilePicker';
-import type { DraftDocument } from '../../contracts/drafting';
+import type { ImportedProject } from './openDraft';
 import { useState } from 'react';
 import type { DrawingTemplate } from '../../contracts/drawingTemplate';
 import type { CadEditorMode } from '../../browser/editorModes';
@@ -13,7 +13,7 @@ const suggested = { part:'Новая деталь', assembly:'Новая сбо�
 
 export function ProjectDialog(props: {
   initialKind?:CadDocumentKind;
-  onImport(doc:DraftDocument):void;
+  onImport(doc:ImportedProject):void;
   error: string; kind: 'new' | 'open'; mode: CadEditorMode; projects: LocalCadProject[];
   onCreate(title: string, kind: CadDocumentKind, template:DrawingTemplate): void; onOpen(id: string): void; onClose(): void;
 }) {

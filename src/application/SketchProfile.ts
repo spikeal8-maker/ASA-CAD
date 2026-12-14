@@ -223,6 +223,12 @@ function outlineSelfIntersects(outline: CadPoint2[]): boolean {
   return false;
 }
 
+/** Compare already validated contours without rebuilding every edge for each possible hole. */
+export function profileLoopRelation(outer: CadProfileLoop, other: CadProfileLoop) {
+  if (outlinesIntersect(outer.outline, other.outline)) return 'intersect';
+  return pointInPolygon(other.outline[0], outer.outline) ? 'inside' : 'outside';
+}
+
 function outlinesIntersect(a: CadPoint2[], b: CadPoint2[]): boolean {
   for (let i = 0; i < a.length; i += 1) {
     for (let j = 0; j < b.length; j += 1) {

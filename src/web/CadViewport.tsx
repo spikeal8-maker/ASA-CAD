@@ -345,11 +345,6 @@ export function CadViewport({
         };
         interactionRef.current = { setSelectionMode, setView, setSelectedBodyId, setSelectedPlane };
         refreshMaterials();
-        const pendingViewCommand = viewCommandRef.current;
-        if (pendingViewCommand && appliedViewSequenceRef.current !== pendingViewCommand.sequence) {
-          setView(pendingViewCommand.view);
-          appliedViewSequenceRef.current = pendingViewCommand.sequence;
-        }
 
         const setPointer = (event: PointerEvent) => {
           const rect = renderer.domElement.getBoundingClientRect();
@@ -612,6 +607,11 @@ export function CadViewport({
         const observer = new ResizeObserver(resize);
         observer.observe(host);
         resize();
+        const pendingViewCommand = viewCommandRef.current;
+        if (pendingViewCommand && appliedViewSequenceRef.current !== pendingViewCommand.sequence) {
+          setView(pendingViewCommand.view);
+          appliedViewSequenceRef.current = pendingViewCommand.sequence;
+        }
 
         cleanup = () => {
           interactionRef.current = null;

@@ -1,7 +1,7 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { serializeCadDocument } from '../../../contracts/document';
 import type { DraftDocument } from '../../../contracts/drafting';
-import { openDraft } from '../../launcher/openDraft';
+import { openDraft, type ImportedProject } from '../../launcher/openDraft';
 import { LocalEditorContext } from '../../launcher/LocalEditorContext';
 import type { DraftController } from './useDraftCommands';
 import { writeDxf } from './dxf';
@@ -9,7 +9,7 @@ import { writeDxf } from './dxf';
 type NativePicker={showSaveFilePicker?:(options:{suggestedName:string})=>Promise<FileSystemFileHandle>};
 const hasPicker=typeof (window as NativePicker).showSaveFilePicker==='function';
 type Operation='saveAs'|'import'|'download'|'dxf'|'help';
-function download(name:string,data:string,type:string) {
+export function download(name:string,data:string,type:string) {
   const blob=new Blob([data],{type}), link=document.createElement('a');
   link.href=URL.createObjectURL(blob);link.download=name.replace(/[\\/:*?"<>|]/g,'_');
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
@@ -18,7 +18,7 @@ export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
   const local=useContext(LocalEditorContext)?.session;
   const [op,show]=useState<Operation>();
   const [error,warn]=useState(''), [title,set]=useState('');
-  const [incoming,load]=useState<DraftDocument>(), [note,report]=useState('');
+  const [incoming,load]=useState<ImportedProject>(), [note,report]=useState('');
   const dialog=useRef<HTMLDialogElement>(null);
   const close=()=>show(undefined);
   useLayoutEffect(()=>{
@@ -77,7 +77,7 @@ export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
       <p>Колесо — масштаб, средняя кнопка — сдвиг, F7 — сетка, F8 — ортогональность, Alt — без привязок, Esc — отмена команды.</p>
       <p>Ctrl+S — сохранить в проекте. Для переноса используйте файл ASA-CAD. Файл печати содержит активный лист.</p>
     </article>:<>
-      {op==='import'&&<label>Чертёж ASA-CAD или текстовый DXF<input type="file" accept=".json,.dxf" onChange={e=>{
+      {op==='import'&&<label>Деталь, чертёж ASA-CAD или текстовый DXF<input type="file" accept=".json,.dxf" onChange={e=>{
         const file=e.target.files?.[0]; if(file)void attempt(()=>read(file));}}/></label>}
       <label>Имя {op==='import'||op==='saveAs'?'проекта':'файла'}<input value={title} maxLength={120} onChange={e=>set(e.target.value)}/></label>
       <p>{op==='dxf'?'DXF R12 · 1:1, мм. Только линии, полилинии, точки, окружности и дуги видимых слоёв. Без оформления, размеров, эллипсов и штриховки.':

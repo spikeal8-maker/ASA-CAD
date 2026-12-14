@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { localCadEditorPath, type CadEditorMode } from '../../browser/editorModes';
 import type { CadClientRoute } from '../../browser/routes';
-import type { CadDocumentKind } from '../../contracts/document';
+import type { CadDocumentKind, CadPartDocument } from '../../contracts/document';
 import type { DraftDocument } from '../../contracts/drafting';
 import type { LocalCadProjects } from '../../host/LocalCadProjects';
 import type { CadHistoryNavigation } from './CadHistoryNavigation';
@@ -47,7 +47,7 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
     const i=tabs.findIndex(t=>t.id===id), next=tabs[i+1]??tabs[i-1];
     void navigation.go(next?localCadEditorPath(next.mode,next.id):'/',remove);
   }
-  function copy(doc:DraftDocument,title:string,open:boolean) {
+  function copy(doc:DraftDocument|CadPartDocument,title:string,open:boolean) {
     const id=crypto.randomUUID();
     const store=()=>{catalog.copyDraft(doc,id,title,mode);return true;};
     if(open){

@@ -38,7 +38,7 @@ const manage=['drawing.layer','draft.newSheet','drawing.sheet','drawing.stamp','
 export const menus={
   Правка:['system.undo','system.redo',...edits,...moreEdits,...editGroups.flatMap(g=>g[1]),'draft.offset','draft.delete'],
   Выделить:['draft.select','draft.edit','command.cancel'],
-  Вид:[...view,'draft.grid'],Вставка:[...projections,'draft.text','draft.import','draft.newSheet'],
+  Вид:[...view,'draft.grid'],Вставка:['draft.toPart',...projections,'draft.text','draft.import','draft.newSheet'],
   Черчение:[...geometry,...curveGroups.flatMap(g=>g[1]),...Object.keys(construction).map(k=>'draft.'+k)],Ограничения:limits,Оформление:[...dimensions,...annotations],
   Диагностика:inspection,Управление:manage,Настройка:['draft.grid','draft.snap','draft.ortho','drawing.layer'],
   Приложения:io,Окно:['system.new','system.open','draft.tree','draft.properties'],Справка:['draft.help'],
@@ -66,7 +66,7 @@ export function DraftRibbon({actions}:{actions:Actions}) {
   ];
   const changes:PaletteGroup[]=[...editGroups,['Преобразования',edits],['Копирование и разбиение',moreEdits],['Углы и смещения',['draft.chamfer','draft.fillet','draft.offset']],['Объект',['draft.select','draft.edit','draft.delete']]];
   const selected:PaletteGroup[]=mode===0?groups:mode===1?[
-    groups[0],['Управление',manage],['Файлы',[...io,'draft.saveAs','draft.printPreview']],['Вид',view],['Диагностика',inspection],
+    groups[0],['Управление',['draft.toPart',...manage]],['Файлы',[...io,'draft.saveAs','draft.printPreview']],['Вид',view],['Диагностика',inspection],
   ]:[groups[0],['Размеры',dimensions],['Обозначения',annotations],['Лист',manage],['Экспорт',io]];
   const popup=palette&&<CommandPalette actions={actions} palette={palette} close={()=>show(undefined)}/>;
   function expand(name:string,sections:PaletteGroup[]){
@@ -78,7 +78,7 @@ export function DraftRibbon({actions}:{actions:Actions}) {
     {popup}
     {expand('Геометрия',curves)}{expand('Правка',changes)}
     {expand('Размеры',[['Размеры',dimensions],['Обозначения',annotations]])}
-    {expand('Ещё',[['Файл',[...files,...io]],['Управление',manage],['Вид',[...view,'draft.ortho','draft.snap','draft.grid']],['Виды',projections],['Ограничения',limits],['Диагностика',inspection],['Справка',['draft.help']]])}
+    {expand('Ещё',[['Файл',[...files,...io]],['Управление',manage],['Вид',[...view,'draft.ortho','draft.snap','draft.grid']],['Виды',['draft.toPart',...projections]],['Ограничения',limits],['Диагностика',inspection],['Справка',['draft.help']]])}
   </div>;
   return <div className="kd-ribbon" role="toolbar" data-palette={mode} aria-label="Черчение">
     {popup}
