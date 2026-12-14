@@ -3,9 +3,11 @@ import {distance,type DraftEntity as E,type Point} from './drafting';
 import {evaluator,curveShape,type CurvePlan} from './curvePlan';
 import {delta,dot,isLinear,parameter,at,radius} from './curveBase';
 
-export type Clip={id:CadDraftId;index:number;count:number;start:boolean};
+import {pairRoots} from './curvePairs';
+export type Profiles=Map<CadDraftId,CurvePlan>;
+export type Clip={side?:number;id:CadDraftId;index:number;count:number;start:boolean};
 type Objects=Map<CadDraftId,E>;
-function roots(plan:CurvePlan,e:E){
+export function roots(plan:CurvePlan,e:E,ends=false){
   if(!isLinear(e)&&e.type!=='circle'&&e.type!=='arc')return [];
   const f=evaluator(plan),[a,b]=e.points,dir=delta(a,b);
   const residual=(t:number)=>{
@@ -28,11 +30,16 @@ function roots(plan:CurvePlan,e:E){
         if(residual(m)*y>0)l=m;else r=m;
       }
       const t=(l+r)/2,p=f(t);
-      if(distance(p,at(e,parameter(e,p)))<1e-6&&t>plan.lo+1e-7&&t<plan.hi-1e-7)out.push(t);
+      if(distance(p,at(e,parameter(e,p)))<1e-6&&(ends||t>plan.lo+1e-7&&t<plan.hi-1e-7))out.push(t);
     }
     lo=hi;y=z;
   }
-  return out;
+  if(ends)for(const t of [plan.lo,plan.hi]){
+    const p=f(t);
+    if(Math.abs(residual(t))<1e-7&&distance(p,at(e,parameter(e,p)))<1e-6&&
+      !out.some(u=>distance(f(u),p)<1e-7))out.push(t);
+  }
+  return out.sort((a,b)=>a-b);
 }
 function attach(plan:CurvePlan,map:Objects){
   const controls=plan.controls.slice();
@@ -46,34 +53,68 @@ function attach(plan:CurvePlan,map:Objects){
   }
   return {...plan,controls};
 }
-export function clipAt(input:CurvePlan,map:Objects,p:Point){
+function intersections(plan:CurvePlan,edge:E,others:Profiles){
+  const q=others.get(edge.id);
+  if(q)return pairRoots(plan,q);
+  return roots(plan,edge).map(t=>({t,side:undefined}));
+}
+export function effective(input:CurvePlan,map:Objects,others:Profiles){
   const plan=attach(input,map);
-  if(plan.clip)throw Error('Сначала снимите предыдущее усечение в ƒx → Построения');
+  let {lo,hi}=plan;
+  if(plan.secondClip&&(!plan.clip||plan.clip.start===plan.secondClip.start))throw Error('Проверьте стороны усечения');
+  for(const clip of [plan.clip,plan.secondClip]){
+    if(!clip)continue;
+    const edge=map.get(clip.id);
+    const hits=edge&&intersections(plan,edge,others),hit=hits?.[clip.index];
+    if(!hit||!hits||hits.length!==clip.count||hit.side!==clip.side||typeof clip.start!=='boolean'||
+      hits.some(v=>v!==hit&&Math.abs(v.t-hit.t)<1e-7))
+      throw Error('Изменились пересечения или потеряна граница усечения кривой.');
+    if(clip.start)lo=hit.t;else hi=hit.t;
+  }
+  if(!(hi-lo>1e-8))throw Error('Границы усечения пересеклись');
+  return {...plan,lo,hi};
+}
+export function segments(input:CurvePlan,map:Objects,others:Profiles){
+  if(!input.gap)return [effective(input,map,others)];
+  if(!input.clip||!input.secondClip||input.clip.start||!input.secondClip.start)throw Error('Проверьте границы выреза');
+  const parts=[input.clip,input.secondClip].map(clip=>effective({...input,clip,gap:undefined,secondClip:undefined},map,others));
+  if(parts[0].hi+1e-7>=parts[1].lo)throw Error('Границы выреза пересеклись');
+  return parts;
+}
+export function clipAt(input:CurvePlan,map:Objects,p:Point,others:Profiles=new Map(),self?:CadDraftId){
+  if(input.secondClip)throw Error('Две границы уже заданы. Снимите усечение в ƒx → Построения.');
+  const plan=attach(input,map),visible=effective(input,map,others);
   const hits=[...map.values()].flatMap(e=>{
-    const values=roots(plan,e);
-    return values.map((t,index)=>({id:e.id,index,count:values.length,t}));
-  }).sort((a,b)=>a.t-b.t);
-  if(!hits.length)throw Error('Нет пересечения с отрезком, дугой или окружностью');
-  const path=curveShape(plan).points;
+    if(e.id===self)return [];
+    const values=intersections(plan,e,others);
+    return values.map(({t,side},index)=>({id:e.id,index,count:values.length,t,side}));
+  }).filter(h=>h.t>visible.lo+1e-7&&h.t<visible.hi-1e-7).sort((a,b)=>a.t-b.t);
+  if(!hits.length)throw Error('Нет однозначного пересечения внутри кривой');
+  const path=curveShape(visible).points;
   let best=Infinity,position=0;
   for(let i=1;i<path.length;i++){
     const v=delta(path[i-1],path[i]),q=delta(path[i-1],p);
     const t=Math.max(0,Math.min(1,dot(q,v)/dot(v,v)));
     const d=Math.hypot(q[0]-t*v[0],q[1]-t*v[1]);
-    if(d<best){best=d;position=(i-1+t)/(path.length-1);}
+    if(d<best){best=d;position=visible.lo+(visible.hi-visible.lo)*(i-1+t)/(path.length-1);}
   }
-  const start=position<.5;
-  const h=start?hits[0]:hits.at(-1)!;
-  if(hits.some(v=>v!==h&&Math.abs(v.t-h.t)<1e-7))throw Error('Неоднозначная граница усечения');
-  const {id,index,count}=h;
-  return {...input,clip:{id,index,count,start}};
-}
-export function linkedCurve(input:CurvePlan,map:Objects){
-  const plan=attach(input,map),clip=plan.clip;
-  if(!clip)return curveShape(plan);
-  const edge=map.get(clip.id);
-  const hits=edge&&roots(plan,edge);
-  if(!hits||hits.length!==clip.count||hits[clip.index]===undefined)
-    throw Error('Изменилось число пересечений сплайна. Проверьте границу усечения.');
-  return curveShape({...plan,[clip.start?'lo':'hi']:hits[clip.index]});
+  function boundary(h:typeof hits[number],start:boolean){
+    if(hits.some(v=>v!==h&&Math.abs(v.t-h.t)<1e-7))throw Error('Неоднозначная граница усечения');
+    const {id,index,count,side}=h;
+    return {id,index,count,start,...(side===undefined?{}:{side})};
+  }
+  const left=hits.filter(h=>h.t<position).at(-1),right=hits.find(h=>h.t>=position);
+  const closed=plan.mode.startsWith('ellipse')&&plan.mode!=='ellipseArc'&&visible.lo===0&&visible.hi===1;
+  if(left&&right){
+    if(input.clip)throw Error('Сначала снимите предыдущее усечение');
+    return {...input,gap:true,clip:boundary(left,false),secondClip:boundary(right,true)};
+  }
+  if(closed){
+    if(hits.length<2)throw Error('Нужны два пересечения эллипса');
+    return {...input,clip:boundary(hits[0],true),secondClip:boundary(hits.at(-1)!,false)};
+  }
+  const start=!left;
+  if(input.clip?.start===start)throw Error('Этот конец уже усечён. Сначала снимите его границу.');
+  const clip=boundary((left??right)!,start);
+  return input.clip?{...input,secondClip:clip}:{...input,clip};
 }

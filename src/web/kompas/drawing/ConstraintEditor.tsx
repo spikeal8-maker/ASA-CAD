@@ -33,9 +33,13 @@ export function ConstraintEditor({state,c,app,close}:Props){
   async function run(param:ParamAction,next=-1){
     if(busy)return;
     warn('');lock(true);
+    if(param.op==='modify')focus(param.key);
+    if(param.op==='build')focus(undefined);
     try{
       const result=await app.execute({id:'draft.batch',payload:{sheetId:c.sheet?.id,add:[],remove:[],param}});
-      if(result.ok){choose(next);offer(undefined);filter('');}
+      if(result.ok){
+        choose(next);offer(undefined);filter('');
+      }
       else warn(result.error?.message??'Ошибка перестроения');
     }finally{lock(false);}
   }
@@ -45,12 +49,14 @@ export function ConstraintEditor({state,c,app,close}:Props){
     choose(i);warn('');
     dialog.current?.scrollTo({top:0});
   }
+  const curves=(state.features??[]).flatMap((f,i)=>f.plan.kind==='curve'&&f.plan.rules?.length?
+    [{key:f.key,label:(i+1)+' · '+f.name,count:f.plan.rules.length}]:[]);
   const rows=rules.map((r,i)=>({i,title:ruleNames[r.kind]+' '+r.ids.map(id=>order.get(id)).join(' / ')+
     (r.value?' = '+r.value+(r.kind==='angle'?'°':' мм'):'')+(r.off?' · откл.':'')})).reverse();
   return <dialog className="kd-rel" ref={dialog} aria-label="Параметрика и история" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <fieldset disabled={busy}>
       <div className="kd-rel-line">
-        <button aria-pressed={tab===0} onClick={()=>show(0)}>Ограничения · {rules.filter(r=>!r.off).length}</button>
+        <button aria-pressed={tab===0} onClick={()=>show(0)}>Ограничения · {rules.filter(r=>!r.off).length+curves.reduce((n,f)=>n+f.count,0)}</button>
         <button aria-pressed={tab===3} onClick={()=>show(3)}>Построения · {state.features?.length??0}</button>
         <button aria-pressed={tab===1} onClick={()=>show(1)}>Массивы · {state.repeats?.length??0}</button>
         <button aria-pressed={tab===2} onClick={()=>show(2)}>История · {cursor}/{length}</button>
@@ -68,6 +74,9 @@ export function ConstraintEditor({state,c,app,close}:Props){
           </div>}
         </div>
         <section>
+          {curves.map(f=><button key={f.key} onClick={()=>{focus(f.key);show(3);dialog.current?.scrollTo({top:0});}}>
+            {f.label} · Связи точек ({f.count})
+          </button>)}
           <strong>PlaneGCS · {eq?.dof==null?'нет оценки':eq.dof+' степ. свободы'}</strong>
           <small>Для связанных объектов{eq?.redundant?' · избыточные связи':''}</small>
           {candidate?<div>
