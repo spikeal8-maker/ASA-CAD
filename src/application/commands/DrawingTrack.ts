@@ -1,7 +1,7 @@
 import {ruleNames,type DrawingState,type Revision} from '../../contracts/drawingRules';
 import type {CadCommand} from '../../contracts/commands';
 
-export type DraftCmd=CadCommand<'draft.create'|'draft.delete'|'draft.update'|'draft.batch'>;
+export type DraftCmd=CadCommand<'draft.create'|'draft.delete'|'draft.update'|'draft.batch'|'draft.layers'>;
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 
 function changes(from:DrawingState,to:DrawingState):Revision{
@@ -11,11 +11,13 @@ function changes(from:DrawingState,to:DrawingState):Revision{
     if(!same(entity,byId.get(entity.id)))items.push({index,entity});
   });
   return {items,
+    ...(from.layers&&!same(from.layers,to.layers)?{layers:from.layers}:{}),
     ...(from.equations&&!same(from.equations,to.equations)?{equations:from.equations}:{}),
     ...(from.patterns&&!same(from.patterns,to.patterns)?{patterns:from.patterns}:{}),
     ...(from.repeats&&!same(from.repeats,to.repeats)?{repeats:from.repeats}:{})};
 }
 function label(cmd:DraftCmd,a:DrawingState,b:DrawingState){
+  if(cmd.id==='draft.layers')return 'Слои · '+cmd.payload.layers.length;
   if(cmd.id==='draft.create')return 'Построение · '+b.entities.length;
   if(cmd.id==='draft.delete')return 'Удаление';
   if(cmd.id==='draft.update')return 'Изменение объекта';
@@ -62,7 +64,7 @@ export function replay(state:DrawingState,index:number){
       list.splice(index,0,structuredClone(entity));
     }
     state.entities=list;
-    for(const key of ['equations','repeats','patterns'] as const){
+    for(const key of ['equations','repeats','patterns','layers'] as const){
       if(put[key])Object.assign(state,{[key]:structuredClone(put[key])});
       else if(remove[key])delete state[key];
     }

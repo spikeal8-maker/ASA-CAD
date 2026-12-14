@@ -32,6 +32,16 @@ export function solveSheet(state:DrawingState,input:DrawingRule[],solver:CadSket
     const e=byId.get(r.ids[1-i])!,p=port(e,r.ports![1-i]);
     e.points=e.points.map(([x,y])=>[x+(base[0]-p[0]),y+(base[1]-p[1])]);
   }
+  // PlaneGCS can stall on a zero coordinate difference. Preserve the
+  // signed branch for existing projections and seed a positive one at zero.
+  for(const r of active){
+    if(r.kind!=='dx'&&r.kind!=='dy'||fixed.has(r.ids[0]))continue;
+    const e=byId.get(r.ids[0])!,[a,b]=e.points;
+    const axis=r.kind==='dx'?0:1;
+    if(Math.abs(b[axis]-a[axis])<1e-10){
+      e.points=[a,axis===0?[a[0]+r.value!,b[1]]:[b[0],a[1]+r.value!]];
+    }
+  }
   const movable=active.filter(r=>r.kind==='fixed'||r.ids.some(id=>!fixed.has(id)));
   const stats=targets.length?solveSketch(targets,movable,solver):{dof:null,redundant:false};
   verifyRules(state.entities,active);

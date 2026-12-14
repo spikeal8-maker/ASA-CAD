@@ -42,6 +42,8 @@ await exercise('operations',async({p,action,draw,save,snap,key,click,button,canv
   const sample=[145,105];
   for(const op of ['vertical','horizontal','perpendicular','parallel','equal']){
     await draw('draft.'+op,...(op==='horizontal'||op==='vertical'?[]:op==='equal'?[[70,115]]:[[65,80]]),sample);
+    // The first persistent constraint loads PlaneGCS asynchronously.
+    await p.locator('.kd-body[data-active="draft.select"]').waitFor();
     const [dx,dy]=await ink('line').last().locator('line').evaluate(n=>[n.x2.baseVal.value-130,n.y2.baseVal.value-85]);
     if(op==='equal')assert.equal(Math.round(Math.hypot(dx,dy)),55);
     else assert.ok(Math.abs((op==='vertical'||op==='perpendicular')?dx:dy)<1e-4);
