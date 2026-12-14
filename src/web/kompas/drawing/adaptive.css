@@ -1,0 +1,72 @@
+.kd-workspace .kd-parameters {display:none}
+.kd-workspace .kd-palette {
+  position:fixed; margin:0; padding:0; width:min(820px,100vw - 12px);max-width:none;
+  max-height:calc(100dvh - 16px);border:1px solid var(--k-frame);color:var(--k-text);
+  background:var(--k-panel);box-shadow:0 6px 20px #102f492e;overflow:auto;overscroll-behavior:contain;
+}
+.kd-workspace .kd-palette::backdrop {background:#0d243409}
+.kd-palette header {position:sticky;top:0;display:flex;align-items:center;padding-left:12px;
+  background:var(--k-instr);border-bottom:1px solid var(--k-frame);font-weight:600;z-index:1}
+.kd-palette header button {margin-left:auto;width:36px;height:32px;font-size:20px}
+.kd-palette-list {columns:3;column-gap:12px;padding:8px}
+.kd-palette-list>div {break-inside:avoid;margin-bottom:8px}
+.kd-palette-list strong {display:block;color:var(--k-link);font-size:12px;padding:5px}
+.kd-workspace .kd-ribbon .kd-palette .kd-tool {width:100%;min-height:32px;gap:8px;padding:4px 6px;
+  line-height:1.2;font-size:13px;text-align:left;justify-content:flex-start;overflow-wrap:anywhere}
+.kd-workspace .kd-ribbon .kd-palette .kd-tool:hover:enabled {background:#519eeb26}
+.kd-workspace .kd-ribbon section {min-width:0}
+.kd-workspace .kd-quick .kd-tool {min-width:34px;min-height:34px;justify-content:center}
+@media(min-width:951px) and (max-width:1130px){
+  .kd-workspace .kd-viewbar .kd-stop {font-size:0;height:29px;padding-block:0}
+  .kd-workspace .kd-viewbar .kd-stop::after {content:'×';font-size:18px}
+}
+.kd-workspace .kd-ribbon section>div {padding-inline:2px}
+.kd-workspace .kd-ribbon .kd-captioned .kd-tool {max-width:7vw}
+@media(max-width:1250px){
+  .kd-workspace .kd-ribbon .kd-captioned .kd-tool {max-width:8vw}
+}
+@media(max-width:950px),(max-height:520px){
+  .kd-workspace .kd-ribbon.kd-portable {min-height:42px;flex:none;display:grid;grid-template-columns:1.3fr 1fr 1.1fr .8fr;overflow:visible}
+  .kd-workspace.kd-folded .kd-ribbon.kd-portable {display:none}
+  .kd-workspace .kd-portable .kd-expand-group {height:100%;font-size:clamp(12px,3.3vw,15px);border-right:1px solid var(--k-frame);white-space:nowrap}
+  .kd-workspace .kd-portable .kd-palette {max-height:calc(100dvh - 110px);width:calc(100vw - 12px)}
+  .kd-workspace .kd-portable .kd-palette .kd-tool {min-height:44px;font-size:14px}
+  .kd-portable .kd-palette header button {height:40px;width:44px}
+  .kd-workspace .kd-portable .kd-palette::backdrop {background:#0d243424}
+  .kd-workspace:has(.kd-portable) .kd-menu {display:none}
+  .kd-workspace:has(.kd-portable) .kd-tabs {min-height:36px}
+  .kd-workspace:has(.kd-portable) .kd-tabs>.kd-tool,.kd-workspace:has(.kd-portable) .kd-tabs>button {min-width:34px;height:34px}
+  .kd-workspace:has(.kd-portable) .kd-message {display:none}
+  .kd-workspace .kd-panel {position:absolute;left:36px;top:0;bottom:0;height:100%;width:min(310px,100vw - 42px);max-width:none;box-shadow:3px 1px 9px #0002;z-index:4}
+  .kd-workspace .kd-divider {display:none}
+  .kd-workspace .kd-rail {width:36px}
+  .kd-workspace .kd-rail button {height:42px}
+  .kd-workspace .kd-viewbar {padding:0;max-width:100%;gap:0;flex-wrap:wrap;justify-content:center;overflow:visible}
+  .kd-workspace .kd-viewbar .kd-tool {height:36px;min-width:32px;justify-content:center;padding:1px}
+  .kd-workspace .kd-viewbar :is(.kd-tool span,i) {display:none}
+  .kd-workspace .kd-viewbar select {width:62px;height:32px}
+  .kd-workspace .kd-coordinates {height:36px;padding:0;gap:2px;border:0}
+  .kd-workspace .kd-coordinates input {width:46px;height:30px;font-size:14px}
+  .kd-workspace .kd-coordinates button {min-width:26px;height:32px}
+  .kd-workspace .kd-viewbar .kd-stop {font-size:0;margin:0;padding:0;min-width:30px;height:34px}
+  .kd-workspace .kd-stop::after {content:'×';font-size:22px}
+  .kd-workspace .kd-status .kd-parameters {display:block;border:1px solid var(--k-frame);color:var(--k-link);background:var(--k-field);padding:3px 6px}
+  .kd-workspace .kd-status {height:48px;flex:none;align-content:center;overflow:auto;flex-wrap:wrap;gap:1px 6px;padding:2px 6px}
+  .kd-workspace .kd-readout {display:none}
+  .kd-workspace .kd-sheets {height:38px}
+  .kd-workspace .kd-sheets button {height:34px;padding-inline:6px}
+}
+@media(max-width:680px){
+  .kd-palette-list {columns:2;padding:4px;column-gap:4px}
+  .kd-workspace .kd-portable .kd-palette .kd-tool {font-size:13px;gap:4px;padding-inline:3px}
+  .kd-workspace .kd-viewbar {width:100%}
+  .kd-workspace .kd-coordinates {order:2;width:100%;justify-content:center}
+  .kd-workspace .kd-viewbar [data-command-id="drawing.layer"] {display:none}
+}
+@media(max-width:420px){
+  .kd-workspace .kd-viewbar :is([data-command-id="draft.zoomIn"],[data-command-id="draft.zoomOut"]) {display:none}
+}
+@media(max-width:355px){
+  .kd-workspace .kd-coordinates input {width:37px}
+  .kd-workspace .kd-coordinates button {min-width:23px}
+}

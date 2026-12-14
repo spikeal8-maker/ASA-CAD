@@ -17,6 +17,8 @@ import { DraftRibbon, menus } from './DraftRibbon';
 import { toolIds } from './geometry';
 import { useDraftCommands, type DraftMode } from './useDraftCommands';
 import './drawing.css';
+import './adaptive.css';
+import { compactScreen } from '../usePortable';
 
 const modes:Record<string,DraftMode> = {
   ...Object.fromEntries(Object.keys(construction).map(key=>['draft.'+key,key as DraftMode])),
@@ -31,18 +33,23 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const [settings,set]=useState({snap:true,grid:props.doc.kind==='fragment'||props.doc.sheets[0].orientation!=='portrait',ortho:false,step:5});
   const c=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
   const readout=useRef<HTMLSpanElement>(null);
-  const [collapsed,collapse]=useState(()=>window.innerWidth<760);
+  const [collapsed,collapse]=useState(()=>compactScreen.matches);
   const files=useDrawingFiles(props.doc,c);
   const views=useModelViews(props.app,c,files.prepare);
   const [stamp,editStamp]=useState('');
   const [removing,remove]=useState<CadSheetId>();
   useEffect(()=>{
-    const size = matchMedia('(max-width:759px)');
+    const size = compactScreen;
     const update=()=>collapse(size.matches);
     size.addEventListener('change',update);
     return ()=>size.removeEventListener('change',update);
   },[]);
   useEffect(()=>{ remove(undefined); },[c.sheet?.id]);
+  useEffect(()=>{
+    if(!compactScreen.matches)return;
+    if(c.mode==='select'&&!c.selected)collapse(true);
+    if(c.selected&&['rotate','move','scale','mirror','array','divide','explode','length'].includes(c.mode))collapse(false);
+  },[c.mode,c.selected?.id]);
   const editable=!!c.selected && c.mode==='select';
   const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,
     'draft.delete':{enabled:editable,execute:c.remove}, 'draft.copy':{enabled:editable,execute:c.copy},
@@ -68,7 +75,8 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>{
       c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length','polarArray','divide','explode','copyVector','reflectLine'].includes(mode)?c.selected:undefined);
       if(mode==='linear')c.setDirection('aligned');
-      if(isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
+      if(compactScreen.matches)collapse(!['layers','sheet','text','leader','offset'].includes(mode));
+      else if(isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
     }};
   }
   for(const key of ['grid','snap','ortho'] as const) {
@@ -122,6 +130,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       </main>
     </div>
     <footer className="kd-status">
+      <button className="kd-parameters" onClick={()=>{c.showPanel('props');collapse(!collapsed && c.panel==='props');}}>{!collapsed&&c.panel==='props'?'К листу':'Параметры'}</button>
       <strong>{actions.get(active)?.label}</strong><span className={c.error?'kd-error':''}>{c.error||c.hint}</span>
       <span className="kd-readout" ref={readout}/>
     </footer>
