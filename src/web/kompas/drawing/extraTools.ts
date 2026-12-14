@@ -2,7 +2,7 @@ import {angle,canHatch,distance,polar,validateGeometry,type DraftGeometry as G,t
 import {crossings} from './curveIntersections';
 import {deformation} from './curveVariants';
 import {delta,isLinear,translated,vertices} from './geometry';
-import {align,bounds,chain,cut,restore,undoCorner} from './curveRepair';
+import {align,bounds,chain,cut,restore,sameLayer,undoCorner} from './curveRepair';
 import {shapes} from './curveShapes';
 import {at,eps} from './curveMath';
 import {defaultOptions,transform} from './operations';
@@ -123,7 +123,7 @@ export function compute(mode:ExtraMode,p:Point[],refs:Entity[],list:Entity[],gap
     case 'trimSpan':return {add:cut(e,a,b),remove:[e.id]};
     case 'restoreSpan':return {add:[restore(e,f)],remove:[e.id,f.id]};
     case 'alignEdge':return {add:[align(e,f,b)],update:f.id};
-    case 'removeGuides':return {add:[],remove:list.filter(g=>g.style==='auxiliary'&&isLinear(g)&&g.layer===e.layer).map(g=>g.id)};
+    case 'removeGuides':return {add:[],remove:list.filter(g=>g.style==='auxiliary'&&isLinear(g)&&sameLayer(g,e)).map(g=>g.id)};
     case 'clearBox':case 'stretchBox':case 'scaleBox':case 'rotateBox':{
       const map=mode==='clearBox'?null:deformation(mode,p);
       const inside=([x,y]:Point)=>(x-a[0])*(x-b[0])<=0&&(y-a[1])*(y-b[1])<=0;

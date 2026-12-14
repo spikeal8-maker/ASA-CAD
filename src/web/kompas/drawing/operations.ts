@@ -40,10 +40,10 @@ export function transform(e:DraftEntity,op:EditOp,o:typeof defaultOptions):Draft
       const at=(i:number):Point=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n];
       return Array.from({length:n},(_,i)=>({...e,points:[at(i),at(i+1)]}));
     }
-    if(!['circle','arc'].includes(e.type)||e.hatch)throw Error('Выберите отрезок, окружность или дугу без штриховки');
+    if(!['circle','arc'].includes(e.type)||e.hatch||e.solid)throw Error('Выберите отрезок, окружность или дугу без штриховки и заливки');
     const t=angle(a,b),step=(c?(angle(a,c)-t+tau)%tau:tau)/n;
     const at=(i:number)=>polar(a,distance(a,b),t+step*i);
-    return Array.from({length:n},(_,i)=>({...e,type:'arc',points:[a,at(i),at(i+1)]}));
+    return Array.from({length:n},(_,i)=>({type:'arc',style:e.style,layer:e.layer,points:[a,at(i),at(i+1)]}));
   }
   const change=(by:Point)=>translated(e,by);
   if(op==='move')return [change([o.x,o.y])];
