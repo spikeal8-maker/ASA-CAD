@@ -6,6 +6,7 @@ export interface CadProjectSessionOptions {
   projectKey: string;
   host: CadProjectHost;
   recovery: CadRecoveryStore;
+  copyLocalDraft?: (document: CadDocument) => void | Promise<void>;
   mutationIdFactory?: () => string;
   now?: () => Date;
 }
@@ -24,6 +25,7 @@ export interface CadProjectSessionOpenResult {
 export class CadProjectSession {
   private revision: number | null = null;
   private revisionEpoch = 0;
+  private ownPending: CadRecoveryRecord | null = null;
 
   constructor(private readonly options: CadProjectSessionOptions) {
     if (!options.projectKey) throw new Error('projectKey is required');
@@ -39,6 +41,7 @@ export class CadProjectSession {
       this.options.recovery.load(this.options.projectKey),
     ]);
     this.revisionEpoch += 1;
+    this.ownPending = null;
     this.revision = remote.revision;
     return { document: remote.document, revision: remote.revision, recovery };
   }
@@ -55,7 +58,8 @@ export class CadProjectSession {
       pendingMutationId: mutationId,
     };
 
-    await this.options.recovery.save(record);
+    await this.options.recovery.save(record, this.options.copyLocalDraft ? this.ownPending : undefined);
+    if (this.options.copyLocalDraft && epoch === this.revisionEpoch) this.ownPending = record;
     const result = await this.options.host.save({
       document: record.document,
       baseRevision: record.baseRevision,
@@ -63,7 +67,23 @@ export class CadProjectSession {
     });
     this.acknowledgeRevision(result.revision, epoch);
     await this.options.recovery.clearAcknowledged(this.options.projectKey, mutationId);
+    if (this.ownPending === record) this.ownPending = null;
     return result;
+  }
+
+  get canCopyLocalDraft(): boolean { return !!this.options.copyLocalDraft; }
+
+  async localDraft(): Promise<CadRecoveryRecord | null> {
+    return this.options.copyLocalDraft ? this.options.recovery.load(this.options.projectKey) : null;
+  }
+
+  async keepLocalCopy(record: CadRecoveryRecord): Promise<void> {
+    if (!this.options.copyLocalDraft || record.projectKey !== this.options.projectKey) {
+      throw new Error('Черновик относится к другому проекту.');
+    }
+    // A failed copy (including quota exhaustion) must leave recovery intact.
+    await this.options.copyLocalDraft(record.document);
+    await this.options.recovery.clear(this.options.projectKey, record);
   }
 
   async retryRecovery(): Promise<{ revision: number } | null> {

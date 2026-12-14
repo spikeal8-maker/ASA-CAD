@@ -1,6 +1,7 @@
 import type { CadApplication } from '../contracts/application';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
 import type { CadProjectSession, CadProjectSessionOpenResult } from './CadProjectSession';
+import type { CadRecoveryRecord } from './CadRecoveryStore';
 
 export type CadPersistenceApplication = Pick<CadApplication, 'getDocument' | 'replaceDocument'>;
 
@@ -40,6 +41,12 @@ export class CadEditorPersistence {
   getRevision(): number | null {
     return this.session.getRevision();
   }
+
+  get canCopyLocalDraft() { return this.session.canCopyLocalDraft; }
+
+  localDraft() { return this.session.localDraft(); }
+
+  keepLocalCopy(record: CadRecoveryRecord) { return this.session.keepLocalCopy(record); }
 
   private async ensureSessionOpened(): Promise<CadProjectSessionOpenResult> {
     if (!this.initialization) {
