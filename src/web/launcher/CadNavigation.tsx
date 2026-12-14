@@ -6,7 +6,7 @@ import { CadHistoryNavigation, CadHistoryStepper, type CadHistoryEntry, type Cad
 
 interface Navigation {
   pathname: string;
-  go(path: string, beforePush?: () => boolean): Promise<void>;
+  go(path: string, beforePush?: () => boolean, switchTab?:boolean): Promise<void>;
   registerGuard(guard: CadLeaveGuard): () => void;
 }
 interface BrowserNavigation {
@@ -57,7 +57,7 @@ export function useCadNavigation(): Navigation {
   }, [session]);
   return {
     pathname,
-    go: (path, beforePush) => session.controller.go(path, beforePush),
+    go: (path, beforePush, switchTab) => session.controller.go(path, beforePush, switchTab),
     registerGuard: guard => session.controller.registerGuard(guard),
   };
 }
@@ -87,9 +87,11 @@ export function EditorNavigation(props: { dirty: boolean; save(): Promise<boolea
     alive.current = true;
     const unbind = navigation.registerGuard({
       isDirty: () => state.current.dirty,
-      confirmLeave: () => new Promise<boolean>(resolve => {
+      confirmLeave: switchTab => new Promise<boolean>(resolve => {
         pending.current = { resolve, decided: false };
-        busy.current = false; setSaving(false); setError(''); setPrompt(true);
+        busy.current = false; setSaving(false); setError('');
+        if (switchTab) void save();
+        else setPrompt(true);
       }),
       settled() {
         pending.current = null; busy.current = false;
@@ -119,7 +121,7 @@ export function EditorNavigation(props: { dirty: boolean; save(): Promise<boolea
       if (!alive.current || pending.current !== request) return;
       setError(String(reason));
     }
-    busy.current = false; setSaving(false);
+    busy.current = false; setSaving(false); setPrompt(true);
   };
   return prompt ? <LeaveDialog busy={saving} error={error} onSave={save}
     onDiscard={() => { if (!busy.current) decide(true); }} onStay={() => { if (!busy.current) decide(false); }} /> : null;

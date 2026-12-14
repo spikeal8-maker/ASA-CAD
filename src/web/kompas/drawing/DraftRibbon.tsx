@@ -24,7 +24,7 @@ export const menus={
 };
 const names:Record<string,string>={
   'draft.aux':'Вспом. прямая','draft.trim':'Усечь кривую','draft.extend':'Удлинить','draft.scale':'Масштаб','draft.mirror':'Отразить',
-  'draft.copy':'Копия','draft.offset':'Эквидистанта','draft.move':'Переместить',
+  'draft.standard':'Стандартные виды','draft.copy':'Копия','draft.offset':'Эквидистанта','draft.move':'Переместить',
   'draft.newSheet':'Новый лист','drawing.sheet':'Параметры листа','drawing.stamp':'Основная надпись',
   'drawing.layer':'Слои','draft.download':'Скачать файл','draft.import':'Импорт файла','draft.svg':'Экспорт SVG',
 };
@@ -34,6 +34,7 @@ const groups:[string,string[],boolean?][]=[
   ['Виды',projections],['Листы',manage.slice(1),true],['Вставка',io.slice(0,3),true],['Кривые',geometry.slice(9),true],
   ['Выделение',['draft.select','draft.edit','draft.delete'],true],
 ];
+const compact:Record<string,string>={Обозначения:'Обозн.',Ограничения:'Связи',Листы:'Лист',Диагностика:'Изм.',Выделение:'Выд.',Вставка:'Файл'};
 export function DraftRibbon({actions}:{actions:Actions}) {
   const [mode,choose]=useState(0);
   const selected:[string,string[],boolean?][]=mode===0?groups:mode===1?[
@@ -49,7 +50,7 @@ export function DraftRibbon({actions}:{actions:Actions}) {
           return a && <Tool key={id} action={a} label={icons?undefined:names[id]??a.label}/>;
         })}
       </div>
-      <span title={group}>{group}</span>
+      <span title={group} data-short={compact[group]}>{group}</span>
     </section>)}
   </div>;
 }

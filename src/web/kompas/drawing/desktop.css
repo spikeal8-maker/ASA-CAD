@@ -22,7 +22,60 @@
 .kd-workspace .kd-menu .kd-dropdown { z-index:12; max-height:min(65vh,640px) }
 .kd-workspace .kd-tool svg { color:var(--k-text) }
 .kd-workspace .kd-tool:hover:enabled { color:var(--k-text); border-color:#a0b6ca }
-.kd-workspace .kd-panel { width:clamp(295px,18.55vw,365px) }
+.kd-workspace .kd-panel { width:min(var(--tree-width,clamp(295px,18.55vw,365px)),48vw) }
+.kd-divider { width:5px; flex:none; margin-left:-2px; cursor:col-resize; touch-action:none; z-index:1 }
+.kd-divider:hover,.kd-divider:focus-visible { background:#3495d2 }
+.kd-workspace.kd-folded .kd-ribbon { display:none }
+.kd-workspace.kd-gray .kd-body .kd-board .kd-canvas { background:#c2c8ce }
+.kd-coordinates,.kd-coordinates label { display:flex; align-items:center; gap:3px; font-size:12px; flex:none }
+.kd-coordinates { border-left:1px solid var(--k-instr-sep); padding-left:4px }
+.kd-coordinates input { height:24px; font:13px 'Segoe UI',sans-serif; width:56px; background:var(--k-field); color:var(--k-text); border:1px solid var(--k-field-border); padding:1px 3px; text-align:right }
+.kd-coordinates input:read-only { border-color:transparent }
+.kd-coordinates button { font:17px 'Segoe UI',sans-serif; padding:0 4px; height:27px }
+.kd-coordinates button:hover { background:#7dbcea44 }
+.kd-workspace .kd-ribbon .kd-tool svg { width:21px; height:21px }
+.kd-workspace .kd-ribbon .kd-tool svg path { stroke-width:1.25 }
+.kd-workspace .kd-ribbon .kd-tool[aria-pressed=true] { background:#78b4d84d; border-color:#5588ab }
+.kd-workspace .kd-panel .kd-tree-head button { border-radius:0; padding:0 4px 0 0 }
+.kd-tree-head b { display:inline-block; background:#101010; color:white; font-weight:400; width:25px; line-height:23px; text-align:center; margin-right:5px }
+.kd-workspace .kd-panel .kd-scroll input[type=search] { margin:3px 0; border-radius:0; height:26px }
+.kd-workspace .kd-rail button:not(:first-child) { writing-mode:horizontal-tb; transform:none; padding:4px 0; height:29px }
+@media(max-width:1450px) {
+  .kd-workspace .kd-viewbar .kd-tool span {display:none}
+  .kd-workspace .kd-ribbon .kd-captioned .kd-tool {width:108px}
+}
+@media(max-width:1510px){
+  .kd-workspace .kd-ribbon section[aria-label="Виды"] button {width:30px;justify-content:center}
+  .kd-workspace .kd-ribbon section[aria-label="Виды"] button span {display:none}
+  .kd-workspace .kd-ribbon section>span {font-size:11px;padding:0 1px}
+  .kd-workspace .kd-tree-head b {width:17px;margin-right:3px}
+  .kd-workspace .kd-panel .kd-tree-head button {font-size:12px}
+}
+.kd-workspace .kd-panel .kd-tree-row { height:30px; padding:3px 5px 3px clamp(6px,calc(100% - 240px),30%); border-radius:0; white-space:nowrap }
+.kd-workspace .kd-panel .kd-tree-row strong { min-width:0; overflow:hidden; text-overflow:ellipsis }
+.kd-workspace .kd-tabs .kd-plus { font-size:18px; padding:0 8px; align-self:stretch; color:#101c29; line-height:22px }
+.kd-workspace .kd-tabs .kd-plus:hover { background:#e4f1f9 }
+.kd-workspace .kd-tabs .kd-tab:not(.kd-title) {color:#142332}
+@media(max-width:1050px){
+  .kd-workspace .kd-ribbon nav {position:sticky;left:0;z-index:1;background:var(--k-instr)}
+  .kd-workspace .kd-ribbon section[aria-label="Геометрия"] .kd-captioned .kd-tool {width:30px!important;justify-content:center}
+  .kd-workspace .kd-ribbon section[aria-label="Геометрия"] .kd-captioned .kd-tool span {display:none}
+}
+.kd-workspace .kd-ribbon section[aria-label="Геометрия"] button[data-command-id="draft.rectangle"] {width:122px}
+
+@media(max-width:1550px){
+  .kd-workspace .kd-ribbon section>span[data-short]{font-size:0;height:19px;line-height:19px}
+  .kd-workspace .kd-ribbon section>span[data-short]::before{content:attr(data-short);font-size:11px}
+}
+.kd-workspace .kd-panel .kd-page { padding-left:22% }
+.kd-workspace .kd-tree-head button { min-width:0 }
+.kd-workspace .kd-canvas [data-grip] { cursor:crosshair }
+.kd-workspace .kd-canvas [data-grip]:hover { fill:#ffab27 }
+@media(max-width:1310px) {
+  .kd-workspace .kd-ribbon section[aria-label="Правка"] .kd-captioned .kd-tool {width:31px;justify-content:center}
+  .kd-workspace .kd-ribbon section[aria-label="Правка"] .kd-captioned .kd-tool span {display:none}
+}
+@media(max-width:759px){.kd-divider{display:none}}
 .kd-workspace .kd-panel .kd-scroll { padding:6px 9px }
 .kd-workspace .kd-panel-tabs { height:25px; padding:0 }
 .kd-workspace .kd-panel-tabs button { font-size:12px; height:25px }

@@ -73,8 +73,9 @@ try {
   await button('Лист 2 · A4').click();
   await draw('draft.line',[90,110]); await key('Control+z'); await click(120,110);
   assert.equal(await entities.count(),0,'undo of sheet creation must discard transient geometry');
-  await action('system.new'); await choose('fragment','Отменённый фрагмент');
-  await button('Остаться').click();
+  await action('system.new'); await p.locator('[data-kind=fragment]').click();
+  await p.getByLabel('Название проекта').fill('Отменённый фрагмент');
+  await button('Отмена').click();
   await action('system.open');
   assert.equal(await p.getByText('Отменённый фрагмент').count(),0);
   await button('Закрыть').click();
