@@ -1,4 +1,4 @@
-import { useMemo, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type DraftEntity, type Point } from '../../../contracts/drafting';
 import type { Fields } from './ViewControls';
 import { pickTarget } from './pickTarget';
@@ -19,6 +19,12 @@ const initial = { zoom:1, x:0, y:0 };
 export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fields,editStamp,c,settings,title,position},ref) {
   const svg=useRef<SVGSVGElement>(null), drag=useRef<Drag>(), space=useRef(false);
   const [size,resize]=useState({w:0,h:0}), [view,setView]=useState(initial);
+  // A command can wrap the toolbar. Match the first painted frame to the
+  // new canvas before allowing another pointer sample.
+  useLayoutEffect(()=>{
+    const {width:w,height:h}=svg.current!.getBoundingClientRect();
+    resize(prev=>prev.w===w&&prev.h===h?prev:{w,h});
+  },[c.mode,c.auto,c.sheet?.id,c.panel,!!c.points.length]);
   const pinch=usePinch(setView);
   const [cursor,hover]=useState<Point>(), [snap,mark]=useState(''), [move,ghost]=useState<DraftEntity>();
   const {width:w,height:h,scale:s} = paperSize(c.sheet);
