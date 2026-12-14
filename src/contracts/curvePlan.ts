@@ -7,7 +7,7 @@ export const curveNames={bezier:'Безье',splinePoints:'Сплайн по т�
   conic:'Коническая кривая',ellipseArc:'Дуга эллипса',ellipsePara:'Эллипс в параллелограмме',
   ellipseCenterPara:'Сопряжённые полудиаметры',ellipseFit:'Эллипс по точкам',ellipseTilt:'Эллипс по осям'};
 export type CurveMode=keyof typeof curveNames;
-export type CurvePlan={rules?:import('./curveControls').ControlRule[];kind:'curve';clip?:Clip;secondClip?:Clip;gap?:boolean;entry?:CadDraftId;exit?:CadDraftId;mode:CurveMode;controls:Point[];weights?:number[];lo:number;hi:number};
+export type CurvePlan={rules?:import('./curveControls').ControlRule[];kind:'curve';clip?:Clip;secondClip?:Clip;gap?:boolean;loop?:boolean;entry?:CadDraftId;exit?:CadDraftId;mode:CurveMode;controls:Point[];weights?:number[];lo:number;hi:number};
 export function isCurve(key:string):key is CurveMode{return Object.hasOwn(curveNames,key);}
 const times=(p:Point,n:number):Point=>[p[0]*n,p[1]*n];
 const det=(u:Point,v:Point)=>u[0]*v[1]-u[1]*v[0];
@@ -15,7 +15,7 @@ export function evaluator(s:CurvePlan){
   const {mode,controls:pts,lo,hi,weights}=s;
   const [a,b,c,d]=pts;
   const n=mode==='splinePoles'?5:['bezier','splinePoints','ellipseArc','ellipseFit'].includes(mode)?4:3;
-  if(!isCurve(mode)||!Number.isFinite(lo)||!Number.isFinite(hi)||!(lo>=0&&hi<=1&&hi>lo)||
+  if(!isCurve(mode)||!Number.isFinite(lo)||!Number.isFinite(hi)||!(lo>=0&&hi>lo&&(hi<=1||s.loop&&mode.startsWith('ellipse')&&mode!=='ellipseArc'&&lo<1&&hi-lo<1))||
     pts.length!==n||pts.some(p=>p.length!==2||!p.every(Number.isFinite))||
     weights&&(weights.length!==n||weights.some(w=>!Number.isFinite(w)||w<=0)))
     throw Error('Проверьте точки, веса и границы кривой');

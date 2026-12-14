@@ -155,7 +155,7 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
           const all=doc.kind==='fragment'?doc.entities:sheet.entities;
           const curves=profiles(features,new Map(all.map(t=>[t.id,t])));
           const plan=clipAt(f.plan,new Map(list.map(t=>[t.id,t])),p,curves,e.id);
-          return void ops.changePlan(f.key,plan,'Усечение · '+f.name);
+          return void ops.changePlan(f.key,plan,f.name);
         }
         if(mode==='trim'){
           const all=doc.kind==='fragment'?doc.entities:sheet.entities;

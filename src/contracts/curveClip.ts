@@ -3,7 +3,7 @@ import {distance,type DraftEntity as E,type Point} from './drafting';
 import {evaluator,curveShape,type CurvePlan} from './curvePlan';
 import {delta,dot,isLinear,parameter,at,radius} from './curveBase';
 
-import {pairRoots} from './curvePairs';
+import {closed,pairRoots} from './curvePairs';
 export type Profiles=Map<CadDraftId,CurvePlan>;
 export type Clip={side?:number;id:CadDraftId;index:number;count:number;start:boolean};
 type Objects=Map<CadDraftId,E>;
@@ -53,25 +53,50 @@ function attach(plan:CurvePlan,map:Objects){
   }
   return {...plan,controls};
 }
-function intersections(plan:CurvePlan,edge:E,others:Profiles){
+// A full ellipse has no distinguished first hit. For two roots distinguish
+// entering and leaving the cutter even when either root crosses the seam.
+export function ellipseHits(plan:CurvePlan,e:E){
+  const f=evaluator(plan);
+  const residual=(t:number)=>{
+    const point=f(t),[a,b]=e.points;
+    if(!isLinear(e))return distance(point,a)-radius(e);
+    const v=delta(a,point),d=delta(a,b);
+    return v[0]*d[1]-v[1]*d[0];
+  };
+  const out=roots(plan,e,true).map(t=>t>1-1e-9?0:t).map(t=>({
+    t,u:parameter(e,f(t)),side:Math.sign(residual(t+1e-6)-residual(t-1e-6))
+  }));
+  if(e.type==='circle'&&out.length>2)throw Error('Для замкнутых границ с несколькими парами пересечений выберите участок дуги.');
+  return out.sort((a,b)=>a.side-b.side||a.u-b.u);
+}
+function intersections(plan:CurvePlan,edge:E,others:Profiles,periodic=false){
   const q=others.get(edge.id);
-  if(q)return pairRoots(plan,q);
+  if(q){
+    const hits=pairRoots(plan,q);
+    if(!periodic)return hits;
+    if(closed(q)&&hits.length>2)throw Error('Выберите дугу вместо двух замкнутых кривых с несколькими парами пересечений.');
+    return hits.sort((a,b)=>a.side-b.side||a.u-b.u);
+  }
+  if(periodic)return ellipseHits(plan,edge);
   return roots(plan,edge).map(t=>({t,side:undefined}));
 }
 export function effective(input:CurvePlan,map:Objects,others:Profiles){
   const plan=attach(input,map);
   let {lo,hi}=plan;
+  if(plan.loop&&(!closed(plan)||!plan.clip||!plan.secondClip||plan.gap))
+    throw Error('Для усечения полного эллипса нужны обе границы');
   if(plan.secondClip&&(!plan.clip||plan.clip.start===plan.secondClip.start))throw Error('Проверьте стороны усечения');
   for(const clip of [plan.clip,plan.secondClip]){
     if(!clip)continue;
     const edge=map.get(clip.id);
-    const hits=edge&&intersections(plan,edge,others),hit=hits?.[clip.index];
+    const hits=edge&&intersections(plan,edge,others,plan.loop),hit=hits?.[clip.index];
     if(!hit||!hits||hits.length!==clip.count||hit.side!==clip.side||typeof clip.start!=='boolean'||
       hits.some(v=>v!==hit&&Math.abs(v.t-hit.t)<1e-7))
       throw Error('Изменились пересечения или потеряна граница усечения кривой.');
     if(clip.start)lo=hit.t;else hi=hit.t;
   }
-  if(!(hi-lo>1e-8))throw Error('Границы усечения пересеклись');
+  if(plan.loop&&hi<lo)hi+=1;
+  if(!(hi-lo>1e-8)||plan.loop&&hi-lo>1-1e-8)throw Error('Границы усечения пересеклись');
   return {...plan,lo,hi};
 }
 export function segments(input:CurvePlan,map:Objects,others:Profiles){
@@ -84,11 +109,12 @@ export function segments(input:CurvePlan,map:Objects,others:Profiles){
 export function clipAt(input:CurvePlan,map:Objects,p:Point,others:Profiles=new Map(),self?:CadDraftId){
   if(input.secondClip)throw Error('Две границы уже заданы. Снимите усечение в ƒx → Построения.');
   const plan=attach(input,map),visible=effective(input,map,others);
+  const periodic=closed(visible);
   const hits=[...map.values()].flatMap(e=>{
     if(e.id===self)return [];
-    const values=intersections(plan,e,others);
+    const values=intersections(plan,e,others,periodic);
     return values.map(({t,side},index)=>({id:e.id,index,count:values.length,t,side}));
-  }).filter(h=>h.t>visible.lo+1e-7&&h.t<visible.hi-1e-7).sort((a,b)=>a.t-b.t);
+  }).filter(h=>periodic||h.t>visible.lo+1e-7&&h.t<visible.hi-1e-7).sort((a,b)=>a.t-b.t);
   if(!hits.length)throw Error('Нет однозначного пересечения внутри кривой');
   const path=curveShape(visible).points;
   let best=Infinity,position=0;
@@ -104,14 +130,13 @@ export function clipAt(input:CurvePlan,map:Objects,p:Point,others:Profiles=new M
     return {id,index,count,start,...(side===undefined?{}:{side})};
   }
   const left=hits.filter(h=>h.t<position).at(-1),right=hits.find(h=>h.t>=position);
-  const closed=plan.mode.startsWith('ellipse')&&plan.mode!=='ellipseArc'&&visible.lo===0&&visible.hi===1;
+  if(periodic){
+    if(hits.length<2)throw Error('Нужны два пересечения эллипса');
+    return {...input,loop:true,clip:boundary(right??hits[0],true),secondClip:boundary(left??hits.at(-1)!,false)};
+  }
   if(left&&right){
     if(input.clip)throw Error('Сначала снимите предыдущее усечение');
     return {...input,gap:true,clip:boundary(left,false),secondClip:boundary(right,true)};
-  }
-  if(closed){
-    if(hits.length<2)throw Error('Нужны два пересечения эллипса');
-    return {...input,clip:boundary(hits[0],true),secondClip:boundary(hits.at(-1)!,false)};
   }
   const start=!left;
   if(input.clip?.start===start)throw Error('Этот конец уже усечён. Сначала снимите его границу.');

@@ -25,6 +25,17 @@ function label(cmd:DraftCmd,a:DrawingState,b:DrawingState){
   if(cmd.id==='draft.update')return 'Изменение объекта';
   const p=cmd.payload;
   if(p.param?.op==='build')return p.param.name;
+  if(p.param?.op==='modify'&&p.param.plan?.kind==='curve'){
+    const action=p.param,c=p.param.plan;
+    const prev=a.features?.find(f=>f.key===action.key);
+    if(prev?.plan.kind==='curve'){
+      const old=prev.plan,name=action.name??prev.name;
+      if(c.gap&&!old.gap)return 'Вырезать участок · '+name;
+      if(!c.clip&&old.clip)return 'Восстановить кривую · '+name;
+      if(!same([c.clip,c.secondClip],[old.clip,old.secondClip]))return 'Изменить усечение · '+name;
+      if(!same(c.rules,old.rules))return 'Связи точек · '+name+' · '+(c.rules?.length??0);
+    }
+  }
   if(p.param?.op==='modify'&&p.param.plan?.kind==='path'){
     const action=p.param;
     const prev=a.features?.find(f=>f.key===action.key)?.plan;
