@@ -1,3 +1,4 @@
+import {draftBatch} from './DraftBatch';
 import type { CadCommand, CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadDocument, CadDocumentKind } from '../../contracts/document';
 import { canonicalGeometry, resolveAnchor, draftEntities, firstSheet, validateDraft } from '../../contracts/drafting';
@@ -41,36 +42,7 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
     }
     validateDraft(doc);
   } else if ((doc.kind==='drawing'||doc.kind==='fragment')&&cmd.id==='draft.batch') {
-    const {sheetId,add,remove}=cmd.payload;
-    const list=draftEntities(doc,sheetId);
-    if((!add.length&&!remove.length)||add.length>500||remove.length>500||remove.some(id=>!list.some(e=>e.id===id)))
-      throw Error('Некорректный набор объектов');
-    if(list.some(e=>e.source&&remove.includes(e.source)||e.links?.some(ref=>ref&&remove.includes(ref.id))))
-      throw Error('Разбиение изменит привязки. Сначала снимите связанные размеры.');
-    for(let i=list.length-1;i>=0;i--)if(remove.includes(list[i].id))list.splice(i,1);
-    const ids=add.map(()=>createCadId<CadDraftId>('draft'));
-    const sources=cmd.payload.copySources;
-    if(sources&&(!sources.length||remove.length||!add.length||add.length%sources.length||
-      new Set(sources).size!==sources.length||sources.some(id=>!list.some(e=>e.id===id))))
-      throw Error('Некорректная группа массива');
-    const copies=add.map((geometry,i)=>{
-      const copy=canonicalGeometry(structuredClone(geometry));
-      if(sources){
-        // Each source owns a consecutive run of copies in the same grid order.
-        const count=ids.length/sources.length;
-        const remap=(id:CadDraftId)=>{
-          const index=sources.indexOf(id);
-          if(index<0)throw Error('Добавьте измеряемый объект в группу массива');
-          return ids[index*count+i%count];
-        };
-        if(copy.source)copy.source=remap(copy.source);
-        copy.links?.forEach(ref=>{if(ref)ref.id=remap(ref.id);});
-      }
-      return {...copy,id:ids[i]};
-    });
-    list.push(...copies);
-    result.createdIds=ids;
-    validateDraft(doc);
+    return draftBatch(doc,cmd);
   } else if ((doc.kind === 'drawing' || doc.kind === 'fragment') && cmd.id==='draft.layers') {
     const {sheetId,layers}=cmd.payload;
     const target=doc.kind==='drawing' ? doc.sheets.find(s=>s.id===sheetId) : !sheetId ? doc : undefined;

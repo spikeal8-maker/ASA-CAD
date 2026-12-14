@@ -37,7 +37,7 @@ function worst(source,target){
   }
   return error;
 }
-export async function inspectProfile(entities){
+export async function inspectProfile(entities,pitch=829.228){
   const edges=entities.slice(0,185).map(curve);
   const lines=edges.filter(e=>!e.center);
   const arcs=edges.filter(e=>e.center);
@@ -61,13 +61,13 @@ export async function inspectProfile(entities){
     if(outer.length)assert.ok(d(p,start)>1e-6);
   }
   near(d(p,start),0);
-  for(const [i,n] of [5495.34,1799,829.228].entries()){
+  for(const [i,n] of [5495.34,1799,pitch].entries()){
     const dim=entities[185+i];
     assert.ok(dim.links?.length===2&&dim.links.every(Boolean));
     near(Math.abs(diff(...dim.points)[i===1?1:0]),n);
   }
   const dir=process.env.ASA_KOMPAS_SAMPLES;
-  if(!dir)return;
+  if(!dir||pitch!==829.228)return;
   // Read only after constructing, saving and reopening. No data feeds the UI.
   const ref=measure(await readFile(dir+'/1509-5.dxf','latin1'));
   const by=diff(ref.paths.at(-1)[0].a,start);

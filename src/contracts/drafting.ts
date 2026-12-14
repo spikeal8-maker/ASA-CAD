@@ -1,4 +1,5 @@
 import { checkLettering, checkStamp, checkDimension, type Lettering, type MeasureFormat, type TitleBlock } from './drawingText';
+import {checkPatterns} from './profilePattern';
 import { checkLayers } from './draftLayers';
 import type { CadDraftId, CadSheetId } from './ids';
 import type { CadDrawingDocument, CadDrawingSheet, CadFragmentDocument } from './document';
@@ -133,6 +134,7 @@ export function validateDraft(doc: DraftDocument) {
     ids.add(s.id);
     validateEntities(s.entities, ids);
     checkLayers(s.layers,s.entities);
+    checkPatterns(s.entities,s.patterns);
   }
 }
 
