@@ -160,6 +160,66 @@ await assert.rejects(
   /disposed/i,
 );
 
+// A panel fails after the core commits. This must not roll the live document
+// back onto a snapshot still in history or starve the next subscriber.
+{
+  const editor = new CadApplicationImpl(createEmptyCadDocument('part'), new RecordingRuntime());
+  const add = (name: string) => editor.execute({ id: 'sketch.create', payload: { support: 'XY', name } });
+  const part = () => editor.getDocument() as CadPartDocument;
+  const names = () => part().sketches.map(item => item.name);
+  await add('A');
+  await editor.undo();
+  assert.equal(editor.getState().canRedo, true);
+
+  const error = new Error('test panel failed');
+  const reported: unknown[][] = [];
+  const subscribed: string[] = [];
+  const stop = editor.subscribe(() => { throw error; });
+  const observe = editor.subscribe(state => subscribed.push(state.recompute.status));
+  const log = console.error;
+  try {
+    console.error = (...args) => { reported.push(args); };
+    const result = await add('B');
+    assert.ok(result.ok && result.changed);
+    assert.deepEqual(names(), ['B']);
+    assert.equal(editor.getState().canRedo, false);
+    const stale = part();
+    assert.equal((await editor.undo()).ok, true);
+    assert.deepEqual(names(), []);
+    assert.equal(editor.getState().canUndo, false);
+    // Code holding the old live view cannot change the private redo record.
+    stale.sketches.length = 0;
+    assert.equal((await editor.redo()).ok, true);
+    assert.deepEqual(names(), ['B']);
+    assert.equal(editor.getState().canRedo, false);
+    assert.deepEqual(subscribed, ['dirty', 'dirty', 'running', 'clean', 'dirty', 'running', 'clean']);
+    assert.equal(reported.length, subscribed.length);
+    assert.ok(reported.every(args => args.includes(error)));
+  } finally {
+    console.error = log;
+    stop();
+    observe();
+  }
+  await add('C');
+  const detached = part();
+  await editor.undo();
+  assert.deepEqual(names(), ['B']);
+  await editor.undo();
+  assert.deepEqual(names(), []);
+  await editor.redo();
+  const staleRedo = part();
+  await editor.redo();
+  staleRedo.sketches.length = 0;
+  detached.sketches.length = 0;
+  assert.deepEqual(names(), ['B', 'C']);
+  await editor.undo();
+  assert.deepEqual(names(), ['B']);
+  assert.equal((await add('D')).ok, true);
+  assert.equal((await editor.redo()).changed, false);
+  assert.deepEqual(names(), ['B', 'D']);
+  editor.dispose();
+}
+
 console.log('ASA-CAD M1 CadApplication behavior PASS');
 
 await import('./application-async');
