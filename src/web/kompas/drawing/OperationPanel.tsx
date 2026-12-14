@@ -5,6 +5,16 @@ export function OperationPanel({c,op}:{c:DraftController;op:EditOp}){
   const {values:v,set,apply}=c.ops;
   const number=(key:Exclude<keyof typeof v,'axis'|'copy'>,name:string)=><label>{name}
     <input type="number" step="any" defaultValue={v[key]} required onChange={e=>set({...v,[key]:e.target.valueAsNumber})}/></label>;
+  if(op==='copyVector'||op==='reflectLine')return <div className="kd-form">
+    <strong>{!c.selected?'Выберите объект':c.points.length?'Укажите вторую точку':'Укажите первую точку'}</strong>
+    {op==='reflectLine'&&<label><input type="checkbox" checked={v.copy} onChange={e=>set({...v,copy:e.target.checked})}/>Сохранить оригинал</label>}
+    <button onClick={()=>c.start()}>Отмена</button></div>;
+  if(['polarArray','divide','explode'].includes(op))return <form className="kd-form" onSubmit={e=>{e.preventDefault();apply(op);}}>
+    {op==='polarArray'&&<>{number('ox','Центр X')}{number('oy','Центр Y')}{number('sweep','Угол массива, °')}</>}
+    {op!=='explode'&&number('count',op==='divide'?'Число частей':'Всего позиций')}
+    <button type="submit" className="kd-primary" disabled={!c.selected}>Применить</button>
+    <button type="button" onClick={()=>c.start()}>Отмена</button>
+  </form>;
   const move=op==='array'||op==='move';
   return <form className="kd-form" onSubmit={e=>{e.preventDefault();apply(op);}}>
     {op==='length'&&c.selected && <strong>{inspect(c.selected)}</strong>}

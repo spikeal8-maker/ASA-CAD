@@ -1,3 +1,5 @@
+import { construction,isConstruction } from './construction';
+import { SheetTabs } from './SheetTabs';
 import { editing,isEdit,type EditOp } from './operations';
 import { useModelViews } from './ModelViews';
 import { useDrawingFiles } from './DrawingFiles';
@@ -17,6 +19,7 @@ import { useDraftCommands, type DraftMode } from './useDraftCommands';
 import './drawing.css';
 
 const modes:Record<string,DraftMode> = {
+  ...Object.fromEntries(Object.keys(construction).map(key=>['draft.'+key,key as DraftMode])),
   ...Object.fromEntries(Object.keys(editing).map(key=>['draft.'+key,key as EditOp])),
   'draft.distance':'distance','drawing.layer':'layers','draft.select':'select','draft.pan':'pan','draft.trim':'trim','draft.extend':'extend','draft.offset':'offset',
   'drawing.annotation.centerMark':'centerMark','drawing.hatch':'hatch','drawing.sheet':'sheet',
@@ -56,15 +59,16 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     'draft.printPreview':{execute:()=>files.prepare(()=>view.current?.output('preview'))},
     'command.cancel':{execute:()=>c.start()},
   };
+  if(c.sheet)bindings['draft.removeSheet']={enabled:c.sheets.length>1,execute:()=>files.prepare(()=>remove(c.sheet?.id))};
   if(c.sheet)bindings['draft.newSheet']={execute:()=>files.prepare(()=>void changeSheet())};
   if(c.sheet)bindings['drawing.stamp']={execute:()=>files.prepare(()=>editStamp('designation'))};
   if(c.mode==='polyline') bindings['draft.finish']={enabled:c.points.length>=2,execute:c.finish};
   for (const [id,mode] of Object.entries(modes)) {
     if(mode==='sheet' && !c.sheet)continue;
-    bindings[id]={checked:c.mode===mode,execute:()=>{
-      c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length'].includes(mode)?c.selected:undefined);
+    bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>{
+      c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length','polarArray','divide','explode','copyVector','reflectLine'].includes(mode)?c.selected:undefined);
       if(mode==='linear')c.setDirection('aligned');
-      if(isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
+      if(isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
     }};
   }
   for(const key of ['grid','snap','ortho'] as const) {
@@ -75,7 +79,10 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const a=c.points.at(-1);
   async function changeSheet(id?:CadSheetId) {
     const r=await props.app.execute({id:'drawing.sheet',payload:id?{op:'remove',sheetId:id}:{op:'add'}});
-    if (r.ok)c.changeSheet(r.createdIds?.[0] as CadSheetId | undefined);
+    if (r.ok){
+      const index=c.sheets.findIndex(s=>s.id===id);
+      c.changeSheet(id?(c.sheets[index-1]??c.sheets[index+1])?.id:r.createdIds?.[0] as CadSheetId);
+    }
     else c.warn(r.error?.message ?? 'Не удалось изменить лист');
     remove(undefined);
   }
@@ -110,14 +117,8 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}
         </div>
         <DraftCanvas editStamp={key=>void files.prepare(()=>editStamp(key))} ref={view} c={c} title={props.doc.title} settings={settings} fields={fields} position={(p,label)=>{fields.current?.point(p);showPosition(readout.current,a,p,label);}}/>
-        {c.sheet && <div className="kd-sheets">
-          {c.sheets.map(s=><button key={s.id} aria-pressed={s===c.sheet} onClick={()=>void files.prepare(()=>c.changeSheet(s.id))}
-            onDoubleClick={()=>{c.start('sheet');collapse(false);}}>{s.name} · {s.format}</button>)}
-          <button title="Добавить лист" aria-label="Добавить лист" onClick={()=>void files.prepare(()=>void changeSheet())}>＋</button>
-          {c.sheets.length>1 && <button title="Удалить текущий лист" aria-label="Удалить текущий лист" onClick={()=>remove(c.sheet?.id)}>−</button>}
-          {removing && removing===c.sheet.id && <span>Удалить «{c.sheet.name}» с объектами? <button onClick={()=>void changeSheet(removing)}>Удалить лист</button>
-            <button onClick={()=>remove(undefined)}>Отмена</button></span>}
-        </div>}
+        {c.sheet && <SheetTabs c={c} actions={actions} removing={removing} cancel={()=>remove(undefined)}
+          confirm={changeSheet} focus={id=>void files.prepare(()=>c.changeSheet(id))} edit={()=>{c.start('sheet');collapse(false);}}/>}
       </main>
     </div>
     <footer className="kd-status">

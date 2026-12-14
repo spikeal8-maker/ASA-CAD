@@ -1,0 +1,16 @@
+.kd-workspace .kd-sheets {height:32px;overflow:visible;min-width:0}
+.kd-ribbon .kd-expand-group {font:12px 'Segoe UI',sans-serif;background:var(--k-instr-label);height:19px;padding:0;border-radius:0;color:var(--k-text)}
+.kd-ribbon .kd-expand-group:hover {background:#6fb7e44a}
+.kd-workspace .kd-ribbon:is([data-palette="3"],[data-palette="4"]) section .kd-captioned button.kd-tool {width:150px;justify-content:flex-start}
+.kd-workspace .kd-ribbon:is([data-palette="3"],[data-palette="4"]) section .kd-captioned button.kd-tool span {display:-webkit-box;font-size:12px}
+.kd-ribbon:is([data-palette="3"],[data-palette="4"]) nav {position:sticky;left:0;z-index:1;background:var(--k-instr)}
+.kd-pages {display:flex;gap:2px;min-width:0;overflow:auto;scrollbar-width:thin}
+.kd-workspace .kd-sheets button {white-space:nowrap;flex:none;height:25px}
+.kd-workspace .kd-sheets .kd-drop-page:enabled {color:#bd3832;border:1px solid #bd383255}
+.kd-workspace .kd-sheets dialog {padding:20px;margin:auto;border:1px solid var(--k-frame);background:var(--k-panel);color:var(--k-text);width:min(390px,94vw);white-space:normal;font:14px/1.5 'Segoe UI',sans-serif;box-shadow:0 10px 45px #0003}
+.kd-sheets dialog::backdrop {background:#14223344}
+.kd-sheets dialog strong {font-size:17px}
+.kd-sheets dialog p {margin:10px 0}
+.kd-sheets dialog footer {display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.kd-workspace .kd-sheets dialog button {padding:0 12px;height:32px;border:1px solid var(--k-frame)}
+.kd-workspace .kd-sheets .kd-confirm-drop {color:white;background:#af3535}

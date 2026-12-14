@@ -1,0 +1,305 @@
+{
+  "kind": "drawing",
+  "schemaVersion": 4,
+  "engineVersion": "0.1.0-m1",
+  "documentId": "doc_slot_0",
+  "title": "Пластина с пазом",
+  "units": "mm",
+  "metadata": {},
+  "linkedDocuments": [],
+  "sheets": [
+    {
+      "id": "sheet_slot_1",
+      "name": "Лист 1",
+      "format": "A4",
+      "orientation": "landscape",
+      "scale": 1,
+      "entities": [
+        {
+          "type": "rectangle",
+          "points": [
+            [
+              70,
+              90
+            ],
+            [
+              230,
+              170
+            ]
+          ],
+          "style": "main",
+          "id": "draft_slot_2"
+        },
+        {
+          "type": "arc",
+          "points": [
+            [
+              120,
+              130
+            ],
+            [
+              120,
+              140
+            ],
+            [
+              120,
+              120
+            ]
+          ],
+          "style": "main",
+          "id": "draft_slot_3"
+        },
+        {
+          "type": "arc",
+          "points": [
+            [
+              180,
+              130
+            ],
+            [
+              180,
+              120
+            ],
+            [
+              180,
+              140
+            ]
+          ],
+          "style": "main",
+          "id": "draft_slot_4"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              120,
+              140
+            ],
+            [
+              180,
+              140
+            ]
+          ],
+          "style": "main",
+          "id": "draft_slot_5"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              120,
+              120
+            ],
+            [
+              180,
+              120
+            ]
+          ],
+          "style": "main",
+          "id": "draft_slot_6"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              90,
+              130
+            ],
+            [
+              95,
+              130
+            ]
+          ],
+          "style": "main",
+          "id": "draft_slot_7"
+        },
+        {
+          "type": "circle",
+          "points": [
+            [
+              210,
+              130
+            ],
+            [
+              215,
+              130
+            ]
+          ],
+          "style": "main",
+          "id": "draft_slot_8"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              65,
+              130
+            ],
+            [
+              235,
+              130
+            ]
+          ],
+          "style": "center",
+          "id": "draft_slot_9"
+        },
+        {
+          "type": "linear",
+          "points": [
+            [
+              70,
+              170
+            ],
+            [
+              230,
+              170
+            ],
+            [
+              150,
+              185
+            ]
+          ],
+          "style": "thin",
+          "lettering": {},
+          "measure": {},
+          "direction": "aligned",
+          "links": [
+            {
+              "id": "draft_slot_2",
+              "role": "cornerY"
+            },
+            {
+              "id": "draft_slot_2",
+              "role": "end"
+            }
+          ],
+          "id": "draft_slot_10"
+        },
+        {
+          "type": "linear",
+          "points": [
+            [
+              230,
+              90
+            ],
+            [
+              230,
+              170
+            ],
+            [
+              250,
+              130
+            ]
+          ],
+          "style": "thin",
+          "lettering": {},
+          "measure": {},
+          "direction": "aligned",
+          "links": [
+            {
+              "id": "draft_slot_2",
+              "role": "cornerX"
+            },
+            {
+              "id": "draft_slot_2",
+              "role": "end"
+            }
+          ],
+          "id": "draft_slot_11"
+        },
+        {
+          "type": "linear",
+          "points": [
+            [
+              120,
+              120
+            ],
+            [
+              180,
+              120
+            ],
+            [
+              150,
+              100
+            ]
+          ],
+          "style": "thin",
+          "lettering": {},
+          "measure": {},
+          "direction": "aligned",
+          "id": "draft_slot_12"
+        },
+        {
+          "type": "radius",
+          "points": [
+            [
+              205,
+              155
+            ]
+          ],
+          "style": "thin",
+          "lettering": {},
+          "measure": {},
+          "source": "draft_slot_4",
+          "id": "draft_slot_13"
+        },
+        {
+          "type": "linear",
+          "points": [
+            [
+              90,
+              130
+            ],
+            [
+              210,
+              130
+            ],
+            [
+              150,
+              75
+            ]
+          ],
+          "style": "thin",
+          "lettering": {},
+          "measure": {},
+          "direction": "aligned",
+          "links": [
+            {
+              "id": "draft_slot_7",
+              "role": "center"
+            },
+            {
+              "id": "draft_slot_8",
+              "role": "center"
+            }
+          ],
+          "id": "draft_slot_14"
+        },
+        {
+          "type": "text",
+          "points": [
+            [
+              75,
+              155
+            ]
+          ],
+          "style": "center",
+          "lettering": {
+            "align": "start"
+          },
+          "text": "2 отв. Ø10",
+          "id": "draft_slot_15"
+        }
+      ],
+      "stamp": {
+        "designation": "АСА.14.002",
+        "name": "Пластина с пазом",
+        "author": "",
+        "checked": "",
+        "material": "Сталь 20",
+        "group": "ASA CAD"
+      }
+    }
+  ],
+  "modelReferences": []
+}
