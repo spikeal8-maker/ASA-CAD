@@ -65,6 +65,19 @@ export function LauncherApp() {
     : route.kind === 'editor' ? `server:${route.projectId}` : navigation.pathname;
   return <CadNavigationContext.Provider value={navigation}>
     {route.kind === 'launcher' ? <LauncherPage modes={CAD_MODES} recent={recent} error={error}
+      onExercise={async name=>{
+        try{
+          const {migrateCadDocument}=await import('../../contracts/migrations');
+          const example=name==='flange'?await import('./flange.json'):await import('./slot.json');
+          const doc=migrateCadDocument(JSON.stringify(example.default));
+          if(doc.kind!=='drawing')throw Error('Не удалось прочитать чертёж');
+          const id=crypto.randomUUID();
+          const titles=new Set(catalog.list(()=>undefined).map(p=>p.title));
+          let title=doc.title;
+          for(let i=2;titles.has(title);i++)title=doc.title+' '+i;
+          await navigation.go(localCadEditorPath('kompas',id),()=>{catalog.copyDraft(doc,id,title);return true;});
+        }catch(reason){setError(String(reason));}
+      }}
       onCreate={mode => launch('new', mode)} onOpen={mode => launch('open', mode)} onContinue={open}
       onSettings={settings} onBackup={() => {
         void downloadLocalCadBackup(catalog).then(result => setError(result.complete

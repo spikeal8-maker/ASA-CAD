@@ -68,6 +68,7 @@ try {
   await action('view.fit');
   await button('Добавить лист').click();
   await button('Удалить текущий лист').click();
+  await button('Отмена').click();
   await button('Лист 1 · A4').click();
   assert.equal(await button('Удалить лист').count(),0);
   await button('Лист 2 · A4').click();

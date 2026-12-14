@@ -42,9 +42,14 @@ export function translated(g: DraftGeometry, by: Point): DraftGeometry {
   return { ...g, points:g.points.map(p => add(p,by)) };
 }
 
+function segments(g:DraftGeometry):Point[] {
+  if(!isLinear(g)||g.style!=='auxiliary')return vertices(g);
+  const [a,b]=g.points,t=angle(a,b);
+  return [polar(a,-50000,t),polar(a,50000,t)];
+}
 function cross(a: Point, b: Point) { return a[0]*b[1]-b[0]*a[1]; }
 function intersections(a: Point, b: Point, e: DraftEntity) {
-  const r = delta(a,b), v = vertices(e);
+  const r = delta(a,b), v = segments(e);
   const hits: number[] = [];
   for (let i=1;i<v.length;i++) {
     const s = delta(v[i-1],v[i]), q = delta(a,v[i-1]), m = cross(r,s);
@@ -100,8 +105,9 @@ export function snapPoint(p: Point, list: DraftEntity[], tolerance: number, grid
     // Limit intersection tests to straight segments within the cursor aperture.
     const near: Array<[Point, Point]> = [];
     for (const e of list) {
-      const [a,b,c] = e.points, v = vertices(e);
-      v.forEach((q,i) => { consider(q,'Конец'); if (i) consider(midpoint(v[i-1],q),'Середина'); });
+      const [a,b,c] = e.points, v = segments(e);
+      if(e.style==='auxiliary'&&isLinear(e))consider(a,'Опорная точка');
+      else v.forEach((q,i) => { consider(q,'Конец'); if (i) consider(midpoint(v[i-1],q),'Середина'); });
       for (let i=1;i<v.length;i++) {
         const a=v[i-1], b=v[i], r=delta(a,b);
         if (Math.abs(cross(delta(a,p),r))<=tolerance*distance(a,b)

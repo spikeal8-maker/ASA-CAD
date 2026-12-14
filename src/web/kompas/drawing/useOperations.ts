@@ -17,7 +17,8 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
     try{
       if(!selected)throw Error('Сначала выберите объект');
       const list=transform(selected,op,values);
-      if(op==='array'||values.copy)void batch(list);
+      if(op==='explode'||op==='divide')void batch(list,[selected.id]);
+      else if(op==='polarArray'||op==='array'||values.copy)void batch(list);
       else if(list[0].type!==selected.type)void batch(list,[selected.id]);
       else void commit(list[0],selected.id);
     }catch(error){warn((error as Error).message);}
@@ -37,5 +38,5 @@ export function useOperations(app:CadApplication,sheetId:CadSheetId|undefined,se
     }
     select(e.id);
   }
-  return {values,set,pick,apply};
+  return {values,set,pick,apply,batch};
 }
