@@ -35,6 +35,7 @@ export interface DraftGeometry {
   measure?: MeasureFormat;
   sides?: number;
   hatch?: boolean;
+  solid?: boolean;
   centerMark?: boolean;
   /** Circle or arc measured by a radial/diametral dimension. */
   source?: CadDraftId;
@@ -88,6 +89,7 @@ export function validateGeometry(e: DraftGeometry) {
     throw Error('Введите текст длиной до 240 символов');
   if (e.direction !== undefined && !['aligned','horizontal','vertical'].includes(e.direction)
     || e.centerMark !== undefined && (!isRound(e) || typeof e.centerMark !== 'boolean')
+    || e.solid !== undefined && (!canHatch(e) || typeof e.solid !== 'boolean')
     || e.hatch !== undefined && (!canHatch(e) || typeof e.hatch !== 'boolean'))
     throw Error('Недопустимый параметр объекта');
 }

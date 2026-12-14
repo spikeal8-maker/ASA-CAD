@@ -43,7 +43,7 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
   } else if ((doc.kind==='drawing'||doc.kind==='fragment')&&cmd.id==='draft.batch') {
     const {sheetId,add,remove}=cmd.payload;
     const list=draftEntities(doc,sheetId);
-    if(!add.length||add.length>500||remove.length>500||remove.some(id=>!list.some(e=>e.id===id)))
+    if((!add.length&&!remove.length)||add.length>500||remove.length>500||remove.some(id=>!list.some(e=>e.id===id)))
       throw Error('Некорректный набор объектов');
     if(list.some(e=>e.source&&remove.includes(e.source)||e.links?.some(ref=>ref&&remove.includes(ref.id))))
       throw Error('Разбиение изменит привязки. Сначала снимите связанные размеры.');

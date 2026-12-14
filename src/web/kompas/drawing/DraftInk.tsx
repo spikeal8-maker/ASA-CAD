@@ -73,7 +73,7 @@ function dimension(g: DraftGeometry, list: DraftEntity[], u: number) {
 
 function shape(g: DraftGeometry, list: DraftEntity[], u: number): ReactNode {
   const [a,b,c] = g.points;
-  const fill = g.hatch ? 'url(#draft-hatch)' : undefined;
+  const fill = g.solid ? 'currentColor' : g.hatch ? 'url(#draft-hatch)' : undefined;
   switch (g.type) {
     case 'point': return <circle cx={a[0]} cy={a[1]} r={u*.65} fill="currentColor"/>;
     case 'rectangle': case 'polygon': case 'polyline':

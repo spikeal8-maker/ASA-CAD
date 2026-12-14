@@ -7,7 +7,9 @@
 .kd-workspace .kd-palette::backdrop {background:#0d243409}
 .kd-palette header {position:sticky;top:0;display:flex;align-items:center;padding-left:12px;
   background:var(--k-instr);border-bottom:1px solid var(--k-frame);font-weight:600;z-index:1}
-.kd-palette header button {margin-left:auto;width:36px;height:32px;font-size:20px}
+.kd-palette header input {margin:3px 6px 3px auto;width:min(42vw,280px);height:28px;font-size:13px;font-weight:400}
+.kd-palette header button {order:1;width:36px;height:32px;font-size:20px}
+.kd-palette p {padding:8px 12px}
 .kd-palette-list {columns:3;column-gap:12px;padding:8px}
 .kd-palette-list>div {break-inside:avoid;margin-bottom:8px}
 .kd-palette-list strong {display:block;color:var(--k-link);font-size:12px;padding:5px}
