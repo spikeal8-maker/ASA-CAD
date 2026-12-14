@@ -49,7 +49,7 @@ try{
     await shot('sheet-'+width);
   }
   await pick('Геометрия','draft.circleTwo');
-  assert.equal(await p.locator('.kd-panel').count(),0);
+  assert.equal(await p.locator('.kd-panel').isVisible(),false);
   await tap(65,160);await tap(145,160);
   assert.equal(await count(),1);
   await p.locator('.kd-stop').tap();
@@ -70,6 +70,19 @@ try{
   await p.locator('.kd-title[data-document-dirty="false"]').waitFor();
   await p.reload();await canvas.waitFor();
   assert.equal(await count(),2);
+  for(const [width,value] of [[390,'АСА-123'],[1024,'АСА-456']]){
+    await p.setViewportSize({width,height:768});
+    if(width===390)await pick('Ещё','drawing.sheet');
+    else await p.locator('.kd-ribbon [data-command-id="drawing.sheet"]').first().tap();
+    await p.locator('.kd-panel input[name="designation"]').fill(value);
+    if(width===390)await btn('К листу').tap();
+    else await p.setViewportSize({width:768,height:1024});
+    await p.locator('.kd-panel').waitFor({state:'hidden'});
+    await p.locator('.kd-quick [data-command-id="system.save"]').tap();
+    await p.locator('.kd-title[data-document-dirty="false"]').waitFor();
+    await p.reload();await canvas.waitFor();
+    assert.ok((await p.locator('[data-stamp]').textContent()).includes(value));
+  }
   await btn('Создать документ в новой вкладке').tap();
   await btn('Создать и открыть').tap();
   await p.getByRole('tab',{selected:true,name:'Новый чертеж 2'}).waitFor();

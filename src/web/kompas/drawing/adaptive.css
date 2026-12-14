@@ -1,4 +1,4 @@
-.kd-workspace .kd-parameters {display:none}
+.kd-workspace .kd-parameters,.kd-workspace .kd-panel[hidden] {display:none}
 .kd-workspace .kd-palette {
   position:fixed; margin:0; padding:0; width:min(820px,100vw - 12px);max-width:none;
   max-height:calc(100dvh - 16px);border:1px solid var(--k-frame);color:var(--k-text);
