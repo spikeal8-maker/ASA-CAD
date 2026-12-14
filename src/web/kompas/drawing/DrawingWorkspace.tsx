@@ -17,6 +17,8 @@ import { DraftRibbon, menus } from './DraftRibbon';
 import { toolIds } from './geometry';
 import { useDraftCommands, type DraftMode } from './useDraftCommands';
 import './drawing.css';
+import './adaptive.css';
+import { compactScreen } from '../usePortable';
 
 const modes:Record<string,DraftMode> = {
   ...Object.fromEntries(Object.keys(construction).map(key=>['draft.'+key,key as DraftMode])),
@@ -31,18 +33,29 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const [settings,set]=useState({snap:true,grid:props.doc.kind==='fragment'||props.doc.sheets[0].orientation!=='portrait',ortho:false,step:5});
   const c=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
   const readout=useRef<HTMLSpanElement>(null);
-  const [collapsed,collapse]=useState(()=>window.innerWidth<760);
+  const [collapsed,collapse]=useState(()=>compactScreen.matches);
   const files=useDrawingFiles(props.doc,c);
   const views=useModelViews(props.app,c,files.prepare);
   const [stamp,editStamp]=useState('');
   const [removing,remove]=useState<CadSheetId>();
   useEffect(()=>{
-    const size = matchMedia('(max-width:759px)');
-    const update=()=>collapse(size.matches);
+    const size = compactScreen;
+    const update=()=>{void files.prepare(()=>collapse(size.matches));};
     size.addEventListener('change',update);
     return ()=>size.removeEventListener('change',update);
-  },[]);
+  },[files.prepare]);
   useEffect(()=>{ remove(undefined); },[c.sheet?.id]);
+  useEffect(()=>{
+    if(!compactScreen.matches)return;
+    if(c.mode==='select'&&!c.selected)collapse(true);
+    if(c.selected&&['rotate','move','scale','mirror','array','divide','explode','length'].includes(c.mode))collapse(false);
+  },[c.mode,c.selected?.id]);
+  const tree=()=>files.prepare(()=>{collapse(false);c.showPanel('tree');});
+  function toggle(tab=c.panel){
+    if(!collapsed&&c.panel===tab)void files.prepare(()=>collapse(true));
+    else if(tab==='tree')void tree();
+    else {collapse(false);c.showPanel('props');}
+  }
   const editable=!!c.selected && c.mode==='select';
   const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,
     'draft.delete':{enabled:editable,execute:c.remove}, 'draft.copy':{enabled:editable,execute:c.copy},
@@ -50,12 +63,12 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     'draft.svg':{execute:()=>files.prepare(()=>view.current?.output(false))}, 'draft.print':{execute:()=>files.prepare(()=>view.current?.output(true))},
     'view.fit':{execute:()=>view.current?.fit()},'draft.zoomIn':{execute:()=>view.current?.zoom(1.25)},
     'draft.zoomOut':{execute:()=>view.current?.zoom(.8)},
-    'draft.tree':{execute:()=>{collapse(false);c.showPanel('tree');}},
+    'draft.tree':{execute:tree},
     'draft.properties':{execute:()=>{collapse(false);c.showPanel('props');}},
-    'draft.horizontalSize':{execute:()=>{c.start('linear');c.setDirection('horizontal');}},
-    'draft.verticalSize':{execute:()=>{c.start('linear');c.setDirection('vertical');}},
-    'draft.aux':{checked:c.style==='auxiliary'&&c.type==='line',execute:()=>{c.start('line');c.setStyle('auxiliary');}},
-    'draft.autoline':{checked:c.auto,execute:()=>{c.start('line');c.setAuto(true);}},
+    'draft.horizontalSize':{execute:()=>files.prepare(()=>{c.start('linear');c.setDirection('horizontal');})},
+    'draft.verticalSize':{execute:()=>files.prepare(()=>{c.start('linear');c.setDirection('vertical');})},
+    'draft.aux':{checked:c.style==='auxiliary'&&c.type==='line',execute:()=>files.prepare(()=>{c.start('line');c.setStyle('auxiliary');})},
+    'draft.autoline':{checked:c.auto,execute:()=>files.prepare(()=>{c.start('line');c.setAuto(true);})},
     'draft.printPreview':{execute:()=>files.prepare(()=>view.current?.output('preview'))},
     'command.cancel':{execute:()=>c.start()},
   };
@@ -65,11 +78,12 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   if(c.mode==='polyline') bindings['draft.finish']={enabled:c.points.length>=2,execute:c.finish};
   for (const [id,mode] of Object.entries(modes)) {
     if(mode==='sheet' && !c.sheet)continue;
-    bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>{
+    bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>files.prepare(()=>{
       c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length','polarArray','divide','explode','copyVector','reflectLine'].includes(mode)?c.selected:undefined);
       if(mode==='linear')c.setDirection('aligned');
-      if(isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
-    }};
+      if(compactScreen.matches)collapse(!['layers','sheet','text','leader','offset'].includes(mode));
+      else if(isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
+    })};
   }
   for(const key of ['grid','snap','ortho'] as const) {
     bindings['draft.'+key]={checked:settings[key],execute:()=>set({...settings,[key]:!settings[key]})};
@@ -95,11 +109,11 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       initial={stamp} close={()=>editStamp('')} save={()=>run(actions,'system.save')}/>}
     <div className="kd-body" data-active={active}>
       <div className="kd-rail">
-        <button aria-label={collapsed?'Развернуть панель':'Свернуть панель'} onClick={()=>collapse(!collapsed)}>{collapsed?'›':'‹'}</button>
+        <button aria-label={collapsed?'Развернуть панель':'Свернуть панель'} onClick={()=>toggle()}>{collapsed?'›':'‹'}</button>
         {(['tree','props'] as const).map(tab=><button key={tab} aria-pressed={!collapsed && c.panel===tab}
-          onClick={()=>{collapse(!collapsed && c.panel===tab);c.showPanel(tab);}} aria-label={tab==='tree'?'Дерево':'Параметры'} title={tab==='tree'?'Дерево':'Параметры'}><DocIcon id={tab==='tree'?'draft.tree':'draft.properties'} size={18}/></button>)}
+          onClick={()=>toggle(tab)} aria-label={tab==='tree'?'Дерево':'Параметры'} title={tab==='tree'?'Дерево':'Параметры'}><DocIcon id={tab==='tree'?'draft.tree':'draft.properties'} size={18}/></button>)}
       </div>
-      {!collapsed && <DraftPanel app={props.app} actions={actions} c={c} active={active}/>}
+      {!collapsed && <DraftPanel tree={tree} app={props.app} actions={actions} c={c} active={active}/>}
       {!collapsed && <PanelDivider/>}
       <main className="kd-board">
         <div className="kd-viewbar">
@@ -122,6 +136,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       </main>
     </div>
     <footer className="kd-status">
+      <button className="kd-parameters" onClick={()=>toggle('props')}>{!collapsed&&c.panel==='props'?'К листу':'Параметры'}</button>
       <strong>{actions.get(active)?.label}</strong><span className={c.error?'kd-error':''}>{c.error||c.hint}</span>
       <span className="kd-readout" ref={readout}/>
     </footer>

@@ -1,3 +1,4 @@
+import { usePortable } from './usePortable';
 import { ProjectTabs } from '../launcher/ProjectTabs';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -87,6 +88,7 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
     document.addEventListener('pointerdown',close);
     return () => { window.removeEventListener('keydown',key); document.removeEventListener('pointerdown',close); };
   });
+  const portable=usePortable();
   const popup = (list:CadUiAction[]) => <div className="kd-dropdown" role="menu">
     {list.length ? list.map(a => <button key={a.id} disabled={!a.enabled} data-command-id={a.id} role="menuitem" onClick={()=>invoke(a.id)}>
       <DocIcon id={a.id}/>{a.label}</button>) : <span>Команды не найдены</span>}
@@ -107,7 +109,8 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
           <KIcon name={theme==='dark'?'sun':'moon'}/></button>
       </div>
       <div className="kd-tabs">
-        {drawing?<><button aria-label="Начальная страница" title="На главную" disabled={!home} onClick={home??undefined}><KIcon name="home" size={16}/></button><Tool action={actions.get('system.new')!}/></>:[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
+        {drawing?<><button aria-label="Начальная страница" title="На главную" disabled={!home} onClick={home??undefined}><KIcon name="home" size={16}/></button><Tool action={actions.get('system.new')!}/>
+          {portable&&['system.save','system.undo','system.redo'].map(id=><span className="kd-quick" key={id}><Tool action={actions.get(id)!}/></span>)}</>:[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
         {local ? <ProjectTabs create={drawing?()=>invoke('system.new'):undefined}/>:<div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
           <strong>{info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>}
         <span className="kd-message" role="status">{info.notice}</span>
