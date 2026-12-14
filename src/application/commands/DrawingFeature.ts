@@ -55,13 +55,23 @@ export function editFeature(s:DrawingState,action:FeatureAction){
   const ids=out.map((g,i)=>{
     const old=source[i];
     const id=old?.id??createCadId<CadDraftId>('draft');
-    const e={...g,style:source[0]?.style??action.style??g.style,id};
-    const layer=source[0]?.layer??action.layer;
+    const base=old??source[0];
+    const e={...(old?.type===g.type?old:{}),...g,style:base?.style??action.style??g.style,id};
+    const layer=base?.layer??action.layer;
     if(layer)e.layer=layer;
     if(old)s.entities[s.entities.findIndex(x=>x.id===id)]=e;
     else s.entities.push(e);
     return id;
   });
+  if(plan.kind==='trim'&&ids.length===2){
+    if(s.repeats?.some(r=>r.sources.includes(ids[0])))
+      throw Error('Сначала отделите массив от разделяемого объекта');
+    for(const entity of s.entities)for(const link of entity.links??[]){
+      if(link?.id!==ids[0])continue;
+      if(link.role==='end'||link.role==='arcEnd')link.id=ids[1];
+      if(link.role==='middle')throw Error('Разбиение изменит привязку к середине. Сначала снимите связанный размер.');
+    }
+  }
   features.push({key:createCadId<CadDraftId>('draft'),name:action.name,ids,plan});
   rebuild(s);
   return ids.slice();
