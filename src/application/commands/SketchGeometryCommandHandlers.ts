@@ -2,6 +2,7 @@ import type { CadCommandId } from '../../contracts/commands';
 import type { CadSketch, CadSketchEntity } from '../../contracts/document';
 import type { CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
+import { constrainRectangle } from './SketchConstraintCommandHandlers';
 import {
   ENABLED,
   defineSketchCommandHandler,
@@ -75,6 +76,7 @@ export const sketchGeometryCommandHandlers = {
         sketch.entities.push(entity);
         ids.push(id);
       }
+      constrainRectangle(part, sketch.id, ids);
       return { ok: true, changed: true, createdIds: ids };
     },
   }),

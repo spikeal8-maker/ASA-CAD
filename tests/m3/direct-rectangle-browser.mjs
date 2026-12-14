@@ -23,6 +23,7 @@ const browser = await launchM3Browser();
 
 async function waitSolvedRectangle(page, size) {
   const overlay = await waitSolvedOverlay(page, 4, 'direct Rectangle');
+  assert.equal(await page.getByTestId('sketch-dof').textContent(), 'DoF: 4', 'rectangle retains only position and size');
   assert.equal(await overlay.locator('line[data-sketch-entity-id]').count(), 4, 'Rectangle overlay must contain four persisted/solved edges');
   const bounds = await overlay.locator('line[data-sketch-entity-id]').evaluateAll((nodes) =>
     ['x', 'y'].map((axis) => {
@@ -107,6 +108,9 @@ async function desktopDirectRectangle() {
     const undone = page.locator('[data-testid="cad-sketch-overlay"][data-entity-count="0"]');
     await undone.waitFor();
     const undoEntityCount = Number(await undone.getAttribute('data-entity-count'));
+    const empty = await saveLocalDocument(page);
+    assert.deepEqual(empty.constraints, [], 'one Undo must remove all rectangle constraints');
+    assert.deepEqual(empty.sketches[0].constraintIds, []);
     await page.locator('[data-command-id="system.redo"]').click();
     const redoneBounds = await waitSolvedRectangle(page, [60, 40]);
 
@@ -117,6 +121,17 @@ async function desktopDirectRectangle() {
     const edges = sketch?.entities.filter((item) => item.type === 'line' && /^rectangle-edge-/.test(item.data.role ?? '')) ?? [];
     assert.equal(edges.length, 4, 'saved direct Rectangle must contain four rectangle edges');
     assert.equal(document.dimensions.length, 0, 'direct Rectangle must not silently add driving dimensions');
+    assert.deepEqual(sketch.constraintIds, document.constraints.map(c => c.id));
+    assert.equal(document.constraints.length, 8);
+    for (const [i, edge] of edges.entries()) {
+      const direction = i % 2 === 0 ? 'horizontal' : 'vertical';
+      assert.ok(document.constraints.some(c => c.type === direction && c.entityIds[0] === edge.id));
+      const corner = document.constraints.find(c => c.type === 'coincident' && c.data.refs[0].entityId === edge.id);
+      assert.deepEqual(corner?.data.refs, [
+        { entityId: edge.id, point: 'b' },
+        { entityId: edges[(i + 1) % 4].id, point: 'a' },
+      ], 'the next edge must share this corner, including the last-to-first join');
+    }
 
     const xs = edges.flatMap((edge) => [edge.data.from[0], edge.data.to[0]]);
     const ys = edges.flatMap((edge) => [edge.data.from[1], edge.data.to[1]]);
