@@ -337,6 +337,7 @@
     },
     "productRecoveryWork": {
       "id": "PRODUCT-RECOVERY-20261209",
+      "recordScope": "HISTORICAL_STAND_SNAPSHOT_BEFORE_PR313 — current R1–R5 states are in productRecoveryDirective.controlPointStates",
       "directiveRestoredIn": 313,
       "standPreview": "asa-cad-preview-live at http://asa-cad-299.localhost:8090 (image asa-cad-preview-live:fcee31c, label io.asa.cad.preview.source=fcee31c)",
       "standComparison": "asa-cad-main-recovery at http://localhost:18091 (main 9ea217f)",
