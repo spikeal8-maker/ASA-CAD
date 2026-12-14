@@ -267,7 +267,7 @@ export class CadApplicationImpl implements CadApplication {
       const candidate = cloneDocument(this.document);
       const result=(this.document.kind==='drawing'||this.document.kind==='fragment')&&
         (candidate.kind==='drawing'||candidate.kind==='fragment')&&
-        (command.id==='draft.batch'||command.id==='draft.update'||command.id==='draft.create'||command.id==='draft.delete')
+        (command.id==='draft.batch'||command.id==='draft.update'||command.id==='draft.create'||command.id==='draft.delete'||command.id==='draft.layers')
         ?drawingChange(this.document,candidate,command,this.drawingSolver)
         :applyDocumentEdit(candidate,command);
       // A fragment owns the optional feature data at its root. Rewinding

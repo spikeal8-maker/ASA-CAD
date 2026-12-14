@@ -24,6 +24,8 @@ function test(kind,entities,value,ports){
 try{
   for(const kind of ['length','dx','dy'])test(kind,[a],13);
   for(const kind of ['vertical','horizontal'])test(kind,[a]);
+  test('dx',[line('x',[0,0],[0,10])],13);
+  test('dy',[line('y',[0,0],[10,0])],13);
   test('angle',[a,b],55);
   for(const kind of ['parallel','perpendicular','equal'])test(kind,[a,b]);
   for(const e of [arc,round]){
@@ -99,6 +101,17 @@ try{
     near(entity(other).points[0][0],14);
     await cmd({op:'revise',id:polar});
     assert.equal(sheet().repeats.length,1);
+    await run('draft.layers',{layers:[{name:'A',visible:true}]});
+    const item=await create({...a,layer:'A'});
+    const pos=sheet().track.cursor;
+    await run('draft.delete',{entityId:item});
+    await run('draft.layers',{layers:[]});
+    app=new CadApplicationImpl(parseCadDocument(serializeCadDocument(app.getDocument())),{},solver);
+    await cmd({op:'replay',index:pos});
+    assert.equal(entity(item).layer,'A');
+    assert.equal(sheet().layers.at(-1).name,'A');
+    await cmd({op:'replay',index:pos+2});
+    assert.equal(entity(item),undefined);assert.deepEqual(sheet().layers,[]);
     console.log(kind,'associative dimensions, nested grids, polar copies, replay, branch, suppression PASS');
   }
 }finally{solver.dispose();}

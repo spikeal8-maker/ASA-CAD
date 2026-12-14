@@ -1,3 +1,4 @@
+import type {DraftLayer} from './draftLayers';
 import {evaluateRepeats,type RepeatAction,type RepeatFeature} from './drawingRepeats';
 import type {CadDraftId} from './ids';
 import type {DraftEntity,Point} from './drafting';
@@ -20,13 +21,14 @@ export interface EquationSet {rules:DrawingRule[];dof:number|null;redundant:bool
 export interface Revision {
   // Positions relative to the corresponding side of the edit, not topology references.
   items:{index:number;entity:DraftEntity}[];
-  repeats?:RepeatFeature[];equations?:EquationSet;patterns?:ProfilePattern[];
+  layers?:DraftLayer[];repeats?:RepeatFeature[];equations?:EquationSet;patterns?:ProfilePattern[];
 }
 export interface DrawingTrack {
   cursor:number;
   steps:{label:string;before:Revision;after:Revision}[];
 }
 export interface DrawingState {
+  layers?:DraftLayer[];
   entities:DraftEntity[];
   equations?:EquationSet;
   track?:DrawingTrack;
