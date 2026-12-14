@@ -29,6 +29,21 @@ export const sketchConstraintCommandHandlers = {
   'constraint.coincident': defineSketchCommandHandler<'constraint.coincident'>({ availability: requireSketchAvailability, execute: (part, command) => addCoincidentConstraint(part, command.payload.sketchId, [command.payload.a, command.payload.b]) }),
 } satisfies SketchCommandHandlerMap<SketchConstraintCommandId>;
 
+/** Called inside sketch.rectangle so the lines and their relations share one undo entry. */
+export function constrainRectangle(
+  part: CadPartDocument, sketchId: CadSketchId, edges: readonly CadSketchEntityId[],
+): void {
+  for (const [index, edge] of edges.entries()) {
+    addLineOrientationConstraint(part, sketchId, index % 2 === 0 ? 'horizontal' : 'vertical', edge);
+  }
+  for (const [index, edge] of edges.entries()) {
+    addCoincidentConstraint(part, sketchId, [
+      { entityId: edge, point: 'b' },
+      { entityId: edges[(index + 1) % edges.length], point: 'a' },
+    ]);
+  }
+}
+
 function addLineOrientationConstraint(
   part: CadPartDocument, sketchId: CadSketchId, type: 'horizontal' | 'vertical', entityId: CadSketchEntityId,
 ): CadCommandResult {
