@@ -2,7 +2,7 @@ import { canonicalGeometry, distance, type DraftEntity, type Point } from '../..
 import { add, translated } from './geometry';
 
 export function reshape(entity:DraftEntity,grip:number|undefined,shift:Point):DraftEntity {
-  if(grip===undefined || grip===0&&['circle','arc','polygon'].includes(entity.type))
+  if(grip===undefined || grip===0&&['circle','ellipse','arc','polygon'].includes(entity.type))
     return {...entity,...translated(entity,shift)};
   const src=entity.points;
   const last=src.length-1;
