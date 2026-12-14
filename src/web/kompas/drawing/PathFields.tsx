@@ -4,7 +4,7 @@ import {stepNames,type PathPlan,type Step} from '../../../contracts/pathPlan';
 
 export function Numeric({name,value,onChange}:{name:string;value:number;onChange:(n:number)=>void}){
   return <label>{name}<input required type="number" step="any" aria-label={name}
-    value={Number.isFinite(value)?value:''} onChange={e=>onChange(e.currentTarget.valueAsNumber)}/></label>;
+    value={Number.isFinite(value)?Number(value.toPrecision(12)):''} onChange={e=>onChange(e.currentTarget.valueAsNumber)}/></label>;
 }
 export function Pair({name,p,set}:{name:string;p:Point;set:(p:Point)=>void}){
   return <>

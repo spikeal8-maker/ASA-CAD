@@ -3,11 +3,19 @@ import {distance,type DraftEntity as E,type DraftGeometry as G,type Point} from 
 import {at,delta,dot,eps,isLinear,parameter,radius,turn,vertices} from './curveBase';
 import {crossings} from './curveBoundaries';
 import {angle} from './drafting';
+import {roots,type Profiles} from './curveClip';
+import {evaluator} from './curvePlan';
 
 type Bound={id:CadDraftId;index:number;count:number};
 export type TrimPlan={kind:'trim';source:E;limits:[number,number];left?:Bound;right?:Bound;offset:number};
 
-function hits(source:E,other:E){
+function hits(source:E,other:E,curves:Profiles){
+  const p=curves.get(other.id);
+  if(p){
+    const f=evaluator(p),params=roots(p,source,true).map(t=>parameter(source,f(t)));
+    if(source.type==='circle')return params;
+    return params.filter(t=>t>eps&&t<1-eps).sort((a,b)=>a-b);
+  }
   const points=crossings(source,[other]);
   if(source.type!=='circle')return points.map(q=>parameter(source,q)).filter(t=>t>eps&&t<1-eps).sort((a,b)=>a-b);
   // A circle has no distinguished first hit. Order by position along the
@@ -28,7 +36,7 @@ function hits(source:E,other:E){
   }
   return points.sort((a,b)=>order(a)-order(b)).map(q=>parameter(source,q));
 }
-export function trimAt(source:E,p:Point,others:E[],last?:Point):TrimPlan{
+export function trimAt(source:E,p:Point,others:E[],last?:Point,curves:Profiles=new Map()):TrimPlan{
   const k=parameter(source,p);
   const plan:TrimPlan={kind:'trim',source,limits:[0,1],offset:0};
   if(last){
@@ -38,7 +46,7 @@ export function trimAt(source:E,p:Point,others:E[],last?:Point):TrimPlan{
   }
   const all=others.flatMap(o=>{
     if(o.id===source.id)return [];
-    const ps=hits(source,o);
+    const ps=hits(source,o,curves);
     return ps.map((t,index)=>({t,ref:{id:o.id,index,count:ps.length}}));
   }).sort((a,b)=>a.t-b.t);
   if(!all.length)throw Error('Нет пересечений внутри кривой');
@@ -46,9 +54,7 @@ export function trimAt(source:E,p:Point,others:E[],last?:Point):TrimPlan{
     if(all.some(y=>x!==y&&Math.abs(x.t-y.t)<eps))throw Error('Неоднозначная граница. Скройте лишний слой.');
     return x.ref;
   };
-  if(isLinear(source)){
-    if(k<.5)plan.right=bound(all[0]);else plan.left=bound(all.at(-1)!);
-  }else{
+  {
     const circle=source.type==='circle';
     if(circle&&all.length<2)throw Error('Нужны две границы окружности');
     const left=all.filter(x=>x.t<=k).at(-1)??(circle?all.at(-1):undefined);
@@ -57,11 +63,11 @@ export function trimAt(source:E,p:Point,others:E[],last?:Point):TrimPlan{
   }
   return plan;
 }
-export function trimShape(s:TrimPlan,byId:Map<CadDraftId,E>):G[]{
+export function trimShape(s:TrimPlan,byId:Map<CadDraftId,E>,curves:Profiles=new Map()):G[]{
   const {source:e,left,right,offset}=s;
   function resolve(bound:Bound){
     const other=byId.get(bound.id);
-    const ps=other&&hits(e,other);
+    const ps=other&&hits(e,other,curves);
     if(!ps||ps.length!==bound.count||ps[bound.index]===undefined)
       throw Error('Граница усечения потеряна или изменилось число пересечений');
     return ps[bound.index];
