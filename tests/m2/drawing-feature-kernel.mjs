@@ -84,6 +84,11 @@ try{
     assert.deepEqual(find(dim).points[0],[0,140]);
     assert.deepEqual(find(edge1).points[0],[20,160]);
     assert.equal(find(edge1).style,'thin');assert.equal(find(edge1).layer,'B');
+    const top=await add({...line([20,170],[0,170]),layer:'B',style:'thin'});
+    const bottom=await add(line([20,190],[20,170]));
+    await build({kind:'round',point:[20,170],sides:[find(top),find(bottom)],radius:4});reopen();
+    assert.equal(find(bottom).style,'main');assert.equal(find(bottom).layer,undefined);
+    assert.equal(find(top).style,'thin');assert.equal(find(top).layer,'B');
     const strip=await add(line([0,5],[30,5]));
     const span=await add({type:'linear',style:'thin',points:[[0,5],[30,5],[15,10]],
       links:[{id:strip,role:'start'},{id:strip,role:'end'}]});

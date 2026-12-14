@@ -57,8 +57,8 @@ export function editFeature(s:DrawingState,action:FeatureAction){
     const id=old?.id??createCadId<CadDraftId>('draft');
     const base=old??source[0];
     const e={...(old?.type===g.type?old:{}),...g,style:base?.style??action.style??g.style,id};
-    const layer=base?.layer??action.layer;
-    if(layer)e.layer=layer;
+    const layer=base?base.layer:action.layer;
+    if(layer)e.layer=layer;else delete e.layer;
     if(old)s.entities[s.entities.findIndex(x=>x.id===id)]=e;
     else s.entities.push(e);
     return id;
