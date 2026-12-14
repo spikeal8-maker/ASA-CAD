@@ -37,7 +37,8 @@ await exercise('construction',async({p,action,button,draw,click,key,entities,sna
   }
   await one('guideX',[65,105]);await one('guideY',[130,90]);
   await one('circleTwo',[130,105],[160,105]);
-  assert.equal(await entities.last().locator('circle').getAttribute('cx'),'145');
+  const center=await entities.last().locator('circle').evaluate(n=>[+n.getAttribute('cx'),+n.getAttribute('cy')]);
+  assert.ok(Math.abs(center[0]-145)<1e-6&&Math.abs(center[1]-105)<1e-6);
   await undo();await undo();await undo();
   await draw('draft.circleThree',[45,80],[65,80],[95,80]);
   assert.match(await p.locator('.kd-status').innerText(),/вне одной прямой/);
@@ -61,7 +62,7 @@ await exercise('construction',async({p,action,button,draw,click,key,entities,sna
   assert.equal(await entities.count(),4);await key('Escape');
   await draw('draft.reflectLine',[130,150],[50,120],[220,120]);
   assert.equal(await entities.first().locator('line').count(),1);
-  assert.deepEqual(await entities.locator('line').evaluateAll(ns=>ns.map(n=>+n.getAttribute('y1')).sort()),[150,90,90,90]);
+  assert.deepEqual(await entities.locator('line').evaluateAll(ns=>ns.map(n=>+n.getAttribute('y1')).sort((a,b)=>a-b)),[90,90,90,150]);
   await undo();await undo();assert.equal(await entities.locator('polyline').count(),1);
 });
 
