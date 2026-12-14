@@ -1,4 +1,6 @@
 import type { Lettering, MeasureFormat } from '../../../contracts/drawingText';
+import {cutRound} from './curveIntersections';
+import {accept,compute,isExtra,steps,type ExtraMode} from './extraTools';
 import { vectorEdit } from './vectorEdit';
 import { construction, checkBase, construct, isConstruction, reference, type Construction } from './construction';
 import { hintByMode } from './modeHints';
@@ -12,7 +14,7 @@ import type { CadApplication } from '../../../contracts/application';
 import type { CadDraftId, CadSheetId } from '../../../contracts/ids';
 import { editEnd, hints, parallel, toolIds, translated } from './geometry';
 
-export type DraftMode = Construction | EditOp | DraftType | 'select' | 'distance' | 'pan' | 'trim' | 'extend' | 'offset' | 'hatch' | 'centerMark' | 'layers' | 'sheet';
+export type DraftMode = ExtraMode | Construction | EditOp | DraftType | 'select' | 'distance' | 'pan' | 'trim' | 'extend' | 'offset' | 'hatch' | 'centerMark' | 'layers' | 'sheet';
 export type DraftController = ReturnType<typeof useDraftCommands>;
 export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPendingEdit: WorkspaceProps['setPendingEdit'], snap:boolean) {
   const sheetKey='asa-cad:last-sheet:'+doc.documentId;
@@ -37,6 +39,9 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   const [text,setText] = useState('');
   const [lettering,setLettering]=useState<Lettering>({}), [measure,setMeasure]=useState<MeasureFormat>({});
   const [sides,setSides] = useState(6);
+  const [refs,referenceObjects]=useState<DraftEntity[]>([]);
+  const [sweep,setSweep]=useState(90);
+  const [instances,setInstances]=useState(6);
   const [gap,setGap] = useState(5);
   const [direction,setDirection] = useState<NonNullable<DraftGeometry['direction']>>('aligned');
   const [error,warn] = useState('');
@@ -46,11 +51,14 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   const radial = type === 'diameter' || type === 'radius';
   const build=isConstruction(mode)?mode:null;
   const baseHint=build?reference(build):'';
-  const hint = build ? (!selected&&baseHint||construction[build][points.length]) : radial && !selected ? 'Укажите окружность или дугу'
+  const extra=isExtra(mode)?mode:null;
+  const step=extra?steps[extra][points.length]:'';
+  const targetStep=step?.startsWith('#');
+  const hint = extra ? step?.replace(/^#/,'') : build ? (!selected&&baseHint||construction[build][points.length]) : radial && !selected ? 'Укажите окружность или дугу'
     : type ? hints[type][Math.min(points.length,hints[type].length-1)] : hintByMode[mode as keyof typeof hintByMode];
 
   function start(next:DraftMode='select', keep?:DraftEntity) {
-    setAuto(false);
+    setAuto(false);referenceObjects([]);
     if(style==='auxiliary')setStyle('main');
     setMeasure({}); setLettering(next==='text'?{align:'start'}:{});
     setMode(next); setPoints([]); warn('');
@@ -92,6 +100,19 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
   function pick(p:Point, e?:DraftEntity) {
     warn('');
     try {
+      if(extra){
+        if(targetStep&&(!e||!accept(extra,points.length,e)||refs.some(ref=>ref.id===e.id)))throw Error(hint);
+        const targets=targetStep?[...refs,e!]:refs;
+        const next=[...points,p];
+        if(next.length<steps[extra].length){
+          referenceObjects(targets);setPoints(next);return;
+        }
+        const result=compute(extra,next,targets,list,gap,instances,style,layer===baseLayer?undefined:layer,sweep);
+        if(!result.add.length&&!window.confirm('Удалить объектов — '+result.remove?.length+'?')){start();return;}
+        if(result.update)void commit(result.add[0],result.update);
+        else void ops.batch(result.add,result.remove);
+        return;
+      }
       if(build){
         if(baseHint&&!selected){select(checkBase(build,e).id);return;}
         const next=[...points,p];
@@ -112,17 +133,23 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
       if (mode==='select') { start('select',e); return; }
       if (mode==='trim' || mode==='extend') {
         if (!e) throw Error('Укажите отрезок');
+        if(isRound(e)){
+          const add=cutRound(e,p,list,mode==='extend');
+          if(e.type==='arc'&&add.length===1)void commit({...e,points:add[0].points},e.id);
+          else void ops.batch(add,[e.id]);
+          return;
+        }
         void commit(editEnd(e,p,list,mode==='extend'),e.id); return;
       }
       if (mode==='offset') {
         if (selected) void commit(parallel(selected,p,gap));
-        else if (e && ['line','axis','circle'].includes(e.type)) select(e.id);
+        else if (e && ['line','axis','circle','arc'].includes(e.type)) select(e.id);
         else throw Error('Выберите отрезок или окружность');
         return;
       }
       if (mode==='hatch') {
         if (!e || !canHatch(e)) throw Error('Нужен прямоугольник, окружность, эллипс, многоугольник или замкнутая ломаная');
-        void commit({...e,hatch:!e.hatch},e.id); return;
+        void commit({...e,hatch:!e.hatch,solid:false},e.id); return;
       }
       if (mode==='centerMark') {
         if (!e || !isRound(e)) throw Error('Укажите окружность или дугу');
@@ -166,7 +193,17 @@ export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPen
       return g;
     } catch { return; }
   }
-  return { build,baseHint,backPoint:()=>{setPoints(points.slice(0,-1));warn('');},auto,setAuto,ops,lettering,setLettering,measure,setMeasure,toDimension:()=>{setMode('linear');setDirection('aligned');},setPendingEdit,layer,layers,chooseLayer,mode,type,selected,list,sheets,sheet,changeSheet,points,style,setStyle,text,setText,sides,setSides,gap,setGap,
+  function extraPreview(p?:Point){
+    if(!p||!extra||targetStep)return [];
+    const next=[...points,p];
+    if((extra==='clearBox'||['stretchBox','scaleBox','rotateBox'].includes(extra))&&points.length===1)
+      return [{type:'rectangle' as const,points:next,style:'thin' as const}];
+    if(next.length!==steps[extra].length)return [];
+    try{return compute(extra,next,refs,list,gap,instances,style,undefined,sweep).add;}catch{return [];}
+  }
+  return { extra,refs,sweep,setSweep,extraPreview,targetStep,instances,setInstances,build,baseHint,backPoint:()=>{
+    if(extra&&steps[extra][points.length-1]?.startsWith('#'))referenceObjects(refs.slice(0,-1));
+    setPoints(points.slice(0,-1));warn('');},auto,setAuto,ops,lettering,setLettering,measure,setMeasure,toDimension:()=>{setMode('linear');setDirection('aligned');},setPendingEdit,layer,layers,chooseLayer,mode,type,selected,list,sheets,sheet,changeSheet,points,style,setStyle,text,setText,sides,setSides,gap,setGap,
     direction,setDirection,hint,error,warn,panel,showPanel,start,commit,remove,pick,geometry,preview,radial,
     copy:()=>{ if (selected) void commit(translated(selected,[5,5])); },
     finish:()=>{ if (type==='polyline' && points.length>=2) void commit(geometry(points)); },

@@ -72,7 +72,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
   function point(e:React.PointerEvent<SVGSVGElement>) {
     const box=e.currentTarget.getBoundingClientRect();
     const p:Point=[(e.clientX-box.left-x)*px,(y+h*k-e.clientY+box.top)*px];
-    const free=['select','extend','trim','offset','centerMark','hatch'].includes(c.mode);
+    const free=c.targetStep||['select','extend','trim','offset','centerMark','hatch'].includes(c.mode);
     if (c.mode==='polyline' && c.points.length>=3 && !e.altKey && settings.snap
       && Math.hypot(...delta(c.points[0],p))<8*px) return {point:c.points[0],label:'Замыкание'};
     const ortho=['line','polyline','axis'].includes(c.mode) && (settings.ortho||e.shiftKey);
@@ -86,9 +86,9 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
   const transform=`translate(0 ${h}) scale(${s} ${-s})`;
   const frame=useMemo(()=>c.sheet && <SheetFrame sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}/>,[c.sheet,c.sheets]);
   const objects=useMemo(()=>c.list.map(e=><g key={e.id} data-entity={e.id} data-type={e.type}
-    data-auxiliary={e.style==='auxiliary'?true:undefined} data-selected={e.id===c.selected?.id||undefined}>
+    data-auxiliary={e.style==='auxiliary'?true:undefined} data-selected={e.id===c.selected?.id||c.refs.some(ref=>ref.id===e.id)||undefined}>
     <DraftInk value={e} list={c.list} u={unit}/>
-  </g>),[c.list,c.selected,unit]);
+  </g>),[c.list,c.selected,c.refs,unit]);
   const hits=useMemo(()=>c.list.map(e=><g data-hit={e.id} key={e.id}><DraftInk value={e} list={c.list} u={unit}/></g>),[c.list,unit]);
   return <svg ref={svg} className="kd-canvas" aria-label={c.sheet?'Поле чертежа':'Поле фрагмента'}
     data-mode={c.mode} data-width={w} data-height={h} data-step={settings.step} data-zoom={fmt(view.zoom)}
@@ -165,6 +165,7 @@ export const DraftCanvas = forwardRef<DraftView,Props>(function DraftCanvas({fie
         </g>
         {c.mode==='select'&&c.selected&&<Grips entity={c.selected} px={px}/>}
         <g pointerEvents="none">
+          {c.extraPreview(cursor).map((g,i)=><g key={i} color="#0581df" opacity=".8"><DraftInk value={g} list={c.list} u={unit}/></g>)}
           {preview && <g color="#0581df" opacity=".85"><DraftInk value={preview} list={c.list} u={unit}/></g>}
           {c.points.map((p,i)=>
             <rect key={i} x={p[0]-3*px} y={p[1]-3*px} width={6*px} height={6*px} fill="#0c78cf"/>)}

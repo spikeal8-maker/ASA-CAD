@@ -1,10 +1,19 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { type Actions, Tool } from '../DocumentBar';
 
 export type PaletteGroup=[string,string[],boolean?];
 export type Palette={name:string;anchor:HTMLElement;groups:PaletteGroup[]};
 
 export function CommandPalette({palette,actions,close}:{palette:Palette;actions:Actions;close:()=>void}){
+  const [query,filter]=useState('');
+  const normalize=(s:string)=>s.toLowerCase().replaceAll('ё','е');
+  const terms=normalize(query).trim().split(/\s+/);
+  const groups=palette.groups.map(([title,ids])=>({
+    title,ids:ids.filter(id=>{
+      const a=actions.get(id);
+      return a&&terms.every(word=>normalize(title+' '+a.label).includes(word));
+    })
+  })).filter(group=>group.ids.length);
   const ref=useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
     const dialog=ref.current!;
@@ -26,11 +35,16 @@ export function CommandPalette({palette,actions,close}:{palette:Palette;actions:
       const r=e.currentTarget.getBoundingClientRect();
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
     }}>
-    <header>{palette.name}<button aria-label="Закрыть инструменты" onClick={close}>×</button></header>
+    <header>{palette.name}<button aria-label="Закрыть инструменты" onClick={close}>×</button>
+      <input type="search" aria-label="Найти инструмент" placeholder="Поиск инструмента" value={query}
+        onChange={e=>{filter(e.target.value);ref.current!.scrollTop=0;}}
+        onKeyDown={e=>{if(e.key==='Enter')ref.current?.querySelector<HTMLButtonElement>('.kd-tool:enabled')?.click();}}/>
+    </header>
+    {!groups.length&&<p role="status">Таких инструментов в группе нет</p>}
     <div className="kd-palette-list" onClick={e=>{
       if((e.target as Element).closest('button:enabled')){ref.current?.close();close();}
     }}>
-      {palette.groups.map(([title,ids])=>ids.some(id=>actions.has(id))&&<div key={title}>
+      {groups.map(({title,ids})=><div key={title}>
         <strong>{title}</strong>
         {ids.map(id=>{
           const a=actions.get(id);

@@ -26,7 +26,7 @@ export function writeDxf(list:DraftEntity[]) {
       for(const p of closed?v.slice(0,-1):v){header('VERTEX');xy(p);data.push(70,0);}
       header('SEQEND');
     }else{skip.add(g.type==='ellipse'?'эллипсы':'размеры и надписи');continue;}
-    if(g.centerMark||g.hatch)skip.add('штриховка и центры');
+    if(g.centerMark||g.hatch||g.solid)skip.add('заливка, штриховка и центры');
     emitted++;
   }
   if(!emitted)throw Error('Для DXF на видимых слоях нет поддерживаемой геометрии');
@@ -72,19 +72,31 @@ export function readDxf(raw:string,title:string) {
       insert(type==='CIRCLE'?{type:'circle',style,points:[a,p(0)]}:{type:'arc',style,points:[a,p(n(50)),p(n(51))]});
     }else if(type==='POLYLINE'||type==='LWPOLYLINE'){
       const points:Point[]=[];
+      const bulges:number[]=[];
       const check=(v:Record2d)=>{
-        if(v.fields.some(([k,x])=>(k===42||k===30)&&Number(x)!==0))throw Error('Полилиния с дугами или высотой не поддерживается');
+        if(v.fields.some(([k,x])=>(k===30||k===38)&&Number(x)!==0))throw Error('Полилиния с высотой не поддерживается');
       };
       if(type==='POLYLINE'){
         if(n(70)&(8|16|64))throw Error('Объёмные полилинии не поддерживаются');
-        while(records[i+1]?.name==='VERTEX'){const v=records[++i];check(v);points.push(pt(v));}
+        while(records[i+1]?.name==='VERTEX'){const v=records[++i];check(v);bulges.push(Number(field(v,42)??0));points.push(pt(v));}
         if(records[++i]?.name!=='SEQEND')throw Error('Нет конца полилинии');
       }else{
         check(r);let x=NaN;
-        for(const [code,value] of r.fields){if(code===10)x=Number(value);if(code===20)points.push([x*unit,Number(value)*unit]);}
+        for(const [code,value] of r.fields){if(code===10){x=Number(value);bulges.push(0);}if(code===42)bulges[bulges.length-1]=Number(value);if(code===20)points.push([x*unit,Number(value)*unit]);}
       }
       if(points.length && n(70)&1 && distance(points[0],points.at(-1)!)>1e-6)points.push(points[0]);
-      insert({type:'polyline',style,points});
+      if(bulges.some(v=>v!==0)){
+        for(let j=1;j<points.length;j++){
+          const a=points[j-1],b=points[j],k=bulges[j-1]??0;
+          if(!Number.isFinite(k))throw Error('Неверная кривизна полилинии');
+          if(distance(a,b)<1e-8)continue;
+          if(Math.abs(k)<1e-10){insert({type:'line',style,points:[a,b]});continue;}
+          // DXF bulge = tan(sweep/4). Our circular arcs run counterclockwise.
+          const h=(1/k-k)/4;
+          const o:Point=[(a[0]+b[0])/2-(b[1]-a[1])*h,(a[1]+b[1])/2+(b[0]-a[0])*h];
+          insert({type:'arc',style,points:k>0?[o,a,b]:[o,b,a]});
+        }
+      }else insert({type:'polyline',style,points});
     }else skipped.add(type);
   }
   if(!doc.entities.length||!records[i]||records.at(-1)?.name!=='EOF')throw Error('Нет доступных объектов или файл неполный');
