@@ -27,6 +27,15 @@ export async function verifyBox(oc: ConstructorParameters<typeof OpenCascadePart
   try {
     assert.equal(resolveCadBackendCommandId('feature.box'), 'feature.box');
     const empty = snapshot();
+    for (const units of ['cm', 'm', 'inch'] as const) {
+      await app.replaceDocument(createEmptyCadDocument('part', { units }));
+      const before = snapshot();
+      assert.equal(app.getCommandAvailability('feature.box').enabled, false);
+      assert.equal((await make(60, 40, 10)).ok, false);
+      assert.equal(snapshot(), before);
+      assert.equal(app.getState().canUndo, false);
+    }
+    await app.replaceDocument(parseCadDocument(empty));
     for (const bad of [0, -1, NaN, Infinity, 1e-8, Number.MAX_VALUE]) {
       for (const result of [await make(bad, 40, 10), await make(60, bad, 10), await make(60, 40, bad)]) {
         assert.equal(result.ok, false);
@@ -53,6 +62,7 @@ export async function verifyBox(oc: ConstructorParameters<typeof OpenCascadePart
     assert.equal(fields.x.id, part().dimensions[0].id);
     assert.equal(fields.y.id, part().dimensions[1].id);
     const mutations: Array<(p: CadPartDocument) => void> = [
+      p => { p.units = 'inch'; },
       p => { p.features[0].suppressed = true; },
       p => { p.features[0].parameters.reverse = true; },
       p => { p.features[0].parameters.sketchId = 'dangling'; },

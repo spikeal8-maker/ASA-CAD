@@ -73,4 +73,17 @@ export async function verifySharedBox(page, { id, saved }, { stored, artifacts }
   await button('Сохранить').click();
   await page.locator('.a3-editor[data-document-dirty="false"]').waitFor();
   assert.deepEqual((await stored(id)).document, original);
+  const inches = await page.evaluate(id => {
+    const key = 'asa-cad-local-project:' + id + ':state';
+    const record = JSON.parse(localStorage.getItem(key));
+    record.serializedDocument = JSON.stringify({ ...JSON.parse(record.serializedDocument), units: 'inch' });
+    const bytes = JSON.stringify(record);
+    localStorage.setItem(key, bytes);
+    return bytes;
+  }, id);
+  await page.reload();
+  await page.getByRole('heading', { name: 'ASA 3D поддерживает детали в миллиметрах' }).waitFor();
+  assert.equal(await page.locator('.a3-measure, .a3-plane, [data-dimension-id]').count(), 0);
+  assert.equal(await button('Брусок').count(), 0);
+  assert.equal((await stored(id)).raw, inches);
 }

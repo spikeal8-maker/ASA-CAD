@@ -3,6 +3,7 @@ import type { CadSketchLineEntity } from '../../contracts/sketch';
 
 /** Read only an unambiguous D1 rectangle. Names and a matching bounding box are insufficient. */
 export function boxControls(part: CadPartDocument) {
+  if (part.units !== 'mm') return null;
   if (part.sketches.length !== 1 || part.bodies.length !== 1 || part.features.length !== 1 ||
       part.constraints.length !== 8 || part.dimensions.length !== 2 || !part.bodies[0].visible) return null;
   const [feature] = part.features, [sketch] = part.sketches;
