@@ -7,7 +7,7 @@ import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
-import { applyViewportCameraPose, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { applyViewportCameraPose, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -620,8 +620,7 @@ export function CadViewport({
           (selectedMarker.material as InstanceType<typeof THREE.MeshBasicMaterial>).dispose();
           meshLayer.dispose();
           referenceLayer?.dispose();
-          renderer.dispose();
-          renderer.domElement.remove();
+          disposeViewport(renderer);
         };
       })
       .catch((reason: unknown) => {

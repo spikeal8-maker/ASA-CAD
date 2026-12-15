@@ -19,7 +19,13 @@ export async function verifySharedBox(page, { id, saved }, { stored, artifacts }
     }, x, { timeout: 60000 });
   };
   const field = page.locator('[data-dimension-id="' + width + '"]').first();
+  const previous = await page.locator('.a3-stage canvas').elementHandle();
+  const canRelease = await previous.evaluate(el => !!el.getContext('webgl2')?.getExtension('WEBGL_lose_context'));
   await show('kompas');
+  if (canRelease) {
+    await page.waitForFunction(canvas => !canvas.isConnected && canvas.getContext('webgl2').isContextLost(), previous);
+  }
+  await previous.dispose();
   await page.locator('.k-tree-panel [data-sketch-id="' + sketch + '"]').click();
   await page.locator('.k-tree-panel[data-selected-sketch-id="' + sketch + '"]').waitFor();
   await bounds(60);
