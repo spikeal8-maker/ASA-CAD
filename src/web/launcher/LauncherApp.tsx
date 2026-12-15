@@ -7,6 +7,8 @@ import { LocalCadProjects, localCadProjectRecoveryKey, type LocalCadProject } fr
 import { AsaLabCadProjectHost } from '../../host/AsaLabCadProjectHost';
 import { EditorModeContext } from '../EditorMode';
 import { useUiScaleSettingsOpen } from '../UiScaleSettings';
+import { linkedDrawingHost } from '../../browser/LinkedDrawingHost';
+import { PartAssociation, type LinkMessage } from './PartAssociation';
 import { useProjectTabs } from './useProjectTabs';
 import { LocalEditorContext } from './LocalEditorContext';
 import { LauncherPage } from './LauncherPage';
@@ -68,8 +70,8 @@ export function LauncherApp() {
       onExercise={async name=>{
         try{
           const {migrateCadDocument}=await import('../../contracts/migrations');
-          const example=name==='flange'?await import('./flange.json'):await import('./slot.json');
-          const doc=migrateCadDocument(JSON.stringify(example.default));
+          const doc=name==='step'?(await import('./steppedBlock')).steppedBlock():
+            migrateCadDocument(JSON.stringify((name==='flange'?await import('./flange.json'):await import('./slot.json')).default));
           if(doc.kind!=='drawing')throw Error('Не удалось прочитать чертёж');
           const id=crypto.randomUUID();
           const titles=new Set(catalog.list(()=>undefined).map(p=>p.title));
@@ -103,13 +105,15 @@ export function LauncherApp() {
 
 function ProjectEditor({ route, catalog }: { route: CadClientRoute; catalog: LocalCadProjects }) {
   const mode = route.kind === 'local-editor' ? route.mode : 'kompas';
+  const [message,report]=useState<LinkMessage>();
   const modeRef = useRef(mode); modeRef.current = mode;
   const projectId = route.kind === 'local-editor' || route.kind === 'editor' ? route.projectId : null;
   // Presentation changes keep this host, App instance, CadDocument and Undo history alive.
-  const host = useMemo(() => route.kind === 'local-editor' ? catalog.host(route.projectId, () => modeRef.current)
+  const host = useMemo(() => route.kind === 'local-editor' ? linkedDrawingHost(catalog,route.projectId,()=>modeRef.current,(text,error)=>report({text,error}))
     : route.kind === 'editor' ? new AsaLabCadProjectHost({ projectId: route.projectId }) : undefined,
   [projectId]);
   return <div className="asa-editor-root" data-mode={mode}>
+    {route.kind==='local-editor'&&<PartAssociation id={route.projectId} catalog={catalog} message={message} dismiss={()=>report(undefined)}/>}
     <EditorModeContext.Provider value={mode}>
       <Suspense fallback={<div className="cad-startup" role="status">Загрузка редактора…</div>}>
         <Editor projectHost={host} autoOpen={!!host}

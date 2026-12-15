@@ -1,0 +1,11 @@
+.asa-link-button,.asa-link-report{position:fixed;z-index:24;right:14px;bottom:40px;display:flex;align-items:center;gap:12px;padding:6px 10px;background:#f3f8fd;border:1px solid #87a7bf;color:#114c80;font:13px/1.35 "Segoe UI",sans-serif;border-radius:4px}
+.asa-link-button,.asa-link-report button{cursor:pointer}
+.asa-link-report{bottom:82px;max-width:min(430px,85vw);overflow-wrap:anywhere;box-shadow:0 3px 12px #11243326}
+.asa-link-report[role=alert]{color:#773a04;background:#fff2d6}
+.asa-link-report button{font-size:20px;line-height:1;background:none;color:inherit;border:0}
+.asa-link-dialog{margin:auto;box-sizing:border-box;overflow-wrap:anywhere;color:#192f42}
+.asa-link-dialog footer{flex-wrap:wrap}
+@media(max-width:899px){
+  .asa-link-button{bottom:86px;min-height:36px}
+  .asa-link-report{bottom:128px}
+}

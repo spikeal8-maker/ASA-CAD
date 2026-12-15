@@ -1,3 +1,4 @@
+import { LocalDrawingLinks, type LinkInput, type ProjectEnvelope, type RebuildGuard } from './LocalDrawingLinks';
 import { createCadId, type CadDocumentId } from '../contracts/ids';
 import { validateDraft, type DraftDocument } from '../contracts/drafting';
 import { applyDrawingTemplate, type DrawingTemplate } from '../contracts/drawingTemplate';
@@ -23,10 +24,6 @@ export interface LocalCadBackup {
   format: 'asa-cad-local-backup'; version: 1; exportedAt: string;
   entries: Record<string, string>; complete: boolean;
   errors: Array<{ key?: string; message: string }>;
-}
-interface ProjectEnvelope {
-  serializedDocument: string; revision: number; mutations: Record<string, number>;
-  launcher?: { mode: CadEditorMode; updatedAt: string };
 }
 
 /** A catalog of the existing host envelopes, never a second document/history store. */
@@ -103,20 +100,39 @@ export class LocalCadProjects {
     return id;
   }
 
-  copyDraft(doc:DraftDocument|CadPartDocument, id:string, title:string, mode:CadEditorMode='kompas') {
+  readonly links=new LocalDrawingLinks(id=>this.envelope(id),(id,state)=>{
+    this.storage.setItem(this.key(id)+':state',JSON.stringify(state));
+  });
+  link(id:string){return this.links.get(id);}
+
+  linkedParts(source:string){
+    return this.ids().filter(id=>{
+      try{
+        const raw=this.storage.getItem(this.key(id)+':state');
+        return raw?.includes('"drawingLink"')&&this.link(id)?.source===source;
+      }catch{return false;}
+    });
+  }
+
+  copyDraft(doc:DraftDocument|CadPartDocument, id:string, title:string, mode:CadEditorMode='kompas',
+    from?:LinkInput) {
     if(!title.trim() || title.length>120 || this.envelope(id))throw Error('Проверьте название и адрес копии');
     if(doc.kind!=='part')validateDraft(doc);
+    if(from&&doc.kind!=='part')throw Error('Связь поддерживается только для деталей.');
+    const drawingLink=from&&this.links.create(from);
     const copy={...doc,title:title.trim(),documentId:createCadId<CadDocumentId>('doc')};
     this.storage.setItem(this.key(id)+':state',JSON.stringify({
       serializedDocument:serializeCadDocument(copy),revision:0,mutations:{},
-      launcher:{mode,updatedAt:new Date().toISOString()},
+      launcher:{mode,updatedAt:new Date().toISOString(),drawingLink},
     } satisfies ProjectEnvelope));
   }
 
-  host(id: string, mode: CadEditorMode | (() => CadEditorMode)): CadProjectHost {
+  host(id: string, mode: CadEditorMode | (() => CadEditorMode),
+    rebuild?:RebuildGuard): CadProjectHost {
     const saved = this.envelope(id);
     if (!saved) throw new Error('Проект не найден в этом браузере');
     const key = this.key(id), storage = this.storage;
+    const links=this.links;
     const catalogStorage: Storage = {
       get length() { return storage.length; },
       clear: () => { throw new Error('Очистка хранилища недоступна из редактора'); },
@@ -125,7 +141,8 @@ export class LocalCadProjects {
       setItem(name, value) {
         const next = name === `${key}:state`
           ? JSON.stringify({ ...JSON.parse(value), launcher: {
-            mode: typeof mode === 'function' ? mode() : mode, updatedAt: new Date().toISOString(),
+            mode: rebuild?saved.launcher?.mode??'kompas':typeof mode === 'function' ? mode() : mode, updatedAt: new Date().toISOString(),
+            drawingLink:links.keep(id,JSON.parse(value).serializedDocument,rebuild),
           } })
           : value;
         storage.setItem(name, next);
