@@ -19,6 +19,10 @@ export function steppedBlock(){
   add({type:'polyline',style:'main',points:[[204,143],[254,143],[254,183],[214,183],[214,163],[204,163],[204,143]]});
   const cross=add({type:'circle',points:[[144,153],[149,153]],style:'main',centerMark:true});
   const vertical=add({type:'circle',points:[[109,90],[113,90]],style:'main',centerMark:true});
+  add({type:'polyline',style:'dashed',points:[[105,183],[105,170.5],[113,170.5],[113,183]]});
+  add({type:'polyline',style:'dashed',points:[[139,70],[139,77],[149,77],[149,70]]});
+  add({type:'linear',direction:'vertical',style:'thin',points:[[105,183],[109,170.5],[100,176]]});
+  add({type:'linear',direction:'vertical',style:'thin',points:[[149,70],[144,77],[158,73]]});
   dimension([94,183],[174,183],[134,199]);
   dimension([94,143],[94,183],[77,163]);
   dimension([94,70],[94,120],[77,95]);

@@ -1,3 +1,4 @@
+import { cutProfile } from './OpenCascadeCut';
 import type {
   CadDocument,
   CadFeature,
@@ -203,24 +204,9 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const sketch = this.requireSketch(part, String(feature.parameters.sketchId) as CadSketchId);
     const frame = resolveSketchReferenceFrame(this.oc, part, sketch, this.featureShapes);
     const profile = this.sketchProfile(sketch);
-    let tool: any;
-    if (feature.parameters.end === 'through-all') {
-      const b = this.bounds(target);
-      const span = Math.hypot(b.maxX - b.minX, b.maxY - b.minY, b.maxZ - b.minZ)
-        + Math.hypot(...frame.origin) + Math.hypot((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2) + 2;
-      tool = profilePrism(this.oc, profile, frame, -span, 2 * span);
-    } else {
-      // Blind cut removes material from the Sketch plane against its normal.
-      const depth = finiteNumber(feature.parameters.distance, `${feature.name}.distance`);
-      if (depth <= 0) throw new Error(`${feature.name}: blind distance must be positive`);
-      tool = profilePrism(this.oc, profile, frame, -depth, depth);
-    }
-    const operation = new this.oc.BRepAlgoAPI_Cut_3(target, tool, new this.oc.Message_ProgressRange_1());
-    operation.Build(new this.oc.Message_ProgressRange_1());
-    if (!operation.IsDone()) throw new Error(`${feature.name}: OpenCascade cut failed`);
-    const result = operation.Shape();
-    operation.delete?.();
-    return result;
+    return cutProfile(this.oc,target,feature,frame,profile,{
+      bounds:shape=>this.bounds(shape),volume:shape=>this.volume(shape),
+    });
   }
 
   private evaluateFillet(part: CadPartDocument, feature: CadFeature, target: any): any {
