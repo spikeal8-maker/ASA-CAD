@@ -10,7 +10,7 @@ import { resetSketchViewportState, sketchDisplayFrame } from './viewport/SketchV
 import { resolveSketchWorkplaneProjection } from './viewport/SketchWorkplaneProjection';
 
 export interface SketchReadOnlyStageProps extends Pick<CadViewportProps,
-  'viewCommand' | 'selectionMode' | 'onPick' | 'selectedPlane' | 'onPlaneSelect'> {
+  'viewCommand' | 'selectionMode' | 'onPick' | 'selectedPlane' | 'onPlaneSelect' | 'selectedBodyId' | 'onBodySelect'> {
   document: Readonly<CadPartDocument>;
   sketch: Readonly<CadSketch>;
   revisionToken: number;

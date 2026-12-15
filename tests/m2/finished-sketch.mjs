@@ -60,12 +60,25 @@ export async function checkFinishedRectangle(page, support = 'XY') {
     return;
   }
   const [x, y] = initial.project(30, 0, 30);
+  const { box } = initial;
+  async function checkSelection(value) {
+    await page.locator('[data-testid="part-model-stage"][data-selected-base-plane="' + value + '"]').waitFor();
+    assert.equal(await viewport.getAttribute('data-selected-plane'), value);
+    const tree = page.locator('[data-tree-node="plane-xz"]');
+    if (await tree.count()) {
+      const pressed = await tree.evaluate(el => el.getAttribute('aria-pressed') ?? el.getAttribute('aria-selected'));
+      assert.equal(pressed, String(value === 'XZ'));
+    }
+  }
   await page.mouse.click(x, y);
-  await page.locator('[data-testid="part-model-stage"][data-selected-base-plane="XZ"]').waitFor();
+  await checkSelection('XZ');
+  await page.mouse.click(box.x + box.width * .86, box.y + box.height * .76);
+  await checkSelection('');
+  await page.mouse.click(x, y);
+  await checkSelection('XZ');
   await page.locator('.cad-app').focus();
   await page.keyboard.press('Escape');
-  await page.locator('[data-testid="part-model-stage"][data-selected-base-plane=""]').waitFor();
-  const { box } = initial;
+  await checkSelection('');
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);
   await page.mouse.down({ button: 'right' });
