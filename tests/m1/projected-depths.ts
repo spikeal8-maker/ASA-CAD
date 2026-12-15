@@ -56,6 +56,30 @@ assert.equal(next.features.find(f=>f.parameters.entryPosition===20)?.parameters.
 assert.equal(next.documentId,generated.documentId);
 assert.throws(()=>hiddenBore(topU)!.resize(a,0),/положительной/);
 
+// A competing variant on a hidden layer must not block a valid depth.
+// Hiding the linked trace itself must never switch to a different trace.
+const other={...dashed([81,140],[81,134],[89,134],[89,140]),layer:'Альтернатива'};
+doc.layers=[{name:other.layer,visible:false},{name:'Отверстие',visible:true}];
+topU.layer='Отверстие';
+doc.entities.push(other);
+const drawing=createEmptyCadDocument('drawing'),sheet=drawing.sheets[0];
+sheet.layers=doc.layers;
+sheet.entities=doc.entities;
+const onSheet={...link,documentId:drawing.documentId,recipe:{...recipe,sheet:sheet.id}};
+const replays=[()=>updateSolid(doc,generated,link),()=>updateSolid(drawing,generated,onSheet)];
+for(const replay of replays){
+  const distance=()=>replay().features.find(f=>f.parameters.entryPosition===20)?.parameters.distance;
+  assert.equal(distance(),13);
+  doc.layers[0].visible=true;
+  assert.throws(distance,/неоднозначен/);
+  doc.layers[1].visible=false;
+  assert.throws(distance,/Штриховой/);
+  doc.layers[0].visible=false;
+  assert.throws(distance,/Штриховой/);
+  doc.layers[1].visible=true;
+  assert.equal(distance(),13);
+}
+
 const map=new Map<string,string>();
 const catalog=new LocalCadProjects({
   get length(){return map.size;},key:i=>[...map.keys()][i]??null,
@@ -68,4 +92,4 @@ await assert.rejects(reviseLinkedPart(catalog,target,source,doc,recipe,generated
 catalog.links.unlink(id,target.link);
 await assert.rejects(reviseLinkedPart(catalog,target,source,doc,recipe,next),/изменился/);
 assert.equal((await catalog.host(id,'kompas').load()).revision,0);
-console.log('PASS projected flat bottoms, mirroring, split edges, stale and ambiguous references, depth edit, no stale overwrite');
+console.log('PASS projected flat bottoms, layer visibility in drawing and fragment, mirroring, split edges, stale and ambiguous references, depth edit, no stale overwrite');

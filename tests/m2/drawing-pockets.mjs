@@ -40,6 +40,7 @@ async function run(touch){
     assert.equal(await depth('Спереди').inputValue(),'7');
     await d.locator('.kd-cuts').evaluate(el=>el.scrollIntoView({block:'center'}));await snap('automatic');
     await field('Спереди',/Способ выреза/).selectOption('blind');
+    await d.getByText(/Ручной выбор меняет только деталь/).waitFor();
     await depth('Спереди').fill('0');
     assert.ok(await btn('Построить 3D').isDisabled());
     await depth('Спереди').fill('7');
