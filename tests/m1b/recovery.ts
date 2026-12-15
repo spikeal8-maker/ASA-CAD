@@ -103,6 +103,28 @@ const document = (title: string) => createEmptyCadDocument('part', { title });
 const isConflict = (error: unknown) => error instanceof Error
   && 'code' in error && error.code === 'CAD_REVISION_CONFLICT';
 
+await scenario('only identical edits in the same session reuse an interrupted Save', async () => {
+  const original = document('One title');
+  const writes: string[] = [];
+  const { session } = fixture({
+    load: async () => ({ document: original, revision: 1 }),
+    async save(input) {
+      writes.push(input.mutationId);
+      throw new CadHostNetworkError('dropped response');
+    },
+  });
+  const edited = { ...original, metadata: { changed: 'yes' } };
+  await session.open();
+  for (const draft of [original, structuredClone(original), edited]) {
+    await assert.rejects(session.save(draft), CadHostNetworkError);
+  }
+  await session.open();
+  await assert.rejects(session.save(edited), CadHostNetworkError);
+  await session.discardRecovery();
+  await assert.rejects(session.save(edited), CadHostNetworkError);
+  assert.deepEqual(writes, ['save-1', 'save-1', 'save-2', 'save-3', 'save-4']);
+});
+
 await scenario('older ACK preserves newer conflicted recovery without queueing network saves', async () => {
   const inner = new MemoryCadProjectHost(document('Initial'));
   const appliedA = deferred<void>(), acknowledgeA = deferred<void>();
