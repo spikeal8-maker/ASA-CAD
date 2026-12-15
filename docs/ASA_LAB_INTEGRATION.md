@@ -47,15 +47,16 @@ This is the preferred integration because it gives us:
 
 ## Module registration
 
-Target manifest:
+Target registration for the provider. The deployed release describes the CAD
+document grammar and mount in [release/manifest.json](../release/manifest.json).
+Registration in ASA Lab requires a separate Project Core change and joint tests.
 
 ```text
 moduleKey: cad
 projectType: cad-document
-schemaVersion: 3
+schemaVersion: 4
 editorRoute: /cad/projects/:projectId
 viewerRoute: /cad/view/:versionId
-availability: active
 previewKind: scene
 categories: design, engineering
 ```
@@ -66,7 +67,20 @@ The public `CadDocument` union supports:
 kind: part | assembly | drawing | fragment | specification | text
 ```
 
-M5 initially needs the document kinds that are implemented at that stage, while later Drawing/Fragment/Specification/Text reuse the same module identity and Project Core boundary rather than creating new persistence systems.
+The six kinds share one project boundary. The presentation selected in the
+launcher does not create another module or change the document schema.
+ASA Lab owns the session, project ID, draft revision and submitted version.
+ASA-CAD owns commands, validation, migration and client-side computation.
+The earlier `three-d` module has its own format and stays registered until
+the migration is independently verified.
+
+The standalone launcher at `/` and guest editor at `/cad/` use local storage.
+Guest presentation URLs carry a local ID. An ASA Lab project always opens at
+the server editor route above. The version route is reserved for an immutable
+version and the current client reports it as unavailable. It must never
+fall back to the editable draft. Read older documents through the migration
+layer in memory. Persist v4 only on explicit save. Refuse future schemas
+without overwriting their data.
 
 ## Runtime loading
 
