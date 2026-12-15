@@ -83,3 +83,4 @@ assert.deepEqual(parseCadClientRoute('/cad/view/v%2F2'), { kind: 'viewer', versi
 console.log('ASA-CAD M1B capability/lazy-loader/routes PASS');
 
 await import('./client-runtime-async');
+await import('./idle-kernel');

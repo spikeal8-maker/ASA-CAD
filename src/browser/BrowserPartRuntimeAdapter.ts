@@ -1,3 +1,4 @@
+import { IdlePartKernel } from './IdlePartKernel';
 import type { CadDocument } from '../contracts/document';
 import type {
   CadReferenceCaptureRequest,
@@ -14,6 +15,7 @@ import { probeCurrentBrowserCapabilities } from './capabilities';
 interface LoadedPartRuntime {
   runtime: CadRuntimeAdapter;
   render: CadRenderModelProvider;
+  releaseKernel?: () => void;
 }
 interface AcceptedRender {
   source: Readonly<CadDocument>;
@@ -26,12 +28,13 @@ interface AcceptedRender {
 /** Lazy product bridge. Only the current request can publish runtime/render state. */
 export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderModelProvider {
   private requestId = 0;
+  private lastRenderedRequest = 0;
   private disposed = false;
   private accepted: AcceptedRender | null = null;
   private readonly loader: LazyCadRuntimeLoader<LoadedPartRuntime>;
 
-  constructor(loader?: LazyCadRuntimeLoader<LoadedPartRuntime>) {
-    this.loader = loader ?? createPartRuntimeLoader(() => !this.disposed);
+  constructor(loader?: LazyCadRuntimeLoader<LoadedPartRuntime>, localProjectId?: string) {
+    this.loader = loader ?? createPartRuntimeLoader(() => !this.disposed, localProjectId);
   }
 
   getLoadState(): Readonly<CadRuntimeLoadState> {
@@ -96,11 +99,13 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
 
   dispose(): void {
     if (this.disposed) return;
+    const reusable = !!this.accepted && this.lastRenderedRequest === this.requestId;
     this.disposed = true;
     this.requestId++;
     this.accepted = null;
     const loaded = this.loader.getIfReady();
     loaded?.runtime.dispose();
+    if (reusable) loaded?.releaseKernel?.();
     if (this.loader.getState().status !== 'loading') this.loader.reset();
   }
 
@@ -139,11 +144,14 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     // Snapshot the last valid model before another request can mutate the OCC cache.
     // Pending rebuilds keep this model for the same document, preserving the camera.
     const model = loaded.render.getRenderModel(snapshot);
+    this.lastRenderedRequest = this.requestId;
     return { source, snapshot, ownership, model, deflection: 0.1 };
   }
 }
 
-function createPartRuntimeLoader(isAlive: () => boolean): LazyCadRuntimeLoader<LoadedPartRuntime> {
+const idle = new IdlePartKernel<{ HEAPU8?: Uint8Array }>();
+
+function createPartRuntimeLoader(isAlive: () => boolean, localProjectId?: string): LazyCadRuntimeLoader<LoadedPartRuntime> {
   return new LazyCadRuntimeLoader(probeCurrentBrowserCapabilities, async () => {
     const [openCascadeModule, runtimeModule, renderModule, solverModule] = await Promise.all([
       import('opencascade.js'),
@@ -152,10 +160,17 @@ function createPartRuntimeLoader(isAlive: () => boolean): LazyCadRuntimeLoader<L
       import('./SharedBrowserSketchSolver'),
     ]);
     if (!isAlive()) throw new Error('BrowserPartRuntimeAdapter disposed while loading');
-    const oc = await openCascadeModule.default();
+    const kernel = await idle.take(localProjectId, () => openCascadeModule.default());
+    const oc = kernel.value;
     if (!isAlive()) throw new Error('BrowserPartRuntimeAdapter disposed while loading');
     const coreRuntime = new runtimeModule.OpenCascadePartRuntime(oc);
     const runtime = new SolvedSketchPartRuntimeAdapter(coreRuntime, solverModule.createSharedBrowserSketchSolverClient());
-    return { runtime, render: new renderModule.OpenCascadePartRenderAdapter(coreRuntime) };
+    const render = new renderModule.OpenCascadePartRenderAdapter(coreRuntime);
+    const heapBytes = () => oc.HEAPU8?.byteLength ?? Infinity;
+    const initialBytes = heapBytes();
+    return { runtime, render, releaseKernel: () => {
+      // Only a small, unexpanded heap can stay warm between local editor mounts.
+      if (initialBytes <= 100 * 1024 * 1024 && heapBytes() === initialBytes) kernel.release();
+    } };
   });
 }

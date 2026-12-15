@@ -1,8 +1,15 @@
-import type { PerspectiveCamera, Vector3 } from 'three';
+import type { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import type { CadRenderBounds } from '../contracts/render';
 import type { CadViewportViewName, ViewportCameraPose } from './viewport/ViewportCameraController';
 import type { CadEditorMode } from '../browser/editorModes';
 import { createViewportReferenceLayer } from './viewport/ViewportReferenceLayer';
+
+/** This renderer owns its canvas. Do not retain GPU contexts until browser GC. */
+export function disposeViewport(renderer: WebGLRenderer) {
+  renderer.dispose();
+  renderer.forceContextLoss();
+  renderer.domElement.remove();
+}
 
 /** Select presentation adapters; the viewport, render model and geometry runtime remain shared. */
 export async function loadViewportPresentation(mode: CadEditorMode) {

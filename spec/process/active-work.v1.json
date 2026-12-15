@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "initiative": "UI-CORE-UNIFICATION-001",
   "issue": 184,
-  "currentCheckpoint": "U2",
+  "currentCheckpoint": "FULL_REPOSITORY_HEALTH_AUDIT",
   "baseBranch": "integration/ui-core-unification",
   "baseHeadPolicy": "RESOLVE_LIVE_AND_GUARD",
   "uiReference": {
@@ -11,7 +11,7 @@
     "sha": "88c535c652dac8b04f0d68fa144cf8486afdc926",
     "frozen": true
   },
-  "productCodeStartAllowed": true,
+  "productCodeStartAllowed": false,
   "blocker": null,
   "canonicalDocuments": [
     "docs/DEVELOPMENT_QUALITY_GATES.md",
@@ -19,7 +19,7 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Owner priority #366. Client-side checks are complete on acceptance of this slice. Address measured D1 local reopen latency, then audit the release. #374 requires the separate ASA Lab workstream.",
+    "Owner priority #366. Audit D1 before integration into main. Portal #374 remains external. Do not enter #380 based on a client fixture.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
     "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
@@ -31,7 +31,7 @@
     "Integration-to-main or D2 deployment without required release/preflight gates; unrelated production deployment and final visual parity without owner decision",
     "Global/default D2 Node changes or an unapproved installation of a future Node release"
   ],
-  "nextCheckpoint": "U3",
+  "nextCheckpoint": "U2",
   "developmentAuthorization": "OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
   "checkpointTechnicalStatus": "IN_PROGRESS",
   "ownerProductAcceptance": "PENDING",
@@ -280,7 +280,7 @@
       }
     }
   },
-  "auditRepairAllowed": false,
+  "auditRepairAllowed": true,
   "historicalFullAuditTriggers": [
     {
       "sourceSha": "b8f700bb6e455582db18df8d0ba43a2bfbdcc68b",
@@ -370,8 +370,10 @@
   ],
   "acceptedSliceCadence": {
     "sinceAuditedSha": "dbc4f98a92658e3820d231fd816a755197f83e32",
-    "acceptedPermanentSlices": [],
-    "currentCount": 0,
+    "acceptedPermanentSlices": [
+      440
+    ],
+    "currentCount": 1,
     "auditRequired": false,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
     "pendingAcceptance": [
@@ -383,7 +385,7 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "fc18eda3a04ff01ed7b56a9ab350c2180c90d996",
+    "integrationHead": "bacf10a5d593e51b13b10498543603aba8481f28",
     "mainHead": "4551d2370080b41a737b9448c80bbbdf36f813be",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
@@ -655,7 +657,7 @@
         "sha256": "c5e3b9b45ad0ff87298316b770b4e2834c4a2f42c7f8d4af8a26bcba85542c1e",
         "serverVerification": "NOT_RUN"
       },
-      "clientReplay": "VERIFY_ON_MERGE"
+      "clientReplay": "CLIENT_FIXTURE_VERIFIED"
     },
     "ownerVisualParity": "PENDING",
     "completedOnIntegration": [
@@ -668,6 +670,11 @@
       375
     ],
     "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved.",
-    "maintenance": "D1_LOCAL_REOPEN_PERFORMANCE"
-  }
+    "maintenance": "D1_PRE_RELEASE_AUDIT",
+    "auditOnMerge": {
+      "triggerIssue": 366,
+      "requires": "Run the D1 pre-release audit on the accepted tree. No portal deployment."
+    }
+  },
+  "auditRepairScope": "CONFIRMED_P0_RED_DEFECTS_AND_ESSENTIAL_REGRESSION_FIXES_ONLY"
 }
