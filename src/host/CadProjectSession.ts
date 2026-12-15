@@ -1,4 +1,5 @@
 import type { CadProjectHost } from '../contracts/application';
+import { createCadMutationId } from './CadMutationId';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
 import { PendingRecoveryError, sameRecovery, type CadRecoveryRecord, type CadRecoveryStore } from './CadRecoveryStore';
 
@@ -50,7 +51,7 @@ export class CadProjectSession {
   async save(document: CadDocument): Promise<{ revision: number }> {
     if (this.revision === null) throw new Error('CadProjectSession.open() must run before save()');
     const epoch = this.revisionEpoch;
-    const mutationId = this.createMutationId();
+    const mutationId = this.options.mutationIdFactory ? this.options.mutationIdFactory() : createCadMutationId();
     const record: CadRecoveryRecord = {
       projectKey: this.options.projectKey,
       document: parseCadDocument(serializeCadDocument(document)),
@@ -122,11 +123,5 @@ export class CadProjectSession {
   private acknowledgeRevision(revision: number, epoch: number): void {
     // A completed open owns a new optimistic base; older ACKs cannot replace it.
     if (epoch === this.revisionEpoch) this.revision = Math.max(this.revision ?? 0, revision);
-  }
-
-  private createMutationId(): string {
-    if (this.options.mutationIdFactory) return this.options.mutationIdFactory();
-    if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
-    return `cad-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   }
 }
