@@ -299,8 +299,10 @@
   ],
   "acceptedSliceCadence": {
     "sinceAuditedSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
-    "acceptedPermanentSlices": [],
-    "currentCount": 0,
+    "acceptedPermanentSlices": [
+      431
+    ],
+    "currentCount": 1,
     "auditRequired": false,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
     "pendingAcceptance": [
@@ -529,7 +531,7 @@
       ],
       "acceptance": "One shared v4 part, 60x40x10 mm, one-step undo, 60 to 80 mm, 24000 to 32000 mm3, same sketch across three shells."
     },
-    "currentIssue": 377,
+    "currentIssue": 378,
     "lab": {
       "inspectedSha": "8c583852b8bb4fb5d8f2c8bd5c3e282801674ab1",
       "liveIntegration": "NOT_RUN",
@@ -538,7 +540,8 @@
     "ownerVisualParity": "PENDING",
     "completedOnIntegration": [
       372,
-      376
+      376,
+      377
     ]
   }
 }
