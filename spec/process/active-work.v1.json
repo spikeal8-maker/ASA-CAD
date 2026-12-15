@@ -19,7 +19,7 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Owner priority #366. D1 release candidate for main after CI and independent technical review. #374 needs a separately selected ASA Lab task. Do not start #380 until server and milestone evidence is accepted.",
+    "Owner priority #366. D1 reached main in #445. Repair hosted recovery before the next release. #374 needs ASA Lab #1460 selected separately. Do not start #380 until server and milestone evidence is accepted.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
     "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
@@ -401,8 +401,11 @@
   ],
   "acceptedSliceCadence": {
     "sinceAuditedSha": "d7f9f3adb2bf9d1369e36557a35f7765fdfb5129",
-    "acceptedPermanentSlices": [],
-    "currentCount": 0,
+    "acceptedPermanentSlices": [
+      442,
+      446
+    ],
+    "currentCount": 2,
     "auditRequired": false,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
     "pendingAcceptance": [
@@ -414,8 +417,8 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "d7f9f3adb2bf9d1369e36557a35f7765fdfb5129",
-    "mainHead": "4551d2370080b41a737b9448c80bbbdf36f813be",
+    "integrationHead": "e8cc1c7f367dcebb2e4b84bd997eb70b0089a585",
+    "mainHead": "d103c8278b76a45027d27a1e5628e869847d91a3",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
   },
@@ -699,7 +702,7 @@
     },
     "currentIssue": 374,
     "lab": {
-      "inspectedSha": "81eabdbe5a453a1e223bad378a1d60a4e95801cd",
+      "inspectedSha": "6363c18cf098260e6cba07d9b58425ec91519495",
       "liveIntegration": "NOT_RUN",
       "requires": "ASA-CAD #374 requires a separate task in ASA Lab, Project Core integration tests on the shared fixtures, M3X and three-d regression. No portal deployment.",
       "clientFixtures": {
@@ -720,7 +723,7 @@
       375
     ],
     "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved.",
-    "maintenance": "D1_MAIN_CANDIDATE",
+    "maintenance": "HOSTED_RECOVERY_REPAIR",
     "externalDependency": {
       "issue": 374,
       "issueRepository": "spikeal8-maker/ASA-CAD",

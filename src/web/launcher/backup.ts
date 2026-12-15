@@ -89,6 +89,15 @@ function readRawRecovery(
           cursorRequest.onsuccess = () => {
             if (settled || !cursorRequest.result) return;
             const cursor = cursorRequest.result;
+            // Legacy hosted records have no verified actor. A local backup must
+            // neither disclose them on a shared device nor claim completeness.
+            const key = cursor.primaryKey;
+            if (typeof key === 'string' && (key.startsWith('asa-cad-hosted:') ||
+                (key.startsWith('asa-cad:') && !/^asa-cad:(standalone$|local:|dev:)/.test(key)))) {
+              errors.push({ source: 'indexedDB', message: 'Серверный черновик без подтверждённого автора исключён из копии.' });
+              cursor.continue();
+              return;
+            }
             try {
               const undefinedPaths: Array<Array<string | number>> = [];
               assertJsonValue(cursor.primaryKey);
