@@ -11,7 +11,10 @@ export async function previewSolid(doc:CadPartDocument) {
   const adapter=new BrowserPartRuntimeAdapter();
   try{
     const result=await adapter.recompute(doc);
-    if(!result.ok)throw Error('Не удалось построить деталь. Проверьте контуры и расстояние');
+    if(!result.ok){
+      const message=result.diagnostics.find(d=>d.severity==='error')?.message;
+      throw Error(message&&/^(Глубина|Контур|Для выреза)/.test(message)?message:'Не удалось построить деталь. Проверьте контуры и расстояние');
+    }
     const model=adapter.getRenderModel(doc,{deflection:.05});
     if(!model?.meshes.length)throw Error('В выбранном проекте нет объёмного тела');
     return model;

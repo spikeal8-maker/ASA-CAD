@@ -7,6 +7,7 @@ import { tau, turn } from '../contracts/curveBase';
 import { applyFeature } from './commands/PartFeatures';
 import { buildSketchProfile, profileLoopRelation } from './SketchProfile';
 import { profileSketch, type DrawingLoop } from './DrawingContours';
+import { addPocket, type DrawingCuts } from './DrawingCuts';
 import { checkSilhouettes } from './ProjectionCheck';
 import { loopBox } from './DrawingSolid';
 
@@ -69,7 +70,7 @@ function operation(part:CadPartDocument,face:FaceView,edges:CadSketchEntity[],he
 /** Intersect the orthogonal extrusions using the existing native through-cut.
  * Subtract a surrounding frame minus its opening, then each transverse bore.
  * This keeps every operation editable and compatible with the v4 runtime. */
-export function projectionSolid(title:string,views:ProjectionSet){
+export function projectionSolid(title:string,views:ProjectionSet,cuts?:DrawingCuts){
   if(!title.trim()||title.length>120)throw Error('Введите название детали до 120 символов.');
   const {x,y,z}=viewDimensions(views);
   checkSilhouettes(views);
@@ -77,7 +78,9 @@ export function projectionSolid(title:string,views:ProjectionSet){
   const top=views.top;
   if(top){
     const box=loopBox(top.outer);
-    operation(part,'top',[top.outer,...top.holes].flatMap(c=>c.entities.map(e=>placed(e,box,false))),z);
+    const mapped=(c:DrawingLoop)=>c.entities.map(e=>placed(e,box,false));
+    if(top.holes.some(h=>cuts?.has(h)))buildSketchProfile(profileSketch([top.outer,...top.holes].flatMap(mapped)));
+    operation(part,'top',[top.outer,...top.holes.filter(h=>!cuts?.has(h))].flatMap(mapped),z);
   }else operation(part,'top',rectangle(x,y),z);
   for(const name of ['front','left'] as const){
     const view=views[name];
@@ -96,7 +99,17 @@ export function projectionSolid(title:string,views:ProjectionSet){
       (e.data.from[0]===e.data.to[0]||e.data.from[1]===e.data.to[1]))){
       operation(part,name,[...rectangle(box.width+margin,box.height+margin),...map(view.outer)]);
     }
-    for(const hole of view.holes)operation(part,name,map(hole));
+    for(const hole of view.holes)if(!cuts?.has(hole))operation(part,name,map(hole));
+  }
+  // All shoulders and through cuts must exist before measuring a blind depth.
+  for(const name of ['top','front','left'] as const){
+    const view=views[name];
+    if(!view||!cuts?.size)continue;
+    const box=loopBox(view.outer);
+    for(const hole of view.holes){
+      const cut=cuts.get(hole);
+      if(cut)addPocket(part,planes[name],hole.entities.map(e=>placed(e,box,name==='left')),cut);
+    }
   }
   return part;
 }
