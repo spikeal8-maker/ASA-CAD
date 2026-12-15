@@ -1,9 +1,9 @@
 import type { CadPartDocument } from '../contracts/document';
 import { visibleEntities } from '../contracts/draftLayers';
-import { type DraftDocument, draftEntities } from '../contracts/drafting';
+import { type DraftDocument, type DraftEntity, type Point, draftEntities } from '../contracts/drafting';
 import type { CadDocumentId, CadSheetId } from '../contracts/ids';
 import { drawingContours, interiorLoops, type DrawingLoop } from './DrawingContours';
-import { drawingSolid, type SolidOptions } from './DrawingSolid';
+import { loopBox, drawingSolid, type SolidOptions } from './DrawingSolid';
 import { projectionSolid, type FaceView, type ProjectionSet, type ViewProfile } from './ProjectionSolid';
 
 import { resolveDepths } from './ProjectedDepths';
@@ -33,6 +33,17 @@ function resolve(loops:DrawingLoop[],boundary:Boundary){
   const hits=loops.filter(l=>JSON.stringify(key(l).sources)===JSON.stringify(boundary.sources)&&l.bridges===boundary.bridges);
   if(hits.length!==1)throw Error('Исходный контур удалён, разомкнут или изменил состав. Проверьте рёбра на листе.');
   return hits[0];
+}
+
+/** Multi-view profiles are centred before extrusion. Locate the same source
+ * outline again after it has moved, without guessing by proximity. */
+export function sectionAnchor(recipe:SolidRecipe|undefined,list:DraftEntity[],axis:number):Point|undefined{
+  const outline=recipe?.kind==='views'?recipe.views[axis===1?'top':'front']?.outer:undefined;
+  if(!recipe||!outline)return;
+  const source=list.filter(e=>outline.sources.includes(e.id));
+  const {loops}=drawingContours(source,recipe.thin,recipe.bridge);
+  const {x,y,width,height}=loopBox(resolve(loops,outline));
+  return [x+width/2,y+height/2];
 }
 
 /** Reopen on visible geometry by identity. Newly drawn holes stay excluded
@@ -85,7 +96,7 @@ export function replaySolid(doc:DraftDocument,recipe:SolidRecipe,title:string){
   const views=Object.fromEntries(Object.entries(recipe.views).map(([name,v])=>[name,profile(v)]));
   // Match the dialog's visible candidates without remapping a linked trace by position.
   const scope=doc.kind==='fragment'?doc:doc.sheets.find(s=>s.id===recipe.sheet);
-  const visible=visibleEntities(entities,scope?.layers??[]);
+  const visible=visibleEntities(entities,scope?.layers??[]).filter(g=>!g.sectionKey);
   return projectionSolid(title,views,resolveDepths(views,cuts,visible));
 }
 

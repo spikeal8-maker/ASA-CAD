@@ -1,4 +1,4 @@
-import type { CadRenderModel } from '../../../contracts/render';
+import type { CadRenderModel } from '../contracts/render';
 
 export const sectionPlanes=['YZ','XZ','XY'] as const;
 export type SectionAxis=0|1|2;
@@ -52,19 +52,25 @@ export function meshSection(model:CadRenderModel,axis:SectionAxis,offset:number)
     }
   }
   const done=new Set<number>(),paths:string[]=[],open:string[]=[];
+  const contours:Pair[][]=[];
+  const millimeters=(id:number):Pair=>[x+points[id][0]/factor,y-points[id][1]/factor];
   const pos=(i:number)=>points[i].map(k=>+k.toFixed(4)).join(' ');
   for(let e=0;e<edges.length;e++){
     if(done.has(e))continue;
     const start=edges[e][0];
+    const loop=[millimeters(start)];
     let edge:number|undefined=e,at=start,path='M'+pos(at);
     do{
       done.add(edge);
       const [a,b]=edges[edge];at=a===at?b:a;
       if(at===start)break;
+      loop.push(millimeters(at));
       path+='L'+pos(at);
       edge=adj[at].find(i=>!done.has(i));
     }while(edge!==undefined);
-    if(at===start)paths.push(path+'Z');
+    if(at===start){
+      if(loop.length>2){paths.push(path+'Z');contours.push([...loop,loop[0]]);}
+    }
     else open.push(path);
   }
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
@@ -74,5 +80,5 @@ export function meshSection(model:CadRenderModel,axis:SectionAxis,offset:number)
   }
   const pad=Math.max(1,Math.max(x1-x0,y1-y0)*0.035);
   const box=edges.length?[x0-pad,y0-pad,x1-x0+2*pad,y1-y0+2*pad]:[0,0,1000,1000];
-  return {paths:paths.join(''),open:open.join(''),box,low,high};
+  return {contours,paths:paths.join(''),open:open.join(''),box,low,high};
 }
