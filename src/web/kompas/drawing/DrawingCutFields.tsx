@@ -30,6 +30,7 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
   function put(h:DrawingLoop,value:DraftCut|null){
     set(new Map(values).set(h,value));
   }
+  const unresolved=(h:DrawingLoop)=>!editing&&!values.has(h)&&ambiguous.has(h);
   function setting(h:DrawingLoop){
     const value=values.get(h),match=candidates.get(h);
     if(value?.source&&sameTrace(value.source,match))return draft(match!);
@@ -38,6 +39,7 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
   }
   for(const h of active){
     const v=setting(h);
+    if(unresolved(h))invalid.add(h);
     if(!v)continue;
     const depth=Number(v.text.trim().replace(',','.'));
     if(!Number.isFinite(depth)||depth<=0||(v.source&&!sameTrace(v.source,candidates.get(h))))invalid.add(h);
@@ -49,7 +51,7 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
     }
     cuts.set(h,v.source??{entrySide:v.side,depth,...(v.bottom==='flat'?{}:{bottom:v.bottom,coneAngle})});
   }
-  const fields=!!holes.length&&<details className="kd-cuts" open={editing||undefined}>
+  const fields=!!holes.length&&<details className="kd-cuts" open={editing||active.some(unresolved)||undefined}>
     <summary>Вырезы · {active.length} из {holes.length}{!!cuts.size&&' · На глубину '+cuts.size}</summary>
     {holes.map(h=>{
       const n=loops.indexOf(h)+1,checked=active.includes(h),v=setting(h),match=candidates.get(h);
@@ -59,12 +61,13 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
       return <div key={n} className="kd-cut" data-hole={n}>
         <label><input type="checkbox" checked={checked} onChange={()=>toggle(h)}/>
           № {n} · {role?viewNames[role]:plane} · {first.type==='circle'?'Ø'+mm(first.data.diameter):size(h)} мм</label>
-        {checked&&<select aria-label={'Способ выреза № '+n} value={v?.source?'trace':v?'blind':'through-all'} onChange={e=>{
+        {checked&&<select aria-label={'Способ выреза № '+n} value={unresolved(h)?'choose':v?.source?'trace':v?'blind':'through-all'} onChange={e=>{
           const mode=e.target.value;
           if(mode==='trace'&&match)put(h,draft(match));
           else put(h,mode==='blind'?{side:v?.side??(support==='XY'?'max':'min'),text:v?.text??'5',
             bottom:v?.bottom??'flat',angle:v?.angle??'120'}:null);
         }}>
+          {unresolved(h)&&<option value="choose" disabled>Выберите способ</option>}
           <option value="through-all">Насквозь</option>
           <option value="blind">На глубину</option>
           {(match||v?.source)&&<option value="trace" disabled={!match}>{match?'По штриховым линиям':'Связь с видом нарушена'}</option>}
@@ -99,6 +102,7 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
     {!!cuts.size&&<small>Глубина отсчитывается от плоской поверхности под контуром. Под вырезом должно остаться дно.</small>}
   </details>;
   const message=[...invalid].some(h=>setting(h)?.source)?'Проверьте штриховые линии на соседнем виде.':
+    active.some(unresolved)?'В разделе «Вырезы» выберите способ для неоднозначных отверстий.':
     badAngle?'Проверьте угол конуса. Введите значение между 0° и 180°.':
     invalid.size?'Укажите положительную глубину каждого выреза.':'';
   return {cuts,fields,invalid:message,clear:()=>set(new Map())};

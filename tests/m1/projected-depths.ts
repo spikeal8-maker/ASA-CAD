@@ -54,6 +54,14 @@ assert.equal(projectedDepths(views,[...sides,round(b,c)]).get(h)?.bottom,'sphere
 assert.equal(projectedDepths(views,[...sides,round(c,b)]).size,0);
 const split=[dashed(b,a),dashed(c,b),dashed(c,d)];
 assert.equal(projectedDepths(views,split).get(h)?.depth,10);
+for(const lines of [split,triangle,[topU]]){
+  const ambiguous=new Set<typeof h>();
+  const stale=projectedDepths(views,lines);
+  const conflict=[...lines,round(b,c)];
+  assert.equal(projectedDepths(views,conflict,ambiguous).has(h),false);
+  assert.ok(ambiguous.has(h));
+  assert.throws(()=>resolveDepths(views,stale,conflict),/неоднозначен/);
+}
 assert.equal(projectedDepths(views,[...split,topU]).has(h),false);
 assert.throws(()=>resolveDepths(views,cuts,[...split,frontU,sideU]),/Штриховой/);
 assert.throws(()=>resolveDepths(views,cuts,[...doc.entities,dashed(d,c,b,a)]),/неоднозначен/);
