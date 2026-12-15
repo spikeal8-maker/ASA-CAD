@@ -701,7 +701,7 @@
     "lab": {
       "inspectedSha": "81eabdbe5a453a1e223bad378a1d60a4e95801cd",
       "liveIntegration": "NOT_RUN",
-      "requires": "Separate ASA Lab task #374 in the #366 roadmap, Project Core integration tests on the shared fixtures, M3X and three-d regression. No portal deployment.",
+      "requires": "ASA-CAD #374 requires a separate task in ASA Lab, Project Core integration tests on the shared fixtures, M3X and three-d regression. No portal deployment.",
       "clientFixtures": {
         "manifest": "spec/integration/m3x/v1/manifest.json",
         "sha256": "c5e3b9b45ad0ff87298316b770b4e2834c4a2f42c7f8d4af8a26bcba85542c1e",
@@ -723,7 +723,8 @@
     "maintenance": "D1_MAIN_CANDIDATE",
     "externalDependency": {
       "issue": 374,
-      "repository": "spikeal8-maker/asa-lab",
+      "issueRepository": "spikeal8-maker/ASA-CAD",
+      "targetRepository": "spikeal8-maker/asa-lab",
       "status": "REQUIRES_SEPARATELY_AUTHORIZED_TASK",
       "unblocks": "C03 provider-side contract tests only"
     }

@@ -60,3 +60,13 @@
 .kd-workspace dialog.kd-solid{scroll-padding-bottom:100px}
 .kd-workspace .kd-solid [role=alert]{position:sticky;bottom:55px;z-index:5}
 @media(max-width:720px){.kd-workspace .kd-solid [role=alert]{bottom:50px}}
+
+.kd-section{position:absolute;inset:40px 5px 42px;display:grid;place-items:center}
+.kd-section>div{position:absolute;top:100%;width:100%;display:flex;align-items:center;gap:6px;padding-top:5px}
+.kd-solid .kd-section label:not(:has([type=checkbox])){display:flex;gap:8px;align-items:center;white-space:nowrap;flex:1;color:#122d46}
+.kd-solid .kd-section label input[inputmode=decimal]{width:75px;font-size:14px}
+.kd-solid .kd-section input[type=range]{padding:0;flex:1;cursor:pointer}
+.kd-workspace .kd-solid .kd-section button{background:var(--k-instr);border:1px solid var(--k-field-border);min-width:34px;min-height:32px;font-size:17px}
+.kd-section>span{padding:3px 6px;background:#fff;z-index:1}
+.kd-solid .kd-inspect-view select{max-width:180px}
+@media(max-width:720px){.kd-solid-stage:has(.kd-section){min-height:clamp(215px,34dvh,350px)}}
