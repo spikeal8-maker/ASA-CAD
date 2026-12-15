@@ -34,6 +34,11 @@
 .a3-editor > footer {padding-right:110px;border-top:1px solid #d5e0e9;justify-content:space-between;font-size:12px}
 .a3-editor > footer span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .a3-editor .a3-measure {font-weight:600;color:#1372b4}
+.a3-sizes {display:grid;gap:8px;flex:1 1 100%;min-width:0}
+.a3-sizes > button,.a3-sizes > span {display:flex;align-items:center;justify-content:space-between;padding:9px 11px;font-size:13px;font-weight:500}
+.a3-sizes > span {color:#516780}
+.a3-sizes > button b {color:#1372b4}
+.a3-editor .a3-sizes form {margin:0}
 @media (max-width:760px) {
   .asa-editor-root[data-mode="vassalite"] .a3-editor {grid-template:84px minmax(0,1fr) auto 29px / minmax(0,1fr)}
   .a3-editor > header {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 6px;padding:3px 10px}

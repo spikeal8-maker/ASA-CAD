@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
+import { verifySharedBox } from './shared-box.mjs';
 import { verifyShapes, verifyUnsupported } from './shapes.mjs';
 import { verifySolidDimension } from './solid-dimensions.mjs';
 
@@ -149,8 +150,12 @@ try {
     verifySolidDimension(page, { create, createSketch, stored, homeButton, atHome, atEditor }));
   await step('ASA 3D rejects a drawing URL without changing the saved project', () =>
     verifyUnsupported(page, { stored, atHome, homeButton }));
-  await step('ASA 3D creates a single undoable solid and reopens it after guarded navigation', () =>
-    verifyShapes(page, { stored, atHome, homeButton, leave, artifacts }));
+  let box;
+  await step('ASA 3D creates a single undoable solid and reopens it after guarded navigation', async () => {
+    box = await verifyShapes(page, { stored, atHome, homeButton, leave, artifacts });
+  });
+  await step('One sketch and driving dimension across all three editors', () =>
+    verifySharedBox(page, box, { stored, artifacts }));
   assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.failedRequests, []);
   report.status = 'PASS';
 } catch (error) {
