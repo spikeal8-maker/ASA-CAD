@@ -2,7 +2,7 @@
 
 ## Действующая точка · 15 декабря 2026
 
-**PRODUCT RECOVERY 2026-12-09 · P03 · U2**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) принят в [#429](https://github.com/spikeal8-maker/ASA-CAD/pull/429) с открытым долгом по размеру файлов. Полномочия владельца распространяются на разработку по [ТЗ #366](three-editors/START_HERE.md), тестовый Docker и проверенные переносы в main. Для Д1 в C01 #372 согласованы v4, маршрут проекта и маршрут версии. После слияния следующий шаг — C05 #376, затем #377 → #378 → #379. «ASA 3D» занимает третью карточку с внутренним ID `vassalite`. Карточка остаётся недоступной до реализации C07.
+**PRODUCT RECOVERY 2026-12-09 · P03 · U2**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) принят в #429 с открытым долгом по размеру файлов. По [ТЗ #366](three-editors/START_HERE.md) для Д1 используется общая деталь v4. В #430 согласованы форматы и маршруты. C05 #376 добавляет переключение КОМПАС и Fusion с общей историей. Следующий шаг #377 — атомарный брусок. Третья карточка «ASA 3D» с внутренним ID `vassalite` станет доступна в #378. Проверка с работающим ASA Lab и визуальная приёмка владельцем остаются открытыми.
 
 Проверенный снимок `integration/ui-core-unification` — `641e1ceb9c4aa26c5b27df528c8daafc1c518ef9`. Снимок `main` — `15342f5c45cd9b88d56c78ca0a38078a23c26459`. Перед работой сверить GitHub и [active-work](../spec/process/active-work.v1.json).
 
