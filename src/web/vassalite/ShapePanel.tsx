@@ -4,6 +4,7 @@ import type { CadPartDocument } from '../../contracts/document';
 import type { CadCommandMap } from '../../contracts/commands';
 import type { CadRenderModel } from '../../contracts/render';
 import { createCadUiActions } from '../CadUiAction';
+import { BoxDimensions } from './BoxDimensions';
 
 export interface ShapeProps {
   doc: CadPartDocument;
@@ -65,7 +66,7 @@ export function ShapePanel(props: ShapeProps) {
       {bounds && <div className="a3-measure">{[bounds.maxX - bounds.minX, bounds.maxY - bounds.minY,
         bounds.maxZ - bounds.minZ].map(n => +n.toFixed(3)).join(' × ')} мм</div>}
       <p>Эскизов {doc.sketches.length} · Тел {doc.bodies.length}</p>
-      <p>Для работы с эскизом и операциями выберите Компас или Fusion в верхней панели.</p>
+      <BoxDimensions {...props} />
     </>}
   </aside>;
 }

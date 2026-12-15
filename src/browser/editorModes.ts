@@ -34,7 +34,7 @@ export const CAD_MODES: readonly CadModeDefinition[] = [
     launch: { kind: 'local', projectPath: id => localCadEditorPath('fusion', id) }, returnHome: 'guarded-home-route' },
   { id: 'vassalite', title: 'ASA 3D', description: 'Первые модели из простых форм',
     available: true, external: false, connection: 'local', projectType: 'cad-document',
-    saving: 'local-revision', operations: ['box', 'save', 'undo', 'redo'],
+    saving: 'local-revision', operations: ['box', 'dimensions', 'save', 'undo', 'redo'],
     status: 'Брусок и просмотр готовых деталей',
     launch: { kind: 'local', projectPath: id => localCadEditorPath('vassalite', id) }, returnHome: 'guarded-home-route' },
 ];

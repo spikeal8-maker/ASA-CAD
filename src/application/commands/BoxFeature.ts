@@ -4,6 +4,7 @@ import { centeredRectangle, rectangleDimensions } from '../../contracts/rectangl
 import { applySketchGrowthCommand, type SketchGrowthCommand } from './SketchCommandHandlers';
 
 export function boxAvailability(part: CadPartDocument): CadCommandAvailability {
+  if (part.units !== 'mm') return { enabled: false, reason: 'Брусок требует деталь в миллиметрах' };
   if (part.sketches.length || part.bodies.length || part.features.length || part.constraints.length ||
       part.dimensions.length || part.stableReferences.length)
     return { enabled: false, reason: 'Брусок можно добавить в пустую деталь' };

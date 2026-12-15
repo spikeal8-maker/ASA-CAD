@@ -1,3 +1,4 @@
+import { boxControls } from '../../src/web/vassalite/boxControls';
 import assert from 'node:assert/strict';
 import {
   CadApplicationImpl, createEmptyCadDocument, OpenCascadePartRuntime, parseCadDocument,
@@ -26,6 +27,15 @@ export async function verifyBox(oc: ConstructorParameters<typeof OpenCascadePart
   try {
     assert.equal(resolveCadBackendCommandId('feature.box'), 'feature.box');
     const empty = snapshot();
+    for (const units of ['cm', 'm', 'inch'] as const) {
+      await app.replaceDocument(createEmptyCadDocument('part', { units }));
+      const before = snapshot();
+      assert.equal(app.getCommandAvailability('feature.box').enabled, false);
+      assert.equal((await make(60, 40, 10)).ok, false);
+      assert.equal(snapshot(), before);
+      assert.equal(app.getState().canUndo, false);
+    }
+    await app.replaceDocument(parseCadDocument(empty));
     for (const bad of [0, -1, NaN, Infinity, 1e-8, Number.MAX_VALUE]) {
       for (const result of [await make(bad, 40, 10), await make(60, bad, 10), await make(60, 40, bad)]) {
         assert.equal(result.ok, false);
@@ -47,6 +57,36 @@ export async function verifyBox(oc: ConstructorParameters<typeof OpenCascadePart
     assert.equal(part().features[0].type, 'extrude');
     assert.equal(part().bodies.length, 1);
     const first = snapshot();
+    const fields = boxControls(part());
+    assert.ok(fields);
+    assert.equal(fields.x.id, part().dimensions[0].id);
+    assert.equal(fields.y.id, part().dimensions[1].id);
+    const mutations: Array<(p: CadPartDocument) => void> = [
+      p => { p.units = 'inch'; },
+      p => { p.features[0].suppressed = true; },
+      p => { p.features[0].parameters.reverse = true; },
+      p => { p.features[0].parameters.sketchId = 'dangling'; },
+      p => { p.features.push(p.features[0]); },
+      p => { p.sketches[0].support = 'XZ'; },
+      p => { p.dimensions[1].entityIds[0] = p.dimensions[0].entityIds[0]; },
+      p => { p.dimensions[0].driving = false; },
+      p => { p.sketches[0].dimensionIds.pop(); },
+      p => { p.constraints[0] = p.constraints[2]; },
+      p => {
+        const c = p.constraints.find(c => c.type === 'coincident')!;
+        if (c.type === 'coincident') c.data.refs[0].point = 'a';
+      },
+      p => {
+        const edge = p.sketches[0].entities[0];
+        if (edge.type === 'line') edge.data.construction = true;
+      },
+    ];
+    for (const change of mutations) {
+      const copy = structuredClone(part());
+      change(copy);
+      assert.equal(boxControls(copy), null, 'must not guess dimensions for an unsupported profile');
+    }
+    assert.equal(snapshot(), first);
     assert.equal((await make(10, 10, 10)).ok, false);
     assert.equal(snapshot(), first);
     await checkSolid(60);

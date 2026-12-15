@@ -19,7 +19,7 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Owner priority #366. Verify #379 on a shared v4 part. Client checks #373 and #375 do not authorize deployment or replacing three-d.",
+    "Owner priority #366. Verify #373 and #375 against the ASA Lab contract. Confirm recovery after a lost response using the Save button. Keep live portal and visual sign-off separate.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
     "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
@@ -57,7 +57,10 @@
     ],
     "debtOwner": "Technical controller and the next responsible editor/runtime owner",
     "debtGate": "NO_FROZEN_GROWTH; EXTRACT_BEFORE_NEW_RESPONSIBILITY; RESOLVE_BEFORE_NEXT_MILESTONE_BOUNDARY",
-    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY"
+    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY",
+    "pr": 436,
+    "mergeSha": "a252b9047ff601238b031ad32882361ea6327510",
+    "acceptedCandidateSha": "9b6f09d89eb1b75fcb4bba46d8e54536d67fedd8"
   },
   "previousFullRepositoryHealthAudit": {
     "outcome": "YELLOW_ACCEPTED",
@@ -345,7 +348,7 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "08c490de7cfb6ecaccfa7e580864d10631e3c5c2",
+    "integrationHead": "a252b9047ff601238b031ad32882361ea6327510",
     "mainHead": "f0dd4cb16ab14a0632849b8c85b58aef9e09ad48",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
@@ -582,9 +585,10 @@
         378,
         379
       ],
-      "acceptance": "One shared v4 part, 60x40x10 mm, one-step undo, 60 to 80 mm, 24000 to 32000 mm3, same sketch across three shells."
+      "acceptance": "One shared v4 part, 60x40x10 mm, one-step undo, 60 to 80 mm, 24000 to 32000 mm3, same sketch across three shells.",
+      "result": "CLIENT_VERIFIED_ON_MERGE"
     },
-    "currentIssue": 379,
+    "currentIssue": 373,
     "lab": {
       "inspectedSha": "81eabdbe5a453a1e223bad378a1d60a4e95801cd",
       "liveIntegration": "NOT_RUN",
@@ -595,7 +599,8 @@
       372,
       376,
       377,
-      378
+      378,
+      379
     ],
     "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved."
   }

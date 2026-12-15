@@ -43,7 +43,7 @@ export function Asa3DEditor(props: Props) {
     finally { locked.current = false; setBusy(false); }
   }
   useEffect(() => {
-    if (doc.kind !== 'part') return;
+    if (doc.kind !== 'part' || doc.units !== 'mm') return;
     const keydown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)
         || document.querySelector('dialog[open]') || (event.target instanceof Element &&
@@ -62,6 +62,13 @@ export function Asa3DEditor(props: Props) {
   if (doc.kind !== 'part') return <main className="cad-startup">
     <h1>ASA 3D открывает только детали</h1>
     <p>Выберите другой редактор для этого документа.</p>
+    <button onClick={home ?? undefined}>На главную</button>
+  </main>;
+
+  if (doc.units !== 'mm') return <main className="cad-startup">
+    <h1>ASA 3D поддерживает детали в миллиметрах</h1>
+    <p>Единицы этой детали — {doc.units}. Выберите другой редактор. Единицы и размеры сохранятся.</p>
+    <PartEditorSelect />
     <button onClick={home ?? undefined}>На главную</button>
   </main>;
 
