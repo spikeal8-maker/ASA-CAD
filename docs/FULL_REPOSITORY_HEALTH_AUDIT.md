@@ -1,8 +1,25 @@
 # Full Repository Health Audit
 
-## Проверка восстановления · 15 декабря 2026
+## Решение P03 по восстановлению · 15 декабря 2026
 
-**Текущий аудит открыт.** [Проверенная integration](https://github.com/spikeal8-maker/ASA-CAD/commit/6a027295c3114a27bd1eff2d9c7fc7640b6190b3) после #410 — `6a027295c3114a27bd1eff2d9c7fc7640b6190b3`. Снимок main — `cf55076e8538c09f1eb04e593d4aa89e83ab12d0`. Ниже отдельно сохранено решение по [предыдущему аудиту #236](https://github.com/spikeal8-maker/ASA-CAD/blob/4729222d055b70a43ef0a2a3eaa59c6a83365999/docs/FULL_REPOSITORY_HEALTH_AUDIT.md). Его приёмка относится к прежней ревизии.
+**YELLOW_ACCEPTED для клиентской разработки.** Решение технического контролёра вступает в силу при слиянии этого PR после независимого ревью и обязательного CI. Проверена [ревизия 13c310f](https://github.com/spikeal8-maker/ASA-CAD/commit/13c310f82d61e3078c4fdfc9fc62dd1f415b1915), дерево `665f1740898e84b8787b7438188805d9d7c5e187`. Владелец поручил довести общее ядро и учебный редактор до main, разрешил управление тестовым Docker и обновление зависимостей. Название «ASA 3D» закреплено за третьей карточкой с ID `vassalite`. Первая цель Д1 — один редактируемый брусок v4 в трёх оболочках. До C07 третья карточка остаётся недоступной.
+
+| Область | Проверка и результат |
+| --- | --- |
+| Доставка | [#423](https://github.com/spikeal8-maker/ASA-CAD/pull/423) перенёс в main проверенные ремонты. 6/6 проверок до слияния и 5/5 после. Файлы f211322 и 3f02698 совпали. |
+| Сохранность геометрии R4 | На D2-R2 8090, f211322, Chromium и настоящий OpenCascade. Ширина пластины 60→80, скругление R1 и вырез Ø12→14. Фланец втулки Ø90→100 и отверстие Ø30→32. Основание кронштейна 80→100 и отверстие Ø8→10. Последнее изменение на каждой детали внесено после открытия сохранённого документа. |
+| Сессия R5 | 12/12 маршрутов D2-R2, включая восстановление, конфликт вкладок, правку во время двойного сохранения и повторное открытие. В трёх ревизиях пластины в КОМПАСе и Fusion совпали ID документа, две ссылки и три операции. 24 проверки адаптера включали пустые примеры отдельных видов. Будущая версия не перезаписана. |
+| Совместимость с ASA Lab | [#427](https://github.com/spikeal8-maker/ASA-CAD/pull/427) исправил подтверждённое расхождение с [Project Core](https://github.com/spikeal8-maker/asa-lab/blob/8c583852b8bb4fb5d8f2c8bd5c3e282801674ab1/contexts/projects/application/project.usecases.ts#L555). Два контекста браузера на /cad/projects/:id с имитацией API. UUID v4 с randomUUID и без него, открытие новой ревизии, несохранённые правки при 409. В test:m1b:asa-host потеря подтверждения и повтор дают две ревизии на три запроса. |
+| Зависимости | [#426](https://github.com/spikeal8-maker/ASA-CAD/pull/426) прошёл 7 проверок до и 6 после слияния. Чистая установка из lockfile на Windows и Linux, test:m1, test:m1b, check:vendor, test:m2o и сборка. Проверены [CAD-VIS-006B](https://github.com/spikeal8-maker/ASA-CAD/actions/runs/49472329687) и 13 маршрутов Chromium. Повторный npm audit по 283 зависимостям дал ноль замечаний. Версии OpenCascade и решателя сохранены. |
+| Итоговое дерево | Пройдены сборка, M1, M2O, проверка типов web, host, recovery и test:process в Git. Проверены 1117 файлов проекта, 517 по бюджетам, 14 фиксированных границ и 6 исторических исключений. Объединённое дерево сохранило 24 изменения [#424](https://github.com/spikeal8-maker/ASA-CAD/pull/424), включая связь чертежей и деталей. При проверке #427 на Windows bind mount возникли таймауты загрузки. На копии тех же ресурсов внутри Docker пройдены лаунчер и оба режима генерации UUID с исходными таймаутами. |
+
+Независимый агент подтвердил переносы #423, #426, #427 и технические доказательства R4/R5 в пределах клиента. В историю цикла после #236 вошли 13 продуктовых изменений. #426 относится к обслуживанию, #423 к переносу. #312 сохраняет ожидание отдельного ревью. Тест процесса проверяет архив и счётчик следующего цикла раздельно.
+
+**Ограничения перехода.** Технический контролёр и владельцы редактора и рантайма сохраняют FUSION_OWNER_PRESSURE_20261125 и PART_RUNTIME_PRESSURE_313. До новой обязанности в перегруженном файле выделить отдельный модуль, не повышать лимиты, устранить долг до следующей границы этапа. Замеры истории ниже относятся к #417. Публичная бета, визуальное соответствие и действующий портал не приняты. Общие примеры M3X, регистрация провайдера, вход и учебные работы требуют отдельных проверок. В ASA Lab сохраняется three-d.
+
+## Исходные наблюдения до завершения восстановления
+
+Начало аудита — [integration после #410](https://github.com/spikeal8-maker/ASA-CAD/commit/6a027295c3114a27bd1eff2d9c7fc7640b6190b3). Снимок main — `cf55076e8538c09f1eb04e593d4aa89e83ab12d0`. Ниже сохранены исходные наблюдения и решение по [предыдущему аудиту #236](https://github.com/spikeal8-maker/ASA-CAD/blob/4729222d055b70a43ef0a2a3eaa59c6a83365999/docs/FULL_REPOSITORY_HEALTH_AUDIT.md).
 
 В журнале после #236 подтверждены как минимум 7 срезов. Для #413 и #416 проверены финальные ревизии PR, независимые заключения агентов, фактические деревья слияния и CI после слияния. #312 остаётся на проверке, #410 содержит только ТЗ. Дополнительные слияния без подтверждённой приёмки автоматически к счётчику не добавлялись.
 
@@ -45,7 +62,7 @@
 
 В отдельном опыте реальная пластина с вырезом Ø12 и скруглением R1 перестроена с 60 до 80 мм. С PlaneGCS и OpenCascade медиана одного шага отмены изменилась со 115 до 111 мс, повтора со 111 до 107 мс. При 46 проверках состояний совпали размеры, объём, две ссылки и состав операций, включая повторное открытие. Расчёт геометрии остаётся основной затратой. Эти цифры не определяют время от указателя до видимого кадра.
 
-### Что удерживает допуск
+### Что удерживало допуск на исходной ревизии
 
 - Контролёр /root сохраняет FUSION_OWNER_PRESSURE_20261125. Из 381 исходного файла с бюджетом 57 достигли 85% целевого размера, 26 выше цели. Перед следующей новой обязанностью выделить отдельный модуль и проверить границу. Особенно важны CadApplicationImpl, App, LiveSketchStage и DrawingWorkspace. С #236 потолок App снижен с 14388 до 13664 байт, CadViewport с 27370 до 27283. Рост OpenCascadePartRuntime с 12293 до 12901 в #313 остаётся долгом до следующего этапа.
 - Манифест и lockfile vendor/toubkal совпадают с #236. Техническое решение по [#322](https://github.com/spikeal8-maker/ASA-CAD/issues/322) остаётся отдельной задачей. Результат проверки зависимостей за ноябрь нельзя переносить на текущую дату.
@@ -53,52 +70,4 @@
 
 ## Предыдущий аудит · Fusion, 25 ноября 2026
 
-## Решение и точная база
-
-**YELLOW_ACCEPTED — audit #236 принят техническим контролёром /root** по `OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008`. Verified merge: `4729222d055b70a43ef0a2a3eaa59c6a83365999`; exact candidate `daa1333caa486383c600f1b40968e97163005d50`. 4/4 применимых PR checks PASS; independent-agent read-only APPROVE. CI synthetic tree совпадает с candidate; связь записана в #236. После merge baseline, M2 shell и integration guard PASS. Machine pointer возвращён в U2 в следующем docs/tasks checkpoint. Owner visual acceptance остаётся PENDING.
-
-Измерен чистый integration **`a08b17c99bf8b3343008810ab5f9f398bd7a139d`** (#234). Actual main — **`9ea217f253b3348d34638841936fa79b75f95fa2`** (#235). Audit PR изменил документы/state и публичные агрегаты; audit/docs HEAD не называется измеренным продуктом.
-
-После #225 приняты #226 Arc, #231 Circle, #228 launcher, #234 top bar — **4 permanent slices**. #230 Node pin — operational maintenance. Прежнее 2/3 устарело; cadence/integration/release triggers закрывает текущий аудит. **После приёмки и merge #236 счёт сброшен до 0.**
-
-[Предыдущий #225 immutable](https://github.com/spikeal8-maker/ASA-CAD/blob/ae3f713f81d405733b887deaad0050f28f33af0b/docs/FULL_REPOSITORY_HEALTH_AUDIT.md): accepted `ae3f713`, audited `b8f700b`. Исторические measurement/pending literals и #217/#221 не изменены; previous snapshot сохранён.
-
-## Наблюдаемые результаты
-
-[Публичный summary](../spec/process/evidence/health-audit-fusion-20261125/summary.json) содержит только явно выбранные агрегаты, исходные SHA и hashes/counts закрытого evidence. Исходные execution streams, параметры частной среды и локальные пути в этот PR не входят.
-
-| Проверка | Результат на a08b17c |
-| --- | --- |
-| Process/architecture/schema/decomposition | PASS; schema v3 |
-| Repository hygiene / budgets | 726 first-party files; 337 budget-covered; 14 exact frozen, 6 grandfathered exceptions; PASS |
-| Full web types | 0 diagnostics |
-| Launcher unit/integration | 65 PASS |
-| Protected Part/runtime | PASS; async ownership 10/10, stable topology 18/18 |
-| Scoped wrapper lifetime | 14/14; 699 created / 0 live |
-| Frozen STANDARD | 10 phases, 16 cases, 106 measured samples, 20 warmups; correctness/identity/cleanup PASS |
-| Fresh package audit / import graph | 0 vulnerabilities, dev included; 288 sources, 0 unresolved literal imports, 0 affected runtime nodes |
-| Ordinary browser | Launcher 5/5 и полный Protected Part PASS на отдельном чистом exact-source checkout |
-
-Ordinary Protected Part: `60x40 → Extrude10 → face StableRef → Ø12 cut → FilletR1 → width80 → Save/Open → Ø14` с сохранением downstream fillet. Пользовательский browser profile не использовался; установленное приложение не менялось; временный сервер закрыт.
-
-Первый runtime invocation был остановлен служебным IPC ограничением до выполнения теста. Тот же неизменённый test source успешно выполнен стандартным loader без CLI IPC. Исходный failure сохранён privately, не переименован в PASS.
-
-Raw `acceptedBaseline:false` сохранён. Измерительная среда отличается от прежней; причинного сравнения скорости нет. CPU/GC/cache не контролировались; SLO, browser cold-start и whole-WASM heap не измерены. Package audit не доказывает безопасность всей ОС/runtime; статический graph не разрешает произвольные nonliteral imports. Upstream review повторно подтвердил [официальный Node22.23.5 security release](https://nodejs.org/en/blog/release/v22.23.5); scoped #230 closure не расширяется на остальные runtime.
-
-## Архитектура, compatibility и долг
-
-С audited b8f700b неизменны application/contracts/runtime, vendor source/package/lock. Каталог проектов использует существующие host envelopes, revision/idempotency, legacy recovery и migrations; чтение не переписывает данные. Один CadApplication/document/runtime/history сохраняет identity между представлениями. Schema v3 неизменна; повреждённый envelope не подменяется raw mirror при save. В рассмотренных новых owners не найден raw OCC/vendor store/второй persistent solver/history. Three.js остаётся renderer.
-
-Независимый read-only review исходной продуктовой базы выполнен до авторства maintenance patch. Независимое review опубликованного patch выполнено /root/fusion_reference: APPROVE exact candidate; запись в #236. Новых подтверждённых P0/P1 core/compatibility blockers в проверенном объёме не обнаружено.
-
-**FUSION_OWNER_PRESSURE_20261125 — scoped YELLOW:** 41 source owner ≥85% target, 20 выше target, hard/frozen violations 0. Owner — технический контролёр текущего Fusion slice. Gate: **focused review/extraction до новой ответственности в затронутом перегруженном owner; frozen owners не растут; применимый долг устранить до следующей milestone boundary**. Лимиты не повышаются. Особого внимания требуют CadViewport, LiveSketchStage, MarkingMenu, sketchCommands и LiveLineInput.
-
-STATUS сокращён ниже target. Единственный exact duplicate в текущих src/build/tests — два SVG-алиаса spline; отдельная duplicate-архитектура не обнаружена. LICENSE/THIRD_PARTY_NOTICE — pre-beta; DETECT_ONLY / ADMIN_BRANCH_PROTECTION_NOT_ENFORCED — KNOWN_RISK.
-
-Неполный Fusion UX не объявляется реализованным: Circle numeric presentation остаётся известным расхождением; Sketch/ViewCube/marking-menu parity, Numeric visual verdict и U2 целиком PENDING. UI не меняется этим audit PR, новые ДО/ПОСЛЕ captures N/A.
-
-## Evidence и переход
-
-Оригиналы **84 artifacts / 3 408 301 bytes** сохранены privately. Их lossless archive SHA256/length указаны в summary; проверено побайтное равенство каждому оригиналу. Raw first failure, subsequent success и measurement fields неизменны. Публичный summary не позволяет воспроизвести измерения без privately retained evidence и не выдаётся за полный raw-log или environment archive.
-
-Фактический merge SHA записан в #184. Следующий запрошенный владельцем docs/tasks checkpoint синхронизирует U2 и cadence0; дальнейшая выдача зависит от live READY-контракта. Исходники продукта, runtime, schema и зависимости не меняются; main/deployment/final parity сохраняют отдельные owner gates.
+[Полный отчёт #236](https://github.com/spikeal8-maker/ASA-CAD/blob/4729222d055b70a43ef0a2a3eaa59c6a83365999/docs/FULL_REPOSITORY_HEALTH_AUDIT.md) и [агрегаты проверки](../spec/process/evidence/health-audit-fusion-20261125/summary.json) сохранены по исходной ревизии. Решение YELLOW_ACCEPTED для этой ревизии включало FUSION_OWNER_PRESSURE_20261125. Долг остаётся открытым.
