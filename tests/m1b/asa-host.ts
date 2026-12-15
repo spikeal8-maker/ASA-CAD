@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createCadMutationId } from '../../src/host/CadMutationId';
 import {
   CAD_DOCUMENT_SCHEMA_VERSION,
   AsaLabCadProjectHost,
   AsaLabCadRevisionConflictError,
+  CadHostNetworkError,
+  CadProjectSession,
+  MemoryCadRecoveryStore,
   createEmptyCadDocument,
 } from '../../src';
 
 const initial = createEmptyCadDocument('part', { title: 'ASA host test' });
+const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const fallback = { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) };
+assert.match(createCadMutationId(), uuidV4);
+assert.match(createCadMutationId(fallback), uuidV4);
+assert.throws(() => createCadMutationId({}), /идентификатор/);
 const calls: Array<{ url: string; method: string; credentials?: RequestCredentials; body?: string }> = [];
 let revision = 5;
 const storedV2 = JSON.parse(fs.readFileSync('tests/fixtures/schema/v2-part-radius.json', 'utf8'));
@@ -29,7 +38,8 @@ const fakeFetch: typeof globalThis.fetch = async (input, init = {}) => {
 
   if (url === '/api/projects/project%20one/draft' && method === 'PUT') {
     const body = JSON.parse(String(init.body)) as { document: typeof initial; baseRevision: number; mutationId: string };
-    if (body.mutationId === 'force-conflict') {
+    assert.match(body.mutationId, uuidV4);
+    if (body.baseRevision !== revision) {
       return Response.json(
         { error: { code: 'project_revision_conflict', message: 'stale revision' } },
         { status: 409 },
@@ -62,13 +72,17 @@ assert.deepEqual(calls.map((call) => [call.method, call.url]), [['GET', '/api/pr
 
 const edited = structuredClone(opened.document);
 edited.title = 'Saved through Project Core';
-const saved = await host.save({ document: edited, baseRevision: 5, mutationId: 'mutation-host-1' });
+for (const mutationId of ['', 'cad-old-id', '00c24353-353b-17ad-b486-4286b58c05c1', '00c24353-353b-47ad-c486-4286b58c05c1']) {
+  await assert.rejects(() => host.save({ document: edited, baseRevision: 5, mutationId }), /UUID v4/);
+}
+assert.equal(calls.length, 1, 'invalid IDs never reach Project Core');
+const saved = await host.save({ document: edited, baseRevision: 5, mutationId: createCadMutationId(fallback) });
 assert.equal(saved.revision, 6);
 
 await host.saveSnapshot({ imageDataUrl: 'data:image/png;base64,AA==', sourceRevision: 6 });
 
 await assert.rejects(
-  () => host.save({ document: edited, baseRevision: 6, mutationId: 'force-conflict' }),
+  () => host.save({ document: edited, baseRevision: 5, mutationId: createCadMutationId() }),
   (error: unknown) => {
     assert.ok(error instanceof AsaLabCadRevisionConflictError);
     assert.equal(error.status, 409);
@@ -88,5 +102,47 @@ assert.deepEqual(
 );
 assert.ok(calls.every((call) => call.credentials === 'same-origin'), 'ASA Lab host must keep same-origin session credentials');
 assert.equal(calls.some((call) => /compute|rebuild|boolean|fillet|solve/i.test(call.url)), false, 'host must not call CAD compute endpoints');
+
+// Commit on the server, lose its first response, retry in a fresh session.
+const recovery = new MemoryCadRecoveryStore();
+const requests: string[] = [];
+const replies = new Map<string, { body: string; acknowledgement: unknown }>();
+const projectId = 'retry';
+const retryHost = new AsaLabCadProjectHost({
+  projectId,
+  fetch: async (_input, init) => {
+    if (init?.method === 'GET') return Response.json({ draft: { revision, document: stored } });
+    const body = String(init?.body);
+    requests.push(body);
+    const { document, mutationId, baseRevision } = JSON.parse(body);
+    assert.match(mutationId, uuidV4);
+    const reply = replies.get(mutationId);
+    if (reply) {
+      assert.equal(body, reply.body);
+      return Response.json(reply.acknowledgement);
+    }
+    assert.equal(baseRevision, revision);
+    stored = document;
+    const acknowledgement = { draft: { document, revision: ++revision } };
+    replies.set(mutationId, { body, acknowledgement });
+    if (requests.length === 1) throw new Error('connection lost after commit');
+    return Response.json(acknowledgement);
+  },
+});
+const session = () => new CadProjectSession({
+  host: retryHost, projectKey: projectId, recovery, mutationIdFactory: () => createCadMutationId(fallback),
+});
+const first = session();
+await first.open();
+await assert.rejects(() => first.save(edited), CadHostNetworkError);
+const resumed = session();
+const interrupted = await resumed.open();
+assert.equal(interrupted.recovery?.pendingMutationId, JSON.parse(requests[0]).mutationId);
+assert.equal((await resumed.retryRecovery())?.revision, 7);
+assert.equal(requests[0], requests[1]);
+assert.equal(await recovery.load(projectId), null);
+assert.equal((await resumed.save({ ...edited, title: 'Next edit' })).revision, 8);
+assert.notEqual(JSON.parse(requests[2]).mutationId, JSON.parse(requests[0]).mutationId);
+assert.equal(replies.size, 2, 'two distinct writes across three network attempts');
 
 console.log('ASA-CAD M1B ASA Lab Project Core host mapping PASS');

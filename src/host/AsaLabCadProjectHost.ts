@@ -1,6 +1,7 @@
 import type { CadProjectHost, CadProjectLoadResult } from '../contracts/application';
 import type { CadDocument } from '../contracts/document';
 import { migrateCadDocument } from '../contracts/migrations';
+import { isCadMutationId } from './CadMutationId';
 
 export interface AsaLabCadProjectHostOptions {
   projectId: string;
@@ -49,7 +50,7 @@ export class AsaLabCadProjectHost implements CadProjectHost {
     if (!Number.isSafeInteger(input.baseRevision) || input.baseRevision < 0) {
       throw new Error('baseRevision must be a non-negative integer');
     }
-    if (!input.mutationId) throw new Error('mutationId is required');
+    if (!isCadMutationId(input.mutationId)) throw new Error('mutationId must be a UUID v4');
 
     const response = await this.request(`${this.projectUrl()}/draft`, {
       method: 'PUT',
