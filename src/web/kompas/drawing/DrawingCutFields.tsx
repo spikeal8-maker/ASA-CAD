@@ -59,6 +59,7 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
           {(match||v?.source)&&<option value="trace" disabled={!match}>{match?'По штриховым линиям':'Связь с видом нарушена'}</option>}
         </select>}
         {checked&&ambiguous.has(h)&&<small>Штриховые линии неоднозначны. Проверьте способ выреза.</small>}
+        {checked&&match&&!v?.source&&<small>Ручной выбор меняет только деталь. Для связи с глубиной на листе выберите «По штриховым линиям».</small>}
         {checked&&v&&<div className="kd-cut-params">
           <label>Со стороны<select aria-label={'Сторона выреза № '+n} value={v.side} disabled={!!v.source}
             onChange={e=>put(h,{...v,side:e.target.value as DraftCut['side']})}>

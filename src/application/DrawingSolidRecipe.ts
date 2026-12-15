@@ -1,4 +1,5 @@
 import type { CadPartDocument } from '../contracts/document';
+import { visibleEntities } from '../contracts/draftLayers';
 import { type DraftDocument, draftEntities } from '../contracts/drafting';
 import type { CadDocumentId, CadSheetId } from '../contracts/ids';
 import { drawingContours, interiorLoops, type DrawingLoop } from './DrawingContours';
@@ -66,7 +67,8 @@ export function replaySolid(doc:DraftDocument,recipe:SolidRecipe,title:string){
   const wanted=recipe.kind==='single'?[recipe.profile]:Object.values(recipe.views);
   const keys=wanted.flatMap(p=>[p.outer,...p.holes]);
   const ids=new Set(keys.flatMap(k=>k.sources));
-  const source=draftEntities(doc,recipe.sheet).filter(g=>ids.has(g.id));
+  const entities=draftEntities(doc,recipe.sheet);
+  const source=entities.filter(g=>ids.has(g.id));
   const {loops}=drawingContours(source,recipe.thin,recipe.bridge);
   const cuts=new Map<DrawingLoop,SurfaceCut>();
   function profile(p:Selection){
@@ -81,7 +83,10 @@ export function replaySolid(doc:DraftDocument,recipe:SolidRecipe,title:string){
     return drawingSolid(outer,holes,{...recipe.options,title},cuts);
   }
   const views=Object.fromEntries(Object.entries(recipe.views).map(([name,v])=>[name,profile(v)]));
-  return projectionSolid(title,views,resolveDepths(views,cuts,draftEntities(doc,recipe.sheet)));
+  // Match the dialog's visible candidates without remapping a linked trace by position.
+  const scope=doc.kind==='fragment'?doc:doc.sheets.find(s=>s.id===recipe.sheet);
+  const visible=visibleEntities(entities,scope?.layers??[]);
+  return projectionSolid(title,views,resolveDepths(views,cuts,visible));
 }
 
 /** Preserve document, body and feature identity. Only reuse primitive IDs when
