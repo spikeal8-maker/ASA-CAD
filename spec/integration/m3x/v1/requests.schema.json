@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ASA Lab v1 personal CAD fixture requests",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "module",
+        "scope",
+        "title"
+      ],
+      "properties": {
+        "module": {
+          "const": "cad"
+        },
+        "scope": {
+          "const": "personal"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseRevision",
+        "mutationId",
+        "document"
+      ],
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mutationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "document": {
+          "type": "object",
+          "required": [
+            "kind",
+            "schemaVersion",
+            "engineVersion",
+            "documentId",
+            "title",
+            "units",
+            "metadata",
+            "linkedDocuments",
+            "origin",
+            "variables",
+            "sketches",
+            "constraints",
+            "dimensions",
+            "features",
+            "bodies",
+            "stableReferences"
+          ],
+          "properties": {
+            "kind": {
+              "const": "part"
+            },
+            "schemaVersion": {
+              "const": 4
+            },
+            "documentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "units": {
+              "const": "mm"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "imageDataUrl",
+        "sourceRevision"
+      ],
+      "properties": {
+        "imageDataUrl": {
+          "type": "string",
+          "pattern": "^data:image/(png|webp);base64,"
+        },
+        "sourceRevision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  ]
+}

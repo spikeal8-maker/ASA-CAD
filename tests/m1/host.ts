@@ -47,6 +47,15 @@ await assert.rejects(
   },
 );
 
+await assert.rejects(() => host.save({ document: initial, baseRevision: 3, mutationId: 'mutation-1' }),
+  CadRevisionConflictError, 'a reused ID must not acknowledge another document');
+await assert.rejects(() => host.save({ document: edited, baseRevision: 2, mutationId: 'mutation-1' }),
+  CadRevisionConflictError, 'a reused ID cannot bypass the previous base check');
+assert.equal((await host.save({ document: initial, baseRevision: 4, mutationId: 'mutation-2' })).revision, 5);
+await assert.rejects(() => host.save({ document: edited, baseRevision: 3, mutationId: 'mutation-1' }),
+  CadRevisionConflictError, 'a superseded mutation cannot be confirmed after a later write');
+assert.deepEqual(await host.load(), { document: initial, revision: 5 });
+
 const v2Raw = fs.readFileSync('tests/fixtures/schema/v2-part-radius.json', 'utf8');
 const storageValues = new Map<string, string>([['schema-v2-host', v2Raw]]);
 let storageWrites = 0;
