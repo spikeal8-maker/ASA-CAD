@@ -88,6 +88,8 @@ export async function verifySolidDimension(page, { create, createSketch, stored,
   await page.locator('.live-quickbuttons [data-command-id="system.save"]').click();
   await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.launcher?.mode === 'fusion',
     'asa-cad-local-project:' + id + ':state');
+  // Storage is written before recovery acknowledgement. Wait for the visible clean title too.
+  await page.locator('.live-document').filter({ hasNotText: /\*$/ }).waitFor();
   const after = (await stored(id)).document;
   assert.equal(after.documentId, before.documentId);
   assert.deepEqual(after.features, before.features);
