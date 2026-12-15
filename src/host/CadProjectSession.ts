@@ -31,6 +31,7 @@ export class CadProjectSession {
   private key: string;
   private revision: number | null = null;
   private revisionEpoch = 0;
+  private saveGeneration = 0;
   private ownPending: CadRecoveryRecord | null = null;
   private replaceableOnOpen: CadRecoveryRecord | null = null;
   private copied: CadRecoveryRecord | null = null;
@@ -65,11 +66,22 @@ export class CadProjectSession {
     if (this.revision === null) throw new Error('CadProjectSession.open() must run before save()');
     const epoch = this.revisionEpoch;
     const serialized = serializeCadDocument(document);
-    if (this.options.hosted) {
-      await this.options.hosted.verify(this.options.projectKey);
-      if (epoch !== this.revisionEpoch) throw new Error('Проект уже открыт заново.');
-    }
     const pending = this.ownPending;
+    if (this.options.hosted) {
+      // The actor check can finish out of order. Never give an older snapshot
+      // a newer base revision or authority to replace another request's slot.
+      const generation = ++this.saveGeneration;
+      const base = this.revision;
+      try {
+        await this.options.hosted.verify(this.options.projectKey);
+      } catch {
+        throw new Error('Не удалось подтвердить сеанс ASA Lab. Новая копия не создана. Не закрывайте вкладку и повторите сохранение.');
+      }
+      if (generation !== this.saveGeneration || epoch !== this.revisionEpoch ||
+          base !== this.revision || pending !== this.ownPending) {
+        throw new Error('Запрос на сохранение устарел. Проверьте последнюю версию.');
+      }
+    }
     // A second Save after a lost response must replay our exact request. Never
     // borrow a pending write from another tab or overwrite its recovery slot.
     if (!this.options.copyLocalDraft && pending?.pendingMutationId &&

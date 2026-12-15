@@ -58,7 +58,7 @@ assert.equal(writes.length, 1);
 actor = 'account:one';
 assert.equal((await session().open()).recovery, null);
 await assert.rejects(a.checkConflict(conflict, true));
-await assert.rejects(a.save(source));
+await assert.rejects(a.save(source), /Не закрывайте вкладку/);
 actor = 'seat:one';
 const b = session();
 const opened = await b.open();
@@ -93,3 +93,36 @@ await c.checkConflict(pending, true);
 offline = false;
 assert.equal((await c.save(edited)).revision, 13);
 console.log('PASS hosted recovery, identities, revoked access, offline retry, race, export and resume');
+
+for (const failLatest of [false, true]) {
+  let release!: () => void, calls = 0;
+  const delayed = new Promise<void>(done => { release = done; });
+  const seen: string[] = [];
+  const access = new HostedDraftAccess(async () => {
+    if (++calls === 2) await delayed;
+    return 'seat:one';
+  });
+  const isolated = new MemoryCadRecoveryStore();
+  const instance = new CadProjectSession({
+    projectKey, hosted: access, recovery: isolated,
+    host: {
+      async load() { return { document: source, revision: 10 }; },
+      async save({ document, baseRevision }) {
+        seen.push(document.title);
+        if (failLatest) throw new Error('dropped response');
+        return { revision: baseRevision + 1 };
+      },
+    },
+  });
+  await instance.open();
+  const slow = instance.save({ ...source, title: 'old' });
+  const latest = instance.save({ ...source, title: 'new' });
+  if (failLatest) await assert.rejects(latest, /dropped response/);
+  else assert.equal((await latest).revision, 11);
+  release();
+  await assert.rejects(slow, /устарел/);
+  assert.deepEqual(seen, ['new']);
+  const pending = await isolated.load(await access.verify(projectKey));
+  assert.equal(pending?.document.title, failLatest ? 'new' : undefined);
+}
+console.log('PASS delayed identity cannot overwrite newer accepted or pending work');
