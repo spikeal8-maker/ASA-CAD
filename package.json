@@ -39,7 +39,7 @@
     "test:drawing:solid": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/drawing-to-part.ts",
     "test:drawing:part": "node tests/m2/drawing-to-part.mjs && npm run test:drawing:linked",
     "test:drawing:linked": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/projection-solids.ts && node tests/m2/drawing-linked.mjs && npm run test:drawing:pockets",
-    "test:drawing:pockets": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/drawing-pockets.ts && node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/projected-depths.ts && node tests/m2/drawing-pockets.mjs",
+    "test:drawing:pockets": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/drawing-pockets.ts && node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m1/projected-depths.ts && node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m2/drawing-sections.ts && node tests/m2/drawing-pockets.mjs",
     "test:drawing:solver": "node tests/m2/drawing-solver.mjs",
     "test:drawing:dimensioned": "node tests/m2/drawing-dimensioned.mjs && node tests/m2/drawing-pattern.mjs",
     "test:drawing:matrix": "node tests/m2/drawing-matrix.mjs && node tests/m2/drawing-matrix.mjs --touch",

@@ -1,3 +1,4 @@
+import {bottomChecks} from './drawing-bottoms.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -23,6 +24,7 @@ async function run(touch){
     return {revision:v.revision,doc:JSON.parse(v.serializedDocument),link:v.launcher.drawingLink};
   },url);
   const field=(role,label)=>d.locator('.kd-cut').filter({hasText:'· '+role+' ·'}).getByLabel(label);
+  const tip=bottomChecks({p,d,field,btn,hit,snap,wait});
   const depth=role=>field(role,/Глубина выреза/);
   async function back(){
     await p.reload();await wait();
@@ -61,7 +63,7 @@ async function run(touch){
     await d.getByRole('alert').waitFor({timeout:60000});
     assert.match(await d.getByRole('alert').innerText(),/Глубина/);await snap('error');
     assert.deepEqual(await storage(target),before);
-    await depth('Спереди').fill('14');await field('Спереди',/Сторона выреза/).selectOption('max');
+    await depth('Спереди').fill('14');await field('Спереди',/Сторона выреза/).selectOption('max');await tip.choose();
     await hit(btn('Построить 3D'));await wait();
     await orient.selectOption('back');await p.waitForTimeout(350);await snap('back');
     await hit(btn('Обновить деталь'));
@@ -81,7 +83,7 @@ async function run(touch){
     if(touch&&!await p.locator('.kd-panel').isVisible())await hit(p.getByLabel('Параметры',{exact:true}).first());
     const height=p.getByLabel('Глубина отверстия, мм');
     assert.equal(await height.inputValue(),'12.5');
-    await height.fill('16,5');await snap('depth');await hit(btn('Применить'));
+    await height.fill('16,5');await tip.point();await snap('depth');await hit(btn('Применить'));
     if(touch&&await p.locator('.kd-panel').isVisible())await hit(btn('К листу'));
     await hit(p.locator((touch?'.kd-quick ':'.kd-ribbon ')+'[data-command-id="system.save"]').first());
     await p.locator('.kd-title[data-document-dirty="false"]').waitFor({timeout:60000});
@@ -95,7 +97,7 @@ async function run(touch){
     await hit(p.getByRole('tab',{name:/Ступенчатая опора — Деталь/}));
     await wait();assert.equal(p.url(),target);await back();
     assert.equal(await depth('Сверху').inputValue(),'16.5');
-    await d.locator('.kd-cuts').evaluate(el=>el.scrollIntoView({block:'center'}));await snap('linked');
+    await d.locator('.kd-cuts').evaluate(el=>el.scrollIntoView({block:'center'}));await snap('linked');await tip.check(changed.doc);
     for(const [name,value] of Object.entries({before:before.doc,after:after.doc,source:drawing,changed:changed.doc}))
       await writeFile(prefix+'-'+name+'.asa-cad.json',JSON.stringify(value));
     assert.deepEqual(errors,[]);

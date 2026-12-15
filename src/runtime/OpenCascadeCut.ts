@@ -1,6 +1,7 @@
 import type { CadSketchProfile } from '../application/SketchProfile';
 import type { CadFeature } from '../contracts/document';
 import type { CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
+import { drillTool } from './OpenCascadeDrill';
 import { profilePrism } from './OpenCascadeProfileSolid';
 
 type Box={minX:number;minY:number;minZ:number;maxX:number;maxY:number;maxZ:number};
@@ -21,7 +22,7 @@ function boolean(oc:any,kind:'Common'|'Cut',a:any,b:any){
  * the swept footprint: a shoulder need not be at the overall stock extremum.
  * Require the entire cut plus a thin floor to lie inside the material. */
 function fromSurface(oc:any,target:any,frame:CadSketchPlaneFrame,profile:CadSketchProfile,
-  measure:Measure,span:number,side:unknown,depth:number,rim:unknown){
+  measure:Measure,span:number,side:unknown,depth:number,rim:unknown,bottom:unknown,angle:unknown){
   const axis=frame.normal.findIndex(n=>Math.abs(n)===1);
   if(axis<0||frame.origin.some(n=>n!==0)||(side!=='min'&&side!=='max'))
     throw Error('Для выреза с поверхности укажите сторону и одну из трёх основных плоскостей.');
@@ -37,14 +38,16 @@ function fromSurface(oc:any,target:any,frame:CadSketchPlaneFrame,profile:CadSket
     if(rim!==undefined&&(typeof rim!=='number'||!Number.isFinite(rim)||Math.abs(entry*sign-rim)>1e-5))
       throw Error('Контур глубины не совпадает с поверхностью входа. Проверьте штриховые линии.');
     const floor=1e-4;
-    if(depth+floor>high-low)throw Error('Глубина выреза достигает обратной стороны. Уменьшите её или выберите «Насквозь».');
+    const drill=bottom===undefined||bottom==='flat'?undefined:drillTool(oc,profile,frame,entry,along,bottom,angle);
+    if(depth+(drill?.extra??0)+floor>high-low)throw Error('Глубина выреза достигает обратной стороны. Уменьшите её или выберите «Насквозь».');
     const start=(length:number)=>along?entry:entry-length;
-    probe=profilePrism(oc,profile,frame,start(depth+floor),depth+floor);
+    const make=drill?.make??((length:number)=>profilePrism(oc,profile,frame,start(length),length));
+    probe=make(depth+floor);
     inside=boolean(oc,'Common',target,probe);
     const expected=measure.volume(probe),actual=measure.volume(inside);
     if(!(actual>0&&Math.abs(expected-actual)<=Math.max(1e-8,expected*1e-8)))
       throw Error('Контур пересекает уступ, другой вырез или обратную поверхность. Проверьте сторону и глубину.');
-    return profilePrism(oc,profile,frame,start(depth),depth);
+    return make(depth);
   }finally{
     inside?.delete();probe?.delete();material?.delete();sweep.delete();
   }
@@ -52,7 +55,10 @@ function fromSurface(oc:any,target:any,frame:CadSketchPlaneFrame,profile:CadSket
 
 export function cutProfile(oc:any,target:any,feature:CadFeature,frame:CadSketchPlaneFrame,
   profile:CadSketchProfile,measure:Measure){
-  const {distance,end,entrySide}=feature.parameters;
+  const {distance,end,entrySide,bottom,coneAngle}=feature.parameters;
+  if((bottom!==undefined||coneAngle!==undefined)&&
+    (end!=='blind'||entrySide===undefined||(bottom!=='cone'&&coneAngle!==undefined)))
+    throw Error('Проверьте параметры дна отверстия.');
   const b=measure.bounds(target);
   const span=Math.hypot(b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ)
     +Math.hypot(...frame.origin)+Math.hypot((b.minX+b.maxX)/2,(b.minY+b.maxY)/2,(b.minZ+b.maxZ)/2)+2;
@@ -64,7 +70,7 @@ export function cutProfile(oc:any,target:any,feature:CadFeature,frame:CadSketchP
       throw Error(feature.name+': blind distance must be positive');
     // Preserve the sketch-plane convention of existing v4 blind cuts.
     tool=entrySide===undefined?profilePrism(oc,profile,frame,-distance,distance)
-      :fromSurface(oc,target,frame,profile,measure,span,entrySide,distance,feature.parameters.entryPosition);
+      :fromSurface(oc,target,frame,profile,measure,span,entrySide,distance,feature.parameters.entryPosition,bottom,coneAngle);
   }
   try{return boolean(oc,'Cut',target,tool);}
   finally{tool.delete();}
