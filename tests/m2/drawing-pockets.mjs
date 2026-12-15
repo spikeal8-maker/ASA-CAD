@@ -1,3 +1,4 @@
+import {sheetChecks} from './sheet-sections.mjs';
 import {bottomChecks} from './drawing-bottoms.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
@@ -76,7 +77,8 @@ async function run(touch){
     await back();assert.equal(await depth('Спереди').inputValue(),'14');
     assert.equal(await field('Спереди',/Сторона выреза/).inputValue(),'max');
     await d.locator('.kd-cuts').evaluate(el=>el.scrollIntoView({block:'center'}));await snap('opened');
-    await hit(btn('Отмена'));await d.waitFor({state:'detached'});
+    const sheets=sheetChecks({p,hit,d,btn,wait,snap,touch,storage,prefix});
+    await sheets.insert(source,after);
     if(touch&&!await p.locator('.kd-panel').isVisible())await hit(p.getByLabel('Параметры',{exact:true}).first());
     await hit(p.locator('.kd-panel-tabs button').first());
     await hit(p.locator('.kd-tree button').filter({hasText:/Ломаная 6$/}));
@@ -89,7 +91,7 @@ async function run(touch){
     await p.locator('.kd-title[data-document-dirty="false"]').waitFor({timeout:60000});
     await p.locator('.asa-link-report').waitFor();
     assert.match(await p.locator('.asa-link-report').innerText(),/Перестроено/);await snap('rebuild');
-    const changed=await storage(target),drawing=(await storage(source)).doc;
+    const changed=await storage(target),drawing=await sheets.verify(source,target,changed);
     assert.equal(changed.doc.documentId,before.doc.documentId);
     assert.deepEqual(cuts(changed.doc),[['max',16.5],['max',14]]);
     const dimension=drawing.sheets[0].entities.find(g=>g.type==='linear'&&g.points[0][0]===105);

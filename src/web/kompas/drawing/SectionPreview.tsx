@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { CadPartDocument } from '../../../contracts/document';
 import type { CadRenderModel } from '../../../contracts/render';
-import { meshSection, sectionPlanes, type SectionAxis } from './meshSection';
+import { meshSection, sectionPlanes, type SectionAxis } from '../../../application/meshSection';
 import { mm } from './ContourDiagram';
 
 export function sections(model:CadRenderModel,part:CadPartDocument){
@@ -20,7 +20,7 @@ export function sections(model:CadRenderModel,part:CadPartDocument){
   return list;
 }
 
-export function SectionPreview({model,axis,value}:{model:CadRenderModel;axis:SectionAxis;value:number}){
+export function SectionPreview({model,axis,value,onSheet}:{onSheet:(axis:SectionAxis,offset:number)=>void;model:CadRenderModel;axis:SectionAxis;value:number}){
   const [offset,set]=useState(value);
   const [text,edit]=useState<string>();
   const numeric=Number(text?.trim().replace(',','.'));
@@ -31,6 +31,8 @@ export function SectionPreview({model,axis,value}:{model:CadRenderModel;axis:Sec
   const pitch=Math.max(box[2],box[3])*.028;
   function move(to:number){edit(undefined);set(to);}
   return <div className="kd-section">
+    <button className="kd-section-place" type="button" disabled={!valid||!paths||!!open}
+      onClick={()=>onSheet(axis,offset)}>На лист</button>
     <svg role="img" aria-label={'Сечение '+sectionPlanes[axis]+' · '+name+' = '+mm(offset)+' мм'}
       viewBox={box.join(' ')}>
       <defs><pattern id={id} width={pitch} height={pitch} viewBox="0 0 20 20" patternUnits="userSpaceOnUse">
