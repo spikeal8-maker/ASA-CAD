@@ -1,3 +1,4 @@
+import { checkSectionGroups } from './sheetSection';
 import { boreSection } from './hiddenBore';
 import { checkLettering, checkStamp, checkDimension, type Lettering, type MeasureFormat, type TitleBlock } from './drawingText';
 import {checkDrawingState} from './drawingRules';
@@ -34,6 +35,8 @@ export interface DraftGeometry {
   points: Point[];
   style: Stroke;
   layer?: string;
+  sectionKey?: string;
+  sectionView?: import('./sheetSection').SectionBinding;
   text?: string;
   lettering?: Lettering;
   measure?: MeasureFormat;
@@ -100,6 +103,7 @@ export function validateGeometry(e: DraftGeometry) {
 
 function validateEntities(entities: DraftEntity[], ids: Set<string>) {
   if (!Array.isArray(entities)) throw Error('Нет списка объектов');
+  checkSectionGroups(entities);
   const round = new Set(entities.filter(isRound).map(e => e.id));
   const byId = new Map(entities.map(e=>[e.id,e]));
   for (const e of entities) {

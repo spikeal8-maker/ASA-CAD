@@ -9,13 +9,14 @@ import { CadViewport, type CadViewportViewCommand } from '../../CadViewport';
 
 const orientations={isometric:'Изометрия',front:'Спереди',back:'Сзади',top:'Сверху',bottom:'Снизу',left:'Слева',right:'Справа'};
 
-function Preview({model,part}:{model:CadRenderModel;part:CadPartDocument}){
+type Send=(axis:0|1|2,offset:number)=>void;
+function Preview({model,part,onSheet}:{onSheet:Send;model:CadRenderModel;part:CadPartDocument}){
   const choices=useMemo(()=>sections(model,part),[model,part]);
   const [which,pick]=useState(-1);
   const slice=choices[which];
   const [pose,set]=useState<CadViewportViewCommand>({sequence:0,view:'isometric'});
   return <>
-    {slice?<SectionPreview key={which} model={model} {...slice}/>:<CadViewport model={model} viewCommand={pose}/>}
+    {slice?<SectionPreview onSheet={onSheet} key={which} model={model} {...slice}/>:<CadViewport model={model} viewCommand={pose}/>}
     <div className="kd-inspect-view">
       <select aria-label="Ориентация модели" value={slice?'section-'+which:pose.view}
         onChange={e=>{
@@ -35,8 +36,8 @@ function Preview({model,part}:{model:CadRenderModel;part:CadPartDocument}){
 }
 import { ContourDiagram, mm, size } from './ContourDiagram';
 
-export function SolidInspection({model,part,selected,dimensions,choose,loops,outer,excluded,cuts,active,busy,issues,conflicts}:{
-  model?:CadRenderModel;part?:CadPartDocument;selected?:Map<DrawingLoop,string>;dimensions:string;choose:(l:DrawingLoop)=>void;
+export function SolidInspection({model,part,onSheet,selected,dimensions,choose,loops,outer,excluded,cuts,active,busy,issues,conflicts}:{
+  onSheet:Send;model?:CadRenderModel;part?:CadPartDocument;selected?:Map<DrawingLoop,string>;dimensions:string;choose:(l:DrawingLoop)=>void;
   loops:DrawingLoop[];outer?:DrawingLoop;excluded:Point[][];cuts:DrawingCuts;active:DrawingLoop[];busy:boolean;
   issues:string[];conflicts:DrawingLoop[];
 }){
@@ -44,7 +45,7 @@ export function SolidInspection({model,part,selected,dimensions,choose,loops,out
   const approximate=[...(selected?selected.keys():[outer]),...active].some(l=>l&&[...l.sources].some(e=>e.type==='ellipse'));
   return <div className="kd-solid-inspect">
     <div className="kd-solid-stage" aria-busy={busy}>
-      {model&&part?<Preview model={model} part={part}/>:<ContourDiagram {...{loops,outer,excluded,cuts}} holes={active} selected={selected}
+      {model&&part?<Preview onSheet={onSheet} model={model} part={part}/>:<ContourDiagram {...{loops,outer,excluded,cuts}} holes={active} selected={selected}
         choose={choose}/>}
     </div>
     <div className="kd-solid-info">{b?<><b>Габариты XYZ, мм</b> {[b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ].map(mm).join(' × ')}</>:
