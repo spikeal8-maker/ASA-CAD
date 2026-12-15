@@ -33,7 +33,7 @@ const fakeFetch: typeof globalThis.fetch = async (input, init = {}) => {
   });
 
   if (url === '/api/projects/project%20one' && method === 'GET') {
-    return Response.json({ project: { id: 'project one', moduleKey: 'cad' }, draft: { document: stored, revision }, versions: [] });
+    return Response.json({ project: { id: 'project one', moduleKey: 'cad' }, draft: { projectId: 'project one', document: stored, revision }, versions: [] });
   }
 
   if (url === '/api/projects/project%20one/draft' && method === 'PUT') {
@@ -49,7 +49,7 @@ const fakeFetch: typeof globalThis.fetch = async (input, init = {}) => {
     assert.ok(body.mutationId);
     stored = structuredClone(body.document);
     revision += 1;
-    return Response.json({ draft: { document: stored, revision }, result: null });
+    return Response.json({ draft: { projectId: 'project one', document: stored, revision }, result: null });
   }
 
   if (url === '/api/projects/project%20one/snapshot' && method === 'PUT') {
@@ -79,7 +79,7 @@ assert.equal(calls.length, 1, 'invalid IDs never reach Project Core');
 const saved = await host.save({ document: edited, baseRevision: 5, mutationId: createCadMutationId(fallback) });
 assert.equal(saved.revision, 6);
 
-await host.saveSnapshot({ imageDataUrl: 'data:image/png;base64,AA==', sourceRevision: 6 });
+await host.saveSnapshot({ imageDataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAMElEQVR4nGO48ekXTRHDqAWjFoxaMGrBqAVDwgLLup00RaMWjFowasGoBaMWDAkLAP1raHm6TbBqAAAAAElFTkSuQmCC', sourceRevision: 6 });
 
 await assert.rejects(
   () => host.save({ document: edited, baseRevision: 5, mutationId: createCadMutationId() }),
@@ -111,7 +111,7 @@ const projectId = 'retry';
 const retryHost = new AsaLabCadProjectHost({
   projectId,
   fetch: async (_input, init) => {
-    if (init?.method === 'GET') return Response.json({ draft: { revision, document: stored } });
+    if (init?.method === 'GET') return Response.json({ project: { id: projectId, moduleKey: 'cad' }, draft: { projectId, revision, document: stored } });
     const body = String(init?.body);
     requests.push(body);
     const { document, mutationId, baseRevision } = JSON.parse(body);
@@ -123,9 +123,9 @@ const retryHost = new AsaLabCadProjectHost({
     }
     assert.equal(baseRevision, revision);
     stored = document;
-    const acknowledgement = { draft: { document, revision: ++revision } };
+    const acknowledgement = { draft: { projectId, document, revision: ++revision } };
     replies.set(mutationId, { body, acknowledgement });
-    if (requests.length === 1) throw new Error('connection lost after commit');
+    if (requests.length === 1 || requests.length === 4) throw new Error('connection lost after commit');
     return Response.json(acknowledgement);
   },
 });
@@ -145,4 +145,25 @@ assert.equal((await resumed.save({ ...edited, title: 'Next edit' })).revision, 8
 assert.notEqual(JSON.parse(requests[2]).mutationId, JSON.parse(requests[0]).mutationId);
 assert.equal(replies.size, 2, 'two distinct writes across three network attempts');
 
+// Exercise the actual editor path, which calls save() again rather than retryRecovery().
+const third = { ...edited, title: 'Save again after an interrupted response' };
+await assert.rejects(() => resumed.save(third), CadHostNetworkError);
+const previous = await recovery.load(projectId);
+assert.ok(previous);
+const otherTab = { ...previous, pendingMutationId: createCadMutationId(), document: edited };
+await recovery.save(otherTab);
+assert.equal((await resumed.save(structuredClone(third))).revision, 9);
+assert.equal(requests[3], requests[4]);
+assert.equal(replies.size, 3);
+assert.deepEqual(await recovery.load(projectId), otherTab);
+await assert.rejects(() => resumed.save({ ...third, title: 'From another tab' }), /неподтверждённый черновик/);
+assert.equal(requests.length, 5, 'a protected draft must stop a different write before network I/O');
+assert.deepEqual(await recovery.load(projectId), otherTab);
+await recovery.clear(projectId, otherTab);
+assert.equal((await resumed.save({ ...third, title: 'Fourth edit' })).revision, 10);
+assert.notEqual(JSON.parse(requests[5]).mutationId, previous.pendingMutationId);
+assert.equal(replies.size, 4);
+assert.equal(await recovery.load(projectId), null);
+
+await import('./m3x-contract');
 console.log('ASA-CAD M1B ASA Lab Project Core host mapping PASS');

@@ -1,0 +1,81 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/api/projects/402ea404-5315-45ab-8c76-b4e51d77d32c/draft",
+    "body": {
+      "baseRevision": 7,
+      "mutationId": "21abf67d-7467-4622-9dc8-d63e2ac8f7a3",
+      "document": {
+        "kind": "part",
+        "schemaVersion": 4,
+        "engineVersion": "0.1.0-m1",
+        "documentId": "doc_7d2f3c3a-1625-4c61-94a6-617e8094979c",
+        "title": "После правки",
+        "units": "mm",
+        "metadata": {},
+        "linkedDocuments": [],
+        "origin": {
+          "planes": [
+            "XY",
+            "XZ",
+            "YZ"
+          ]
+        },
+        "variables": {},
+        "sketches": [],
+        "constraints": [],
+        "dimensions": [],
+        "features": [],
+        "bodies": [],
+        "stableReferences": []
+      }
+    }
+  },
+  "response": {
+    "draft": {
+      "projectId": "402ea404-5315-45ab-8c76-b4e51d77d32c",
+      "document": {
+        "kind": "part",
+        "schemaVersion": 4,
+        "engineVersion": "0.1.0-m1",
+        "documentId": "doc_7d2f3c3a-1625-4c61-94a6-617e8094979c",
+        "title": "После правки",
+        "units": "mm",
+        "metadata": {},
+        "linkedDocuments": [],
+        "origin": {
+          "planes": [
+            "XY",
+            "XZ",
+            "YZ"
+          ]
+        },
+        "variables": {},
+        "sketches": [],
+        "constraints": [],
+        "dimensions": [],
+        "features": [],
+        "bodies": [],
+        "stableReferences": []
+      },
+      "revision": 8,
+      "updatedAt": "2026-12-15T00:00:00.000Z",
+      "preview": null
+    },
+    "result": null
+  },
+  "retry": {
+    "sameRequestRevision": 8,
+    "changedDocumentStatus": 409,
+    "staleBaseStatus": 409,
+    "error": {
+      "code": "project_revision_conflict",
+      "message": "Revision mismatch"
+    }
+  },
+  "invalid": {
+    "mutationId": "not-a-uuid",
+    "status": 400,
+    "code": "validation_error"
+  }
+}

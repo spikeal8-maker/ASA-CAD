@@ -1,0 +1,25 @@
+{
+  "fixtureVersion": 1,
+  "schemaVersion": 4,
+  "projectType": "cad-document",
+  "moduleKey": "cad",
+  "source": {
+    "repository": "spikeal8-maker/asa-lab",
+    "commit": "81eabdbe5a453a1e223bad378a1d60a4e95801cd",
+    "files": [
+      "apps/api/src/projects.controller.ts",
+      "contexts/projects/domain/project.ts",
+      "contexts/projects/application/project.usecases.ts",
+      "contexts/projects/infrastructure/pg-project.repository.ts",
+      "contexts/projects/domain/snapshot.ts"
+    ]
+  },
+  "encoding": "UTF-8 LF",
+  "scope": "Synthetic examples. The provider assigns project and document IDs. Server tests must substitute generated IDs and seed revision 7. Pinned version access requires separate implementation.",
+  "sha256": {
+    "drafts.json": "4aa013de2f15c9d9767ba172528f3af3cbf223b3767cd4c2b2e136415ae1d3af",
+    "projects.json": "758b9b53561ab9decdfcbf642cb72f37b421aa09f5aae18556154fe3852da06a",
+    "requests.schema.json": "77292487a877552fbcbe0e08a8a8fcdba55b9a7021a0869bf93a9992722cf220",
+    "snapshots.json": "ea1528935b3ffd6d1792e88ab22c71602095d6704a343453720b222a9e99c764"
+  }
+}

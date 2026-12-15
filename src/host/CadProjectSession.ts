@@ -1,5 +1,6 @@
 import type { CadProjectHost } from '../contracts/application';
 import { createCadMutationId } from './CadMutationId';
+import { sameJsonValue } from './sameJsonValue';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
 import { PendingRecoveryError, sameRecovery, type CadRecoveryRecord, type CadRecoveryStore } from './CadRecoveryStore';
 
@@ -27,6 +28,7 @@ export class CadProjectSession {
   private revision: number | null = null;
   private revisionEpoch = 0;
   private ownPending: CadRecoveryRecord | null = null;
+  private replaceableOnOpen: CadRecoveryRecord | null = null;
   private copied: CadRecoveryRecord | null = null;
 
   constructor(private readonly options: CadProjectSessionOptions) {
@@ -43,6 +45,12 @@ export class CadProjectSession {
       this.options.recovery.load(this.options.projectKey),
     ]);
     this.revisionEpoch += 1;
+    // A new epoch cannot replay a previous request implicitly. A server save
+    // may replace only this session's slot or a snapshot already present remotely.
+    this.replaceableOnOpen = !this.options.copyLocalDraft && recovery &&
+      (sameRecovery(this.ownPending ?? this.replaceableOnOpen, recovery) ||
+        (remote.revision > recovery.baseRevision && sameJsonValue(remote.document, recovery.document)))
+      ? recovery : null;
     this.ownPending = null;
     this.revision = remote.revision;
     return { document: remote.document, revision: remote.revision, recovery };
@@ -51,17 +59,39 @@ export class CadProjectSession {
   async save(document: CadDocument): Promise<{ revision: number }> {
     if (this.revision === null) throw new Error('CadProjectSession.open() must run before save()');
     const epoch = this.revisionEpoch;
+    const serialized = serializeCadDocument(document);
+    const pending = this.ownPending;
+    // A second Save after a lost response must replay our exact request. Never
+    // borrow a pending write from another tab or overwrite its recovery slot.
+    if (!this.options.copyLocalDraft && pending?.pendingMutationId &&
+        pending.baseRevision === this.revision && serializeCadDocument(pending.document) === serialized) {
+      return this.submit(pending, pending.pendingMutationId, epoch);
+    }
     const mutationId = this.options.mutationIdFactory ? this.options.mutationIdFactory() : createCadMutationId();
     const record: CadRecoveryRecord = {
       projectKey: this.options.projectKey,
-      document: parseCadDocument(serializeCadDocument(document)),
+      document: parseCadDocument(serialized),
       baseRevision: this.revision,
       savedAt: (this.options.now ?? (() => new Date()))().toISOString(),
       pendingMutationId: mutationId,
     };
 
-    await this.options.recovery.save(record, this.options.copyLocalDraft ? this.ownPending : undefined);
-    if (this.options.copyLocalDraft && epoch === this.revisionEpoch) this.ownPending = record;
+    try {
+      await this.options.recovery.save(record, pending ?? this.replaceableOnOpen);
+    } catch (error) {
+      if (error instanceof PendingRecoveryError && !this.options.copyLocalDraft) {
+        throw new Error('В этом проекте есть неподтверждённый черновик. Проверьте исходную вкладку. Текущие изменения остались открыты.');
+      }
+      throw error;
+    }
+    if (epoch === this.revisionEpoch) {
+      this.ownPending = record;
+      this.replaceableOnOpen = null;
+    }
+    return this.submit(record, mutationId, epoch);
+  }
+
+  private async submit(record: CadRecoveryRecord, mutationId: string, epoch: number) {
     const result = await this.options.host.save({
       document: record.document,
       baseRevision: record.baseRevision,
@@ -69,7 +99,7 @@ export class CadProjectSession {
     });
     this.acknowledgeRevision(result.revision, epoch);
     await this.options.recovery.clearAcknowledged(this.options.projectKey, mutationId);
-    if (this.ownPending === record) this.ownPending = null;
+    if (epoch === this.revisionEpoch && this.ownPending?.pendingMutationId === mutationId) this.ownPending = null;
     return result;
   }
 
@@ -106,18 +136,15 @@ export class CadProjectSession {
     if (!record) return null;
     if (!record.pendingMutationId) throw new Error('Recovery record has no mutationId');
 
-    const result = await this.options.host.save({
-      document: record.document,
-      baseRevision: record.baseRevision,
-      mutationId: record.pendingMutationId,
-    });
-    this.acknowledgeRevision(result.revision, epoch);
-    await this.options.recovery.clearAcknowledged(this.options.projectKey, record.pendingMutationId);
-    return result;
+    return this.submit(record, record.pendingMutationId, epoch);
   }
 
   async discardRecovery(): Promise<void> {
+    const previous = this.ownPending;
+    const replaceable = this.replaceableOnOpen;
     await this.options.recovery.clear(this.options.projectKey);
+    if (this.ownPending === previous) this.ownPending = null;
+    if (this.replaceableOnOpen === replaceable) this.replaceableOnOpen = null;
   }
 
   private acknowledgeRevision(revision: number, epoch: number): void {

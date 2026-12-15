@@ -39,6 +39,36 @@ assert.equal(
 const currentSchema = schemaPolicy.schemas?.find((schema) => schema.version === sourceVersion);
 assert.ok(currentSchema, `Schema policy must declare current schema version ${sourceVersion}`);
 
+// Keep the deployable artifact, the public Project Core contract and all three
+// registration examples aligned. The browser route tests exercise the builders.
+assert.equal(manifest.mountPath, '/cad');
+assert.equal(manifest.editorRoute, `${manifest.mountPath}/projects/:projectId`);
+assert.equal(manifest.viewerRoute, `${manifest.mountPath}/view/:versionId`);
+const registration = {
+  moduleKey: 'cad',
+  projectType: 'cad-document',
+  schemaVersion: String(sourceVersion),
+  editorRoute: manifest.editorRoute,
+  viewerRoute: manifest.viewerRoute,
+};
+function verifyRegistration(markdown, path) {
+  const examples = [...markdown.replaceAll('\r\n', '\n').matchAll(/^```text\n(moduleKey: cad\n[\s\S]*?)\n```$/gm)];
+  assert.equal(examples.length, 1, `${path} needs one CAD module registration`);
+  const lines = examples[0][1].split('\n');
+  for (const [field, expected] of Object.entries(registration)) {
+    assert.deepEqual(lines.filter(line => line.startsWith(field + ':')), [field + ': ' + expected],
+      `${path} registration disagrees with the release for ${field}`);
+  }
+}
+for (const path of ['docs/ARCHITECTURE.md', 'docs/SYSTEM_SPEC.md', 'docs/ASA_LAB_INTEGRATION.md']) {
+  const markdown = fs.readFileSync(path, 'utf8');
+  verifyRegistration(markdown, path);
+  for (const field of ['schemaVersion', 'editorRoute', 'viewerRoute']) {
+    const changed = markdown.replace(field + ': ' + registration[field], field + ': invalid');
+    assert.throws(() => verifyRegistration(changed, path), new RegExp(field));
+  }
+}
+
 console.log(
   `ASA-CAD release schema contract PASS (source=${sourceVersion}; policy=${policyVersion}; release=${releaseVersion}; manifest=${manifestPath})`,
 );

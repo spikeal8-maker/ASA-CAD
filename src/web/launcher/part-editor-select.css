@@ -1,0 +1,19 @@
+.asa-editor-root .part-editor-select {
+  flex: none;
+  align-self: center;
+  height: 23px;
+  margin-inline: 4px;
+  padding-inline: 5px;
+  border: 1px solid #879bb0;
+  border-radius: 4px;
+  background: #fff;
+  color: #233750;
+  font: 600 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+.asa-editor-root .part-editor-select:focus-visible { outline: 2px solid #1979da; }
+@media (max-width: 640px) {
+  .asa-editor-root .live-quickbar:has(.part-editor-select) { gap: 2px; padding-inline: 3px; }
+  .asa-editor-root .live-quickbar:has(.part-editor-select) .live-search { min-width: 0; width: 14vw; }
+  .asa-editor-root .part-editor-select { margin-inline: 1px; padding-inline: 1px; }
+}

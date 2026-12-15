@@ -73,8 +73,18 @@ export function probeCurrentBrowserCapabilities(): CadBrowserCapabilityResult {
   let webgl2 = false;
   let webgl = false;
   try {
-    webgl2 = Boolean(canvas.getContext('webgl2'));
-    webgl = webgl2 || Boolean(canvas.getContext('webgl')) || Boolean(canvas.getContext('experimental-webgl'));
+    const modern = canvas.getContext('webgl2');
+    const context = modern ?? canvas.getContext('webgl') ??
+      (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
+    webgl2 = Boolean(modern);
+    webgl = Boolean(context);
+    // This canvas is never used for rendering. Waiting for GC can exhaust the
+    // browser's context limit during rapid project switches.
+    try {
+      context?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {
+      // A disabled cleanup extension does not invalidate a successful probe.
+    }
   } catch {
     webgl = false;
     webgl2 = false;

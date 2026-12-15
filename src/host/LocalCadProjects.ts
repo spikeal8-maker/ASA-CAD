@@ -8,7 +8,14 @@ import { migrateCadDocument } from '../contracts/migrations';
 import { isLocalCadProjectId, type CadEditorMode } from '../browser/editorModes';
 import { LocalStorageCadProjectHost, DEFAULT_STANDALONE_CAD_STORAGE_KEY } from './LocalStorageCadProjectHost';
 
+import { createCadMutationId as localProjectId } from './CadMutationId';
+
 const PREFIX = 'asa-cad-local-project:';
+
+function savedMode(mode: unknown, kind: CadDocument['kind']): CadEditorMode {
+  if (mode === 'vassalite' && kind === 'part') return mode;
+  return mode === 'fusion' ? mode : 'kompas';
+}
 
 /** The legacy document keeps its original pending-save recovery identity. */
 export function localCadProjectRecoveryKey(id: string): string {
@@ -76,7 +83,7 @@ export class LocalCadProjects {
         if (!saved) return [];
         const document = migrateCadDocument(saved.serializedDocument);
         return [{ id, title: document.title, kind: document.kind, documentId: document.documentId, revision: saved.revision, legacy: id === 'legacy',
-          mode: saved.launcher?.mode === 'fusion' ? 'fusion' as const : 'kompas' as const,
+          mode: savedMode(saved.launcher?.mode, document.kind),
           updatedAt: typeof saved.launcher?.updatedAt === 'string'
             && Number.isFinite(Date.parse(saved.launcher.updatedAt)) ? saved.launcher.updatedAt : undefined }];
       } catch (reason) {
@@ -87,7 +94,7 @@ export class LocalCadProjects {
     }).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
   }
 
-  create(mode: CadEditorMode, title: string, kind: CadDocument['kind'] = 'part', id: string = crypto.randomUUID(), template: DrawingTemplate = 'a4'): string {
+  create(mode: CadEditorMode, title: string, kind: CadDocument['kind'] = 'part', id: string = localProjectId(), template: DrawingTemplate = 'a4'): string {
     const normalized = title.trim();
     if (!normalized || normalized.length > 120) throw new Error('Введите название проекта длиной до 120 символов');
     if (this.envelope(id)) throw Error('Проект с этим идентификатором уже существует');
@@ -179,7 +186,7 @@ export class LocalCadProjects {
   /** Restore into fresh project slots. Existing projects and legacy bytes are never overwritten. */
   importDocument(document: CadDocument, mode: CadEditorMode): string {
     const checked = migrateCadDocument(serializeCadDocument(document));
-    const id = crypto.randomUUID();
+    const id = localProjectId();
     this.storage.setItem(`${this.key(id)}:state`, JSON.stringify({
       serializedDocument: serializeCadDocument(checked), revision: 0, mutations: {},
       launcher: { mode, updatedAt: new Date().toISOString() },

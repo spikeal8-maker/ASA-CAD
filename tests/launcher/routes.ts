@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { cadEditorPath, cadViewerPath, cadPartDevFixturePath, parseCadClientRoute } from '../../src/browser/routes';
 import { CAD_LAUNCHER_PATH, CAD_MODES, cadBasePath, cadPath, isLocalCadProjectId, localCadEditorPath, unmountCadPath } from '../../src/browser/editorModes';
 
@@ -28,7 +29,10 @@ await test('local editor URLs preserve project identity and mode without navigat
 });
 
 await test('existing server project, version and development routes keep their meaning', () => {
+  const release = JSON.parse(readFileSync(new URL('../../release/manifest.json', import.meta.url), 'utf8'));
   for (const id of ['project-1580', 'деталь №1', 'class/a']) {
+    assert.equal(cadEditorPath(id), release.editorRoute.replace(':projectId', encodeURIComponent(id)));
+    assert.equal(cadViewerPath(id), release.viewerRoute.replace(':versionId', encodeURIComponent(id)));
     assert.deepEqual(parseCadClientRoute(cadEditorPath(id)), { kind: 'editor', projectId: id });
     assert.deepEqual(parseCadClientRoute(cadViewerPath(id)), { kind: 'viewer', versionId: id });
   }
@@ -48,7 +52,7 @@ await test('invalid local IDs and malformed encoded routes fail explicitly inste
   for (const pathname of [
     '/cad/kompas/%', '/cad/fusion/%GG', '/cad/fusion/%E0%A4%A',
     '/cad/projects/%', '/cad/view/%E0%A4%A', '/dev/part/%', '/cad/dev/part/%',
-    '/cad/fusion/a%2Fb', '/cad/kompas/..', '/cad/blocks3d/legacy', '/cad/vassalite/legacy',
+    '/cad/fusion/a%2Fb', '/cad/kompas/..', '/cad/blocks3d/legacy', '/cad/vassalite/a%2Fb',
     '/cad/kompas', '/cad/fusion/legacy/extra', '/unknown',
   ]) {
     assert.doesNotThrow(() => parseCadClientRoute(pathname));
@@ -56,7 +60,7 @@ await test('invalid local IDs and malformed encoded routes fail explicitly inste
   }
 });
 
-await test('Vassalite is unavailable until its original source is present', () => {
+await test('ASA 3D opens a local part through the same guarded project route', () => {
   assert.deepEqual(CAD_MODES.map(mode => mode.id), ['kompas', 'fusion', 'vassalite']);
   const [kompas, fusion, vassalite] = CAD_MODES;
   assert.equal(kompas.available, true);
@@ -65,12 +69,16 @@ await test('Vassalite is unavailable until its original source is present', () =
   assert.equal(fusion.external, false);
   assert.equal(kompas.projectType, fusion.projectType);
   assert.equal(kompas.saving, fusion.saving);
-  assert.equal(vassalite.available, false);
+  assert.equal(vassalite.title, 'ASA 3D');
+  assert.equal(vassalite.available, true);
   assert.equal(vassalite.external, false);
-  assert.equal(vassalite.connection, 'unavailable');
-  assert.equal(vassalite.saving, 'unavailable');
-  assert.equal(vassalite.launch.kind, 'unavailable');
-  assert.deepEqual(vassalite.operations, []);
+  assert.equal(vassalite.connection, 'local');
+  assert.equal(vassalite.saving, kompas.saving);
+  assert.equal(vassalite.launch.kind, 'local');
+  assert.equal(vassalite.returnHome, kompas.returnHome);
+  assert.ok(vassalite.operations.includes('box'));
+  assert.deepEqual(parseCadClientRoute(vassalite.launch.projectPath('legacy')),
+    { kind: 'local-editor', mode: 'vassalite', projectId: 'legacy' });
 });
 
 // Minimal metadata seam for the public mount-path helpers; no app state,

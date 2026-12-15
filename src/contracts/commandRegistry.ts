@@ -27,6 +27,7 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'constraint.fixed',
   'dimension.linear',
   'dimension.diameter',
+  'feature.box',
   'feature.extrude',
   'feature.cutExtrude',
   'feature.fillet',

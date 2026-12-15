@@ -51,9 +51,16 @@ assert.match(editing, /useSketchRectangleTool/, 'Sketch editing owner must own R
 assert.match(editing, /rectangleTool\.reset\(\)/, 'Rectangle activation/cancel must reset transient tool state');
 assert.match(editing, /hasRectangleDraft/, 'central commit must distinguish direct Rectangle from numeric fallback');
 assert.match(editing, /commitParametricRectangle/, 'numeric Rectangle must delegate to its focused parametric owner');
-assert.match(parametricRectangle, /id:\s*'dimension\.linear'/, 'numeric/driving Rectangle fallback must retain driving dimensions');
-assert.match(parametricRectangle, /id:\s*'sketch\.rectangle'/, 'both entry paths must use the same rectangle command');
-for (const source of [tool, parametricRectangle]) {
+const recipe = fs.readFileSync('src/contracts/rectangleCommands.ts', 'utf8');
+const box = fs.readFileSync('src/application/commands/BoxFeature.ts', 'utf8');
+for (const source of [parametricRectangle, box]) {
+  assert.match(source, /from '[^']*\/contracts\/rectangleCommands'/, 'both clients must share the numeric recipe');
+  assert.match(source, /centeredRectangle\(/);
+  assert.match(source, /rectangleDimensions\(/);
+}
+assert.equal(recipe.match(/id:\s*'dimension\.linear'/g)?.length, 2, 'both driving dimensions must be present');
+assert.match(recipe, /id:\s*'sketch\.rectangle'/, 'both entry paths must use the same rectangle command');
+for (const source of [tool, parametricRectangle, recipe, box]) {
   assert.doesNotMatch(source, /id:\s*'constraint\./, 'Rectangle relations belong to the geometry transaction, not UI follow-ups');
 }
 assert.match(stage, /SketchEditingStage/, 'Part stage must delegate direct Sketch presentation');

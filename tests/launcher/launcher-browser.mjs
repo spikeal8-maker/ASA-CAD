@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
+import { verifySharedBox } from './shared-box.mjs';
+import { verifyShapes, verifyUnsupported } from './shapes.mjs';
 import { verifySolidDimension } from './solid-dimensions.mjs';
 
 const home = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/').href;
@@ -73,18 +75,14 @@ async function open(mode) {
 }
 
 try {
-  await step('Launcher shows Kompas, Fusion and unavailable Vassalite without ASA Lab links', async () => {
+  await step('Launcher shows Компас, Fusion and ASA 3D without ASA Lab links', async () => {
     const response = await page.goto(home, { waitUntil: 'networkidle' }); assert.ok(response?.ok());
     await atHome(); assert.equal(await page.locator('.asa-launcher-card').count(), 3);
-    for (const name of ['Компас', 'Fusion']) {
+    for (const name of ['Компас', 'Fusion', 'ASA 3D']) {
       await launcher().getByRole('heading', { name, exact: true }).waitFor();
       for (const verb of ['Создать', 'Открыть'])
         assert.equal(await launcher().getByRole('button', { name: `${verb} проект — ${name}`, exact: true }).isEnabled(), true);
     }
-    await launcher().getByRole('heading', { name: 'Vassalite', exact: true }).waitFor();
-    for (const verb of ['Создать', 'Открыть'])
-      assert.equal(await launcher().getByRole('button', { name: `${verb} проект — Vassalite`, exact: true }).isDisabled(), true);
-    await launcher().getByText(/исходники Vassalite отсутствуют/).waitFor();
     assert.equal(await launcher().locator('a[href*="asa-lab"]').count(), 0, 'external ASA Lab handoff remains');
     assert.equal(await page.locator('iframe').count(), 0);
     await page.screenshot({ path: `${artifacts}/01-home.png`, fullPage: true });
@@ -150,6 +148,14 @@ try {
   });
   await step('KOMPAS and Fusion edit the same solid dimension without a sketch camera', () =>
     verifySolidDimension(page, { create, createSketch, stored, homeButton, atHome, atEditor }));
+  await step('ASA 3D rejects a drawing URL without changing the saved project', () =>
+    verifyUnsupported(page, { stored, atHome, homeButton }));
+  let box;
+  await step('ASA 3D creates a single undoable solid and reopens it after guarded navigation', async () => {
+    box = await verifyShapes(page, { stored, atHome, homeButton, leave, artifacts });
+  });
+  await step('One sketch and driving dimension across all three editors', () =>
+    verifySharedBox(page, box, { stored, artifacts }));
   assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.failedRequests, []);
   report.status = 'PASS';
 } catch (error) {

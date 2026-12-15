@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { createCadMutationId as projectId } from '../../host/CadMutationId';
 import type { ImportedProject } from './openDraft';
 import type { DrawingTemplate } from '../../contracts/drawingTemplate';
 import { CAD_MODES, localCadEditorPath, type CadEditorMode, type CadLaunchMode } from '../../browser/editorModes';
@@ -46,7 +47,9 @@ export function LauncherApp() {
     return () => { window.removeEventListener('storage', update); window.removeEventListener('focus', update); };
   }, [navigation.pathname]);
   const launch = (kind: 'new' | 'open', mode: CadLaunchMode, reopen?: () => void) => {
-    if (mode === 'vassalite') { setError('Vassalite недоступен: исходники редактора отсутствуют в ASA-CAD.'); return; }
+    if (!CAD_MODES.some(entry => entry.id === mode && entry.available && entry.launch.kind === 'local')) {
+      setError('Редактор недоступен.'); return;
+    }
     refresh(); showError(''); setDialog({ kind, mode, reopen });
   };
   const open = (id: string, mode: CadEditorMode) => {
@@ -56,7 +59,8 @@ export function LauncherApp() {
   };
   const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate, imported?:ImportedProject) => {
     if (!dialog) return;
-    const id = crypto.randomUUID();
+    let id: string;
+    try { id = projectId(); } catch (reason) { showError(String(reason)); return; }
     let failed = false;
     void navigation.go(localCadEditorPath(dialog.mode, id), () => {
       try { if(imported)catalog.copyDraft(imported,id,title.slice(0,120),dialog.mode);else catalog.create(dialog.mode,title,kind,id,template); return true; }
@@ -73,7 +77,7 @@ export function LauncherApp() {
           const doc=name==='step'?(await import('./steppedBlock')).steppedBlock():
             migrateCadDocument(JSON.stringify((name==='flange'?await import('./flange.json'):await import('./slot.json')).default));
           if(doc.kind!=='drawing')throw Error('Не удалось прочитать чертёж');
-          const id=crypto.randomUUID();
+          const id=projectId();
           const titles=new Set(catalog.list(()=>undefined).map(p=>p.title));
           let title=doc.title;
           for(let i=2;titles.has(title);i++)title=doc.title+' '+i;

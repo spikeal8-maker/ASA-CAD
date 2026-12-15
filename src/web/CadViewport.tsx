@@ -7,7 +7,7 @@ import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
-import { applyViewportCameraPose, loadViewportPresentation } from './ViewportPresentation';
+import { applyViewportCameraPose, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -157,25 +157,14 @@ export function CadViewport({
         camera.up.set(0, 0, 1);
         const lighting = createViewportLighting(THREE, scene);
 
-        const meshLayer = createViewportMeshLayer(THREE, meshes);
+        const meshLayer = createViewportMeshLayer(THREE, meshes, mode);
         const meshRecords = meshLayer.records;
         scene.add(meshLayer.group);
         const reference = planeIds.length ? partReferenceScene(planeIds, model && meshes.length ? model.bounds : null) : null;
         const referenceLayer = reference ? createViewportReferenceLayer(THREE, reference) : null;
         if (referenceLayer) scene.add(referenceLayer.group);
 
-        const { minX, minY, minZ, maxX, maxY, maxZ } = model && meshes.length ? model.bounds : reference!.bounds;
-        const center = new THREE.Vector3(
-          (minX + maxX) / 2,
-          (minY + maxY) / 2,
-          (minZ + maxZ) / 2,
-        );
-        const diagonal = Math.max(
-          Math.hypot(maxX - minX, maxY - minY, maxZ - minZ),
-          10,
-        );
-        camera.near = Math.max(diagonal / 1000, 0.01);
-        camera.far = diagonal * 100;
+        const { center, diagonal } = viewportFrame(THREE, camera, model && meshes.length ? model.bounds : reference!.bounds);
 
         const controls = new controlsModule.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = false;
@@ -284,7 +273,7 @@ export function CadViewport({
 
         const cameraController = new ViewportCameraController({
           center: [center.x, center.y, center.z],
-          diagonal,
+          diagonal: mode === 'vassalite' ? diagonal * (meshes.length ? 1.16 : 1.95) : diagonal,
           readState: () => ({
             position: [camera.position.x, camera.position.y, camera.position.z],
             target: [controls.target.x, controls.target.y, controls.target.z],
@@ -598,9 +587,11 @@ export function CadViewport({
           // The aspect must come from the same fractional rect the live camera
           // snapshot validates against (browser zoom makes clientWidth/Height
           // integers diverge from the CSS rect by a fraction).
+          const resized = camera.aspect !== width / height;
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
-          render();
+          if (mode === 'vassalite' && resized && !cameraTouchedRef.current) setView('fit');
+          else render();
         };
         const observer = new ResizeObserver(resize);
         observer.observe(host);
@@ -629,8 +620,7 @@ export function CadViewport({
           (selectedMarker.material as InstanceType<typeof THREE.MeshBasicMaterial>).dispose();
           meshLayer.dispose();
           referenceLayer?.dispose();
-          renderer.dispose();
-          renderer.domElement.remove();
+          disposeViewport(renderer);
         };
       })
       .catch((reason: unknown) => {

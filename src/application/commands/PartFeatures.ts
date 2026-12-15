@@ -1,11 +1,34 @@
 import { tipLength } from '../../contracts/boreBottom';
-import type { CadCommand, CadCommandResult } from '../../contracts/commands';
+import type { CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
+import { boxAvailability, boxExtrusion } from './BoxFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-export function applyFeature(part: CadPartDocument,
-  command: CadCommand<'feature.extrude' | 'feature.cutExtrude' | 'feature.fillet'>): CadCommandResult {
+type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.fillet';
+
+export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
+  if (id === 'feature.box') return boxAvailability(part);
+  switch (id) {
+    case 'feature.extrude':
+    case 'feature.cutExtrude':
+      return part.sketches.length > 0
+        ? { enabled: true }
+        : { enabled: false, reason: 'A sketch/profile is required' };
+    case 'feature.fillet':
+      return part.stableReferences.length > 0
+        ? { enabled: true }
+        : { enabled: false, reason: 'A stable edge/face reference is required' };
+  }
+}
+
+export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {
   switch (command.id) {
+    case 'feature.box': {
+      const draft = structuredClone(part);
+      const result = applyFeature(draft, boxExtrusion(draft, command));
+      if (result.ok && result.changed) Object.assign(part, draft);
+      return result;
+    }
     case 'feature.extrude': {
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);

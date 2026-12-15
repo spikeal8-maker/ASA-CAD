@@ -47,7 +47,6 @@
 .asa-launcher-card:is(:hover, :focus-within) { border-color: #9fbbd0; box-shadow: 0 9px 25px #163f6018; }
 .asa-launcher-card-fusion { --mode-background: #fcf7ed; }
 .asa-launcher-card-vassalite { --mode-background: #eef8f8; }
-.asa-launcher-card-vassalite .asa-launcher-model-art { opacity: .45; filter: grayscale(1); }
 .asa-launcher-art { display: grid; place-items: center; height: clamp(145px, 14vw, 222px); background: var(--mode-background); border-bottom: 1px solid #e5edf3; }
 .asa-launcher-model-art { display: block; width: 100%; height: 100%; max-width: 590px; color: #4284a2; }
 .asa-launcher-card-fusion .asa-launcher-model-art { color: #aa8648; }
@@ -87,7 +86,6 @@
 .asa-launcher-card-body h2 button:hover:enabled { color:#006fa3 }
 .asa-launcher-art:enabled:hover svg { transform:scale(1.05) }
 .asa-launcher-art svg { transition:transform .2s ease-out }
-.asa-launcher-card-vassalite .asa-launcher-description { display:none }
 .asa-launcher-unavailable { color:#6b7480; margin:0 0 18px; font-size:.93em }
 .asa-launcher-card-actions button { min-width:0; padding:9px 6px }
 @media(max-width:980px) {

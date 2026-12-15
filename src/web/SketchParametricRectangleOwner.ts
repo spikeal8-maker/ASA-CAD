@@ -1,4 +1,5 @@
 import type { CadApplication } from '../contracts/application';
+import { centeredRectangle, rectangleDimensions } from '../contracts/rectangleCommands';
 import type { CadSketchEntityId, CadSketchId } from '../contracts/ids';
 
 export interface ParametricRectangleCommitResult {
@@ -13,33 +14,15 @@ export async function commitParametricRectangle(
   width: number,
   height: number,
 ): Promise<ParametricRectangleCommitResult> {
-  const rectangle = await app.execute({
-    id: 'sketch.rectangle',
-    payload: {
-      sketchId,
-      origin: [-width / 2, -height / 2],
-      width,
-      height,
-    },
-  });
-  if (!rectangle.ok || !rectangle.createdIds || rectangle.createdIds.length !== 4) {
+  const rectangle = await app.execute(centeredRectangle(sketchId, width, height));
+  if (!rectangle.ok || rectangle.createdIds?.length !== 4) {
     return { ok: false, error: rectangle.error?.message ?? 'Не удалось создать прямоугольник' };
   }
 
   const edges = rectangle.createdIds as CadSketchEntityId[];
-  const widthDimension = await app.execute({
-    id: 'dimension.linear',
-    payload: { sketchId, entityIds: [edges[0]], value: width, name: 'width' },
-  });
-  const heightDimension = await app.execute({
-    id: 'dimension.linear',
-    payload: { sketchId, entityIds: [edges[1]], value: height, name: 'height' },
-  });
-  if (!widthDimension.ok || !heightDimension.ok) {
-    return {
-      ok: false,
-      error: widthDimension.error?.message ?? heightDimension.error?.message ?? 'Не удалось создать размеры',
-    };
+  for (const command of rectangleDimensions(sketchId, edges, width, height)) {
+    const dimension = await app.execute(command);
+    if (!dimension.ok) return { ok: false, error: dimension.error?.message ?? 'Не удалось создать размеры' };
   }
   return { ok: true };
 }

@@ -1,4 +1,5 @@
 import { ProjectTabs } from '../launcher/ProjectTabs';
+import { PartEditorSelect } from '../launcher/PartEditorSelect';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
 import { useCadGoHome } from '../launcher/CadNavigation';
 import React from 'react';
@@ -45,6 +46,7 @@ export function KompasDocumentTabs(props: { kind: CadDocumentKind; title: string
         <span className="k-doc-title">{props.title}{props.dirty ? ' *' : ''}</span>
         <button type="button" className="k-tab-x" aria-label="Закрыть документ" data-tip="Закрыть документ" onClick={() => kompasShell.toast('Закрытия вкладок в ASA-CAD пока нет: создайте или откройте документ')}><KIcon name="cross" size={11} /></button>
       </div>}
+      {props.kind === 'part' && <PartEditorSelect />}
       <div className="k-proto-tools">
         <button type="button" className="k-chip" aria-pressed={shell.status} title="Показать, какие команды уже есть в ASA-CAD" onClick={() => kompasShell.set({ status: !shell.status })}>
           <span className="k-dots"><i style={{ background: 'var(--k-st-impl)' }} /><i style={{ background: 'var(--k-st-plan)' }} /><i style={{ background: 'var(--k-st-def)' }} /></span>
