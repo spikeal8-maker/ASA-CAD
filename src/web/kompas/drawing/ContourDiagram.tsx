@@ -7,8 +7,8 @@ export function size(loop:DrawingLoop){
   const b=loopBox(loop);
   return mm(b.width)+' × '+mm(b.height);
 }
-export function ContourDiagram({loops,outer,holes,excluded,choose}:{
-  loops:DrawingLoop[];outer?:DrawingLoop;holes:DrawingLoop[];excluded:Point[][];choose:(item:DrawingLoop)=>void;
+export function ContourDiagram({loops,outer,holes,excluded,choose,selected}:{
+  selected?:Map<DrawingLoop,string>;loops:DrawingLoop[];outer?:DrawingLoop;holes:DrawingLoop[];excluded:Point[][];choose:(item:DrawingLoop)=>void;
 }){
   let x=Infinity,y=Infinity,r=-Infinity,t=-Infinity;
   for(const path of [...loops.map(c=>c.loop.outline),...excluded])for(const [a,b] of path){
@@ -19,10 +19,15 @@ export function ContourDiagram({loops,outer,holes,excluded,choose}:{
   return <svg viewBox={[x-pad,-t-pad,r-x+2*pad,t-y+2*pad].join(' ')} aria-label="Контуры чертежа">
     <g transform="scale(1 -1)">
       {loops.map((c,i)=><polygon key={i} points={c.loop.outline.join(' ')} vectorEffect="non-scaling-stroke"
-        onClick={()=>choose(c)} className={outer===c?'outer':holes.includes(c)?'hole':'unused'}>
+        onClick={()=>choose(c)} className={(selected?selected.has(c):outer===c)?'outer':holes.includes(c)?'hole':'unused'}>
         <title>Контур {i+1} · {size(c)} мм</title>
       </polygon>)}
       {excluded.map((edge,i)=><polyline key={i} points={edge.join(' ')} vectorEffect="non-scaling-stroke" />)}
     </g>
+    {selected&&[...selected].map(([l,name])=>{
+      const b=loopBox(l);
+      return <text key={name} x={b.x+b.width/2} y={-b.y-b.height-pad*.18} fill="#075a9c"
+        fontSize={pad*.6} textAnchor="middle" pointerEvents="none">{name} · № {loops.indexOf(l)+1}</text>;
+    })}
   </svg>;
 }
