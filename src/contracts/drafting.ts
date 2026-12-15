@@ -1,3 +1,4 @@
+import { boreSection } from './hiddenBore';
 import { checkLettering, checkStamp, checkDimension, type Lettering, type MeasureFormat, type TitleBlock } from './drawingText';
 import {checkDrawingState} from './drawingRules';
 import {verifyRules} from './ruleResidual';
@@ -153,7 +154,11 @@ export function anchors(e:DraftEntity): Partial<Record<DraftAnchor['role'],Point
   const [a,b,c]=e.points;
   switch(e.type) {
     case 'line': case 'axis': return { start:a, end:b, middle:mid(a,b) };
-    case 'polyline': return e.points.length===4?{start:a,end:e.points[3],middle:mid(b,c)}:{};
+    case 'polyline': {
+      if(e.points.length===4)return {start:a,end:e.points[3],middle:mid(b,c)};
+      if(e.points.length===5&&boreSection(e.points))return {start:a,end:e.points[4],middle:mid(b,e.points[3])};
+      return {};
+    }
     case 'rectangle': return { start:a, end:b, cornerX:[b[0],a[1]],cornerY:[a[0],b[1]],center:mid(a,b) };
     case 'point': return { start:a };
     case 'arc': return { center:a, arcStart:b, arcEnd:c };

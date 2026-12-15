@@ -41,6 +41,23 @@ const top=view(base),views={top,front:view(front),left:view(left)};
 const h=top.holes[0];
 try{
   for(const entrySide of ['min','max'] as const){
+    const cuts=new Map([[h,{entrySide,depth:7,bottom:'cone' as const,coneAngle:90}],
+      [views.front.holes[0],{entrySide,depth:5,bottom:'sphere' as const}],
+      [views.left.holes[0],{entrySide,depth:9,bottom:'cone' as const,coneAngle:120}]]);
+    const shaped=projectionSolid('Опора',views,cuts);
+    near(await volume(shaped),104000-Math.PI*(16*(7+4/3)+25*(5+10/3)+9*(9+Math.sqrt(3)/3)));
+  }
+  const single={top,front:{...views.front,holes:[]},left:{...views.left,holes:[]}};
+  const drill=(depth:number,bottom:'cone'|'sphere',coneAngle?:number)=>projectionSolid('Уступ',single,
+    new Map([[h,{entrySide:'max' as const,depth,bottom,coneAngle}]]));
+  await assert.rejects(volume(drill(16,'sphere')),/Глубина/);
+  await assert.rejects(volume(drill(16,'cone',90)),/Глубина/);
+  await assert.rejects(volume(projectionSolid('Пересечение',views,
+    new Map([[h,{entrySide:'max' as const,depth:15.5,bottom:'sphere' as const}]]))),/пересекает/);
+  near(await volume(drill(15.5,'sphere')),104000-Math.PI*16*(15.5+8/3));
+  assert.throws(()=>drill(6,'cone',180),/угол/i);
+  assert.throws(()=>drill(6,'cone',0),/угол/i);
+  for(const entrySide of ['min','max'] as const){
     const cuts=new Map([[h,{entrySide,depth:7}],[views.front.holes[0],{entrySide,depth:5}],
       [views.left.holes[0],{entrySide,depth:9}]]);
     const part=projectionSolid('Опора',views,cuts);
@@ -73,5 +90,5 @@ try{
   const edge=projectionSolid('Уступ',{...views,top:{outer:top.outer,holes:[crossing]}},
     new Map([[crossing,{entrySide:'max',depth:5}]]));
   await assert.rejects(volume(edge),/пересекает уступ/);
-  console.log('PASS actual B-Rep floors from six sides, local step, exact volumes, replay, invalid depths');
+  console.log('PASS cone + hemisphere volumes, breakthrough, crossing bores, actual B-Rep floors from six sides, local step, exact volumes, replay, invalid depths');
 }finally{runtime.dispose();}

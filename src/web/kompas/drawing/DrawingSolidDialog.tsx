@@ -82,7 +82,7 @@ function SolidDialog({doc,c,close,target,targets,pick}:Props&{
     <header><DocIcon id="draft.toPart" size={22}/><strong>{multi?'Деталь по проекциям':'Элемент выдавливания'}</strong>
       <button aria-label="Закрыть" onClick={close}>×</button></header>
     <div className="kd-solid-main">
-      <SolidInspection {...{loops,outer,excluded,cuts,active,busy,issues,conflicts}} model={preview?.model}
+      <SolidInspection {...{loops,outer,excluded,cuts,active,busy,issues,conflicts}} model={preview?.model} part={preview?.part}
         selected={multi?projections.selected:undefined} dimensions={projections.dimensions}
         choose={l=>{if(!busy){if(holes.includes(l))toggle(l);else if(multi&&!target)projections.pick(l);else choose(loops.indexOf(l));}}}/>
       <fieldset disabled={busy} onChange={reset}>
