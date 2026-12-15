@@ -222,7 +222,7 @@ ASA Lab owns the educational workflow.
 - Autosave writes to that project.
 - Submission pins a project revision/version.
 - For Assembly submission, all required component versions are also reproducible/pinned.
-- Teacher review opens the submitted version through `/cad/view/:versionId` or editable route according to permissions.
+- Teacher review must open the submitted revision through `/cad/view/:versionId`. If the viewer is unavailable, report this explicitly. Editing the current draft is a separate permission and must never substitute that draft for the submission.
 
 ASA-CAD does not implement its own roster, class, account, assignment or submission database.
 
