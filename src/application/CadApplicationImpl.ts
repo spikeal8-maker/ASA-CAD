@@ -30,7 +30,7 @@ import {
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
 import {drawingChange,needsCore} from './commands/DrawingChange';
 import { applyDocumentEdit, editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
-import { applyFeature } from './commands/PartFeatures';
+import { applyFeature, featureAvailability } from './commands/PartFeatures';
 
 function cloneDocument<T extends CadDocument>(document: T): T {
   return structuredClone(document);
@@ -83,17 +83,7 @@ export class CadApplicationImpl implements CadApplication {
       return getSketchGrowthCommandAvailability(part, id);
     }
 
-    switch (id) {
-      case 'feature.extrude':
-      case 'feature.cutExtrude':
-        return part.sketches.length > 0
-          ? { enabled: true }
-          : { enabled: false, reason: 'A sketch/profile is required' };
-      case 'feature.fillet':
-        return part.stableReferences.length > 0
-          ? { enabled: true }
-          : { enabled: false, reason: 'A stable edge/face reference is required' };
-    }
+    return featureAvailability(part, id);
   }
 
   async execute(command: CadCommand): Promise<CadCommandResult> {
