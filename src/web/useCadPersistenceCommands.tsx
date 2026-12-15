@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 import { PendingRecoveryError, type CadRecoveryRecord } from '../host/CadRecoveryStore';
 import { LocalRecoveryDialog } from './LocalRecoveryDialog';
+import { HostedRecoveryDialog } from './HostedRecoveryDialog';
+import { hostedConflict, type HostedConflict } from '../host/HostedDraftAccess';
+import { AsaLabCadRevisionConflictError } from '../host/AsaLabCadProjectHost';
 import type { CadDocumentKind } from '../contracts/document';
 import type { CadEditorPersistence } from '../host/CadEditorPersistence';
 
@@ -13,13 +16,20 @@ export interface CadPersistenceCommandOptions {
 
 export function useCadPersistenceCommands(options: CadPersistenceCommandOptions) {
   const [pending, setPending] = useState<CadRecoveryRecord | null>(null);
+  const [conflict, setConflict] = useState<HostedConflict | null>(null);
   const save = useCallback(async (): Promise<boolean> => {
     try {
       await options.persistence.save();
       options.setNotice(options.remoteHost ? 'Сохранено' : 'Сохранено локально');
       return true;
     } catch (error) {
-      if (error instanceof PendingRecoveryError) {
+      if (options.persistence.hosted && (error instanceof PendingRecoveryError || error instanceof AsaLabCadRevisionConflictError)) {
+        const found = await options.persistence.inspectConflict().catch(() => null);
+        setConflict(found);
+        options.setNotice(found ? 'Сохранение остановлено. Проверьте неподтверждённый черновик.'
+          : 'Есть неподтверждённый черновик. Проверьте подключение и исходную вкладку.');
+        return false;
+      } else if (error instanceof PendingRecoveryError) {
         setPending(await options.persistence.localDraft().catch(() => null));
       }
       options.setNotice(error instanceof Error ? error.message : String(error));
@@ -35,6 +45,7 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
       }
       options.setNotice('Открытие документа…');
       const result = await options.persistence.open();
+      setConflict(options.persistence.hosted ? hostedConflict(result, result.recovery) : null);
       setPending(options.persistence.canCopyLocalDraft ? result.recovery : null);
       options.onOpened(result.document.kind);
       options.setNotice(options.remoteHost ? 'Документ открыт' : 'Локальный документ открыт');
@@ -45,7 +56,18 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
     }
   }, [options.onOpened, options.persistence, options.remoteHost, options.setNotice]);
 
-  const dialog = pending && <LocalRecoveryDialog record={pending} close={() => setPending(null)}
+  const dialog = conflict ? <HostedRecoveryDialog conflict={conflict} key={conflict.record.pendingMutationId}
+    reopen={options.persistence.canReopen(conflict)} close={() => setConflict(null)}
+    check={async confirmed => {
+      await options.persistence.checkConflict(conflict, confirmed);
+      if (!confirmed) return;
+      const reopen = options.persistence.canReopen(conflict);
+      // Keep the modal over the editor throughout replacement, including a slow GET.
+      if (reopen && await open()) return;
+      setConflict(null);
+      if (!reopen) options.setNotice(options.persistence.getRevision() === conflict.remote.revision
+        ? 'Теперь можно сохранить открытый проект.' : 'Есть новые изменения. Откройте актуальную версию ASA Lab перед сохранением.');
+    }} /> : pending && <LocalRecoveryDialog record={pending} close={() => setPending(null)}
     keep={async () => {
       const { copied, next } = await options.persistence.keepLocalCopy(pending);
       setPending(next);

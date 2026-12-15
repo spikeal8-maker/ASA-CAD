@@ -1,6 +1,8 @@
 import type { CadProjectHost } from '../contracts/application';
 import { createCadMutationId } from './CadMutationId';
+import { AsaLabCadRevisionConflictError } from './AsaLabCadProjectHost';
 import { sameJsonValue } from './sameJsonValue';
+import { hostedConflict, type HostedConflict, type HostedDraftAccess } from './HostedDraftAccess';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
 import { PendingRecoveryError, sameRecovery, type CadRecoveryRecord, type CadRecoveryStore } from './CadRecoveryStore';
 
@@ -8,6 +10,7 @@ export interface CadProjectSessionOptions {
   projectKey: string;
   host: CadProjectHost;
   recovery: CadRecoveryStore;
+  hosted?: HostedDraftAccess;
   copyLocalDraft?: (document: CadDocument) => void | Promise<void>;
   mutationIdFactory?: () => string;
   now?: () => Date;
@@ -25,14 +28,17 @@ export interface CadProjectSessionOpenResult {
  * authority automatically; the caller must explicitly restore it.
  */
 export class CadProjectSession {
+  private key: string;
   private revision: number | null = null;
   private revisionEpoch = 0;
+  private saveGeneration = 0;
   private ownPending: CadRecoveryRecord | null = null;
   private replaceableOnOpen: CadRecoveryRecord | null = null;
   private copied: CadRecoveryRecord | null = null;
 
   constructor(private readonly options: CadProjectSessionOptions) {
     if (!options.projectKey) throw new Error('projectKey is required');
+    this.key = options.projectKey;
   }
 
   getRevision(): number | null {
@@ -40,15 +46,15 @@ export class CadProjectSession {
   }
 
   async open(): Promise<CadProjectSessionOpenResult> {
-    const [remote, recovery] = await Promise.all([
-      this.options.host.load(),
-      this.options.recovery.load(this.options.projectKey),
-    ]);
+    const remote = await this.options.host.load();
+    const key = this.options.hosted ? await this.options.hosted.verify(this.options.projectKey) : this.options.projectKey;
+    const recovery = await this.options.recovery.load(key);
+    this.key = key;
     this.revisionEpoch += 1;
     // A new epoch cannot replay a previous request implicitly. A server save
     // may replace only this session's slot or a snapshot already present remotely.
     this.replaceableOnOpen = !this.options.copyLocalDraft && recovery &&
-      (sameRecovery(this.ownPending ?? this.replaceableOnOpen, recovery) ||
+      ((!this.options.hosted && sameRecovery(this.ownPending ?? this.replaceableOnOpen, recovery)) ||
         (remote.revision > recovery.baseRevision && sameJsonValue(remote.document, recovery.document)))
       ? recovery : null;
     this.ownPending = null;
@@ -61,6 +67,21 @@ export class CadProjectSession {
     const epoch = this.revisionEpoch;
     const serialized = serializeCadDocument(document);
     const pending = this.ownPending;
+    if (this.options.hosted) {
+      // The actor check can finish out of order. Never give an older snapshot
+      // a newer base revision or authority to replace another request's slot.
+      const generation = ++this.saveGeneration;
+      const base = this.revision;
+      try {
+        await this.options.hosted.verify(this.options.projectKey);
+      } catch {
+        throw new Error('Не удалось подтвердить сеанс ASA Lab. Новая копия не создана. Не закрывайте вкладку и повторите сохранение.');
+      }
+      if (generation !== this.saveGeneration || epoch !== this.revisionEpoch ||
+          base !== this.revision || pending !== this.ownPending) {
+        throw new Error('Запрос на сохранение устарел. Проверьте последнюю версию.');
+      }
+    }
     // A second Save after a lost response must replay our exact request. Never
     // borrow a pending write from another tab or overwrite its recovery slot.
     if (!this.options.copyLocalDraft && pending?.pendingMutationId &&
@@ -69,7 +90,7 @@ export class CadProjectSession {
     }
     const mutationId = this.options.mutationIdFactory ? this.options.mutationIdFactory() : createCadMutationId();
     const record: CadRecoveryRecord = {
-      projectKey: this.options.projectKey,
+      projectKey: this.key,
       document: parseCadDocument(serialized),
       baseRevision: this.revision,
       savedAt: (this.options.now ?? (() => new Date()))().toISOString(),
@@ -79,7 +100,7 @@ export class CadProjectSession {
     try {
       await this.options.recovery.save(record, pending ?? this.replaceableOnOpen);
     } catch (error) {
-      if (error instanceof PendingRecoveryError && !this.options.copyLocalDraft) {
+      if (error instanceof PendingRecoveryError && !this.options.copyLocalDraft && !this.options.hosted) {
         throw new Error('В этом проекте есть неподтверждённый черновик. Проверьте исходную вкладку. Текущие изменения остались открыты.');
       }
       throw error;
@@ -92,18 +113,46 @@ export class CadProjectSession {
   }
 
   private async submit(record: CadRecoveryRecord, mutationId: string, epoch: number) {
-    const result = await this.options.host.save({
-      document: record.document,
-      baseRevision: record.baseRevision,
-      mutationId,
-    });
+    if (this.options.hosted && epoch !== this.revisionEpoch) throw new Error('Проект уже открыт заново.');
+    let result;
+    try {
+      result = await this.options.host.save({ document: record.document, baseRevision: record.baseRevision, mutationId });
+    } catch (error) {
+      if (this.options.hosted && error instanceof AsaLabCadRevisionConflictError && this.ownPending === record) {
+        this.ownPending = null; // Only an explicit copy may release a known conflict.
+      }
+      throw error;
+    }
     this.acknowledgeRevision(result.revision, epoch);
-    await this.options.recovery.clearAcknowledged(this.options.projectKey, mutationId);
+    await this.options.recovery.clearAcknowledged(record.projectKey, mutationId);
     if (epoch === this.revisionEpoch && this.ownPending?.pendingMutationId === mutationId) this.ownPending = null;
     return result;
   }
 
   get canCopyLocalDraft(): boolean { return !!this.options.copyLocalDraft; }
+
+  get hosted() { return !!this.options.hosted; }
+
+  async inspectConflict(): Promise<HostedConflict | null> {
+    if (!this.options.hosted) return null;
+    const key = await this.options.hosted.verify(this.options.projectKey);
+    const [remote, record] = await Promise.all([this.options.host.load(), this.options.recovery.load(key)]);
+    // Comparison must never advance the editor's optimistic base.
+    return hostedConflict(remote, record);
+  }
+
+  async checkConflict(conflict: HostedConflict, confirmed = false): Promise<void> {
+    const { record } = conflict;
+    const current = await this.inspectConflict();
+    if (!current || !sameRecovery(current.record, record) || current.remote.revision !== conflict.remote.revision ||
+        !sameJsonValue(current.remote.document, conflict.remote.document)) {
+      throw new Error('Проект или черновик изменился. Откройте проект заново.');
+    }
+    if (confirmed) {
+      await this.options.recovery.clear(record.projectKey, record);
+      if (sameRecovery(this.ownPending, record)) this.ownPending = null;
+    }
+  }
 
   async localDraft(): Promise<CadRecoveryRecord | null> {
     return this.options.copyLocalDraft ? this.options.recovery.load(this.options.projectKey) : null;
@@ -131,6 +180,7 @@ export class CadProjectSession {
   }
 
   async retryRecovery(): Promise<{ revision: number } | null> {
+    if (this.options.hosted) throw new Error('Повторите сохранение в исходной вкладке.');
     const epoch = this.revisionEpoch;
     const record = await this.options.recovery.load(this.options.projectKey);
     if (!record) return null;
@@ -140,6 +190,7 @@ export class CadProjectSession {
   }
 
   async discardRecovery(): Promise<void> {
+    if (this.options.hosted) throw new Error('Сначала сохраните копию черновика.');
     const previous = this.ownPending;
     const replaceable = this.replaceableOnOpen;
     await this.options.recovery.clear(this.options.projectKey);
