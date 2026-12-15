@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
-import { COMMIT, DIRTY, FIELD, PANEL, PANEL_TITLE, PARAMS_READY, QUICK, RIBBON, openParams } from './shell-selectors.mjs';
+import { COMMIT, FIELD, PANEL, PARAMS_READY, QUICK, openParams } from './shell-selectors.mjs';
+import { saveAndInspectDocument, verifyReopenedDraft } from './reopened-draft.mjs';
 import * as THREE from '../../vendor/toubkal/node_modules/three/build/three.module.js';
 
 const entryUrl = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/');
 if (entryUrl.pathname === '/') entryUrl.pathname = '/cad/';
 const url = entryUrl.href;
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+const page = await context.newPage();
 const pageErrors = [];
 const failedRequests = [];
 const wasmRequests = [];
@@ -283,28 +285,6 @@ async function editWidthAndVerifyHistory() {
   console.log('  ✓ driving width 60 -> 80 recomputes downstream cut + stable fillet');
 }
 
-async function saveAndInspectDocument() {
-  await page.locator(`${QUICK} [data-command-id="system.save"]`).click();
-  await page.getByText('Сохранено локально', { exact: true }).waitFor();
-
-  const saved = await page.evaluate(() => localStorage.getItem('asa-cad-m2-shell-document'));
-  assert.ok(saved, 'saved Part document missing from localStorage');
-  const document = JSON.parse(saved);
-  assert.equal(document.kind, 'part');
-  assert.equal(document.sketches.length, 2);
-  assert.deepEqual(document.features.map((feature) => feature.type), ['extrude', 'cut-extrude', 'fillet']);
-  assert.equal(document.bodies.length, 1);
-  assert.equal(document.stableReferences.length, 2, 'expected one face StableRef and one edge StableRef');
-  assert.equal(document.dimensions.find((item) => item.name === 'width')?.value, 80);
-  assert.equal(document.dimensions.find((item) => item.name === 'height')?.value, 40);
-  assert.equal(document.dimensions.find((item) => item.name === 'diameter')?.value, 12);
-  assert.equal(saved.includes('TopoDS'), false, 'serialized document leaked OCC native types');
-  assert.equal(saved.includes('faceIndex'), false, 'serialized document leaked transient face index');
-  assert.equal(saved.includes('segmentIndex'), false, 'serialized document leaked transient edge segment index');
-
-  console.log('  ✓ saved parametric JSON contains history + 2 StableRefs and no transient topology ordinals');
-}
-
 async function reloadReopenAndEditHole() {
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('.k-main-menu-bar, .brand-button').first().waitFor();
@@ -346,8 +326,9 @@ try {
   await createProtectedExtrude();
   await createHoleAndFillet();
   await editWidthAndVerifyHistory();
-  await saveAndInspectDocument();
+  await saveAndInspectDocument(page);
   await reloadReopenAndEditHole();
+  await verifyReopenedDraft(page, url);
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('; ')}`);
   assert.deepEqual(failedRequests, [], `failed requests: ${failedRequests.join('; ')}`);
   console.log('  ✓ M2 full protected Part browser workflow PASS\n');

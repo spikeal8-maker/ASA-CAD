@@ -115,6 +115,7 @@ export class CadApplicationImpl implements CadApplication {
     }
 
     const before = cloneDocument(this.document);
+    let result: CadCommandResult;
     try {
       if((command.id==='draft.batch'||command.id==='draft.update')&&
         (this.document.kind==='drawing'||this.document.kind==='fragment')&&needsCore(this.document,command)){
@@ -122,26 +123,26 @@ export class CadApplicationImpl implements CadApplication {
         await this.drawingSolver?.init();
         this.assertCurrent(owner);
       }
-      const result = this.applyDocumentCommand(command);
-      if (result.changed) {
-        this.documentGeneration++;
-        this.undoStack.push(before);
-        this.redoStack = [];
-        this.state = {
-          ...this.state,
-          dirty: true,
-          mode: 'idle',
-          recompute: { status: 'dirty' },
-          canUndo: this.undoStack.length > 0,
-          canRedo: false,
-        };
-        this.emit();
-      }
-      return result;
+      result = this.applyDocumentCommand(command);
     } catch (error) {
       if (!isEdit(command)) this.document = before;
       return errorResult(error);
     }
+    if (!result.changed) return result;
+
+    this.documentGeneration++;
+    this.undoStack.push(before);
+    this.redoStack = [];
+    this.state = {
+      ...this.state,
+      dirty: true,
+      mode: 'idle',
+      recompute: { status: 'dirty' },
+      canUndo: true,
+      canRedo: false,
+    };
+    this.emit();
+    return result;
   }
 
   async captureReference(request: CadReferenceCaptureRequest): Promise<CadStableReferenceId> {
@@ -184,40 +185,27 @@ export class CadApplicationImpl implements CadApplication {
     return id;
   }
 
-  async undo(): Promise<CadCommandResult> {
-    this.assertAlive();
-    const previous = this.undoStack.pop();
-    if (!previous) return { ok: true, changed: false };
+  undo(): Promise<CadCommandResult> {
+    return this.restoreHistory(this.undoStack, this.redoStack);
+  }
 
-    this.redoStack.push(cloneDocument(this.document));
+  redo(): Promise<CadCommandResult> {
+    return this.restoreHistory(this.redoStack, this.undoStack);
+  }
+
+  private async restoreHistory(from: CadDocument[], to: CadDocument[]): Promise<CadCommandResult> {
+    this.assertAlive();
+    if (!from.length) return { ok: true, changed: false };
+
+    // Only the outgoing document can have external readers. The popped frame is private.
+    to.push(cloneDocument(this.document));
     this.documentGeneration++;
-    this.document = cloneDocument(previous);
+    this.document = from.pop()!;
     this.state = {
       ...this.state,
       documentKind: this.document.kind,
       dirty: true,
       canUndo: this.undoStack.length > 0,
-      canRedo: true,
-      recompute: { status: 'dirty' },
-    };
-    this.emit();
-    const rebuild = await this.recompute();
-    return rebuild.ok ? { ...rebuild, changed: true } : rebuild;
-  }
-
-  async redo(): Promise<CadCommandResult> {
-    this.assertAlive();
-    const next = this.redoStack.pop();
-    if (!next) return { ok: true, changed: false };
-
-    this.undoStack.push(cloneDocument(this.document));
-    this.documentGeneration++;
-    this.document = cloneDocument(next);
-    this.state = {
-      ...this.state,
-      documentKind: this.document.kind,
-      dirty: true,
-      canUndo: true,
       canRedo: this.redoStack.length > 0,
       recompute: { status: 'dirty' },
     };
@@ -330,7 +318,14 @@ export class CadApplicationImpl implements CadApplication {
   }
 
   private emit(): void {
-    for (const listener of this.listeners) listener(this.state);
+    // A failed view must not interrupt recomputation or the other views.
+    for (const listener of this.listeners) {
+      try {
+        listener(this.state);
+      } catch (error) {
+        console.error('CadApplication listener failed', error);
+      }
+    }
   }
 
   private assertAlive(): void {

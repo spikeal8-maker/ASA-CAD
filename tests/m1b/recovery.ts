@@ -272,4 +272,48 @@ await scenario('Memory acknowledgement clear matches mutation identity and prese
   assert.equal(await recovery.load(record.projectKey), null);
 });
 
+await scenario('another local editor cannot erase a pending draft, including a legacy record', async () => {
+  const recovery = new MemoryCadRecoveryStore();
+  const projectKey = 'two-tabs';
+  const host = new MemoryCadProjectHost(document('Original'));
+  const legacy = { projectKey, document: document('Legacy'), baseRevision: 0, savedAt: '2026-11-07T00:00:00Z' };
+  await recovery.save(legacy);
+  const copied = deferred<void>(), finish = deferred<void>();
+  const session = new CadProjectSession({ projectKey, recovery, host,
+    copyLocalDraft: async item => { assert.equal(item.title, 'Legacy'); copied.resolve(); await finish.promise; },
+  });
+  const { recovery: pending } = await session.open();
+  assert.ok(pending);
+  await assert.rejects(session.save(document('Other tab')), /несохранённые изменения/);
+  assert.equal((await host.load()).revision, 0);
+  const preserving = session.keepLocalCopy(pending);
+  await copied.promise;
+  await recovery.save({ ...legacy, document: document('Newer') });
+  finish.resolve();
+  const result = await preserving;
+  assert.equal(result.copied, true);
+  assert.equal(result.next?.document.title, 'Newer');
+  assert.equal((await session.keepLocalCopy(pending)).copied, false, 'never copy a stale prompt again');
+  assert.equal((await session.localDraft())?.document.title, 'Newer');
+  await assert.rejects(session.keepLocalCopy({ ...pending, projectKey: 'different' }), /другому проекту/);
+  assert.equal((await host.load()).document.title, 'Original');
+});
+
+await scenario('retrying local cleanup never creates a second copy', async () => {
+  const recovery = new MemoryCadRecoveryStore();
+  const projectKey = 'cleanup';
+  const host = new MemoryCadProjectHost(document('Original'));
+  let count = 0;
+  const session = new CadProjectSession({ projectKey, recovery, host, copyLocalDraft: () => { count++; } });
+  const record = { projectKey, document: document('Draft'), baseRevision: 0, savedAt: '2026-11-07T00:00:00Z' };
+  await recovery.save(record);
+  const clear = recovery.clear.bind(recovery);
+  recovery.clear = async () => { throw new Error('storage unavailable'); };
+  await assert.rejects(session.keepLocalCopy(record), /Копия создана/);
+  recovery.clear = clear;
+  assert.equal((await session.keepLocalCopy(record)).next, null);
+  assert.equal(count, 1);
+  assert.equal(await session.localDraft(), null);
+});
+
 console.log('ASA-CAD M1B concurrent recovery, immutable snapshots and acknowledgement ownership PASS');

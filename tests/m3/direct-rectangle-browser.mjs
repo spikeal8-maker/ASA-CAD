@@ -8,7 +8,6 @@ import {
   createXYSketch,
   interactionBox,
   launchM3Browser,
-  near,
   newDesktopPage,
   newTouchPage,
   openFixture,
@@ -16,37 +15,10 @@ import {
   saveLocalDocument,
   shellUrl,
   squarePoint,
-  waitSolvedOverlay,
 } from './M3BrowserHarness.mjs';
+import { assertSavedRectangle, rectangleIntent, waitSolvedRectangle } from './DirectRectangleAssertions.mjs';
 
 const browser = await launchM3Browser();
-
-async function waitSolvedRectangle(page, size) {
-  const overlay = await waitSolvedOverlay(page, 4, 'direct Rectangle');
-  assert.equal(await overlay.locator('line[data-sketch-entity-id]').count(), 4, 'Rectangle overlay must contain four persisted/solved edges');
-  const bounds = await overlay.locator('line[data-sketch-entity-id]').evaluateAll((nodes) =>
-    ['x', 'y'].map((axis) => {
-      const points = nodes.flatMap((node) => [1, 2].map((end) => Number(node.getAttribute(axis + end))));
-      return [Math.min(...points), Math.max(...points)];
-    }));
-  if (size) size.forEach((value, axis) => near(bounds[axis][1] - bounds[axis][0], value, 0.9, 'solved Rectangle span'));
-  return {
-    x: bounds[0], y: bounds[1], entityCount: Number(await overlay.getAttribute('data-entity-count')),
-    identity: {
-      sketchId: await overlay.getAttribute('data-sketch-id'),
-      support: await page.locator('[data-testid="part-model-stage"]').getAttribute('data-sketch-support'),
-      entityIds: await overlay.locator('line[data-sketch-entity-id]').evaluateAll((nodes) =>
-        nodes.map((node) => node.getAttribute('data-sketch-entity-id')).sort()),
-    },
-  };
-}
-
-function rectangleIntent(document) {
-  return Object.fromEntries([
-    'documentId', 'kind', 'schemaVersion', 'engineVersion', 'units',
-    'sketches', 'constraints', 'dimensions', 'features', 'stableReferences',
-  ].map((key) => [key, document[key]]));
-}
 
 async function deterministicRectangleFixture() {
   const { page } = await openFixture(browser, 'rectangle', 4);
@@ -107,23 +79,16 @@ async function desktopDirectRectangle() {
     const undone = page.locator('[data-testid="cad-sketch-overlay"][data-entity-count="0"]');
     await undone.waitFor();
     const undoEntityCount = Number(await undone.getAttribute('data-entity-count'));
+    const empty = await saveLocalDocument(page);
+    assert.deepEqual(empty.constraints, [], 'one Undo must remove all rectangle constraints');
+    assert.deepEqual(empty.sketches[0].constraintIds, []);
     await page.locator('[data-command-id="system.redo"]').click();
     const redoneBounds = await waitSolvedRectangle(page, [60, 40]);
 
     const document = await saveLocalDocument(page);
     const redone = rectangleIntent(document);
     assert.deepEqual(redone, original, 'Undo/Redo changed Rectangle intent/IDs');
-    const sketch = document.sketches[0];
-    const edges = sketch?.entities.filter((item) => item.type === 'line' && /^rectangle-edge-/.test(item.data.role ?? '')) ?? [];
-    assert.equal(edges.length, 4, 'saved direct Rectangle must contain four rectangle edges');
-    assert.equal(document.dimensions.length, 0, 'direct Rectangle must not silently add driving dimensions');
-
-    const xs = edges.flatMap((edge) => [edge.data.from[0], edge.data.to[0]]);
-    const ys = edges.flatMap((edge) => [edge.data.from[1], edge.data.to[1]]);
-    near(Math.min(...xs), -30, 0.9, 'saved Rectangle min x');
-    near(Math.max(...xs), 30, 0.9, 'saved Rectangle max x');
-    near(Math.min(...ys), -20, 0.9, 'saved Rectangle min y');
-    near(Math.max(...ys), 20, 0.9, 'saved Rectangle max y');
+    assertSavedRectangle(document);
 
     await reopenFirstSketch(page, 4);
     const reopenedBounds = await waitSolvedRectangle(page, [60, 40]);

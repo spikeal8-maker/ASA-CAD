@@ -10,6 +10,7 @@ import {
   type CadRecoveryStore,
 } from '../host/CadRecoveryStore';
 import { LocalStorageCadProjectHost } from '../host/LocalStorageCadProjectHost';
+import { LocalCadProjects } from '../host/LocalCadProjects';
 
 export interface CadProjectPersistenceOverrides {
   projectHost?: CadProjectHost;
@@ -44,10 +45,14 @@ export function useCadProjectPersistence(
         ? `asa-cad:dev:${route.fixture}`
         : 'asa-cad:standalone'
   );
-  const session = useMemo(
-    () => new CadProjectSession({ projectKey, host, recovery }),
-    [host, projectKey, recovery],
-  );
+  const local = route.kind === 'local-editor' || (route.kind === 'standalone' && !overrides.projectHost);
+  const session = useMemo(() => new CadProjectSession({
+    projectKey, host, recovery,
+    copyLocalDraft: local ? document => {
+      const title = document.title.slice(0, 98) + ' (восстановлено)';
+      new LocalCadProjects().importDocument({ ...document, title }, 'kompas');
+    } : undefined,
+  }), [host, projectKey, recovery, local]);
 
   return useMemo(
     () => new CadEditorPersistence(application, session, standaloneHost ?? undefined),

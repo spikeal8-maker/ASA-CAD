@@ -1,5 +1,27 @@
 import assert from 'node:assert/strict';
-import { assertVisibleTouchTarget, entityScreenPoint } from './M3BrowserHarness.mjs';
+import {
+  activateMobileTool, assertVisibleTouchTarget, createMobileXYSketch, createXYSketch,
+  entityScreenPoint, interactionBox, shellUrl, squarePoint, waitSolvedOverlay,
+} from './M3BrowserHarness.mjs';
+
+// Angular needs lines free to rotate. The Rectangle tool now fixes the sides to H/V.
+export async function drawFreeRectangleLines(page, touch = false) {
+  await page.goto(new URL('cad/', shellUrl).href, { waitUntil: 'networkidle' });
+  if (touch) await createMobileXYSketch(page);
+  else await createXYSketch(page);
+  const corners = [[0.32, 0.60], [0.68, 0.60], [0.68, 0.40], [0.32, 0.40]];
+  for (const [i, start] of corners.entries()) {
+    if (touch) await activateMobileTool(page, 'sketch.line', 'Line');
+    else await page.locator(':is(.command-ribbon, .k-command-ribbon) [data-command-id="sketch.line"]').click();
+    const { box } = await interactionBox(page, 'line');
+    for (const corner of [start, corners[(i + 1) % corners.length]]) {
+      const { x, y } = squarePoint(box, ...corner);
+      if (touch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+    }
+    await waitSolvedOverlay(page, i + 1, 'Angular input');
+  }
+}
 
 export async function rectangleLineIds(page) {
   const lines = page.locator('[data-testid="cad-sketch-overlay"] line[data-sketch-entity-id]');

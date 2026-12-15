@@ -9,15 +9,18 @@ import type { CadWorkspacePanel, Workspace } from './PartSketchWorkspaceTypes';
 export interface SketchMutationGate {
   isReady(): boolean;
   reject(): void;
+  readonly solidDimensionEdit?: boolean;
 }
 
 export function sketchGate(options: {
   fusionActive: boolean;
   documentId: string;
   sketchId: string | null;
+  workspace?: Workspace;
   reject(message: string): void;
 }): SketchMutationGate {
   return {
+    solidDimensionEdit: options.workspace === 'solid' && options.sketchId === null && !!options.documentId,
     isReady() {
       if (!options.fusionActive) return true;
       return isSketchMutationReady(options.documentId, options.sketchId);
@@ -45,6 +48,13 @@ function gateKeys(gate: SketchMutationGate, source: Record<string, unknown>, key
 }
 
 type CommandResult = boolean | void | Promise<boolean | void>;
+
+// An existing tree dimension is addressed by ID. In solid mode its numeric
+// value needs no pointer mapping. Sketch input and creation still need a camera.
+function editDimension<R>(gate: SketchMutationGate, commit: () => R): R | void {
+  if (!gate.solidDimensionEdit && !gate.isReady()) return gate.reject();
+  return commit();
+}
 
 export interface ActiveCommandContext {
   activeCommand: string | null;
@@ -81,7 +91,7 @@ export async function dispatchCmd(gate: SketchMutationGate, ctx: ActiveCommandCo
   if (ctx.activeCommand === 'part.cutExtrude') return ctx.commitCut();
   if (ctx.activeCommand === 'part.fillet') return ctx.commitFillet();
   if (ctx.dimensionCreationMode) return sketch(() => ctx.commitDimensionCreation());
-  if (ctx.activeCommand === 'dimension.edit') return sketch(() => ctx.commitDimensionEdit());
+  if (ctx.activeCommand === 'dimension.edit') return editDimension(gate, () => ctx.commitDimensionEdit());
   return undefined;
 }
 
@@ -96,7 +106,7 @@ export function gateAll(
   editing: Record<string, unknown>,
   constraints: Record<string, unknown>,
   entityMutations: Record<string, unknown>,
-  dimensions: Record<string, unknown>,
+  dimensions: { commitDimensionEdit(): unknown },
   creation: Record<string, unknown>,
 ): Record<string, unknown> {
   const editingMutations = ['commitRectangle', 'commitCircle', 'commitLinePreview', 'commitRectanglePreview',
@@ -111,7 +121,7 @@ export function gateAll(
     ...gateKeys(gate, editing, editingMutations),
     ...gateKeys(gate, constraints, constraintMutations),
     ...gateKeys(gate, entityMutations, ['translateSketchEntity']),
-    ...gateKeys(gate, dimensions, ['commitDimensionEdit']),
+    commitDimensionEdit: () => editDimension(gate, () => dimensions.commitDimensionEdit()),
     dimensionCreation: { ...dimensionCreation, commit: guardSketchMutation(gate, dimensionCreation.commit) },
   };
   for (const key of ['lineInput', 'arcInput', 'circleInput'] as const) {
