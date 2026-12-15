@@ -26,7 +26,7 @@ export interface LauncherPageProps {
   onCreate(mode: LauncherModeId): void;
   onOpen(mode: LauncherModeId): void;
   onContinue(projectId: string, mode: 'kompas' | 'fusion'): void;
-  onExercise?(name:'flange'|'slot'):Promise<void>;
+  onExercise?(name:'flange'|'slot'|'step'):Promise<void>;
   onSettings(): void;
   onBackup?(): void;
   error?: string;
@@ -105,10 +105,10 @@ export function LauncherPage(props: LauncherPageProps) {
 
         {props.onExercise&&<section className="workshop-lessons" aria-label="Учебные чертежи">
           <h2>Учебные чертежи</h2>
-          {(['flange','slot'] as const).map(k=><button key={k} disabled={opening} type="button"
+          {(['flange','slot','step'] as const).map(k=><button key={k} disabled={opening} type="button"
             onClick={async()=>{setOpening(true);try{await props.onExercise!(k);}finally{setOpening(false);}}}>
-            <Blueprint sample={k}/><span><strong>{k==='flange'?'Фланец':'Пластина с пазом'}</strong>
-            <small>{k==='flange'?'Окружности и круговой массив':'Дуги, отрезки и размеры'}</small></span>
+            <Blueprint sample={k}/><span><strong>{k==='step'?'Ступенчатая опора':k==='flange'?'Фланец':'Пластина с пазом'}</strong>
+            <small>{k==='step'?'3D → По проекциям':k==='flange'?'Окружности и круговой массив':'Дуги, отрезки и размеры'}</small></span>
             <Glyph name="arrow"/>
           </button>)}
         </section>}

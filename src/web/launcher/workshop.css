@@ -26,7 +26,7 @@
 .asa-launcher-card-actions .asa-launcher-create {background:var(--accent);border-color:var(--accent);color:white}
 .asa-launcher-card-actions .asa-launcher-create:hover:enabled {background:var(--ink)}
 .workshop-drawing {width:100%;height:auto;display:block}
-.workshop-lessons {margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.workshop-lessons {margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .workshop-lessons h2,.asa-launcher-section-heading h2 {font-size:21px;letter-spacing:-.02em;margin:0;grid-column:1/-1}
 .workshop-lessons button {background:white;display:flex;align-items:center;text-align:left;padding:12px 19px;gap:16px;border:1px solid #dce4ed;border-radius:10px}
 .workshop-lessons button:hover {border-color:#6596d0;background:#fbfdff}
@@ -41,6 +41,8 @@
 .workshop-miss {padding:18px}
 
 @media(max-width:1050px){
+  .workshop-lessons button {padding:10px;gap:8px;min-width:0}
+  .workshop-lessons .workshop-drawing {width:40px}
   .asa-launcher-main {width:94%}
   .asa-launcher-modes {gap:10px}
   .asa-launcher-card .asa-launcher-card-body {padding:14px}
