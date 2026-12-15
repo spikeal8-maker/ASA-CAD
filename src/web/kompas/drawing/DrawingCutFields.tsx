@@ -1,3 +1,4 @@
+import { tipLength, type BoreBottom } from '../../../contracts/boreBottom';
 import { useMemo, useState } from 'react';
 import { sideNames, type DrawingCuts, type SurfaceCut } from '../../../application/DrawingCuts';
 import type { DrawingLoop } from '../../../application/DrawingContours';
@@ -7,12 +8,13 @@ import type { CadPlaneName } from '../../../contracts/commands';
 import type { DraftEntity } from '../../../contracts/drafting';
 import { mm, size } from './ContourDiagram';
 
-type DraftCut={side:SurfaceCut['entrySide'];text:string;source?:SurfaceCut};
+type DraftCut={side:SurfaceCut['entrySide'];text:string;bottom:BoreBottom;angle:string;source?:SurfaceCut};
 type Config={loops:DrawingLoop[];holes:DrawingLoop[];active:DrawingLoop[];toggle:(h:DrawingLoop)=>void;
   plane:CadPlaneName;views?:ProjectionSet;initial:DrawingCuts;editing:boolean;list:readonly DraftEntity[]};
 
 function draft(cut:SurfaceCut):DraftCut{
-  return {side:cut.entrySide,text:String(cut.depth),source:cut.trace?cut:undefined};
+  return {side:cut.entrySide,text:String(cut.depth),bottom:cut.bottom??'flat',
+    angle:String(cut.coneAngle?+cut.coneAngle.toFixed(8):120),source:cut.trace?cut:undefined};
 }
 export function useCutFields({loops,holes,active,toggle,plane,views,initial,editing,list}:Config){
   const [values,set]=useState<Map<DrawingLoop,DraftCut|null>>(()=>new Map([...initial].map(([h,v])=>[h,draft(v)])));
@@ -23,6 +25,8 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
   },[views,list]);
   const cuts=new Map<DrawingLoop,SurfaceCut>();
   const invalid=new Set<DrawingLoop>();
+  const totals=new Map<DrawingLoop,number>();
+  let badAngle=false;
   function put(h:DrawingLoop,value:DraftCut|null){
     set(new Map(values).set(h,value));
   }
@@ -37,7 +41,13 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
     if(!v)continue;
     const depth=Number(v.text.trim().replace(',','.'));
     if(!Number.isFinite(depth)||depth<=0||(v.source&&!sameTrace(v.source,candidates.get(h))))invalid.add(h);
-    cuts.set(h,v.source??{entrySide:v.side,depth});
+    const coneAngle=v.bottom==='cone'?Number(v.angle.trim().replace(',','.')):undefined;
+    const edge=h.entities[0];
+    if(edge.type==='circle'){
+      try{totals.set(h,depth+tipLength(edge.data.diameter/2,v.bottom,coneAngle));}
+      catch{invalid.add(h);badAngle=true;}
+    }
+    cuts.set(h,v.source??{entrySide:v.side,depth,...(v.bottom==='flat'?{}:{bottom:v.bottom,coneAngle})});
   }
   const fields=!!holes.length&&<details className="kd-cuts" open={editing||undefined}>
     <summary>Вырезы · {active.length} из {holes.length}{!!cuts.size&&' · На глубину '+cuts.size}</summary>
@@ -52,7 +62,8 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
         {checked&&<select aria-label={'Способ выреза № '+n} value={v?.source?'trace':v?'blind':'through-all'} onChange={e=>{
           const mode=e.target.value;
           if(mode==='trace'&&match)put(h,draft(match));
-          else put(h,mode==='blind'?{side:v?.side??(support==='XY'?'max':'min'),text:v?.text??'5'}:null);
+          else put(h,mode==='blind'?{side:v?.side??(support==='XY'?'max':'min'),text:v?.text??'5',
+            bottom:v?.bottom??'flat',angle:v?.angle??'120'}:null);
         }}>
           <option value="through-all">Насквозь</option>
           <option value="blind">На глубину</option>
@@ -68,6 +79,19 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
           <label>Глубина, мм<input inputMode="decimal" aria-label={'Глубина выреза № '+n+', мм'}
             aria-invalid={invalid.has(h)} readOnly={!!v.source} value={v.text} onChange={e=>put(h,{...v,text:e.target.value})}/></label>
         </div>}
+        {checked&&v&&first.type==='circle'&&<>
+          <div className="kd-cut-params">
+            <label>Дно<select aria-label={'Дно отверстия № '+n} disabled={!!v.source} value={v.bottom}
+              onChange={e=>put(h,{...v,bottom:e.target.value as BoreBottom})}>
+              <option value="flat">Плоское</option>
+              <option value="cone">Коническое</option>
+              <option value="sphere">Сферическое</option>
+            </select></label>
+            {v.bottom==='cone'&&<label>Угол, °<input aria-label={'Угол конуса № '+n+', °'} inputMode="decimal"
+              aria-invalid={invalid.has(h)} readOnly={!!v.source} value={v.angle} onChange={e=>put(h,{...v,angle:e.target.value})}/></label>}
+          </div>
+          {v.bottom!=='flat'&&!invalid.has(h)&&<small>Цилиндр {mm(cuts.get(h)!.depth)} мм · Полная глубина {mm(totals.get(h)!)} мм</small>}
+        </>}
         {checked&&v?.source?.trace&&<small>{invalid.has(h)?'Проверьте штриховые линии или задайте глубину вручную.':
           'Глубина с вида «'+viewNames[v.source.trace.view]+'» · '+mm(v.source.depth)+' мм'}</small>}
       </div>;
@@ -75,6 +99,7 @@ export function useCutFields({loops,holes,active,toggle,plane,views,initial,edit
     {!!cuts.size&&<small>Глубина отсчитывается от плоской поверхности под контуром. Под вырезом должно остаться дно.</small>}
   </details>;
   const message=[...invalid].some(h=>setting(h)?.source)?'Проверьте штриховые линии на соседнем виде.':
+    badAngle?'Проверьте угол конуса. Введите значение между 0° и 180°.':
     invalid.size?'Укажите положительную глубину каждого выреза.':'';
   return {cuts,fields,invalid:message,clear:()=>set(new Map())};
 }
