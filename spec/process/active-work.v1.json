@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "initiative": "UI-CORE-UNIFICATION-001",
   "issue": 184,
-  "currentCheckpoint": "U2",
+  "currentCheckpoint": "FULL_REPOSITORY_HEALTH_AUDIT",
   "baseBranch": "integration/ui-core-unification",
   "baseHeadPolicy": "RESOLVE_LIVE_AND_GUARD",
   "uiReference": {
@@ -11,7 +11,7 @@
     "sha": "88c535c652dac8b04f0d68fa144cf8486afdc926",
     "frozen": true
   },
-  "productCodeStartAllowed": true,
+  "productCodeStartAllowed": false,
   "blocker": null,
   "canonicalDocuments": [
     "docs/DEVELOPMENT_QUALITY_GATES.md",
@@ -19,7 +19,7 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Owner priority #366. Verify #373 and #375 against the ASA Lab contract. Confirm recovery after a lost response using the Save button. Keep live portal and visual sign-off separate.",
+    "Owner priority #366. Confirm #375 with a dropped response through Save. Server acceptance via #374 and the M3X milestone remain separate.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
     "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
@@ -31,7 +31,7 @@
     "Integration-to-main or D2 deployment without required release/preflight gates; unrelated production deployment and final visual parity without owner decision",
     "Global/default D2 Node changes or an unapproved installation of a future Node release"
   ],
-  "nextCheckpoint": "U3",
+  "nextCheckpoint": "U2",
   "developmentAuthorization": "OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
   "checkpointTechnicalStatus": "IN_PROGRESS",
   "ownerProductAcceptance": "PENDING",
@@ -262,7 +262,7 @@
       }
     }
   },
-  "auditRepairAllowed": false,
+  "auditRepairAllowed": true,
   "historicalFullAuditTriggers": [
     {
       "sourceSha": "b8f700bb6e455582db18df8d0ba43a2bfbdcc68b",
@@ -335,8 +335,11 @@
   ],
   "acceptedSliceCadence": {
     "sinceAuditedSha": "08c490de7cfb6ecaccfa7e580864d10631e3c5c2",
-    "acceptedPermanentSlices": [],
-    "currentCount": 0,
+    "acceptedPermanentSlices": [
+      434,
+      437
+    ],
+    "currentCount": 2,
     "auditRequired": false,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
     "pendingAcceptance": [
@@ -348,8 +351,8 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "a252b9047ff601238b031ad32882361ea6327510",
-    "mainHead": "f0dd4cb16ab14a0632849b8c85b58aef9e09ad48",
+    "integrationHead": "c0d0cbdf3f9f8a524876414ad68655fab4ff4fc9",
+    "mainHead": "4551d2370080b41a737b9448c80bbbdf36f813be",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
   },
@@ -586,13 +589,18 @@
         379
       ],
       "acceptance": "One shared v4 part, 60x40x10 mm, one-step undo, 60 to 80 mm, 24000 to 32000 mm3, same sketch across three shells.",
-      "result": "CLIENT_VERIFIED_ON_MERGE"
+      "result": "CLIENT_VERIFIED"
     },
-    "currentIssue": 373,
+    "currentIssue": 375,
     "lab": {
       "inspectedSha": "81eabdbe5a453a1e223bad378a1d60a4e95801cd",
       "liveIntegration": "NOT_RUN",
-      "requires": "Separate Project Core provider and M3X acceptance, portal authorization and regression of existing three-d projects."
+      "requires": "Separate Project Core provider and M3X acceptance, portal authorization and regression of existing three-d projects.",
+      "clientFixtures": {
+        "manifest": "spec/integration/m3x/v1/manifest.json",
+        "sha256": "92b63d72c0a51accc647ca0900828ac29108f035160c2ec0aa7a29aaca5768b6",
+        "serverVerification": "NOT_RUN"
+      }
     },
     "ownerVisualParity": "PENDING",
     "completedOnIntegration": [
@@ -600,8 +608,14 @@
       376,
       377,
       378,
-      379
+      379,
+      373
     ],
-    "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved."
-  }
+    "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved.",
+    "auditOnMerge": {
+      "triggerIssue": 373,
+      "requires": "Full audit of the accepted merge tree before advancing. Record the third PR number and SHA with that audit."
+    }
+  },
+  "auditRepairScope": "CONFIRMED_P0_RED_DEFECTS_AND_ESSENTIAL_REGRESSION_FIXES_ONLY"
 }

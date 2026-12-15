@@ -1,0 +1,115 @@
+{
+  "create": {
+    "request": {
+      "method": "POST",
+      "path": "/api/projects",
+      "headers": {
+        "Idempotency-Key": "65c8ad9f-7c20-4438-a7dc-31d7796d5891"
+      },
+      "body": {
+        "module": "cad",
+        "scope": "personal",
+        "title": "Контрольная деталь"
+      }
+    },
+    "expect": {
+      "status": 201,
+      "project": {
+        "id": "402ea404-5315-45ab-8c76-b4e51d77d32c",
+        "scope": "personal",
+        "classroomId": null,
+        "moduleKey": "cad",
+        "title": "Контрольная деталь",
+        "status": "active"
+      },
+      "created": true
+    },
+    "retry": {
+      "status": 200,
+      "projectId": "402ea404-5315-45ab-8c76-b4e51d77d32c",
+      "created": false
+    },
+    "rejectedBody": {
+      "module": "cad",
+      "scope": "personal",
+      "title": "Контрольная деталь",
+      "tenantId": "must-not-be-supplied"
+    },
+    "rejectedStatus": 400
+  },
+  "open": {
+    "request": {
+      "method": "GET",
+      "path": "/api/projects/402ea404-5315-45ab-8c76-b4e51d77d32c"
+    },
+    "response": {
+      "project": {
+        "id": "402ea404-5315-45ab-8c76-b4e51d77d32c",
+        "scope": "personal",
+        "classroomId": null,
+        "moduleKey": "cad",
+        "title": "Контрольная деталь",
+        "status": "active"
+      },
+      "draft": {
+        "projectId": "402ea404-5315-45ab-8c76-b4e51d77d32c",
+        "document": {
+          "kind": "part",
+          "schemaVersion": 4,
+          "engineVersion": "0.1.0-m1",
+          "documentId": "doc_7d2f3c3a-1625-4c61-94a6-617e8094979c",
+          "title": "Контрольная деталь",
+          "units": "mm",
+          "metadata": {},
+          "linkedDocuments": [],
+          "origin": {
+            "planes": [
+              "XY",
+              "XZ",
+              "YZ"
+            ]
+          },
+          "variables": {},
+          "sketches": [],
+          "constraints": [],
+          "dimensions": [],
+          "features": [],
+          "bodies": [],
+          "stableReferences": []
+        },
+        "revision": 7,
+        "updatedAt": "2026-12-15T00:00:00.000Z",
+        "preview": null
+      },
+      "versions": [],
+      "result": null
+    },
+    "reject": [
+      "foreign-project",
+      "wrong-module",
+      "wrong-draft-owner",
+      "negative-revision",
+      "future-schema",
+      "missing-document"
+    ]
+  },
+  "versions": {
+    "request": {
+      "method": "GET",
+      "path": "/api/projects/402ea404-5315-45ab-8c76-b4e51d77d32c/versions"
+    },
+    "response": {
+      "versions": [
+        {
+          "id": "33170f38-d058-4d4a-a398-c1f1307f52ed",
+          "projectId": "402ea404-5315-45ab-8c76-b4e51d77d32c",
+          "versionNo": 1,
+          "label": null,
+          "createdAt": "2026-12-15T00:01:00.000Z"
+        }
+      ]
+    },
+    "pinnedRead": "NOT_IMPLEMENTED",
+    "viewMustNotWrite": true
+  }
+}
