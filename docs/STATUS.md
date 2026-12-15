@@ -2,9 +2,9 @@
 
 ## Действующая точка · 15 декабря 2026
 
-**PRODUCT RECOVERY 2026-12-09 · P03 · полный аудит**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) · [ТЗ #366](three-editors/START_HERE.md). После #431 и #432 в C07 #378 открыт третий редактор «ASA 3D» с внутренним ID `vassalite`. Для пустой детали доступен брусок. После слияния принимается третий продуктовый срез. До #379 нужен полный аудит с фиксацией дерева этого среза.
+**PRODUCT RECOVERY 2026-12-09 · P03 · Д1**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) · [ТЗ #366](three-editors/START_HERE.md). В #431, #432 и #435 приняты выбор редактора, команда бруска и локальная ASA 3D. Аудит по #435 фиксирует пределы технического допуска. Дальше #379, проверка одного размера через три редактора. Работающий портал и визуальное соответствие не приняты.
 
-Проверенный снимок `integration/ui-core-unification` — `d5e13f411807e64d5c48ddb317d95dc6d21e3c25`. Снимок `main` — `f0dd4cb16ab14a0632849b8c85b58aef9e09ad48`. Перед работой сверить GitHub и [active-work](../spec/process/active-work.v1.json).
+Проверенный снимок `integration/ui-core-unification` — `08c490de7cfb6ecaccfa7e580864d10631e3c5c2`. Снимок `main` — `f0dd4cb16ab14a0632849b8c85b58aef9e09ad48`. Перед работой сверить GitHub и [active-work](../spec/process/active-work.v1.json).
 
 - R1–R5 подтверждены в пределах технической переносимости клиента. Три детали на D2-R2, одинаковые ссылки в двух оболочках и конфликт версий проверены. [#423](https://github.com/spikeal8-maker/ASA-CAD/pull/423) вошёл в main. #426 обновил пять зависимостей. #427 восстановил сохранение без randomUUID.
 - Действующий ASA Lab не подключён. В браузере проверены клиент и имитация HTTP API. Отдельно нужны совместные примеры M3X, провайдер и проверка учебного процесса. Отключать three-d нельзя.

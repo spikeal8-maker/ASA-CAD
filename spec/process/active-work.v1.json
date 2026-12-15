@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "initiative": "UI-CORE-UNIFICATION-001",
   "issue": 184,
-  "currentCheckpoint": "FULL_REPOSITORY_HEALTH_AUDIT",
+  "currentCheckpoint": "U2",
   "baseBranch": "integration/ui-core-unification",
   "baseHeadPolicy": "RESOLVE_LIVE_AND_GUARD",
   "uiReference": {
@@ -11,7 +11,7 @@
     "sha": "88c535c652dac8b04f0d68fa144cf8486afdc926",
     "frozen": true
   },
-  "productCodeStartAllowed": false,
+  "productCodeStartAllowed": true,
   "blocker": null,
   "canonicalDocuments": [
     "docs/DEVELOPMENT_QUALITY_GATES.md",
@@ -19,7 +19,7 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Owner priority #366. Complete the three-slice audit after the third local part presentation, then prove one editable dimension through all three editors. Independent drawing work stays separate.",
+    "Owner priority #366. Verify #379 on a shared v4 part. Client checks #373 and #375 do not authorize deployment or replacing three-d.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
     "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
@@ -31,7 +31,7 @@
     "Integration-to-main or D2 deployment without required release/preflight gates; unrelated production deployment and final visual parity without owner decision",
     "Global/default D2 Node changes or an unapproved installation of a future Node release"
   ],
-  "nextCheckpoint": "U2",
+  "nextCheckpoint": "U3",
   "developmentAuthorization": "OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
   "checkpointTechnicalStatus": "IN_PROGRESS",
   "ownerProductAcceptance": "PENDING",
@@ -44,6 +44,22 @@
     "mergeSha": "e37650f08d9e2fa6cf13ceb6a09ecd8e8a568c15"
   },
   "fullRepositoryHealthAudit": {
+    "outcome": "YELLOW_ACCEPTED",
+    "auditBaseSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
+    "auditedSha": "08c490de7cfb6ecaccfa7e580864d10631e3c5c2",
+    "report": "docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
+    "acceptanceScope": "TECHNICAL_INTEGRATION_ONLY",
+    "acceptanceCondition": "EXACT_HEAD_CI_INDEPENDENT_REVIEW_AND_MERGE_OF_THIS_AUDIT_PR",
+    "acceptedBy": "Codex technical controller /root under OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
+    "openDebtIds": [
+      "FUSION_OWNER_PRESSURE_20261125",
+      "PART_RUNTIME_PRESSURE_313"
+    ],
+    "debtOwner": "Technical controller and the next responsible editor/runtime owner",
+    "debtGate": "NO_FROZEN_GROWTH; EXTRACT_BEFORE_NEW_RESPONSIBILITY; RESOLVE_BEFORE_NEXT_MILESTONE_BOUNDARY",
+    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY"
+  },
+  "previousFullRepositoryHealthAudit": {
     "outcome": "YELLOW_ACCEPTED",
     "auditBaseSha": "6a027295c3114a27bd1eff2d9c7fc7640b6190b3",
     "auditedSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
@@ -61,26 +77,6 @@
     "pr": 429,
     "mergeSha": "641e1ceb9c4aa26c5b27df528c8daafc1c518ef9",
     "acceptedCandidateSha": "ee5216437012eadb183090dacdbed470940a6367"
-  },
-  "previousFullRepositoryHealthAudit": {
-    "outcome": "YELLOW_ACCEPTED",
-    "auditBaseSha": "ae3f713f81d405733b887deaad0050f28f33af0b",
-    "auditedSha": "a08b17c99bf8b3343008810ab5f9f398bd7a139d",
-    "report": "docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
-    "acceptanceScope": "TECHNICAL_INTEGRATION_ONLY",
-    "acceptanceCondition": "EXACT_HEAD_CI_INDEPENDENT_REVIEW_AND_MERGE_OF_THIS_AUDIT_PR",
-    "evidenceManifest": "spec/process/evidence/health-audit-fusion-20261125/summary.json",
-    "openDebtIds": [
-      "FUSION_OWNER_PRESSURE_20261125"
-    ],
-    "debtOwner": "Current Fusion slice technical controller /root",
-    "debtGate": "EXTRACT_BEFORE_NEW_RESPONSIBILITY_ON_PRESSURED_OWNER; NO_FROZEN_GROWTH; BEFORE_NEXT_MILESTONE_BOUNDARY",
-    "nextTransition": "U2 may proceed only through a controller-issued READY contract; technical audit acceptance is not owner visual acceptance.",
-    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY",
-    "acceptedBy": "ChatGPT technical controller /root under OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
-    "pr": 236,
-    "mergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999",
-    "acceptedCandidateSha": "daa1333caa486383c600f1b40968e97163005d50"
   },
   "resolvedAuditDebts": [
     {
@@ -192,35 +188,44 @@
         "mergeSha": "ae3f713f81d405733b887deaad0050f28f33af0b"
       },
       "immutableReport": "https://github.com/spikeal8-maker/ASA-CAD/blob/17fc4f0fd1017570ee0f4b0f9c0e3fe31a1a282e/docs/FULL_REPOSITORY_HEALTH_AUDIT.md"
+    },
+    {
+      "outcome": "YELLOW_ACCEPTED",
+      "auditBaseSha": "ae3f713f81d405733b887deaad0050f28f33af0b",
+      "auditedSha": "a08b17c99bf8b3343008810ab5f9f398bd7a139d",
+      "report": "docs/FULL_REPOSITORY_HEALTH_AUDIT.md",
+      "acceptanceScope": "TECHNICAL_INTEGRATION_ONLY",
+      "acceptanceCondition": "EXACT_HEAD_CI_INDEPENDENT_REVIEW_AND_MERGE_OF_THIS_AUDIT_PR",
+      "evidenceManifest": "spec/process/evidence/health-audit-fusion-20261125/summary.json",
+      "openDebtIds": [
+        "FUSION_OWNER_PRESSURE_20261125"
+      ],
+      "debtOwner": "Current Fusion slice technical controller /root",
+      "debtGate": "EXTRACT_BEFORE_NEW_RESPONSIBILITY_ON_PRESSURED_OWNER; NO_FROZEN_GROWTH; BEFORE_NEXT_MILESTONE_BOUNDARY",
+      "nextTransition": "U2 may proceed only through a controller-issued READY contract; technical audit acceptance is not owner visual acceptance.",
+      "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY",
+      "acceptedBy": "ChatGPT technical controller /root under OWNER_APPROVED_CONTINUOUS_ROADMAP_20261008",
+      "pr": 236,
+      "mergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999",
+      "acceptedCandidateSha": "daa1333caa486383c600f1b40968e97163005d50"
     }
   ],
   "lastFullAuditTrigger": {
-    "sourceSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
-    "reason": "MANDATORY_RECOVERY_AND_THREE_EDITORS_ENTRY",
+    "sourceSha": "08c490de7cfb6ecaccfa7e580864d10631e3c5c2",
+    "reason": "THREE_ACCEPTED_D1_SLICES",
     "acceptedSlices": [
-      303,
-      305,
-      309,
-      311,
-      313,
-      413,
-      416,
-      417,
-      420,
-      421,
-      422,
-      427,
-      424
+      431,
+      432,
+      435
     ],
     "excludedOperationalMaintenance": [
-      410,
-      423,
-      426
+      429,
+      430
     ],
-    "acceptedCountBeforeThisAudit": 13,
+    "acceptedCountBeforeThisAudit": 3,
     "projectedAcceptedCountAfterThisAudit": 0,
     "effectiveAt": "TECHNICAL_ACCEPTANCE_AND_MERGE_OF_THIS_AUDIT_PR",
-    "resolution": "P03_CLIENT_TECHNICAL_ONLY"
+    "resolution": "D1_CLIENT_TECHNICAL_ONLY"
   },
   "launcherWork": {
     "id": "THREE-MODE-LAUNCHER-001",
@@ -254,7 +259,7 @@
       }
     }
   },
-  "auditRepairAllowed": true,
+  "auditRepairAllowed": false,
   "historicalFullAuditTriggers": [
     {
       "sourceSha": "b8f700bb6e455582db18df8d0ba43a2bfbdcc68b",
@@ -295,15 +300,40 @@
       "resolution": "ACCEPTED_IN_PR236",
       "u2TechnicalAcceptance": "IN_PROGRESS",
       "mergeSha": "4729222d055b70a43ef0a2a3eaa59c6a83365999"
+    },
+    {
+      "sourceSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
+      "reason": "MANDATORY_RECOVERY_AND_THREE_EDITORS_ENTRY",
+      "acceptedSlices": [
+        303,
+        305,
+        309,
+        311,
+        313,
+        413,
+        416,
+        417,
+        420,
+        421,
+        422,
+        427,
+        424
+      ],
+      "excludedOperationalMaintenance": [
+        410,
+        423,
+        426
+      ],
+      "acceptedCountBeforeThisAudit": 13,
+      "projectedAcceptedCountAfterThisAudit": 0,
+      "effectiveAt": "TECHNICAL_ACCEPTANCE_AND_MERGE_OF_THIS_AUDIT_PR",
+      "resolution": "P03_CLIENT_TECHNICAL_ONLY"
     }
   ],
   "acceptedSliceCadence": {
-    "sinceAuditedSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
-    "acceptedPermanentSlices": [
-      431,
-      432
-    ],
-    "currentCount": 2,
+    "sinceAuditedSha": "08c490de7cfb6ecaccfa7e580864d10631e3c5c2",
+    "acceptedPermanentSlices": [],
+    "currentCount": 0,
     "auditRequired": false,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
     "pendingAcceptance": [
@@ -315,7 +345,7 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "d5e13f411807e64d5c48ddb317d95dc6d21e3c25",
+    "integrationHead": "08c490de7cfb6ecaccfa7e580864d10631e3c5c2",
     "mainHead": "f0dd4cb16ab14a0632849b8c85b58aef9e09ad48",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
@@ -509,6 +539,28 @@
       ],
       "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it. #313 (union-capable extrude, merge de3e0e7b48aa0ef97755820ac161fe68172931e9) accepted 11.12.2026: independent read-only review APPROVE (checklist A-I PASS) + exact-head CI 9/9 at 0528521 + live stand proof (demo №2 union+bore, demo №3 bracket union+cut). #318 (visual recovery candidate dfe99fca) FROZEN by CONTROLLER P1 (#318 discussion_r4888270721): frozen CadViewport ceiling raise 27514->28496 contrary to owner contract; not merged, not published; correction requires extracted lighting/presentation helper preserving the 27514 ceiling plus fresh independent review, Full Audit and staged BEFORE/AFTER; executor must be polza/deepseek-v4.1-flash-1017 whose credentials remain unverified in this environment; no fallback writer authorized.",
       "auditedSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915"
+    },
+    {
+      "sinceAuditedSha": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
+      "acceptedPermanentSlices": [
+        431,
+        432,
+        435
+      ],
+      "currentCount": 3,
+      "auditRequired": true,
+      "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
+      "pendingAcceptance": [
+        {
+          "pr": 312,
+          "mergeSha": "fcee31c52af00f8d90e5a4887728f4d6f06930b1",
+          "state": "WORK_VERIFIED_INDEPENDENT_REVIEW_PENDING_NOT_COUNTED"
+        }
+      ],
+      "sinceAcceptedAuditPr": 429,
+      "auditMergeSha": "641e1ceb9c4aa26c5b27df528c8daafc1c518ef9",
+      "auditedSha": "08c490de7cfb6ecaccfa7e580864d10631e3c5c2",
+      "journalNote": "#431 part selector, #432 atomic box and #435 local ASA 3D. Each has exact CI, independent technical review and browser evidence. #430 establishes the contract only."
     }
   ],
   "threeEditors": {
@@ -545,11 +597,6 @@
       377,
       378
     ],
-    "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved.",
-    "auditOnMerge": {
-      "triggerIssue": 378,
-      "requires": "Full audit of the accepted merge tree before #379. Record the third PR number and SHA with that audit."
-    }
-  },
-  "auditRepairScope": "CONFIRMED_P0_RED_DEFECTS_AND_ESSENTIAL_REGRESSION_FIXES_ONLY"
+    "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved."
+  }
 }
