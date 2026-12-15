@@ -21,10 +21,10 @@ function suggest(loops:DrawingLoop[]){
   return empty;
 }
 
-export function useViewProfiles(loops:DrawingLoop[],omit:DrawingLoop[],reset:()=>void){
+export function useViewProfiles(loops:DrawingLoop[],omit:DrawingLoop[],reset:()=>void,saved?:Choices){
   const [picked,pick]=useState<Choices>();
   const [role,focus]=useState<FaceView>('front');
-  const choices=useMemo(()=>picked??suggest(loops),[picked,loops]);
+  const choices=useMemo(()=>saved??picked??suggest(loops),[saved,picked,loops]);
   function assign(view:FaceView,index:number){
     const next={...choices,[view]:index};
     for(const k of roles)if(k!==view&&next[k]===index)next[k]=-1;
@@ -52,13 +52,13 @@ export function useViewProfiles(loops:DrawingLoop[],omit:DrawingLoop[],reset:()=
   },[loops,choices,omit]);
   const fields=<div className="kd-view-profiles">
     {roles.map(k=><label key={k} className={role===k?'current':''}>{viewNames[k]}
-      <select aria-label={'Вид '+viewNames[k].toLowerCase()} value={choices[k]} onFocus={()=>focus(k)}
+      <select disabled={!!saved} aria-label={'Вид '+viewNames[k].toLowerCase()} value={choices[k]} onFocus={()=>focus(k)}
         onChange={e=>assign(k,Number(e.target.value))}>
         <option value="-1">Не выбран</option>
         {loops.map((c,i)=><option key={i} value={i}>№ {i+1} · {size(c)} мм</option>)}
       </select>
     </label>)}
-    <small>Выберите 2 или 3 силуэта. Внутренние контуры задают сквозные отверстия. Вид слева размещается справа от главного.</small>
+    <small>Выберите 2 или 3 силуэта. Вид слева располагается справа от главного. Глубина вырезов задаётся ниже.</small>
     {profiles.error&&<div className="notice">{profiles.error}</div>}
   </div>;
   return {...profiles,fields,pick:(l:DrawingLoop)=>assign(role,loops.indexOf(l)),clear:()=>pick(undefined)};

@@ -57,7 +57,10 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
       }
-      if (command.payload.end === 'blind' && (!command.payload.distance || command.payload.distance <= 0)) {
+      const {entrySide,end}=command.payload;
+      if(entrySide!==undefined&&(end!=='blind'||(entrySide!=='min'&&entrySide!=='max')))
+        throw Error('Проверьте сторону глухого выреза.');
+      if (end === 'blind' && (!Number.isFinite(command.payload.distance) || !command.payload.distance || command.payload.distance <= 0)) {
         throw new Error('Blind cut requires a positive distance');
       }
       const id = createCadId<CadFeatureId>('feature');

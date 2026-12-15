@@ -7,16 +7,22 @@ import type { ProjectTabs } from '../../launcher/useProjectTabs';
 import { download } from './DrawingFiles';
 
 type Props={
+  target?:import('../../../browser/LinkedDrawingHost').LinkedPart;
   doc:DraftDocument;session?:ProjectTabs;linked:boolean;part:CadPartDocument;recipe:SolidRecipe;
   busy:boolean;work:(value:boolean)=>void;warn:(error:string)=>void;reset:()=>void;
 };
-export function SolidDestination({doc,session,linked,part,recipe,busy,work,warn,reset}:Props){
+export function SolidDestination({doc,session,linked,part,recipe,busy,work,warn,reset,target}:Props){
   const [choices,show]=useState<LocalCadProject[]>(),[index,select]=useState(0);
   async function run(action:()=>Promise<void>){
     try{work(true);warn('');await action();}
     catch(e){warn((e as Error).message);}
     finally{work(false);}
   }
+  if(target&&session)return <>
+    <button disabled={busy} onClick={reset}>К параметрам</button>
+    <button className="primary" disabled={busy}
+      onClick={()=>run(()=>session.revise(target,doc,recipe,part))}>Обновить деталь</button>
+  </>;
   if(choices&&session)return <>
     <button disabled={busy} onClick={()=>{show(undefined);warn('');}}>Назад</button>
     <label>Совпадающая деталь <select value={index} onChange={e=>select(Number(e.target.value))}>

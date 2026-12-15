@@ -9,7 +9,7 @@ export interface ProjectEnvelope {
   launcher?: { mode: CadEditorMode; updatedAt: string; drawingLink?: DrawingLink };
 }
 export type LinkInput={id:string;doc:DraftDocument;recipe:SolidRecipe};
-export type RebuildGuard={link:DrawingLink;revision:number};
+export type RebuildGuard={link:DrawingLink;revision:number;recipe?:SolidRecipe};
 
 /** A user can connect a pre-existing, independent extrusion without replacing its
  * geometry. Compare all fields except opaque IDs and the document title. */
@@ -62,7 +62,7 @@ export class LocalDrawingLinks {
       const source=this.read(rebuild.link.source);
       if(!link||JSON.stringify(link)!==JSON.stringify(rebuild.link)||source?.revision!==rebuild.revision)
         throw Error('Проект изменился во время перестроения.');
-      return {...link,revision:rebuild.revision};
+      return {...link,revision:rebuild.revision,recipe:rebuild.recipe??link.recipe};
     }
     // A manual change owns the part from now on. A plain Save keeps the association.
     return link&&state?.serializedDocument===data?link:undefined;

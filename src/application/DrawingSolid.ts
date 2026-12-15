@@ -3,6 +3,7 @@ import { createEmptyCadDocument } from '../contracts/document';
 import { polar, type Point } from '../contracts/drafting';
 import { tau, turn } from '../contracts/curveBase';
 import type { CadSketchEntity } from '../contracts/sketch';
+import { addPocket, type DrawingCuts } from './DrawingCuts';
 import { applyFeature } from './commands/PartFeatures';
 import { buildSketchProfile } from './SketchProfile';
 import { profileSketch, type DrawingLoop } from './DrawingContours';
@@ -37,14 +38,16 @@ function shifted(e:CadSketchEntity,dx:number,dy:number):CadSketchEntity{
 }
 
 /** An independent native part. No drawing IDs, renderer data or runtime objects persist. */
-export function drawingSolid(outer:DrawingLoop,holes:DrawingLoop[],options:SolidOptions){
+export function drawingSolid(outer:DrawingLoop,holes:DrawingLoop[],options:SolidOptions,cuts?:DrawingCuts){
   const {title,distance,direction,plane,centered}=options;
   if(!title.trim()||title.length>120)throw Error('Введите название детали до 120 символов.');
   if(!Number.isFinite(distance)||distance<=0)throw Error('Задайте положительное расстояние в миллиметрах.');
   if(holes.some(h=>h.loop.area>=outer.loop.area))throw Error('Проверьте выбор внешнего контура.');
   const {x,y,width,height}=loopBox(outer);
-  const entities=[outer,...holes].flatMap(c=>c.entities);
-  const sketch=profileSketch(entities.map(e=>shifted(e,centered?x+width/2:0,centered?y+height/2:0)));
+  const place=(c:DrawingLoop)=>c.entities.map(e=>shifted(e,centered?x+width/2:0,centered?y+height/2:0));
+  const pockets=holes.filter(h=>cuts?.has(h));
+  if(pockets.length)buildSketchProfile(profileSketch([outer,...holes].flatMap(place)));
+  const sketch=profileSketch([outer,...holes.filter(h=>!cuts?.has(h))].flatMap(place));
   sketch.support=plane;
   buildSketchProfile(sketch);
   const part=createEmptyCadDocument('part',{title:title.trim()});
@@ -52,5 +55,6 @@ export function drawingSolid(outer:DrawingLoop,holes:DrawingLoop[],options:Solid
   applyFeature(part,{id:'feature.extrude',payload:{
     sketchId:sketch.id,distance,reverse:direction==='reverse',symmetric:direction==='symmetric'
   }});
+  for(const h of pockets)addPocket(part,plane,place(h),cuts!.get(h)!);
   return part;
 }

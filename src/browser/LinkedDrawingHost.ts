@@ -1,6 +1,10 @@
 import type { CadProjectHost } from '../contracts/application';
 import type { CadPartDocument } from '../contracts/document';
-import type { LocalCadProjects } from '../host/LocalCadProjects';
+import {createCadMutationId} from '../host/CadMutationId';
+import {sameSolid} from '../host/LocalDrawingLinks';
+import type { DrawingLink, SolidRecipe } from '../application/DrawingSolidRecipe';
+import type { DraftDocument } from '../contracts/drafting';
+import type { LocalCadProjects, LocalCadProject } from '../host/LocalCadProjects';
 import type { CadEditorMode } from './editorModes';
 
 type Validate=(part:CadPartDocument)=>Promise<unknown>;
@@ -31,8 +35,28 @@ export async function refreshDrawingPart(catalog:LocalCadProjects,id:string,chec
   const latest=catalog.link(id);
   if(latest?.revision===source.revision)return false;
   const writer=catalog.host(id,'kompas',{link,revision:source.revision});
-  await writer.save({document:next,baseRevision:target.revision,mutationId:crypto.randomUUID()});
+  await writer.save({document:next,baseRevision:target.revision,mutationId:createCadMutationId()});
   return true;
+}
+
+export type LinkedPart=LocalCadProject & {link:DrawingLink};
+
+/** Explicit replacement after a successful preview. Reject stale or detached
+ * previews, even when the new document has the same title as the old one. */
+export async function reviseLinkedPart(catalog:LocalCadProjects,target:LinkedPart,from:string,doc:DraftDocument,
+  recipe:SolidRecipe,preview:CadPartDocument){
+  const {link,id}=target;
+  if(link.source!==from||link.documentId!==doc.documentId||link.recipe.sheet!==recipe.sheet)
+    throw Error('Связь с исходным листом изменилась.');
+  const saved=await catalog.host(id,target.mode).load();
+  if(saved.revision!==target.revision||saved.document.kind!=='part'||saved.document.documentId!==target.documentId)
+    throw Error('Деталь изменилась. Откройте настройки заново.');
+  const {updateSolid}=await import('../application/DrawingSolidRecipe');
+  const next=updateSolid(doc,saved.document,{...link,recipe});
+  if(!sameSolid(next,preview))throw Error('Предпросмотр устарел. Повторите построение.');
+  const current=catalog.links.create({id:from,doc,recipe});
+  const writer=catalog.host(id,target.mode,{link,revision:current.revision,recipe});
+  await writer.save({document:next,baseRevision:saved.revision,mutationId:createCadMutationId()});
 }
 
 /** Never report a committed source save as failed if a dependent part cannot rebuild. */
