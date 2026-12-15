@@ -1,9 +1,11 @@
+import type { SolidRecipe } from '../../application/DrawingSolidRecipe';
 import { useEffect, useRef, useState } from 'react';
 import { localCadEditorPath, type CadEditorMode } from '../../browser/editorModes';
 import type { CadClientRoute } from '../../browser/routes';
 import type { CadDocumentKind, CadPartDocument } from '../../contracts/document';
 import type { DraftDocument } from '../../contracts/drafting';
-import type { LocalCadProjects } from '../../host/LocalCadProjects';
+import {sameSolid} from '../../host/LocalDrawingLinks';
+import type { LocalCadProject, LocalCadProjects } from '../../host/LocalCadProjects';
 import type { CadHistoryNavigation } from './CadHistoryNavigation';
 
 type Tab={id:string; mode:CadEditorMode; dirty:boolean; title:string; kind:CadDocumentKind};
@@ -47,9 +49,25 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
     const i=tabs.findIndex(t=>t.id===id), next=tabs[i+1]??tabs[i-1];
     void navigation.go(next?localCadEditorPath(next.mode,next.id):'/',remove);
   }
-  function copy(doc:DraftDocument|CadPartDocument,title:string,open:boolean) {
+  async function matching(preview:CadPartDocument){
+    const choices:LocalCadProject[]=[];
+    for(const p of catalog.list(()=>undefined)){
+      if(p.kind!=='part'||p.legacy||catalog.link(p.id))continue;
+      const saved=await catalog.host(p.id,p.mode).load();
+      if(saved.document.kind==='part'&&sameSolid(saved.document,preview))choices.push(p);
+    }
+    return choices;
+  }
+  function attach(preview:CadPartDocument,target:LocalCadProject,doc:DraftDocument,recipe:SolidRecipe){
+    let failure:unknown;
+    return navigation.go(localCadEditorPath(target.mode,target.id),()=>{
+      try{catalog.links.attach(target.id,target.revision,preview,{id:active,doc,recipe});return true;}
+      catch(e){failure=e;return false;}
+    },switchTab).then(()=>{if(failure)throw failure;});
+  }
+  function copy(doc:DraftDocument|CadPartDocument,title:string,open:boolean,from?:{doc:DraftDocument;recipe:SolidRecipe}) {
     const id=crypto.randomUUID();
-    const store=()=>{catalog.copyDraft(doc,id,title,mode);return true;};
+    const store=()=>{catalog.copyDraft(doc,id,title,mode,from&&{...from,id:active});return true;};
     if(open){
       let failure:unknown;
       return navigation.go(localCadEditorPath(mode,id),()=>{
@@ -65,6 +83,6 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
     if(saved.document.kind!=='part'||saved.revision!==revision)throw Error('Деталь изменилась. Откройте список заново.');
     return saved.document;
   }
-  return {active,tabs,switchTab,pending,focus,close,copy,part,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
+  return {active,tabs,switchTab,pending,focus,close,copy,part,attach,matching,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
     show({id:active,mode:route.mode,dirty,title,kind})};
 }
