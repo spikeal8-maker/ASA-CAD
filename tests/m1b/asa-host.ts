@@ -125,7 +125,7 @@ const retryHost = new AsaLabCadProjectHost({
     stored = document;
     const acknowledgement = { draft: { projectId, document, revision: ++revision } };
     replies.set(mutationId, { body, acknowledgement });
-    if (requests.length === 1) throw new Error('connection lost after commit');
+    if (requests.length === 1 || requests.length === 4) throw new Error('connection lost after commit');
     return Response.json(acknowledgement);
   },
 });
@@ -144,6 +144,26 @@ assert.equal(await recovery.load(projectId), null);
 assert.equal((await resumed.save({ ...edited, title: 'Next edit' })).revision, 8);
 assert.notEqual(JSON.parse(requests[2]).mutationId, JSON.parse(requests[0]).mutationId);
 assert.equal(replies.size, 2, 'two distinct writes across three network attempts');
+
+// Exercise the actual editor path, which calls save() again rather than retryRecovery().
+const third = { ...edited, title: 'Save again after an interrupted response' };
+await assert.rejects(() => resumed.save(third), CadHostNetworkError);
+const previous = await recovery.load(projectId);
+assert.ok(previous);
+const otherTab = { ...previous, pendingMutationId: createCadMutationId(), document: edited };
+await recovery.save(otherTab);
+assert.equal((await resumed.save(structuredClone(third))).revision, 9);
+assert.equal(requests[3], requests[4]);
+assert.equal(replies.size, 3);
+assert.deepEqual(await recovery.load(projectId), otherTab);
+await assert.rejects(() => resumed.save({ ...third, title: 'From another tab' }), /неподтверждённый черновик/);
+assert.equal(requests.length, 5, 'a protected draft must stop a different write before network I/O');
+assert.deepEqual(await recovery.load(projectId), otherTab);
+await recovery.clear(projectId, otherTab);
+assert.equal((await resumed.save({ ...third, title: 'Fourth edit' })).revision, 10);
+assert.notEqual(JSON.parse(requests[5]).mutationId, previous.pendingMutationId);
+assert.equal(replies.size, 4);
+assert.equal(await recovery.load(projectId), null);
 
 await import('./m3x-contract');
 console.log('ASA-CAD M1B ASA Lab Project Core host mapping PASS');

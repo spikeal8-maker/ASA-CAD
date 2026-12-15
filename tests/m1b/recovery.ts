@@ -103,6 +103,50 @@ const document = (title: string) => createEmptyCadDocument('part', { title });
 const isConflict = (error: unknown) => error instanceof Error
   && 'code' in error && error.code === 'CAD_REVISION_CONFLICT';
 
+await scenario('only identical edits in the same session reuse an interrupted Save', async () => {
+  const original = document('One title');
+  const writes: string[] = [];
+  const { session } = fixture({
+    load: async () => ({ document: original, revision: 1 }),
+    async save(input) {
+      writes.push(input.mutationId);
+      throw new CadHostNetworkError('dropped response');
+    },
+  });
+  const edited = { ...original, metadata: { changed: 'yes' } };
+  await session.open();
+  for (const draft of [original, structuredClone(original), edited]) {
+    await assert.rejects(session.save(draft), CadHostNetworkError);
+  }
+  await session.open();
+  await assert.rejects(session.save(edited), CadHostNetworkError);
+  await session.discardRecovery();
+  await assert.rejects(session.save(edited), CadHostNetworkError);
+  assert.deepEqual(writes, ['save-1', 'save-1', 'save-2', 'save-3', 'save-4']);
+});
+
+await scenario('a failed hosted save cannot be erased by another session', async () => {
+  const host = new FlakyHost(document('Initial'), 5);
+  const { session: a, recovery, key } = fixture(host);
+  const other = () => new CadProjectSession({ projectKey: key, host, recovery });
+  const b = other();
+  await Promise.all([a.open(), b.open()]);
+  const pending = document('Edited in A');
+  await assert.rejects(a.save(pending), CadHostNetworkError);
+  const first = await recovery.load(key);
+  await assert.rejects(b.save(document('From B')), /неподтверждённый черновик/);
+  await b.open();
+  await assert.rejects(b.save(pending), /неподтверждённый черновик/);
+  assert.deepEqual(await recovery.load(key), first);
+  assert.equal((await a.save(pending)).revision, 6);
+  // A fresh tab with a confirmed server snapshot can continue after a lost response.
+  await recovery.save(first!);
+  const c = other();
+  await c.open();
+  assert.equal((await c.save(document('From C'))).revision, 7);
+  assert.equal(await recovery.load(key), null);
+});
+
 await scenario('older ACK preserves newer conflicted recovery without queueing network saves', async () => {
   const inner = new MemoryCadProjectHost(document('Initial'));
   const appliedA = deferred<void>(), acknowledgeA = deferred<void>();

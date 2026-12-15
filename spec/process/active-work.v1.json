@@ -19,7 +19,7 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Owner priority #366. Run #375 through the editor with a lost ACK, then address measured local reopen latency before the next release audit. No rollout in ASA Lab.",
+    "Owner priority #366. Client-side checks are complete on acceptance of this slice. Address measured D1 local reopen latency, then audit the release. #374 requires the separate ASA Lab workstream.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
     "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
@@ -57,7 +57,10 @@
     ],
     "debtOwner": "Technical controller and the next responsible editor/runtime owner",
     "debtGate": "NO_FROZEN_GROWTH; EXTRACT_BEFORE_NEW_RESPONSIBILITY; RESOLVE_BEFORE_NEXT_MILESTONE_BOUNDARY",
-    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY"
+    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY",
+    "pr": 439,
+    "mergeSha": "fc18eda3a04ff01ed7b56a9ab350c2180c90d996",
+    "acceptedCandidateSha": "929cb937323b5573f360d23548b75538e81c3ff4"
   },
   "previousFullRepositoryHealthAudit": {
     "outcome": "YELLOW_ACCEPTED",
@@ -380,7 +383,7 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "dbc4f98a92658e3820d231fd816a755197f83e32",
+    "integrationHead": "fc18eda3a04ff01ed7b56a9ab350c2180c90d996",
     "mainHead": "4551d2370080b41a737b9448c80bbbdf36f813be",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
@@ -642,16 +645,17 @@
       "acceptance": "One shared v4 part, 60x40x10 mm, one-step undo, 60 to 80 mm, 24000 to 32000 mm3, same sketch across three shells.",
       "result": "CLIENT_VERIFIED"
     },
-    "currentIssue": 375,
+    "currentIssue": 374,
     "lab": {
       "inspectedSha": "81eabdbe5a453a1e223bad378a1d60a4e95801cd",
       "liveIntegration": "NOT_RUN",
-      "requires": "Separate Project Core provider and M3X acceptance, portal authorization and regression of existing three-d projects.",
+      "requires": "Separate ASA Lab task #374 in the #366 roadmap, Project Core integration tests on the shared fixtures, M3X and three-d regression. No portal deployment.",
       "clientFixtures": {
         "manifest": "spec/integration/m3x/v1/manifest.json",
         "sha256": "c5e3b9b45ad0ff87298316b770b4e2834c4a2f42c7f8d4af8a26bcba85542c1e",
         "serverVerification": "NOT_RUN"
-      }
+      },
+      "clientReplay": "VERIFY_ON_MERGE"
     },
     "ownerVisualParity": "PENDING",
     "completedOnIntegration": [
@@ -660,8 +664,10 @@
       377,
       378,
       379,
-      373
+      373,
+      375
     ],
-    "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved."
+    "localPartPresentation": "The #366 A02 workflow uses a part-only editor selector. The home button, guard and lack of an additional navigation strip from #234 are preserved.",
+    "maintenance": "D1_LOCAL_REOPEN_PERFORMANCE"
   }
 }
