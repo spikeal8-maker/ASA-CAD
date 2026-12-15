@@ -53,9 +53,9 @@ export function CoincidentPartStage(
     && !stageProps.fixtureError
     ? stageProps.document.sketches[stageProps.document.sketches.length - 1] ?? null
     : null;
+  const ReadOnlyStage = editorMode === 'fusion' ? FusionReadOnlySketchStage : SketchReadOnlyStage;
   const stage = readOnlySketch
-    ? (editorMode === 'fusion'
-      ? <FusionReadOnlySketchStage
+    ? <ReadOnlyStage
         document={stageProps.document}
         sketch={readOnlySketch}
         revisionToken={stageProps.revisionToken}
@@ -67,7 +67,6 @@ export function CoincidentPartStage(
         selectedPlane={stageProps.selectedPlane}
         onPlaneSelect={stageProps.onPlaneSelect}
       />
-      : <SketchReadOnlyStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken} />)
     : <PartModelStage {...stageProps} />;
   return (
     <CoincidentCommitContext.Provider value={commit}>

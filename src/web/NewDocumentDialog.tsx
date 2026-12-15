@@ -34,7 +34,8 @@ export function DocumentModal(props: { title: string; onClose(): void; children:
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  return <dialog ref={ref} className="cad-picker new-document-dialog" aria-labelledby="project-dialog-title" onCancel={props.onClose}
+  return <dialog ref={ref} className="cad-picker new-document-dialog" aria-labelledby="project-dialog-title"
+    onCancel={event => { event.preventDefault(); props.onClose(); }}
     onKeyDown={e => e.stopPropagation()} onClick={e => { if (e.target === e.currentTarget) props.onClose(); }}>
     <div><header><h2 id="project-dialog-title">{props.title}</h2>
       <button type="button" aria-label="Закрыть" onClick={props.onClose}>×</button></header>

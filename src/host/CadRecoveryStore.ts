@@ -11,9 +11,9 @@ export interface CadRecoveryRecord {
 
 export interface CadRecoveryStore {
   load(projectKey: string): Promise<CadRecoveryRecord | null>;
-  save(record: CadRecoveryRecord): Promise<void>;
+  save(record: CadRecoveryRecord, previous?: CadRecoveryRecord | null): Promise<void>;
   clearAcknowledged(projectKey: string, mutationId: string): Promise<void>;
-  clear(projectKey: string): Promise<void>;
+  clear(projectKey: string, copied?: CadRecoveryRecord): Promise<void>;
 }
 
 interface StoredRecoveryRecord {
@@ -22,6 +22,25 @@ interface StoredRecoveryRecord {
   baseRevision: number;
   savedAt: string;
   pendingMutationId?: string;
+}
+
+export class PendingRecoveryError extends Error {
+  constructor() {
+    super('В этом проекте остались несохранённые изменения. Сначала сохраните их отдельной копией.');
+  }
+}
+
+// Compare the entire snapshot so legacy records without mutation IDs are protected too.
+export function sameRecovery(a: CadRecoveryRecord | null, b: CadRecoveryRecord): boolean {
+  return a !== null && a.projectKey === b.projectKey && a.pendingMutationId === b.pendingMutationId
+    && a.baseRevision === b.baseRevision && a.savedAt === b.savedAt
+    && serializeCadDocument(a.document) === serializeCadDocument(b.document);
+}
+
+// undefined keeps the unconditional store API. null only permits an empty slot.
+function matches(current: StoredRecoveryRecord | undefined, previous?: CadRecoveryRecord | null): boolean {
+  if (!current || previous === undefined) return true;
+  return previous !== null && sameRecovery({ ...current, document: migrateCadDocument(current.serializedDocument) }, previous);
 }
 
 /** Browser crash/network recovery only. ASA Lab remains cross-device authority. */
@@ -53,7 +72,7 @@ export class IndexedDbCadRecoveryStore implements CadRecoveryStore {
     }
   }
 
-  async save(record: CadRecoveryRecord): Promise<void> {
+  async save(record: CadRecoveryRecord, previous?: CadRecoveryRecord | null): Promise<void> {
     if (!record.projectKey) throw new Error('projectKey is required');
     if (!Number.isSafeInteger(record.baseRevision) || record.baseRevision < 0) {
       throw new Error('baseRevision must be a non-negative integer');
@@ -65,22 +84,34 @@ export class IndexedDbCadRecoveryStore implements CadRecoveryStore {
       savedAt: record.savedAt,
       pendingMutationId: record.pendingMutationId,
     };
-    const db = await this.open();
-    try {
-      const tx = db.transaction(this.storeName, 'readwrite');
-      tx.objectStore(this.storeName).put(stored);
-      await this.transaction(tx);
-    } finally {
-      db.close();
-    }
+    await this.update(record.projectKey, previous, store => store.put(stored));
   }
 
-  async clear(projectKey: string): Promise<void> {
+  async clear(projectKey: string, copied?: CadRecoveryRecord): Promise<void> {
+    await this.update(projectKey, copied, store => store.delete(projectKey));
+  }
+
+  private async update(
+    key: string, previous: CadRecoveryRecord | null | undefined, write: (store: IDBObjectStore) => void,
+  ): Promise<void> {
     const db = await this.open();
     try {
       const tx = db.transaction(this.storeName, 'readwrite');
-      tx.objectStore(this.storeName).delete(projectKey);
+      const store = tx.objectStore(this.storeName);
+      let blocked = false;
+      if (previous === undefined) write(store);
+      else {
+        // Never allow another tab to slip a new record between the check and the write.
+        const request = store.get(key);
+        request.onsuccess = () => {
+          try {
+            if (matches(request.result, previous)) write(store);
+            else blocked = true;
+          } catch { tx.abort(); }
+        };
+      }
       await this.transaction(tx);
+      if (blocked) throw new PendingRecoveryError();
     } finally {
       db.close();
     }
@@ -148,7 +179,8 @@ export class MemoryCadRecoveryStore implements CadRecoveryStore {
     };
   }
 
-  async save(record: CadRecoveryRecord): Promise<void> {
+  async save(record: CadRecoveryRecord, previous?: CadRecoveryRecord | null): Promise<void> {
+    if (!matches(this.records.get(record.projectKey), previous)) throw new PendingRecoveryError();
     this.records.set(record.projectKey, {
       projectKey: record.projectKey,
       serializedDocument: serializeCadDocument(record.document),
@@ -163,7 +195,8 @@ export class MemoryCadRecoveryStore implements CadRecoveryStore {
     if (this.records.get(projectKey)?.pendingMutationId === mutationId) this.records.delete(projectKey);
   }
 
-  async clear(projectKey: string): Promise<void> {
+  async clear(projectKey: string, copied?: CadRecoveryRecord): Promise<void> {
+    if (!matches(this.records.get(projectKey), copied)) throw new PendingRecoveryError();
     this.records.delete(projectKey);
   }
 }

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useCallback, useContext, useState } from 'react';
+import { useLayoutEffect, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import type { CadApplicationState } from '../contracts/application';
 import { serializeCadDocument, type CadDocument, type CadDocumentKind } from '../contracts/document';
 import { NewDocumentDialog } from './NewDocumentDialog';
 import { LocalEditorContext } from './launcher/LocalEditorContext';
@@ -7,9 +8,10 @@ import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 type ReplacementAction = 'new' | 'open';
 
 interface DocumentReplacementGuardOptions {
-  dirty: boolean;
+  state: Readonly<CadApplicationState>;
   document: Readonly<CadDocument>;
   save(): Promise<boolean>;
+  onNewerEdits(): void;
   open(): Promise<boolean>;
   onCreate(kind: CadDocumentKind): void | Promise<void>;
 }
@@ -20,9 +22,25 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
   const [pending, setPending] = useState<ReplacementAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingEdit, setPendingEdit] = useState<{apply():Promise<boolean>} | null>(null);
-  const [cleanFingerprint, setCleanFingerprint] = useState<string | null>(null);
-  const fingerprint = serializeCadDocument(options.document);
-  const dirty = !!pendingEdit || options.dirty && cleanFingerprint !== fingerprint;
+  // Commands can edit the document in place. The application publishes new
+  // state for each change, while unrelated panel renders retain that state.
+  const fingerprint = useMemo(() => serializeCadDocument(options.document), [options.document, options.state]);
+  const [cleanFingerprint, setCleanFingerprint] = useState(fingerprint);
+  const activeSave = useRef<symbol | null>(null);
+  const [saving, setSaving] = useState(false);
+  const currentFingerprint = useRef(fingerprint);
+  const dirty = saving || !!pendingEdit || options.state.dirty && cleanFingerprint !== fingerprint;
+
+  useLayoutEffect(() => {
+    currentFingerprint.current = fingerprint;
+    if (!options.state.dirty) {
+      // Reopening the same project can load a different revision. Retire
+      // any in-flight acknowledgements and adopt the newly opened contents.
+      activeSave.current = null;
+      setSaving(false);
+      setCleanFingerprint(fingerprint);
+    }
+  }, [options.document, options.state.dirty, fingerprint]);
 
   const session=local?.session;
   useLayoutEffect(()=>{
@@ -34,12 +52,27 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
     return ()=>{ session.pending.current=null; };
   },[session?.pending,pendingEdit]);
   const saveDocument = useCallback(async () => {
-    if (pendingEdit && !await pendingEdit.apply()) return false;
-    const savedFingerprint = serializeCadDocument(options.document);
-    const saved = await options.save();
-    if (saved) setCleanFingerprint(savedFingerprint);
-    return saved;
-  }, [options.document, pendingEdit, options.save]);
+    if (activeSave.current) return false;
+    const request = Symbol();
+    activeSave.current = request;
+    setSaving(true);
+    try {
+      if (pendingEdit && !await pendingEdit.apply()) return false;
+      if (request !== activeSave.current) return false;
+      const savedFingerprint = serializeCadDocument(options.document);
+      const saved = await options.save();
+      if (!saved || request !== activeSave.current) return false;
+      setCleanFingerprint(savedFingerprint);
+      if (currentFingerprint.current === savedFingerprint) return true;
+      options.onNewerEdits();
+      return false;
+    } finally {
+      if (activeSave.current === request) {
+        activeSave.current = null;
+        setSaving(false);
+      }
+    }
+  }, [options.document, pendingEdit, options.save, options.onNewerEdits]);
 
   const perform = useCallback(async (action: ReplacementAction) => {
     if (action === 'new') {

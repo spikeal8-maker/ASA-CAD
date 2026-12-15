@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { captureFinishedSketch } from './finished-sketch.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -55,7 +56,7 @@ async function newPart(page){
 
 await mkdir(outputRoot,{recursive:true});
 const browser=await chromium.launch({headless:true});
-let browserVersion,beforeEvidence; const afterEvidence=[];
+let browserVersion,beforeEvidence; const afterEvidence=[], finishedSketch={};
 try{
   browserVersion=browser.version();
 
@@ -65,6 +66,7 @@ try{
     reference:'kompas25-part-shell',
     state:'legacy-depth-chevron-tree',
   });
+  finishedSketch.before = await captureFinishedSketch(before.page, 'before', shot);
   assert.deepEqual(before.errors,[]); assert.deepEqual(before.failed,[]);
   await before.context.close();
 
@@ -114,6 +116,11 @@ try{
   assert.equal(await after.page.locator('button button').count(),0);
   assert.deepEqual(after.errors,[]); assert.deepEqual(after.failed,[]);
   await after.context.close();
+  const finished = await open(browser, afterUrl);
+  await newPart(finished.page);
+  finishedSketch.after = await captureFinishedSketch(finished.page, 'after', shot);
+  assert.deepEqual(finished.errors, []); assert.deepEqual(finished.failed, []);
+  await finished.context.close();
 }finally{
   await browser.close();
 }
@@ -126,6 +133,7 @@ const manifest={
   result:{productSha:resultSha,actualCheckoutSha:resultCheckoutSha,localDockerImageId:resultImageId},
   environment:{browser:`Chromium ${browserVersion}`,os:`${process.platform} ${process.arch}`,deviceScaleFactor:1,uiScale:100,browserZoomPercent:100},
   screenshots:{before:[beforeEvidence],after:afterEvidence},
+  finishedSketch,
   acceptanceFocus:[
     'Part branch',
     'Origin branch',

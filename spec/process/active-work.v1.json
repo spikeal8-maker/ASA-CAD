@@ -254,9 +254,46 @@
       305,
       309,
       311,
-      313
+      313,
+      413,
+      416,
+      417,
+      420,
+      421
     ],
-    "currentCount": 5,
+    "currentCount": 10,
+    "recoveryRepairs20261215": [
+      {
+        "pr": 413,
+        "mergeSha": "b798e8ca1e19c90818c0aac5b7715fe45580f1d7",
+        "acceptedCandidateSha": "817b6ce33249465e21d259653fc02e0036d5d64e",
+        "evidence": "Exact PR CI 7/7, independent agent APPROVE, post-merge 6/6, isolated browser R4"
+      },
+      {
+        "pr": 416,
+        "mergeSha": "d5bc3350f49c9d1287986915f572abc9193ba413",
+        "acceptedCandidateSha": "21ab87bb11b9601b66870237b5972c91be1512d9",
+        "evidence": "Exact PR CI 7/7, independent agent APPROVE, post-merge 6/6, local recovery and IndexedDB"
+      },
+      {
+        "pr": 417,
+        "mergeSha": "047be4c4c7702a948366fa81c6560b7fcd1deb9e",
+        "acceptedCandidateSha": "d187330f8b3b653777c8562ab410cdf8ed0ac735",
+        "evidence": "Exact PR CI 5/5, independent agent APPROVE, isolated browser and paired undo/redo checks, verified merge tree"
+      },
+      {
+        "pr": 420,
+        "mergeSha": "3c9922cb3ace8e99df48167e529cd6cf68f47234",
+        "acceptedCandidateSha": "dd9a4a66eb799b4c4c85cdeb16cd28b1f3e90c44",
+        "evidence": "Exact PR CI 7/7, independent agent APPROVE, verified merge tree, isolated browser reopen and delayed IndexedDB save"
+      },
+      {
+        "pr": 421,
+        "mergeSha": "0ca764fea7068417012de2849e31af340732551d",
+        "acceptedCandidateSha": "6f398b8c5f22311ae61729fc1d7d791a42f46580",
+        "evidence": "Exact PR CI 7/7, independent agent APPROVE, verified merge tree, dimension edits and undo/redo across KOMPAS and Fusion"
+      }
+    ],
     "auditRequired": true,
     "countingPolicy": "COUNT_ACCEPTED_PERMANENT_SLICES_NOT_TASKS_COMMITS_OR_PLANNING",
     "pendingAcceptance": [
@@ -269,9 +306,9 @@
     "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it. #313 (union-capable extrude, merge de3e0e7b48aa0ef97755820ac161fe68172931e9) accepted 11.12.2026: independent read-only review APPROVE (checklist A-I PASS) + exact-head CI 9/9 at 0528521 + live stand proof (demo №2 union+bore, demo №3 bracket union+cut). #318 (visual recovery candidate dfe99fca) FROZEN by CONTROLLER P1 (#318 discussion_r4888270721): frozen CadViewport ceiling raise 27514->28496 contrary to owner contract; not merged, not published; correction requires extracted lighting/presentation helper preserving the 27514 ceiling plus fresh independent review, Full Audit and staged BEFORE/AFTER; executor must be polza/deepseek-v4.1-flash-1017 whose credentials remain unverified in this environment; no fallback writer authorized."
   },
   "observedRepositoryState": {
-    "integrationHead": "5d7b0e49196155242e755af374ffe3911deaca78",
-    "mainHead": "9ea217f253b3348d34638841936fa79b75f95fa2",
-    "verifiedOn": "2026-12-11",
+    "integrationHead": "0ca764fea7068417012de2849e31af340732551d",
+    "mainHead": "6f05e7e4d311567bcc439a6b6df6a9b4deb5f042",
+    "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
   },
   "fusionWork": {
@@ -321,6 +358,7 @@
     },
     "productRecoveryWork": {
       "id": "PRODUCT-RECOVERY-20261209",
+      "recordScope": "HISTORICAL_STAND_SNAPSHOT_BEFORE_PR313 — current R1–R5 states are in productRecoveryDirective.controlPointStates",
       "directiveRestoredIn": 313,
       "standPreview": "asa-cad-preview-live at http://asa-cad-299.localhost:8090 (image asa-cad-preview-live:fcee31c, label io.asa.cad.preview.source=fcee31c)",
       "standComparison": "asa-cad-main-recovery at http://localhost:18091 (main 9ea217f)",
@@ -346,8 +384,14 @@
       "R1": "CLOSED — #309 (c2529a0) camera/mapping stack + #311 (2ec2a16) SCENE01 v2.2 project isolation; SCENE01 card closed (#306) with documented independent-review fallback, exact-head CI 8/8 and project-isolation browser evidence; render-body beginScene lifecycle caveat noted for focused review",
       "R2": "CLOSED — demo №1 «Монтажная пластина» full lifecycle on stand; stand defects #1 (camera aspect at non-100% zoom) and #2 (coincident corner cycling) fixed in #312 (fcee31c) and re-verified persisted",
       "R3": "CLOSED — #313 (de3e0e7) union-capable extrude merged after independent review APPROVE; live stand proof: demo №2 «Фланцевая втулка» flange Ø90x10 + bush Ø60x30 union (bodies=1) + through bore Ø8... Ø30 cut via HoleWizard and demo №3 «Кронштейн» base 80x40x10 + wall union + Ø8 cut via KOMPAS surface (same typed part.cutExtrude); both saved and reloaded persisted",
-      "R4": "PENDING",
-      "R5": "PENDING"
+      "R4": "PENDING — #413 technical integration, isolated browser plate/bushing/bracket passed. D2-R2 demonstration pending.",
+      "R5": "PENDING — #416 local recovery integrated. D2-R2 and live ASA Lab portability not verified."
+    },
+    "threeEditorsPlan": {
+      "issue": 366,
+      "specification": "docs/three-editors/START_HERE.md",
+      "ownerDecision": "2026-12-15: ASA 3D occupies launcher slot 3 with stable id vassalite",
+      "entryGate": "P03 #370 pending recovery demonstration and accepted audit"
     },
     "demoProjects": [
       "mounting plate",

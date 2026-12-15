@@ -34,6 +34,23 @@
   overflow: hidden;
 }
 
+.part-model-stage.kompas-finished-sketch {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.kompas-finished-sketch .cad-sketch-overlay {
+  visibility: var(--plane-visible, hidden);
+  inset: 0 auto auto 0;
+  width: var(--plane-size);
+  height: var(--plane-size);
+  overflow: visible;
+  transform-origin: 0 0;
+  transform: var(--plane-projection) translate(-50%, -50%);
+}
+
 .cad-sketch-overlay-entity {
   fill: none;
   stroke: var(--accent);
@@ -102,6 +119,14 @@
   font-size: 11px;
   pointer-events: none;
   backdrop-filter: blur(3px);
+}
+
+.kompas-finished-sketch .sketch-solve-hud {
+  left: 108px;
+  max-width: calc(100% - 120px);
+  flex-wrap: wrap;
+  max-height: 28%;
+  overflow: hidden;
 }
 
 .sketch-solve-hud [data-testid="sketch-solve-diagnostic"] {

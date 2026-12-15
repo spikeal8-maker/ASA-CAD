@@ -89,6 +89,9 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/launcher/launcher-browser.mjs
 
+      - name: Preserve local drafts across a second tab, quota failure and reopen
+        run: node tests/launcher/recovery-browser.mjs
+
       - name: Upload launcher browser evidence
         if: always()
         uses: actions/upload-artifact@v4
