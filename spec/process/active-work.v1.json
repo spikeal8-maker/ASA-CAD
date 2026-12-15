@@ -598,7 +598,7 @@
       "requires": "Separate Project Core provider and M3X acceptance, portal authorization and regression of existing three-d projects.",
       "clientFixtures": {
         "manifest": "spec/integration/m3x/v1/manifest.json",
-        "sha256": "92b63d72c0a51accc647ca0900828ac29108f035160c2ec0aa7a29aaca5768b6",
+        "sha256": "c5e3b9b45ad0ff87298316b770b4e2834c4a2f42c7f8d4af8a26bcba85542c1e",
         "serverVerification": "NOT_RUN"
       }
     },

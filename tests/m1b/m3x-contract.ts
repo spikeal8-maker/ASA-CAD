@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { AsaLabCadProjectHost, AsaLabCadRevisionConflictError, CAD_DOCUMENT_SCHEMA_VERSION } from '../../src';
+import { AsaLabCadProjectHost, AsaLabCadRevisionConflictError, CadHostHttpError, CAD_DOCUMENT_SCHEMA_VERSION } from '../../src';
 import { isCadMutationId } from '../../src/host/CadMutationId';
 
 const folder = new URL('../../spec/integration/m3x/v1/', import.meta.url);
@@ -47,13 +47,14 @@ assert.equal(png.readUInt32BE(20), 32);
 
 const calls: string[] = [];
 let server = structuredClone(open.response);
+let loadStatus = 200;
 let snapshotStatus = 200;
 const host = new AsaLabCadProjectHost({ projectId, fetch: async (url, init) => {
   assert.equal(init?.credentials, 'same-origin');
   calls.push(init.method + ' ' + url);
   if (init.method === 'GET') {
     assert.equal(url, open.request.path);
-    return Response.json(server);
+    return Response.json(server, { status: loadStatus });
   }
   assert.equal(init.method, 'PUT');
   const body = JSON.parse(String(init.body));
@@ -70,6 +71,20 @@ const host = new AsaLabCadProjectHost({ projectId, fetch: async (url, init) => {
 } });
 
 assert.deepEqual(await host.load(), { document, revision });
+assert.deepEqual(open.failures.map((f: typeof open.failures[number]) => [f.condition, f.status, f.body.error.code]), [
+  ['no-session', 401, 'unauthorized'],
+  ['missing-project', 404, 'project_not_found'],
+  ['inaccessible-project', 404, 'project_not_found'],
+]);
+for (const failure of open.failures) {
+  const before = calls.length;
+  server = failure.body;
+  loadStatus = failure.status;
+  await assert.rejects(() => host.load(), (error: unknown) =>
+    error instanceof CadHostHttpError && error.status === failure.status && error.code === failure.body.error.code);
+  assert.deepEqual(calls.slice(before), ['GET ' + open.request.path]);
+}
+loadStatus = 200;
 for (const invalid of open.reject) {
   server = structuredClone(open.response);
   switch (invalid) {

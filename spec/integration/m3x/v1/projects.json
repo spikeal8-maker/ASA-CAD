@@ -84,6 +84,23 @@
       "versions": [],
       "result": null
     },
+    "failures": [
+      {
+        "condition": "no-session",
+        "status": 401,
+        "body": { "error": { "code": "unauthorized", "message": "no active session" } }
+      },
+      {
+        "condition": "missing-project",
+        "status": 404,
+        "body": { "error": { "code": "project_not_found", "message": "project not found" } }
+      },
+      {
+        "condition": "inaccessible-project",
+        "status": 404,
+        "body": { "error": { "code": "project_not_found", "message": "project not found" } }
+      }
+    ],
     "reject": [
       "foreign-project",
       "wrong-module",
