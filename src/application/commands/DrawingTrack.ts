@@ -24,6 +24,9 @@ function label(cmd:DraftCmd,a:DrawingState,b:DrawingState){
   if(cmd.id==='draft.delete')return 'Удаление';
   if(cmd.id==='draft.update')return 'Изменение объекта';
   const p=cmd.payload;
+  const section=p.add[0]?.sectionView;
+  if(section)return (p.remove.length?'Перестроить сечение ':'Сечение ')+section.layout.letter+'–'+section.layout.letter;
+  if(a.entities.some(e=>e.sectionView&&p.remove.includes(e.id)))return p.add.length?'Разрушить сечение':'Удалить сечение';
   if(p.param?.op==='build')return p.param.name;
   if(p.param?.op==='modify'&&p.param.plan?.kind==='curve'){
     const action=p.param,c=p.param.plan;

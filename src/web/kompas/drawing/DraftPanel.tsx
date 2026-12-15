@@ -20,7 +20,9 @@ export function DraftPanel({c,actions,app,active,tree,openRules}:{openRules:()=>
   const label=(e:DraftGeometry)=>actions.get(toolIds[e.type])!.label;
   const g=c.type ? c.geometry(c.points) : c.mode==='select' ? c.selected : null;
   const sheet=c.sheet;
-  const items = c.list.map((e,i)=>({e,name:label(e)+' '+(i+1)+(e.text?' · '+e.text:'')}))
+  const grouped=new Set(c.list.filter(e=>e.sectionView).map(e=>e.sectionKey));
+  const items = c.list.map((e,i)=>({e,name:e.sectionView?'Сечение '+e.sectionView.layout.letter+'–'+e.sectionView.layout.letter:label(e)+' '+(i+1)+(e.text?' · '+e.text:'')}))
+    .filter(({e})=>!e.sectionKey||e.sectionView||!grouped.has(e.sectionKey))
     .filter(x=>x.name.toLowerCase().includes(filter.trim().toLowerCase()));
   return <aside className="kd-panel">
     <div className="kd-switch kd-panel-tabs">
@@ -53,13 +55,14 @@ export function DraftPanel({c,actions,app,active,tree,openRules}:{openRules:()=>
           {items.map(({e,name})=><button key={e.id} aria-pressed={e.id===c.selected?.id} title={name}
             onClick={()=>{ if (c.targetStep||c.build&&c.baseHint&&!c.selected||isEdit(c.mode)||c.radial && !c.selected || c.mode==='hatch' || c.mode==='centerMark' || c.mode==='offset') c.pick(e.points[0],e);
               else c.start('select',e); }}>
-            <DocIcon id={toolIds[e.type]} size={17}/><span>{name}</span></button>)}
+            <DocIcon id={e.sectionView?'draft.section':toolIds[e.type]} size={17}/><span>{name}</span></button>)}
         </div>
 
       </> : <>
         <div className="kd-subtitle">{c.auto?'Автолиния · '+(c.arcStep?'Дуга':'Отрезок'):g?label(g):actions.get(active)?.label}</div>
-        <p className="kd-tip">{c.selected && c.mode==='select' ? 'Измените параметры или перетащите объект на поле.' : c.hint}</p>
+        <p className="kd-tip">{c.selected?.sectionKey?'Сечение связано в группу. Измените его параметры или разделите на отдельные линии.':c.selected && c.mode==='select' ? 'Измените параметры или перетащите объект на поле.' : c.hint}</p>
         {c.error && <p className="kd-alert" role="alert">{c.error}</p>}
+        {c.mode==='select'&&c.selected?.sectionKey&&<button className="kd-tree-row" onClick={()=>run(actions,'draft.section')}>Изменить сечение</button>}
         {c.mode==='select'&&c.selected&&c.features.some(f=>f.ids.includes(c.selected!.id))&&
           <button className="kd-tree-row" onClick={openRules}>ƒx　Изменить построение</button>}
         {c.mode==='select'&&c.selected&&<PatternEditor key={c.selected.id} c={c} app={app} selected/>}
@@ -78,11 +81,11 @@ export function DraftPanel({c,actions,app,active,tree,openRules}:{openRules:()=>
           <div className="kd-switch"><button disabled={!c.points.length} onClick={c.backPoint}>Шаг назад</button>
           <button onClick={()=>c.start()}>Завершить</button></div>
         </div>:isEdit(c.mode)?<OperationPanel key={c.mode} c={c} op={c.mode}/>:c.mode==='distance'? <DistancePanel c={c}/> : c.mode==='layers' ? <LayerPanel app={app} c={c}/> : c.mode==='sheet' && sheet ? <SheetForm key={JSON.stringify([sheet.id,sheet.stamp,sheet.scale,sheet.orientation,sheet.format])} app={app} c={c}/>
-          : g && (!c.radial || c.selected) ? <GeometryForm key={c.type?c.type+JSON.stringify(c.points):JSON.stringify(c.selected)}
+          : g && !g.sectionKey && (!c.radial || c.selected) ? <GeometryForm key={c.type?c.type+JSON.stringify(c.points):JSON.stringify(c.selected)}
             c={c} g={g} edit={!c.type}/>
           : c.mode==='offset' ? <div className="kd-form"><label>Расстояние<input type="number" step="any" min={0} value={c.gap} onChange={e=>c.setGap(Number(e.target.value))}/></label></div>
           : null}
-        {c.selected && c.mode==='select' && <div className="kd-switch kd-edit">
+        {c.selected && !c.selected.sectionKey && c.mode==='select' && <div className="kd-switch kd-edit">
           <Tool action={actions.get('draft.copy')!} label="Копировать"/>
           <Tool action={actions.get('draft.delete')!} label="Удалить"/>
         </div>}

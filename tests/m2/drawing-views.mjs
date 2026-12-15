@@ -34,7 +34,15 @@ await exercise('projections',async({p,action,save,snap,key,button,canvas,entitie
   assert.deepEqual(await bounds(),[[60,10],[60,40],[40,10]]);
   await snap('standard-views');
   await action('system.undo');assert.equal(await entities.count(),0);
-  await insert('draft.section');assert.deepEqual(await bounds(),[[60,40]]);
+  await insert('draft.section');
+  assert.ok((await bounds()).some(([x,y])=>x===60&&y===40));
+  assert.ok(await entities.count()>14);
+  assert.match(await canvas.textContent(),/А–А/);
+  await snap('section-arrows');
+  await action('system.undo');assert.equal(await entities.count(),0);
+  await action('draft.view');await p.locator('dialog [name=view]').selectOption('section');
+  await button('Построить вид').click();await button('Вставить на лист').click();
+  assert.deepEqual(await bounds(),[[60,40]]);
   await action('system.undo');await insert('draft.view');assert.deepEqual(await bounds(),[[60,10]]);
   await action('system.undo');await action('system.redo');await save();
   await p.reload();await canvas.waitFor();assert.deepEqual(await bounds(),[[60,10]]);

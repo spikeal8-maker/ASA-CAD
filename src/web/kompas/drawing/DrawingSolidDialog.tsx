@@ -10,6 +10,7 @@ import { previewSolid } from '../../../browser/projectDrawing';
 import { serializeCadDocument, type CadPartDocument } from '../../../contracts/document';
 import type { DraftDocument } from '../../../contracts/drafting';
 import type { CadRenderModel } from '../../../contracts/render';
+import type { Seed } from './sectionLinks';
 import { SolidInspection } from './SolidInspection';
 import { LocalEditorContext } from '../../launcher/LocalEditorContext';
 import { DocIcon } from '../DocumentBar';
@@ -18,24 +19,24 @@ import { mm, size } from './ContourDiagram';
 import type { DraftController } from './useDraftCommands';
 import './solid.css';
 
-export function useDrawingSolid(doc:DraftDocument,c:DraftController,prepare:(open:()=>void)=>Promise<void>){
+export function useDrawingSolid(doc:DraftDocument,c:DraftController,prepare:(open:()=>void)=>Promise<void>,onSheet:(seed:Seed)=>void){
   const [visible,show]=useState(false);
   return {commands:{'draft.toPart':{execute:()=>prepare(()=>show(true))}},
-    dialog:visible&&<SolidWorkspace doc={doc} c={c} close={()=>show(false)}/>};
+    dialog:visible&&<SolidWorkspace onSheet={onSheet} doc={doc} c={c} close={()=>show(false)}/>};
 }
-type Props={doc:DraftDocument;c:DraftController;close:()=>void};
+type Props={onSheet:(seed:Seed)=>void;doc:DraftDocument;c:DraftController;close:()=>void};
 function SolidWorkspace(props:Props){
   const session=useContext(LocalEditorContext)?.session;
   const [targets]=useState(()=>session?.associated(props.doc,props.c.sheet?.id)??[]);
   const [target,pick]=useState<LinkedPart>();
   return <SolidDialog {...props} key={target?.id??'new'} target={target} targets={targets} pick={pick}/>;
 }
-function SolidDialog({doc,c,close,target,targets,pick}:Props&{
+function SolidDialog({doc,c,onSheet,close,target,targets,pick}:Props&{
   target?:LinkedPart;targets:LinkedPart[];pick:(p?:LinkedPart)=>void;
 }){
   const session=useContext(LocalEditorContext)?.session;
   const ref=useRef<HTMLDialogElement>(null),job=useRef(0);
-  const [source]=useState(()=>({list:c.list,selected:c.selected?.id,name:c.sheet?.name??'Фрагмент'}));
+  const [source]=useState(()=>({list:c.list.filter(g=>!g.sectionKey),selected:c.selected?.id,name:c.sheet?.name??'Фрагмент'}));
   const saved=target?.link.recipe,options=saved?.kind==='single'?saved.options:undefined;
   const [thin,include]=useState(saved?.thin??false),[bridge,repair]=useState(saved?.bridge??false);
   const [direction,direct]=useState<SolidOptions['direction']>(options?.direction??'forward');
@@ -82,7 +83,7 @@ function SolidDialog({doc,c,close,target,targets,pick}:Props&{
     <header><DocIcon id="draft.toPart" size={22}/><strong>{multi?'Деталь по проекциям':'Элемент выдавливания'}</strong>
       <button aria-label="Закрыть" onClick={close}>×</button></header>
     <div className="kd-solid-main">
-      <SolidInspection {...{loops,outer,excluded,cuts,active,busy,issues,conflicts}} model={preview?.model} part={preview?.part}
+      <SolidInspection onSheet={(axis,offset)=>{if(preview&&!busy)onSheet({...preview,axis,offset,target,done:close});}} {...{loops,outer,excluded,cuts,active,busy,issues,conflicts}} model={preview?.model} part={preview?.part}
         selected={multi?projections.selected:undefined} dimensions={projections.dimensions}
         choose={l=>{if(!busy){if(holes.includes(l))toggle(l);else if(multi&&!target)projections.pick(l);else choose(loops.indexOf(l));}}}/>
       <fieldset disabled={busy} onChange={reset}>

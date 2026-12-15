@@ -1,3 +1,4 @@
+import { meshSection } from './meshSection';
 import type { CadRenderModel } from '../contracts/render';
 import { distance, type DraftGeometry, type Point } from '../contracts/drafting';
 
@@ -15,7 +16,7 @@ const project=(v:XYZ,plane:ViewPlane):Point=>{
 };
 
 /** Static model-space geometry. Suppress tessellation diagonals but retain face boundaries and silhouettes. */
-function segments(model:CadRenderModel,plane:ViewPlane,level:number) {
+function segments(model:CadRenderModel,plane:ViewPlane) {
   const edges=new Map<string,[Point,Point]>();
   function add(p:XYZ,q:XYZ) {
     const a=project(p,plane),b=project(q,plane);
@@ -30,17 +31,6 @@ function segments(model:CadRenderModel,plane:ViewPlane,level:number) {
     let group=0;
     for(let i=0;i<indices.length;i+=3) {
       const t=[xyz(i),xyz(i+1),xyz(i+2)];
-      if(plane==='section') {
-        const points:XYZ[]=[];
-        for(let j=0;j<3;j++){
-          const a=t[j],b=t[(j+1)%3];
-          if((a[2]<level)===(b[2]<level))continue;
-          const k=(level-a[2])/(b[2]-a[2]);
-          points.push([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),level]);
-        }
-        if(points.length===2)add(points[0],points[1]);
-        continue;
-      }
       while(group+1<faceGroups.length && faceGroups[group+1].start<=i)group++;
       const face=faceGroups[group]?.faceIndex??0;
       const [a,b,c]=t.map(p=>project(p,plane));
@@ -90,7 +80,7 @@ export function projectDrawing(model:CadRenderModel,view:ViewPlane|'standard',or
   const w=maxX-minX,h=maxZ-minZ,depth=maxY-minY;
   if(view==='section' && (level<=minZ||level>=maxZ))throw Error('Для сечения укажите Z между '+minZ.toFixed(2)+' и '+maxZ.toFixed(2)+' мм');
   function make(plane:ViewPlane,[x,y]:Point):DraftGeometry[] {
-    const lines=chains(segments(model,plane,level));
+    const lines=plane==='section'?meshSection(model,2,level).contours:chains(segments(model,plane));
     const [ox,oy]=project([(minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2],plane);
     return lines.map(line=>({type:line.length===2?'line':'polyline',style:'main',
       points:line.map(p=>[p[0]-ox+x,p[1]-oy+y])}));

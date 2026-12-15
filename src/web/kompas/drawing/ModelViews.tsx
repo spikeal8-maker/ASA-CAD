@@ -7,13 +7,13 @@ import type { DraftController } from './useDraftCommands';
 import { paperSize } from './SheetFrame';
 import { baseLayer } from '../../../contracts/draftLayers';
 
-const captions={front:'Спереди · XZ',top:'Сверху · XY',left:'Слева · YZ',iso:'Изометрия',standard:'Три стандартных вида',section:'Сечение · XY'};
+const captions={front:'Спереди · XZ',top:'Сверху · XY',left:'Слева · YZ',iso:'Изометрия',standard:'Три стандартных вида',section:'Контур XY · копия'};
 type Mode=keyof typeof captions;
 export function useModelViews(app:CadApplication,c:DraftController,prepare:(open:()=>void)=>Promise<void>){
   const local=useContext(LocalEditorContext);
   const [mode,set]=useState<Mode>();
   const command=(view:Mode)=>({enabled:!!local,execute:()=>prepare(()=>set(view))});
-  return {commands:{'draft.view':command('front'),'draft.standard':command('standard'),'draft.section':command('section')},
+  return {commands:{'draft.view':command('front'),'draft.standard':command('standard')},
     dialog:mode&&local&&<ModelViews mode={mode} close={()=>set(undefined)} c={c} app={app} local={local}/>};
 }
 function ModelViews({mode,close,app,c,local}:{mode:Mode;close():void;app:CadApplication;c:DraftController;
