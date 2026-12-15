@@ -258,9 +258,10 @@
       413,
       416,
       417,
-      420
+      420,
+      421
     ],
-    "currentCount": 9,
+    "currentCount": 10,
     "recoveryRepairs20261215": [
       {
         "pr": 413,
@@ -285,6 +286,12 @@
         "mergeSha": "3c9922cb3ace8e99df48167e529cd6cf68f47234",
         "acceptedCandidateSha": "dd9a4a66eb799b4c4c85cdeb16cd28b1f3e90c44",
         "evidence": "Exact PR CI 7/7, independent agent APPROVE, verified merge tree, isolated browser reopen and delayed IndexedDB save"
+      },
+      {
+        "pr": 421,
+        "mergeSha": "0ca764fea7068417012de2849e31af340732551d",
+        "acceptedCandidateSha": "6f398b8c5f22311ae61729fc1d7d791a42f46580",
+        "evidence": "Exact PR CI 7/7, independent agent APPROVE, verified merge tree, dimension edits and undo/redo across KOMPAS and Fusion"
       }
     ],
     "auditRequired": true,
@@ -299,7 +306,7 @@
     "journalNote": "Restored after #311 tree-equivalent review representation regressed the #307 governance snapshot (#184 journal 10.12.2026). #309/#311 accepted with documented independent-review fallback and exact-head CI; #312 not auto-counted until independent review accepts it. #313 (union-capable extrude, merge de3e0e7b48aa0ef97755820ac161fe68172931e9) accepted 11.12.2026: independent read-only review APPROVE (checklist A-I PASS) + exact-head CI 9/9 at 0528521 + live stand proof (demo №2 union+bore, demo №3 bracket union+cut). #318 (visual recovery candidate dfe99fca) FROZEN by CONTROLLER P1 (#318 discussion_r4888270721): frozen CadViewport ceiling raise 27514->28496 contrary to owner contract; not merged, not published; correction requires extracted lighting/presentation helper preserving the 27514 ceiling plus fresh independent review, Full Audit and staged BEFORE/AFTER; executor must be polza/deepseek-v4.1-flash-1017 whose credentials remain unverified in this environment; no fallback writer authorized."
   },
   "observedRepositoryState": {
-    "integrationHead": "3c9922cb3ace8e99df48167e529cd6cf68f47234",
+    "integrationHead": "0ca764fea7068417012de2849e31af340732551d",
     "mainHead": "6f05e7e4d311567bcc439a6b6df6a9b4deb5f042",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"

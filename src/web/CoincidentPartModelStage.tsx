@@ -67,7 +67,9 @@ export function CoincidentPartStage(
         selectedPlane={stageProps.selectedPlane}
         onPlaneSelect={stageProps.onPlaneSelect}
       />
-      : <SketchReadOnlyStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken} />)
+      : <SketchReadOnlyStage document={stageProps.document} sketch={readOnlySketch} revisionToken={stageProps.revisionToken}
+          viewCommand={stageProps.viewCommand} selectionMode={stageProps.selectionMode} onPick={stageProps.onPick}
+          selectedPlane={stageProps.selectedPlane} onPlaneSelect={stageProps.onPlaneSelect} />)
     : <PartModelStage {...stageProps} />;
   return (
     <CoincidentCommitContext.Provider value={commit}>
