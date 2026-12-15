@@ -21,9 +21,9 @@
   "scope": [
     "Owner priority #366: implement one shared document and the ASA 3D launcher card under the same UI/core gates. Start with C01. The independent KOMPAS drawing work stays separate.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
-    "Complete Circle shared numeric draft first, then camera/plane/picking before ViewCube and context-menu expansion; preserve existing U2-U5 prerequisites.",
+    "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
-    "Count actual accepted permanent slices since audit #236; before every triggered audit or milestone boundary resolve the live execution gate."
+    "Count accepted permanent slices since the latest accepted audit. Keep the completed cycle after #236 in the archive and resolve the live gate at every threshold and milestone boundary."
   ],
   "outOfScope": [
     "U3-U5 expansion before their canonical prerequisite checkpoints and required audits",
@@ -394,14 +394,14 @@
       "issue": 366,
       "specification": "docs/three-editors/START_HERE.md",
       "ownerDecision": "2026-12-15: ASA 3D occupies launcher slot 3 with stable id vassalite",
-      "entryGate": "P03 #370 pending recovery demonstration and accepted audit"
+      "entryGate": "threeEditors.decision"
     },
     "demoProjects": [
       "mounting plate",
       "flanged bushing",
       "bracket"
     ],
-    "acceptanceSurface": "http://asa-cad-299.localhost:8090 (container asa-cad-preview-live, image asa-cad-preview-live:0528521 = tree of de3e0e7, label io.asa.cad.preview.source=0528521; rollback image :fcee31c kept); isolated main build container asa-cad-main-recovery on 18091 (main 9ea217f)",
+    "acceptanceSurface": "D2-R2 http://asa-cad-299.localhost:8090, asa-cad-preview-live. Recovery demonstrated 2026-12-15 on f211322 (same tree as 3f02698). Previous image 775a2d6 retained. Resolve the current running image before testing.",
     "visualRecoveryFreeze20261211": "OWNER VISUAL RED (#184 comment 7611615473) viewport recovery: BEFORE evidence captured on fcee31c stand (test-results/visual-red-before-20261211/, 7 frames + manifest); candidate #318 (task/visual-recovery-viewport @ dfe99fca, CI 9/9, independent review APPROVE presentation-only) FROZEN by CONTROLLER P1 before merge: frozen CadViewport ceiling raise contrary to owner contract; required correction = extract focused lighting/presentation helper keeping the 27514 ceiling, exact CI, fresh independent review, Full Audit, staged BEFORE/AFTER with rollback; executor polza/deepseek-v4.1-flash-1017 only, credentials unverified (auth probe 11.12.2026 failed «Неверные учётные данные авторизации»), fallback writers prohibited; stand 8090 stays at 0528521 until an accepted visual slice is published. UPDATE 11.12.2026 (owner authorization in-chat): polza remains unavailable, owner authorized executing the corrected slice on the same model (DeepSeek V4.1 Flash 1017) via the default endpoint; correction branch task/visual-recovery-p1 cherry-picks the reviewed presentation work and extracts the lighting rig into src/web/viewport/ViewportLighting.ts, so CadViewport.tsx SHRINKS to 27283 canonical bytes and the frozen ratchet is tightened 27514 -> 27283 (never raised); no B-Rep/runtime/contract changes; exact CI, fresh independent review, staged publish with rollback and BEFORE/AFTER on the same 8090 remain required",
     "diagnostics20261209": "Live browser proof on integration preview and isolated main build: launcher, KOMPAS editor, sketch XY, rectangle pointer, numeric line draft, Undo, OCC extrude 10mm, save, reopen with full tree; Fusion shell opens. Remaining regressions: SCENE01 camera leak (#306 REVIEW v2.2), A06A (#251 IN_PROGRESS). Green CI alone not accepted as product proof.",
     "diagnostics20261210": "Stand rebuilt from fcee31c; demo №1 re-verified persisted (dimensions 100/40, 2 sketches, extrude+cut-extrude, 1 body, runtime ready; zoom/orbit/tree selection PASS). Defect #3 root-caused on stand: extrudeAvailability single-extrude gate «Первое выдавливание уже создано» + evaluateExtrude ignoring currentShape (second extrude would replace the shape); slice #313 adds BRepAlgoAPI_Fuse_3 union + gate removal + kernel/eligibility regressions. Independent reviewer subagents currently die with EACCES; retry on network recovery.",
