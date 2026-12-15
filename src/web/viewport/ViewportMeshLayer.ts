@@ -17,7 +17,8 @@ export interface ViewportMeshRecord {
  * Three adapter for tessellated B-Rep bodies: builds face/edge objects from the
  * kernel-neutral render model and maps selection snapshots to face materials.
  */
-export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMesh[]) {
+export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMesh[],
+  mode: import('../../browser/editorModes').CadEditorMode = 'kompas') {
   const group = new THREE.Group();
   const records: ViewportMeshRecord[] = [];
 
@@ -33,7 +34,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
     // overlay so LineSegments never z-fight with the faces they outline.
     const materials = [
       new THREE.MeshStandardMaterial({
-        color: VIEWPORT_VISUAL_TOKENS.solid,
+        color: mode === 'vassalite' ? 0xf45449 : VIEWPORT_VISUAL_TOKENS.solid,
         roughness: 0.5,
         metalness: 0.05,
         side: THREE.DoubleSide,
@@ -71,7 +72,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
 
     const edgeGeometry = new THREE.EdgesGeometry(geometry, 25);
     const edgeMaterial = new THREE.LineBasicMaterial({
-      color: VIEWPORT_VISUAL_TOKENS.edge,
+      color: mode === 'vassalite' ? 0xb73026 : VIEWPORT_VISUAL_TOKENS.edge,
       transparent: true,
       opacity: 0.85,
     });

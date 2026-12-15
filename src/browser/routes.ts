@@ -54,7 +54,7 @@ export function parseCadClientRoute(pathname: string): CadClientRoute {
   if (normalized === '/') return { kind: 'launcher' };
   if (normalized === ASA_CAD_MOUNT_PATH) return { kind: 'standalone' };
 
-  const local = normalized.match(/^\/cad\/(kompas|fusion)\/([^/]+)$/);
+  const local = normalized.match(/^\/cad\/(kompas|fusion|vassalite)\/([^/]+)$/);
   if (local) {
     const projectId = decodeRouteSegment(local[2]);
     if (projectId && isLocalCadProjectId(projectId)) return {

@@ -5,7 +5,8 @@ import './launcher.css';
 import './workshop.css';
 import { Blueprint } from './Blueprint';
 
-export type LauncherModeId = 'kompas' | 'fusion' | 'vassalite';
+import { editorTitle, type CadEditorMode } from '../../browser/editorModes';
+export type LauncherModeId = CadEditorMode;
 
 export interface LauncherPageProps {
   modes: readonly {
@@ -18,14 +19,14 @@ export interface LauncherPageProps {
   recent: readonly {
     id: string;
     title: string;
-    mode: 'kompas' | 'fusion';
+    mode: LauncherModeId;
     kind: keyof typeof documentNames;
     updatedAt?: string;
     legacy?: boolean;
   }[];
   onCreate(mode: LauncherModeId): void;
   onOpen(mode: LauncherModeId): void;
-  onContinue(projectId: string, mode: 'kompas' | 'fusion'): void;
+  onContinue(projectId: string, mode: LauncherModeId): void;
   onExercise?(name:'flange'|'slot'|'step'):Promise<void>;
   onSettings(): void;
   onBackup?(): void;
@@ -126,7 +127,7 @@ export function LauncherPage(props: LauncherPageProps) {
                 <li key={`${project.mode}:${project.id}`}>
                   <button className="asa-launcher-project" type="button" aria-label={`Продолжить: ${project.title}`} onClick={() => props.onContinue(project.id, project.mode)}>
                     <span className="asa-launcher-project-icon"><Glyph name="folder" /></span>
-                    <span className="asa-launcher-project-name"><strong title={project.title}>{project.title}</strong><span>{documentNames[project.kind]} · {project.mode === 'kompas' ? 'Компас' : 'Fusion'}{project.legacy ? ' · Из прежней версии' : ''}</span></span>
+                    <span className="asa-launcher-project-name"><strong title={project.title}>{project.title}</strong><span>{documentNames[project.kind]} · {editorTitle(project.mode)}{project.legacy ? ' · Из прежней версии' : ''}</span></span>
                     <SavedDate value={project.updatedAt} />
                     <span className="asa-launcher-continue">Продолжить<Glyph name="arrow" /></span>
                   </button>
@@ -134,7 +135,7 @@ export function LauncherPage(props: LauncherPageProps) {
               ))}
             </ul>
           ) : (
-            <div className="asa-launcher-empty"><span><Glyph name="folder" /></span><div><h3>Здесь появятся ваши проекты</h3><p>Создайте первый документ в Компасе или Fusion.</p></div></div>
+            <div className="asa-launcher-empty"><span><Glyph name="folder" /></span><div><h3>Здесь появятся ваши проекты</h3><p>Выберите редактор и создайте первый проект.</p></div></div>
           )}
         </section>
 

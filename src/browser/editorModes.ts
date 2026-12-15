@@ -1,5 +1,9 @@
-export type CadEditorMode = 'kompas' | 'fusion';
-export type CadLaunchMode = CadEditorMode | 'vassalite';
+export type CadEditorMode = 'kompas' | 'fusion' | 'vassalite';
+export type CadLaunchMode = CadEditorMode;
+
+export function editorTitle(mode: CadEditorMode): string {
+  return CAD_MODES.find(entry => entry.id === mode)!.title;
+}
 
 export interface CadModeDefinition {
   id: CadLaunchMode;
@@ -28,11 +32,11 @@ export const CAD_MODES: readonly CadModeDefinition[] = [
     saving: 'local-revision', operations: ['sketch', 'dimensions', 'extrude', 'draft', 'save', 'undo'],
     status: 'Локальные проекты · без регистрации',
     launch: { kind: 'local', projectPath: id => localCadEditorPath('fusion', id) }, returnHome: 'guarded-home-route' },
-  { id: 'vassalite', title: 'Vassalite', description: 'Модели из простых фигур',
-    available: false, external: false, connection: 'unavailable', projectType: 'cad-document',
-    saving: 'unavailable', operations: [],
-    status: 'Недоступен: исходники Vassalite отсутствуют в ASA-CAD',
-    launch: { kind: 'unavailable' }, returnHome: 'guarded-home-route' },
+  { id: 'vassalite', title: 'ASA 3D', description: 'Первые модели из простых форм',
+    available: true, external: false, connection: 'local', projectType: 'cad-document',
+    saving: 'local-revision', operations: ['box', 'save', 'undo', 'redo'],
+    status: 'Брусок и просмотр готовых деталей',
+    launch: { kind: 'local', projectPath: id => localCadEditorPath('vassalite', id) }, returnHome: 'guarded-home-route' },
 ];
 
 export const CAD_LAUNCHER_PATH = '/';
