@@ -2,9 +2,9 @@
 
 ## Действующая точка · 15 декабря 2026
 
-**PRODUCT RECOVERY 2026-12-09 · P03**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) · [ТЗ #366](three-editors/START_HERE.md). Д1 в main через #445. Три редактора работают с одной локальной деталью v4. При конфликте автор может скачать черновик. Для #374 нужен выбор задачи ASA Lab #1460. Геометрия #380 ждёт проверки сервера.
+**PRODUCT RECOVERY 2026-12-09 · P03**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) · [ТЗ #366](three-editors/START_HERE.md). Д1 в main через #445. Три редактора работают с одной локальной деталью v4. В #448 проверена копия при конфликте. Для #374 нужен выбор задачи ASA Lab #1460. Геометрия #380 ждёт проверки сервера.
 
-Проверенный снимок `integration/ui-core-unification` — `e8cc1c7f367dcebb2e4b84bd997eb70b0089a585`. Снимок `main` — `d103c8278b76a45027d27a1e5628e869847d91a3`. Перед работой сверить GitHub и [active-work](../spec/process/active-work.v1.json).
+Проверенный снимок `integration/ui-core-unification` — `5aa1724637b007c54b77c2e8f259ba6303a68ea2`. Снимок `main` — `d103c8278b76a45027d27a1e5628e869847d91a3`. Перед работой сверить GitHub и [active-work](../spec/process/active-work.v1.json).
 
 - R1–R5 подтверждены в пределах технической переносимости клиента. Три детали на D2-R2, одинаковые ссылки в двух оболочках и конфликт версий проверены. [#423](https://github.com/spikeal8-maker/ASA-CAD/pull/423) вошёл в main. #426 обновил пять зависимостей. #427 восстановил сохранение без randomUUID.
 - ASA Lab не подключён. В эксперименте с API и БД в памяти потребовались тестовый провайдер и изменение ограничения БД. Нужны штатные PostgreSQL и M3X. Сохранить three-d.
