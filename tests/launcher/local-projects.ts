@@ -456,7 +456,7 @@ function recoveryReader(entries: RawRecoveryEntry[], options: { absent?: boolean
   return { factory, calls };
 }
 
-await test('full backup exports every raw recovery record including server and orphan keys without migrating documents', async () => {
+await test('local backup preserves orphan records and never exposes another ASA Lab session', async () => {
   const storage = new MemoryStorage();
   const legacy = seedLegacy(storage);
   const records = [
@@ -468,10 +468,11 @@ await test('full backup exports every raw recovery record including server and o
   const { factory, calls } = recoveryReader(records);
   const backup = await collectLocalCadBackup(new LocalCadProjects(storage), { indexedDb: factory, origin: 'http://127.0.0.1:8099' });
   assert.equal(backup.version, 2);
-  assert.equal(backup.complete, true);
-  assert.deepEqual(backup.errors, []);
-  assert.equal(backup.recovery.status, 'read');
-  assert.deepEqual(backup.recovery.records, records);
+  assert.equal(backup.complete, false);
+  assert.equal(backup.errors.length, 1);
+  assert.equal(backup.recovery.status, 'partial');
+  assert.deepEqual(backup.recovery.records, [records[0], records[2]]);
+  assert.doesNotMatch(JSON.stringify(backup), /remote-project-id|server recovery bytes/);
   assert.equal(backup.entries[LEGACY_KEY], legacy.raw);
   assert.equal(backup.entries[`${LEGACY_KEY}:state`], legacy.envelope);
   assert.deepEqual(records, originalRecords);

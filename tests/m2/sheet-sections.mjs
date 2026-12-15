@@ -23,6 +23,7 @@ export function sheetChecks({p,hit,d,btn,wait,snap,touch,storage,prefix}){
     try{
       const data=JSON.parse(JSON.stringify(document,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
         ?Object.fromEntries(Object.entries(v).reverse()):v));
+      await q.route('**/api/class-join/me',r=>r.fulfill({json:{authenticated:true,student:{seatId:'section-editor'}}}));
       await q.route('**/api/projects/sections',r=>r.fulfill({json:{
         project:{id:'sections',moduleKey:'cad'},draft:{projectId:'sections',revision:4,document:data}
       }}));

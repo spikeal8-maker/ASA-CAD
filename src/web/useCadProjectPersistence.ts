@@ -4,6 +4,7 @@ import type { CadDocument } from '../contracts/document';
 import type { CadClientRoute } from '../browser/routes';
 import { CadEditorPersistence, type CadPersistenceApplication } from '../host/CadEditorPersistence';
 import { CadProjectSession } from '../host/CadProjectSession';
+import { HostedDraftAccess } from '../host/HostedDraftAccess';
 import {
   IndexedDbCadRecoveryStore,
   MemoryCadRecoveryStore,
@@ -30,13 +31,14 @@ export function useCadProjectPersistence(
     [initialDocument, overrides.projectHost],
   );
   const host = overrides.projectHost ?? standaloneHost!;
+  const hosted = route.kind === 'editor' && !!overrides.projectHost;
   const recovery = useMemo<CadRecoveryStore>(
     () => overrides.recoveryStore ?? (
       typeof globalThis.indexedDB !== 'undefined'
-        ? new IndexedDbCadRecoveryStore()
+        ? new IndexedDbCadRecoveryStore(globalThis.indexedDB, hosted ? 'asa-cad-hosted-recovery' : undefined)
         : new MemoryCadRecoveryStore()
     ),
-    [overrides.recoveryStore],
+    [overrides.recoveryStore, hosted],
   );
   const projectKey = overrides.projectKey ?? (
     route.kind === 'editor'
@@ -48,11 +50,12 @@ export function useCadProjectPersistence(
   const local = route.kind === 'local-editor' || (route.kind === 'standalone' && !overrides.projectHost);
   const session = useMemo(() => new CadProjectSession({
     projectKey, host, recovery,
+    hosted: hosted ? new HostedDraftAccess() : undefined,
     copyLocalDraft: local ? document => {
       const title = document.title.slice(0, 98) + ' (восстановлено)';
       new LocalCadProjects().importDocument({ ...document, title }, 'kompas');
     } : undefined,
-  }), [host, projectKey, recovery, local]);
+  }), [host, projectKey, recovery, local, hosted]);
 
   return useMemo(
     () => new CadEditorPersistence(application, session, standaloneHost ?? undefined),
