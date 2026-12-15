@@ -66,8 +66,9 @@ export function usePartSketchWorkspace(options: PartSketchWorkspaceOptions) {
     activateSketch,clearActiveSketch,clearTransientSelection: selection.clearTransientSelection,
     clearDimensionEdit: dimensions.clearDimensionEdit,
   });
-  // A05 v2 gate: KOMPAS passes through; Fusion fails closed without live camera registration at call time.
-  const gate=sketchGate({fusionActive:useEditorMode()==='fusion',documentId:document.documentId,sketchId:activeSketchId,reject:setNotice});
+  // Only a solid tree edit can run without a sketch camera in Fusion.
+  const gate=sketchGate({fusionActive:useEditorMode()==='fusion',documentId:document.documentId,sketchId:activeSketchId,
+    workspace:activeWorkspace,reject:setNotice});
   function cancelCommand(){
     cancelCmd({activeCommand,dimensionCreationMode:creation.dimensionCreation.mode,
       cancelDimensionCreation:creation.dimensionCreation.cancel,resetActiveTool:editing.resetActiveTool,

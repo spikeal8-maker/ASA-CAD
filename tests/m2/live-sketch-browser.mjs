@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { assertFinishedScene, checkFinishedRectangle } from './finished-sketch.mjs';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 
 const base = (process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/').replace(/\/$/, '');
@@ -32,7 +33,7 @@ async function createSketch(support = 'XY') {
   return id;
 }
 
-async function createRectangle() {
+async function createRectangle(setWidth = false) {
   await page.getByRole('button', { name: /Прямоугольник/i }).click();
   await page.locator('.k-content.k-collapsed, .k-content[data-panel-tab="params"]').waitFor();
   if (await page.locator('.k-content').count() === 0) await page.getByTitle('Параметры').click(); else if (await page.locator('.k-content[data-panel-tab="params"]').count() === 0) await page.getByRole('tab', { name: 'Параметры' }).click();
@@ -40,6 +41,7 @@ async function createRectangle() {
   await panel.waitFor();
   const width = panel.locator(':is(.numeric-field, .k-pp-row)').filter({ hasText: 'Ширина' }).locator('input');
   const height = panel.locator(':is(.numeric-field, .k-pp-row)').filter({ hasText: 'Высота' }).locator('input');
+  if (setWidth) await width.fill('60');
   assert.equal(await width.inputValue(), '60');
   assert.equal(await height.inputValue(), '40');
   await panel.locator('.parameter-actions button.primary, .k-pp-ok').click();
@@ -137,9 +139,13 @@ async function supportRegression(support) {
   await finishSketch();
   const { stage } = await waitReadOnly(id);
   assert.equal(await stage.getAttribute('data-sketch-support'), support);
+  await assertFinishedScene(page, support);
   await selectSketch(id);
   await editSelectedSketch(id);
   assert.equal(await page.locator('.cad-app').getAttribute('data-active-sketch-id'), id);
+  await createRectangle(true);
+  await finishSketch();
+  await checkFinishedRectangle(page, support);
 }
 
 try {
@@ -162,6 +168,7 @@ try {
   await firstFinished.stage.getByText('Ширина: 60 мм', { exact: true }).waitFor();
   await firstFinished.stage.getByText('Высота: 40 мм', { exact: true }).waitFor();
   await assertRectangleOverlay(firstFinished.overlay, 60, 40, 'finished 60×40');
+  await checkFinishedRectangle(page);
 
   await selectSketch(sketchId);
   const afterSelect = await saveAndRead();
@@ -186,6 +193,7 @@ try {
     document.querySelector('[data-testid="cad-sketch-overlay"]')?.getAttribute('data-overlay-source') === 'solver-preview'
   ));
   await assertRectangleOverlay(secondFinished.overlay, 80, 40, 'finished 80×40');
+  await assertFinishedScene(page);
 
   const finalSaved = await saveAndRead();
   const finalIdentity = sketchIdentity(finalSaved.document, sketchId);

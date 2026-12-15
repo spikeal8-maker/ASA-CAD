@@ -114,6 +114,34 @@ for (const [command, ok, exp, rej, mode, noDraft] of [
   ck.forEach(k => (outK[k] as () => unknown)());
   assert.equal(calls.length, 11, 'KOMPAS11 once');
   assert.equal(notices.length, b2, 'KOMPAS11 no notice');
+  // A solid tree dimension already identifies its target. It is the only
+  // numeric edit allowed here without a live sketch camera (#316).
+  const solid = sketchGate({ ...gid, fusionActive: true, workspace: 'solid', sketchId: null, reject });
+  const bound = gateAll(solid, editing, constraints, entityMutations, dimensions, creation);
+  calls.length = 0;
+  await dispatchCmd(solid, mkCtx('dimension.edit', null));
+  (bound.commitDimensionEdit as () => unknown)();
+  assert.deepEqual(calls, ['de', 'de'], 'dispatcher and panel commit the named solid dimension once each');
+  calls.length = 0;
+  await dispatchCmd(solid, mkCtx('sketch.line', null));
+  await dispatchCmd(solid, mkCtx(null, 'diameter'));
+  (bound.commitRectangle as () => unknown)();
+  (bound.applyFixedConstraint as () => unknown)();
+  (bound.dimensionCreation as { commit(): unknown }).commit();
+  for (const context of [{ workspace: 'sketch', sketchId: null }, { workspace: 'solid', sketchId: 'sk1' },
+    { workspace: 'sketch', sketchId: 'sk1' }, { workspace: 'solid', sketchId: null, documentId: '' }] as const) {
+    const closed = sketchGate({ ...gid, fusionActive: true, reject, ...context });
+    await dispatchCmd(closed, mkCtx('dimension.edit', null));
+    const panel = gateAll(closed, editing, constraints, entityMutations, dimensions, creation);
+    (panel.commitDimensionEdit as () => unknown)();
+  }
+  assert.deepEqual(calls, [], 'all other attempts still require a matching sketch camera');
+  const registered = reg(gid.documentId, gid.sketchId, () => true);
+  const sketch = sketchGate({ ...gid, fusionActive: true, workspace: 'sketch', reject });
+  await dispatchCmd(sketch, mkCtx('dimension.edit', null));
+  registered();
+  await dispatchCmd(sketch, mkCtx('dimension.edit', null));
+  assert.deepEqual(calls, ['de'], 'sketch dimension checks current registration on every attempt');
 }
 {
   const acts: string[] = [];

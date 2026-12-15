@@ -43,7 +43,12 @@ const persistence = new CadEditorPersistence(application, session, host);
 
 assert.equal(await persistence.hasPersistedDocument(), false);
 currentDocument = createEmptyCadDocument('part', { title: 'Saved Part' });
-const firstSave = await persistence.save();
+const firstWrite = persistence.save();
+// The first open may still be loading when the next edit arrives.
+currentDocument.title = 'Edited while opening';
+const firstSave = await firstWrite;
+assert.equal(currentDocument.title, 'Edited while opening');
+assert.equal((await host.load()).document.title, 'Saved Part', 'Save the snapshot taken at invocation');
 assert.equal(firstSave.revision, 1);
 assert.equal(session.getRevision(), 1);
 assert.equal(await persistence.hasPersistedDocument(), true);

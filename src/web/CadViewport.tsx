@@ -6,6 +6,7 @@ import { VIEWPORT_VISUAL_TOKENS } from './viewportTokens';
 import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
+import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
 import { applyViewportCameraPose, loadViewportPresentation } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
@@ -38,6 +39,7 @@ export interface CadViewportProps {
   model: CadRenderModel | null;
   /** Transient 2D Sketch overlay; separate from B-Rep. */
   sketchOverlay?: SketchOverlayModel | null;
+  sketchPlane?: CadPlaneName;
   selectionMode?: ViewportSelectionMode;
   onPick?: (pick: CadViewportPick) => void;
   /** Called only when multiple near-depth semantic targets compete under the cursor. */
@@ -58,15 +60,10 @@ interface ViewportInteractionBridge {
   setSelectedPlane(plane: CadPlaneName | null): void;
 }
 
-interface StoredCameraState {
-  position: readonly [number, number, number];
-  target: readonly [number, number, number];
-  up: readonly [number, number, number];
-}
-
 export function CadViewport({
   model,
   sketchOverlay = null,
+  sketchPlane,
   selectionMode = 'none',
   onPick,
   onPickCandidates,
@@ -92,7 +89,7 @@ export function CadViewport({
   const viewCommandRef = useRef(viewCommand);
   const appliedViewSequenceRef = useRef<number | null>(null);
   const interactionRef = useRef<ViewportInteractionBridge | null>(null);
-  const cameraStateRef = useRef<StoredCameraState | null>(null);
+  const cameraStateRef = useRef<ViewportCameraPose | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -253,17 +250,18 @@ export function CadViewport({
         const writeCameraState = () => {
           const currentHost = hostRef.current;
           if (!currentHost) return;
-          const position: [number, number, number] = [camera.position.x, camera.position.y, camera.position.z];
-          const target: [number, number, number] = [controls.target.x, controls.target.y, controls.target.z];
-          const up: [number, number, number] = [camera.up.x, camera.up.y, camera.up.z];
-          cameraStateRef.current = { position, target, up };
-          currentHost.dataset.cameraPosition = position.map((value) => value.toFixed(6)).join(',');
-          currentHost.dataset.cameraTarget = target.map((value) => value.toFixed(6)).join(',');
-          currentHost.dataset.cameraUp = up.map((value) => value.toFixed(6)).join(',');
-          currentHost.dataset.viewChangeCount = String(viewChangeCount);
+          cameraStateRef.current = storeViewportPose(currentHost, camera, controls.target, viewChangeCount);
         };
 
-        const render = () => renderer.render(scene, camera);
+        const project = sketchPlane && createPlaneProjection(host, camera, controls.target, sketchPlane);
+        const size = new THREE.Vector2();
+        const render = () => {
+          renderer.render(scene, camera);
+          if (project) {
+            renderer.getSize(size);
+            project(size.x, size.y);
+          }
+        };
         const onCameraChange = () => {
           viewChangeCount += 1;
           lighting.sync(camera, controls.target);
@@ -643,7 +641,7 @@ export function CadViewport({
       disposed = true;
       cleanup();
     };
-  }, [model, referenceKey, mode]);
+  }, [model, referenceKey, mode, sketchPlane]);
 
   const bounds = model
     ? [model.bounds.minX, model.bounds.minY, model.bounds.minZ, model.bounds.maxX, model.bounds.maxY, model.bounds.maxZ].join(',')

@@ -5,7 +5,7 @@ import {
   saveLocalDocument, waitSolvedOverlay,
 } from './M3BrowserHarness.mjs';
 import {
-  assertAngular, chooseAngularLines, rectangleLineIds, solvedAngle,
+  assertAngular, chooseAngularLines, drawFreeRectangleLines, rectangleLineIds, solvedAngle,
 } from './AngularDimensionBrowserHelpers.mjs';
 
 const browser = await launchM3Browser();
@@ -15,7 +15,7 @@ const apply = (page) => page.locator('.parameter-actions button.primary, .k-pp-o
 async function desktopLifecycle() {
   const { page, errors } = await newDesktopPage(browser);
   try {
-    await loadFixture(page, 'rectangle', 4);
+    await drawFreeRectangleLines(page);
     const { first, second } = await rectangleLineIds(page);
     const before = JSON.stringify(await saveLocalDocument(page));
 
@@ -80,6 +80,7 @@ async function searchCancelNoMutation() {
     await loadFixture(page, 'rectangle', 4);
     const { first, second } = await rectangleLineIds(page);
     const before = JSON.stringify(await saveLocalDocument(page));
+    assert.equal(JSON.parse(before).constraints.length, 8, 'Cancel must preserve the constrained Rectangle');
     search = page.getByRole('textbox', { name: /^Поиск (команд|по командам)$/ });
     await search.fill('Угловой размер');
     action = page.locator(':is(.command-search-results, .k-search-results) [data-command-id="dimension.angular"]');
@@ -92,6 +93,8 @@ async function searchCancelNoMutation() {
     const after = JSON.stringify(await saveLocalDocument(page));
     assert.equal(after, before, 'Cancel must leave CadDocument unchanged');
     assert.equal(JSON.parse(after).dimensions.length, 0);
+    await waitSolvedOverlay(page, 4, 'Angular cancel on Rectangle');
+    near(await solvedAngle(page, first, second), 90, 1e-6, 'Rectangle after Cancel');
     assertNoPageErrors(errors, 'Angular search Cancel');
   } finally { await page.close(); }
 }
@@ -99,7 +102,7 @@ async function searchCancelNoMutation() {
 async function mobileCreate() {
   const { context, page, errors } = await newTouchPage(browser);
   try {
-    await loadFixture(page, 'rectangle', 4);
+    await drawFreeRectangleLines(page, true);
     const { first, second } = await rectangleLineIds(page);
     await activateMobileTool(page, 'dimension.angular', 'Angular');
     await page.locator('.k-content.k-collapsed, .k-content[data-panel-tab="params"]').waitFor();

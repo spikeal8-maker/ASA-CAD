@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CadPartDocument, CadSketch } from '../contracts/document';
-import { CadViewport } from './CadViewport';
+import { CadViewport, type CadViewportProps } from './CadViewport';
+import { ViewportTriad } from './ViewportTriad';
 import { dimensionLabel, dimensionUnit } from './SketchDimensionPresentation';
 import { SketchSolveStatus } from './SketchSolveStatus';
 import { useActiveSketchSolveOverlay } from './useActiveSketchSolveOverlay';
@@ -8,15 +9,17 @@ import { SketchViewportFrameProvider } from './viewport/SketchViewportFrameConte
 import { resetSketchViewportState, sketchDisplayFrame } from './viewport/SketchViewportGeometry';
 import { resolveSketchWorkplaneProjection } from './viewport/SketchWorkplaneProjection';
 
-export interface SketchReadOnlyStageProps {
+export interface SketchReadOnlyStageProps extends Pick<CadViewportProps,
+  'viewCommand' | 'selectionMode' | 'onPick' | 'selectedPlane' | 'onPlaneSelect' | 'selectedBodyId' | 'onBodySelect'> {
   document: Readonly<CadPartDocument>;
   sketch: Readonly<CadSketch>;
   revisionToken: number;
 }
 
 /** Read-only presentation of one persisted Sketch outside an edit-session. */
-export function SketchReadOnlyStage({ document, sketch, revisionToken }: SketchReadOnlyStageProps) {
+export function SketchReadOnlyStage({ document, sketch, revisionToken, ...bindings }: SketchReadOnlyStageProps) {
   const projection = resolveSketchWorkplaneProjection(sketch.support);
+  const plane = projection.kind === 'origin-plane' ? projection.support : undefined;
   const viewport = resetSketchViewportState();
   const frame = sketchDisplayFrame(viewport);
   const solve = useActiveSketchSolveOverlay({
@@ -30,7 +33,8 @@ export function SketchReadOnlyStage({ document, sketch, revisionToken }: SketchR
   return (
     <SketchViewportFrameProvider frame={frame}>
       <div
-        className="part-model-stage"
+        className="part-model-stage kompas-finished-sketch"
+        data-selected-base-plane={bindings.selectedPlane ?? ''}
         data-testid="part-model-stage"
         data-sketch-context="read-only"
         data-sketch-id={sketch.id}
@@ -41,16 +45,13 @@ export function SketchReadOnlyStage({ document, sketch, revisionToken }: SketchR
         data-sketch-view-center={viewport.center.join(',')}
         data-selected-sketch-entity-id=""
       >
-        <div className="origin-widget" aria-label="Ориентация">
-          <span className="axis-z">Z</span>
-          <span className="axis-x">X</span>
-          <span className="axis-y">Y</span>
-        </div>
-        <div className="stage-grid" />
-        <CadViewport model={null} sketchOverlay={solve.overlay} />
+        <CadViewport {...bindings} model={null} referencePlanes={document.origin.planes}
+          sketchPlane={plane} sketchOverlay={plane ? solve.overlay : null} />
+        <ViewportTriad />
         <div className="sketch-solve-hud" data-testid="sketch-readonly-hud">
           <strong>{sketch.name}</strong>
           <span data-testid="sketch-readonly-support">Опора: {sketch.support}</span>
+          {!plane && <span>Плоскость опоры недоступна для показа контура</span>}
           {dimensions.map((dimension) => (
             <span key={dimension.id} data-dimension-id={dimension.id}>
               {dimensionLabel(dimension.name, dimension.type)}: {dimension.value} {dimensionUnit(dimension.type)}

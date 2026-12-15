@@ -3,20 +3,11 @@ import type {ParameterPanelProps} from '../ParameterPanel';
 import {action,run} from './liveActions';
 import {LiveIcon} from './LiveIcon';
 import {useFusionCirclePresentation} from './FusionCircleParameters';
+import {focusCadEditor} from '../CadKeyboardHandler';
+import {names, constraintHints} from './LiveParameterLabels';
 type Props={panel:ParameterPanelProps;fallback:React.ReactNode;embedded?:boolean;dimensionEditUnit?:string};
-const names:Record<string,string>={'part.sketch.create':'Создать эскиз','sketch.line':'Отрезок','sketch.arc':'Дуга','sketch.rectangle':'Прямоугольник','sketch.circle':'Окружность','part.extrude':'Выдавливание','part.cutExtrude':'Выдавливание — вырез','part.fillet':'Скругление','dimension.edit':'Изменить размер'};
 function Field({name,children}:{name:string;children:React.ReactNode}){return <label className="live-param-row"><span>{name}</span><div>{children}</div></label>;}
 function Numeric({name,value,onChange,unit='мм'}:{name:string;value:number;onChange:(n:number)=>void;unit?:string}){return <Field name={name}><input type="number" step="any" aria-label={name} value={Number.isFinite(value)?value:''} onChange={e=>onChange(e.target.value===''?NaN:Number(e.target.value))}/><small>{unit}</small></Field>;}
-const constraintHints:Record<string,string>={
- 'constraint.coincident':'Укажите две конечные точки, которые должны совпадать.',
- 'constraint.parallel':'Последовательно выберите два отрезка.',
- 'constraint.perpendicular':'Последовательно выберите два отрезка.',
- 'constraint.tangent':'Выберите отрезок и окружность.',
- 'constraint.concentric':'Выберите две окружности с общим центром.',
- 'constraint.equal':'Выберите два отрезка одинаковой длины.',
- 'constraint.symmetric':'Укажите две точки, затем отрезок — ось симметрии.',
- 'constraint.pointOnCurve':'Укажите конец одного отрезка, затем другой отрезок.',
-};
 export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUnit=''}:Props){
  const [collapsed,setCollapsed]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null),[busy,setBusy]=useState(false);
  const box=useRef<HTMLElement>(null),drag=useRef<{dx:number;dy:number}|null>(null);
@@ -52,7 +43,13 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
   content=<><Field name="Объект"><span>{d.targetKind==='line-pair'?(d.secondaryEntityId?'Выбраны два отрезка':'Выберите два отрезка'):d.targetKind==='circle'?'Окружность':d.targetKind==='arc'?'Дуга':'Отрезок'}</span></Field><Numeric name={angular?'Угол':'Размер'} value={d.value} onChange={d.setValue} unit={angular?'°':'мм'}/><p className="live-param-note">Изменение размера перестраивает геометрию эскиза.</p></>;
   submit=async()=>{await d.commit();};valid=d.canCommit;
  }else if(id==='dimension.edit'){
-  content=<Numeric name="Значение" value={p.dimensionEditValue} onChange={p.setDimensionEditValue} unit={dimensionEditUnit}/>;submit=p.onDimensionEdit;valid=Number.isFinite(p.dimensionEditValue)&&p.dimensionEditValue>0;
+  content=<Numeric name="Значение" value={p.dimensionEditValue} onChange={p.setDimensionEditValue} unit={dimensionEditUnit}/>;
+  valid=Number.isFinite(p.dimensionEditValue)&&p.dimensionEditValue>0;
+  // Return focus before disabling or unmounting the field. Otherwise the next
+  // shortcut targets the page body and never reaches the CAD keyboard handler.
+  const {onDimensionEdit, onCancel}=p;
+  submit=()=>{focusCadEditor(box.current);return onDimensionEdit();};
+  p={...p,onCancel:()=>{focusCadEditor(box.current);onCancel();}};
  }else if(constraintHints[id]){
   content=<><p className="live-param-note">{constraintHints[id]}</p><p className="live-param-note">Esc отменяет выбор.</p></>;
  }
