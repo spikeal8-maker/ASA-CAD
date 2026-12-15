@@ -2,9 +2,9 @@
 
 ## Действующая точка · 15 декабря 2026
 
-**PRODUCT RECOVERY 2026-12-09 · P03 · M3X**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) · [ТЗ #366](three-editors/START_HERE.md). При потере ответа #375 повторно отправляет исходную операцию из той же сессии. Новая правка получает отдельный идентификатор. До выпуска проверяется ускорение повторного открытия Д1. #374 и серверная часть M3X открыты.
+**PRODUCT RECOVERY 2026-12-09 · P03 · проверка выпуска**. [Full Repository Health Audit](FULL_REPOSITORY_HEALTH_AUDIT.md) · [ТЗ #366](three-editors/START_HERE.md). В #440 проверен повтор кнопки сохранения. Повторное открытие того же локального проекта может использовать освобождённый экземпляр OpenCascade до 10 секунд. До переноса Д1 в main нужен аудит. Реальный M3X и #374 открыты.
 
-Проверенный снимок `integration/ui-core-unification` — `fc18eda3a04ff01ed7b56a9ab350c2180c90d996`. Снимок `main` — `4551d2370080b41a737b9448c80bbbdf36f813be`. Перед работой сверить GitHub и [active-work](../spec/process/active-work.v1.json).
+Проверенный снимок `integration/ui-core-unification` — `bacf10a5d593e51b13b10498543603aba8481f28`. Снимок `main` — `4551d2370080b41a737b9448c80bbbdf36f813be`. Перед работой сверить GitHub и [active-work](../spec/process/active-work.v1.json).
 
 - R1–R5 подтверждены в пределах технической переносимости клиента. Три детали на D2-R2, одинаковые ссылки в двух оболочках и конфликт версий проверены. [#423](https://github.com/spikeal8-maker/ASA-CAD/pull/423) вошёл в main. #426 обновил пять зависимостей. #427 восстановил сохранение без randomUUID.
 - Действующий ASA Lab не подключён. В браузере проверены клиент и имитация HTTP API. Отдельно нужны совместные примеры M3X, провайдер и проверка учебного процесса. Отключать three-d нельзя.

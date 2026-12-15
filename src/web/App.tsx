@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useCadApplicationSession } from './useCadApplicationSession';
 import { EditorNavigation } from './launcher/CadNavigation';
 import { EditorStartup, useEditorStartup } from './launcher/EditorStartup';
-import { currentCadClientRoute } from '../browser/routes';
 import { createEmptyCadDocument, type CadDocumentKind } from '../contracts/document';
 import { useDevFixture } from './useDevFixture';
 import { useCadProjectPersistence, type CadProjectPersistenceOverrides } from './useCadProjectPersistence';
@@ -29,9 +28,8 @@ import { partPanelProps } from './partPanelProps';
 import { Asa3DEditor } from './vassalite/Asa3DEditor';
 export function App(props: CadProjectPersistenceOverrides) {
   const mode = useEditorMode();
-  const route = useMemo(currentCadClientRoute,[]);
+  const { route, initialDocument, runtime, app, revisionToken } = useCadApplicationSession();
   const devFixture=route.kind==='dev-part'?route.fixture:null;
-  const { initialDocument, runtime, app, revisionToken } = useCadApplicationSession();
   const persistence = useCadProjectPersistence(app, initialDocument, route, props);
   const shortcutRegistry = useMemo(() => new ShortcutRegistry(), []);
   const [activePanel, setActivePanel] = useState<'tree' | 'parameters' | 'tools' | 'closed'>('tree');

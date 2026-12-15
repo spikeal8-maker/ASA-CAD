@@ -47,6 +47,7 @@ class RecordingRuntime implements CadRuntimeAdapter {
   dispose() { this.disposed++; }
 }
 function harness(deferLoad = false) {
+  const releases: number[] = [];
   const runtime = new RecordingRuntime();
   const loadGate = deferred<void>();
   const rendered: Readonly<CadDocument>[] = [];
@@ -65,9 +66,9 @@ function harness(deferLoad = false) {
   const loader = new LazyCadRuntimeLoader(() => capabilities, async () => {
     loads++;
     if (deferLoad) await loadGate.promise;
-    return { runtime, render };
+    return { runtime, render, releaseKernel: () => { releases.push(runtime.disposed); } };
   });
-  return { adapter: new BrowserPartRuntimeAdapter(loader), runtime, loadGate, rendered, get loads() { return loads; } };
+  return { adapter: new BrowserPartRuntimeAdapter(loader), runtime, loadGate, rendered, releases, get loads() { return loads; } };
 }
 // The deferred seam uses only deterministic Promise turns, not wall-clock sleeps.
 async function entered(count: () => number, expected: number) {
@@ -168,6 +169,8 @@ await check('same-document rebuild keeps an immutable last valid model', async (
   assert.equal(h.adapter.getRenderModel(document)?.bounds.maxZ, 7);
   assert.equal(original.bounds.maxZ, 2, 'published DTO must remain detached from runtime mutation');
   h.adapter.dispose();
+  h.adapter.dispose();
+  assert.deepEqual(h.releases, [1], 'release once and only after disposing shapes');
 });
 await check('no-BRep replacement invalidates older loaded requests', async () => {
   const h = harness(), a = part('A'), empty = createEmptyCadDocument('part');
@@ -192,6 +195,18 @@ await check('dispose during shared lazy load releases exactly one instance', asy
   assert.equal(h.runtime.builds.length, 0);
   assert.equal(h.adapter.getLoadState().status, 'idle');
   assert.equal(h.adapter.getRenderModel(document), null);
+});
+await check('a previous successful frame cannot release a kernel during a new rebuild', async () => {
+  const h = harness(), doc = part('A');
+  const first = h.adapter.recompute(doc);
+  await entered(() => h.runtime.builds.length, 1);
+  h.runtime.builds[0].gate.resolve(clean()); await first;
+  const next = settle(h.adapter.recompute(doc));
+  await entered(() => h.runtime.builds.length, 2);
+  h.adapter.dispose();
+  h.runtime.builds[1].gate.resolve(clean());
+  rejected(await next);
+  assert.deepEqual(h.releases, []);
 });
 await check('dispose during runtime wait cannot republish render', async () => {
   const h = harness(), document = part('A');
