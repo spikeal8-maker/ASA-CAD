@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
+import { verifySolidDimension } from './solid-dimensions.mjs';
 
 const home = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/').href;
 assert.ok(![8094, 8098, 8099].includes(Number(new URL(home).port)), 'Use the isolated CI origin, never an installed D2 origin');
@@ -147,6 +148,8 @@ try {
     assert.equal((await stored(id)).raw, saved.raw);
     await homeButton().click(); await atHome();
   });
+  await step('KOMPAS and Fusion edit the same solid dimension without a sketch camera', () =>
+    verifySolidDimension(page, { create, createSketch, stored, homeButton, atHome, atEditor }));
   assert.deepEqual(report.pageErrors, []); assert.deepEqual(report.failedRequests, []);
   report.status = 'PASS';
 } catch (error) {

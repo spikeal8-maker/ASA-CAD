@@ -124,7 +124,7 @@
     "src/web/App.tsx": 13651,
     "src/web/CadViewport.tsx": 27283,
     "src/web/ParameterPanel.tsx": 8598,
-    "src/web/usePartSketchWorkspace.ts": 6698,
+    "src/web/usePartSketchWorkspace.ts": 6692,
     "src/web/usePartSelectionController.ts": 3211,
     "src/web/useSketchEditingController.ts": 7845,
     "src/web/useSketchDimensionController.ts": 3758,
