@@ -226,6 +226,8 @@ export interface CadCommandMap {
     end: 'blind' | 'through-all';
     /** Optional world-axis side for a blind cut measured from the local stock surface. */
     entrySide?: 'min' | 'max';
+    bottom?: import('./boreBottom').BoreBottom;
+    coneAngle?: number;
     entryPosition?: number;
     distance?: number;
   };

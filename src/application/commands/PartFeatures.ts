@@ -1,3 +1,4 @@
+import { tipLength } from '../../contracts/boreBottom';
 import type { CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
 import { boxAvailability, boxExtrusion } from './BoxFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
@@ -57,7 +58,11 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
       }
-      const {entrySide,end}=command.payload;
+      const {entrySide,end,bottom,coneAngle}=command.payload;
+      if(bottom!==undefined||coneAngle!==undefined){
+        if(!entrySide||end!=='blind'||(bottom!=='cone'&&coneAngle!==undefined))throw Error('Проверьте параметры дна отверстия.');
+        tipLength(1,bottom,coneAngle);
+      }
       if(entrySide!==undefined&&(end!=='blind'||(entrySide!=='min'&&entrySide!=='max')))
         throw Error('Проверьте сторону глухого выреза.');
       if (end === 'blind' && (!Number.isFinite(command.payload.distance) || !command.payload.distance || command.payload.distance <= 0)) {

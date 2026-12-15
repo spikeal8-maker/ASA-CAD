@@ -34,6 +34,7 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
   const [diameter,swap]=useState(false);
   const line=isLinear(g), rect=t==='rectangle' || t==='ellipse', circle=t==='circle'||t==='polygon'||t==='arc';
   const bore=edit?hiddenBore(g):undefined;
+  const [cone,chooseCone]=useState(!!bore?.coneAngle);
   const direct = !line && !rect && !circle && !bore;
   const length = b && distance(a,b);
   const abs = rect && b ? delta(a,b) : undefined;
@@ -55,7 +56,7 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
       const p=position(0);
       let next:Point[];
       if (direct || coords) next=Array.from({ length:count },(_,i)=>position(i));
-      else if (bore) next=bore.resize(p,num('depth'));
+      else if (bore) next=bore.resize(p,num('depth'),cone?num('coneAngle'):null);
       else if (rect) {
         const width=num('width'), height=num('height');
         if (width<=0 || height<=0) throw Error('Размеры должны быть положительными');
@@ -112,7 +113,14 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
     <div className="kd-subtitle">{circle || t==='ellipse' ? 'Центр' : count===1 ? 'Положение' : 'Первая точка'} · мм</div>
     <XY i={0} p={a}/>
     {direct || coords ? Array.from({length:count-1},(_,i)=><XY key={i} i={i+1} p={points[i+1]}/>) :
-      bore?<Numeric name="depth" label="Глубина отверстия, мм" value={bore.depth}/>:
+      bore?<>
+        <Numeric name="depth" label="Глубина отверстия, мм" value={bore.depth}/>
+        <label>Дно отверстия<select aria-label="Дно отверстия" value={cone?'cone':'flat'} onChange={e=>chooseCone(e.target.value==='cone')}>
+          <option value="flat">Плоское</option><option value="cone">Коническое</option>
+        </select></label>
+        {cone&&<><Numeric name="coneAngle" label="Угол конуса, °" value={bore.coneAngle??120}/>
+          <small>Глубина задаёт длину цилиндра до начала конуса.</small></>}
+      </>:
       rect ? <>
         <Numeric name="width" label={t==='ellipse'?'Полуось X':'Ширина'} value={abs && Math.abs(abs[0])}/>
         <Numeric name="height" label={t==='ellipse'?'Полуось Y':'Высота'} value={abs && Math.abs(abs[1])}/>

@@ -2,29 +2,41 @@ import type { DrawingLoop } from '../../../application/DrawingContours';
 import type { DrawingCuts } from '../../../application/DrawingCuts';
 import type { Point } from '../../../contracts/drafting';
 import type { CadRenderModel } from '../../../contracts/render';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { CadPartDocument } from '../../../contracts/document';
+import { sections, SectionPreview } from './SectionPreview';
 import { CadViewport, type CadViewportViewCommand } from '../../CadViewport';
 
 const orientations={isometric:'Изометрия',front:'Спереди',back:'Сзади',top:'Сверху',bottom:'Снизу',left:'Слева',right:'Справа'};
 
-function Preview({model}:{model:CadRenderModel}){
+function Preview({model,part}:{model:CadRenderModel;part:CadPartDocument}){
+  const choices=useMemo(()=>sections(model,part),[model,part]);
+  const [which,pick]=useState(-1);
+  const slice=choices[which];
   const [pose,set]=useState<CadViewportViewCommand>({sequence:0,view:'isometric'});
   return <>
-    <CadViewport model={model} viewCommand={pose}/>
+    {slice?<SectionPreview key={which} model={model} {...slice}/>:<CadViewport model={model} viewCommand={pose}/>}
     <div className="kd-inspect-view">
-      <select aria-label="Ориентация модели" value={pose.view}
-        onChange={e=>set({sequence:pose.sequence+1,view:e.target.value as keyof typeof orientations})}>
+      <select aria-label="Ориентация модели" value={slice?'section-'+which:pose.view}
+        onChange={e=>{
+          const name=e.target.value;
+          if(name.startsWith('section-'))pick(Number(name.slice(8)));
+          else {pick(-1);set({sequence:pose.sequence+1,view:name as keyof typeof orientations});}
+        }}>
         {Object.entries(orientations).map(([v,label])=><option key={v} value={v}>{label}</option>)}
+        <optgroup label="Сечения модели">
+          {choices.map((s,i)=><option key={i} value={'section-'+i}>{s.name}</option>)}
+        </optgroup>
       </select>
-      <button title="Вернуть выбранный вид" aria-label="Вернуть выбранный вид"
-        onClick={()=>set({...pose,sequence:pose.sequence+1})}>↶</button>
+      {slice?<button onClick={()=>pick(-1)} aria-label="Вернуть модель">3D</button>:<button title="Вернуть выбранный вид" aria-label="Вернуть выбранный вид"
+        onClick={()=>set({...pose,sequence:pose.sequence+1})}>↶</button>}
     </div>
   </>;
 }
 import { ContourDiagram, mm, size } from './ContourDiagram';
 
-export function SolidInspection({model,selected,dimensions,choose,loops,outer,excluded,cuts,active,busy,issues,conflicts}:{
-  model?:CadRenderModel;selected?:Map<DrawingLoop,string>;dimensions:string;choose:(l:DrawingLoop)=>void;
+export function SolidInspection({model,part,selected,dimensions,choose,loops,outer,excluded,cuts,active,busy,issues,conflicts}:{
+  model?:CadRenderModel;part?:CadPartDocument;selected?:Map<DrawingLoop,string>;dimensions:string;choose:(l:DrawingLoop)=>void;
   loops:DrawingLoop[];outer?:DrawingLoop;excluded:Point[][];cuts:DrawingCuts;active:DrawingLoop[];busy:boolean;
   issues:string[];conflicts:DrawingLoop[];
 }){
@@ -32,7 +44,7 @@ export function SolidInspection({model,selected,dimensions,choose,loops,outer,ex
   const approximate=[...(selected?selected.keys():[outer]),...active].some(l=>l&&[...l.sources].some(e=>e.type==='ellipse'));
   return <div className="kd-solid-inspect">
     <div className="kd-solid-stage" aria-busy={busy}>
-      {model?<Preview model={model}/>:<ContourDiagram {...{loops,outer,excluded,cuts}} holes={active} selected={selected}
+      {model&&part?<Preview model={model} part={part}/>:<ContourDiagram {...{loops,outer,excluded,cuts}} holes={active} selected={selected}
         choose={choose}/>}
     </div>
     <div className="kd-solid-info">{b?<><b>Габариты XYZ, мм</b> {[b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ].map(mm).join(' × ')}</>:
