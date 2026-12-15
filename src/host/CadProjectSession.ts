@@ -1,5 +1,6 @@
 import type { CadProjectHost } from '../contracts/application';
 import { createCadMutationId } from './CadMutationId';
+import { sameJsonValue } from './sameJsonValue';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
 import { PendingRecoveryError, sameRecovery, type CadRecoveryRecord, type CadRecoveryStore } from './CadRecoveryStore';
 
@@ -27,6 +28,7 @@ export class CadProjectSession {
   private revision: number | null = null;
   private revisionEpoch = 0;
   private ownPending: CadRecoveryRecord | null = null;
+  private replaceableOnOpen: CadRecoveryRecord | null = null;
   private copied: CadRecoveryRecord | null = null;
 
   constructor(private readonly options: CadProjectSessionOptions) {
@@ -43,6 +45,12 @@ export class CadProjectSession {
       this.options.recovery.load(this.options.projectKey),
     ]);
     this.revisionEpoch += 1;
+    // A new epoch cannot replay a previous request implicitly. A server save
+    // may replace only this session's slot or a snapshot already present remotely.
+    this.replaceableOnOpen = !this.options.copyLocalDraft && recovery &&
+      (sameRecovery(this.ownPending ?? this.replaceableOnOpen, recovery) ||
+        (remote.revision > recovery.baseRevision && sameJsonValue(remote.document, recovery.document)))
+      ? recovery : null;
     this.ownPending = null;
     this.revision = remote.revision;
     return { document: remote.document, revision: remote.revision, recovery };
@@ -68,8 +76,18 @@ export class CadProjectSession {
       pendingMutationId: mutationId,
     };
 
-    await this.options.recovery.save(record, this.options.copyLocalDraft ? this.ownPending : undefined);
-    if (epoch === this.revisionEpoch) this.ownPending = record;
+    try {
+      await this.options.recovery.save(record, pending ?? this.replaceableOnOpen);
+    } catch (error) {
+      if (error instanceof PendingRecoveryError && !this.options.copyLocalDraft) {
+        throw new Error('В этом проекте есть неподтверждённый черновик. Проверьте исходную вкладку. Текущие изменения остались открыты.');
+      }
+      throw error;
+    }
+    if (epoch === this.revisionEpoch) {
+      this.ownPending = record;
+      this.replaceableOnOpen = null;
+    }
     return this.submit(record, mutationId, epoch);
   }
 
@@ -123,8 +141,10 @@ export class CadProjectSession {
 
   async discardRecovery(): Promise<void> {
     const previous = this.ownPending;
+    const replaceable = this.replaceableOnOpen;
     await this.options.recovery.clear(this.options.projectKey);
     if (this.ownPending === previous) this.ownPending = null;
+    if (this.replaceableOnOpen === replaceable) this.replaceableOnOpen = null;
   }
 
   private acknowledgeRevision(revision: number, epoch: number): void {
