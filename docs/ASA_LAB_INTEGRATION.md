@@ -138,15 +138,15 @@ interface CadProjectHost {
     baseRevision: number;
     mutationId: string;
   }): Promise<{ revision: number }>;
-  saveSnapshot(imageDataUrl: string, sourceRevision: number): Promise<void>;
+  saveSnapshot?(input: { imageDataUrl: string; sourceRevision: number }): Promise<void>;
 }
 ```
 
 In standalone mode this is backed by fixtures/local storage/IndexedDB.
 
-In ASA Lab mode it maps to existing Project Core open/draft/snapshot/version APIs.
+The ASA Lab client adapter targets Project Core open, draft and snapshot APIs. Portal compatibility still requires the M3X tests.
 
-For Assembly documents the ASA Lab host also resolves pinned component project versions referenced by the assembly document.
+Version viewing and resolving pinned Assembly component versions are separate requirements, outside the current adapter.
 
 ## Part/Assembly persistence
 

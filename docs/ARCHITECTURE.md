@@ -225,11 +225,11 @@ interface CadProjectHost {
     baseRevision: number;
     mutationId: string;
   }): Promise<{ revision: number }>;
-  saveSnapshot(imageDataUrl: string, sourceRevision: number): Promise<void>;
+  saveSnapshot?(input: { imageDataUrl: string; sourceRevision: number }): Promise<void>;
 }
 ```
 
-Additional Assembly host capability resolves referenced/pinned component project versions without exposing ASA Lab persistence internals to geometry code.
+The planned Assembly host capability must resolve pinned component versions without exposing ASA Lab persistence internals to geometry code.
 
 Standalone mode provides a local host. Production provides an ASA Lab adapter. Product UI must use the session/host boundary rather than inventing a separate persistence path per document editor.
 
