@@ -58,6 +58,28 @@ try{
     left:triangle([135,100],[185,100],[135,140])
   }),/Несовместимые проекции/);
   const projects=new LocalCadProjects(new Memory());
+  // A second transverse bore must not disappear inside an existing cut.
+  const pair=createEmptyCadDocument('fragment');
+  const extra=e('circle',[60,110],[63,110]);
+  pair.entities=[base,front,hole,extra,bore];
+  const both=()=>{
+    const p=drawingContours(pair.entities).loops;
+    const face=p.find(l=>l.sources.has(front))!;
+    return {top:view(base),front:{outer:face,holes:interiorLoops(p,face).holes}};
+  };
+  const id=projects.importDocument(pair,'kompas'),partId=crypto.randomUUID();
+  const valid=projectionSolid('Пара',both());
+  projects.copyDraft(valid,partId,valid.title,'kompas',{id,doc:pair,recipe:{...recipe,views:selectedViews(both())}});
+  const reports:string[]=[];
+  const pairEditor=linkedDrawingHost(projects,id,()=>'kompas',msg=>reports.push(msg),volume);
+  for(const [rev,x] of [85,88,80].entries()){
+    extra.points=[[x,110],[x+3,110]];
+    assert.throws(()=>projectionSolid('Конфликт',both()),/пересекаются|вложенные/);
+    await pairEditor.save({document:pair,baseRevision:rev,mutationId:crypto.randomUUID()});
+    assert.match(reports.at(-1)!,/пересекаются|вложенные/);
+    assert.equal(projects.link(partId)?.revision,0);
+    assert.equal((await projects.host(partId,'kompas').load()).revision,0);
+  }
   const source=projects.importDocument(doc,'kompas'),target=crypto.randomUUID();
   projects.copyDraft(generated,target,generated.title,'fusion',{id:source,doc,recipe});
   const read=async()=>{const {document}=await projects.host(target,'fusion').load();assert.ok(document.kind==='part');return document;};
@@ -92,7 +114,9 @@ try{
   await save(5);
   const snapshot=await projects.host(other,'kompas').load();
   doc.title='Оформление';
-  await save(6);
+  await projects.host(source,'kompas').save({document:doc,baseRevision:6,mutationId:crypto.randomUUID()});
+  await linkedDrawingHost(projects,other,()=>'kompas',msg=>messages.push(msg),volume).load();
+  assert.match(messages.at(-1)!,/Связь обновлена/);
   assert.equal((await projects.host(other,'kompas').load()).revision,snapshot.revision);
   assert.equal(projects.link(other)?.revision,7);
   const manual=projects.host(other,'kompas');

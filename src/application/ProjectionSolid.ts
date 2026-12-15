@@ -84,6 +84,12 @@ export function projectionSolid(title:string,views:ProjectionSet){
     if(!view)continue;
     const box=loopBox(view.outer);
     const map=(c:DrawingLoop)=>c.entities.map(e=>placed(e,box,name==='left'));
+    // A series of independent OCC cuts can silently merge intersecting bores,
+    // or absorb one bore inside another. Validate the whole view first.
+    if(view.holes.length){
+      if(view.holes.some(h=>h.loop.area>=view.outer.loop.area))throw Error('Проверьте выбор внешнего контура.');
+      buildSketchProfile(profileSketch([view.outer,...view.holes].flatMap(map)));
+    }
     const margin=Math.max(1,box.width,box.height)*.1;
     // A plain bounding rectangle adds no material restriction.
     if(view.outer.entities.length!==4||!view.outer.entities.every(e=>e.type==='line'&&
