@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { cadEditorPath, cadViewerPath, cadPartDevFixturePath, parseCadClientRoute } from '../../src/browser/routes';
 import { CAD_LAUNCHER_PATH, CAD_MODES, cadBasePath, cadPath, isLocalCadProjectId, localCadEditorPath, unmountCadPath } from '../../src/browser/editorModes';
 
@@ -28,7 +29,10 @@ await test('local editor URLs preserve project identity and mode without navigat
 });
 
 await test('existing server project, version and development routes keep their meaning', () => {
+  const release = JSON.parse(readFileSync(new URL('../../release/manifest.json', import.meta.url), 'utf8'));
   for (const id of ['project-1580', 'деталь №1', 'class/a']) {
+    assert.equal(cadEditorPath(id), release.editorRoute.replace(':projectId', encodeURIComponent(id)));
+    assert.equal(cadViewerPath(id), release.viewerRoute.replace(':versionId', encodeURIComponent(id)));
     assert.deepEqual(parseCadClientRoute(cadEditorPath(id)), { kind: 'editor', projectId: id });
     assert.deepEqual(parseCadClientRoute(cadViewerPath(id)), { kind: 'viewer', versionId: id });
   }

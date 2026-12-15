@@ -386,7 +386,7 @@ Target identity:
 ```text
 moduleKey: cad
 projectType: cad-document
-schemaVersion: 3
+schemaVersion: 4
 editorRoute: /cad/projects/:projectId
 viewerRoute: /cad/view/:versionId
 ```

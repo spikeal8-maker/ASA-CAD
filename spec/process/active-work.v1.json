@@ -57,7 +57,10 @@
     ],
     "debtOwner": "Technical controller and the next responsible editor/runtime owner",
     "debtGate": "NO_FROZEN_GROWTH; EXTRACT_BEFORE_NEW_RESPONSIBILITY; RESOLVE_BEFORE_NEXT_MILESTONE_BOUNDARY",
-    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY"
+    "evidencePublication": "PUBLIC_AGGREGATES_ONLY; ORIGINAL_EVIDENCE_RETAINED_PRIVATELY",
+    "pr": 429,
+    "mergeSha": "641e1ceb9c4aa26c5b27df528c8daafc1c518ef9",
+    "acceptedCandidateSha": "ee5216437012eadb183090dacdbed470940a6367"
   },
   "previousFullRepositoryHealthAudit": {
     "outcome": "YELLOW_ACCEPTED",
@@ -309,7 +312,7 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "13c310f82d61e3078c4fdfc9fc62dd1f415b1915",
+    "integrationHead": "641e1ceb9c4aa26c5b27df528c8daafc1c518ef9",
     "mainHead": "15342f5c45cd9b88d56c78ca0a38078a23c26459",
     "verifiedOn": "2026-12-15",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
@@ -526,12 +529,15 @@
       ],
       "acceptance": "One shared v4 part, 60x40x10 mm, one-step undo, 60 to 80 mm, 24000 to 32000 mm3, same sketch across three shells."
     },
-    "currentIssue": 372,
+    "currentIssue": 376,
     "lab": {
       "inspectedSha": "8c583852b8bb4fb5d8f2c8bd5c3e282801674ab1",
       "liveIntegration": "NOT_RUN",
       "requires": "Separate Project Core provider and M3X acceptance, portal authorization and regression of existing three-d projects."
     },
-    "ownerVisualParity": "PENDING"
+    "ownerVisualParity": "PENDING",
+    "completedOnIntegration": [
+      372
+    ]
   }
 }
