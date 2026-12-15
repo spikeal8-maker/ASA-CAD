@@ -7,7 +7,8 @@ export function size(loop:DrawingLoop){
   const b=loopBox(loop);
   return mm(b.width)+' × '+mm(b.height);
 }
-export function ContourDiagram({loops,outer,holes,excluded,choose,selected}:{
+export function ContourDiagram({loops,outer,holes,excluded,choose,selected,cuts}:{
+  cuts?:import('../../../application/DrawingCuts').DrawingCuts;
   selected?:Map<DrawingLoop,string>;loops:DrawingLoop[];outer?:DrawingLoop;holes:DrawingLoop[];excluded:Point[][];choose:(item:DrawingLoop)=>void;
 }){
   let x=Infinity,y=Infinity,r=-Infinity,t=-Infinity;
@@ -19,7 +20,7 @@ export function ContourDiagram({loops,outer,holes,excluded,choose,selected}:{
   return <svg viewBox={[x-pad,-t-pad,r-x+2*pad,t-y+2*pad].join(' ')} aria-label="Контуры чертежа">
     <g transform="scale(1 -1)">
       {loops.map((c,i)=><polygon key={i} points={c.loop.outline.join(' ')} vectorEffect="non-scaling-stroke"
-        onClick={()=>choose(c)} className={(selected?selected.has(c):outer===c)?'outer':holes.includes(c)?'hole':'unused'}>
+        onClick={()=>choose(c)} className={(selected?selected.has(c):outer===c)?'outer':holes.includes(c)?cuts?.has(c)?'hole pocket':'hole':'unused'}>
         <title>Контур {i+1} · {size(c)} мм</title>
       </polygon>)}
       {excluded.map((edge,i)=><polyline key={i} points={edge.join(' ')} vectorEffect="non-scaling-stroke" />)}

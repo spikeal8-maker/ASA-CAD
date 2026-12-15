@@ -1,3 +1,4 @@
+import { reviseLinkedPart, type LinkedPart } from '../../browser/LinkedDrawingHost';
 import type { SolidRecipe } from '../../application/DrawingSolidRecipe';
 import { useEffect, useRef, useState } from 'react';
 import { localCadEditorPath, type CadEditorMode } from '../../browser/editorModes';
@@ -49,6 +50,18 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
     const i=tabs.findIndex(t=>t.id===id), next=tabs[i+1]??tabs[i-1];
     void navigation.go(next?localCadEditorPath(next.mode,next.id):'/',remove);
   }
+  function associated(doc:DraftDocument,sheet?:string){
+    const projects=catalog.list(()=>undefined);
+    return projects.flatMap(p=>{
+      if(p.kind!=='part'||p.legacy)return [];
+      const link=catalog.link(p.id);
+      return link&&link.source===active&&link.documentId===doc.documentId&&link.recipe.sheet===sheet?[{...p,link}]:[];
+    });
+  }
+  async function revise(target:LinkedPart,doc:DraftDocument,recipe:SolidRecipe,preview:CadPartDocument){
+    await reviseLinkedPart(catalog,target,active,doc,recipe,preview);
+    await navigation.go(localCadEditorPath(target.mode,target.id),undefined,switchTab);
+  }
   async function matching(preview:CadPartDocument){
     const choices:LocalCadProject[]=[];
     for(const p of catalog.list(()=>undefined)){
@@ -83,6 +96,6 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
     if(saved.document.kind!=='part'||saved.revision!==revision)throw Error('Деталь изменилась. Откройте список заново.');
     return saved.document;
   }
-  return {active,tabs,switchTab,pending,focus,close,copy,part,attach,matching,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
+  return {active,tabs,switchTab,pending,focus,close,copy,part,attach,matching,associated,revise,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
     show({id:active,mode:route.mode,dirty,title,kind})};
 }

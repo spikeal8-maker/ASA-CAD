@@ -222,6 +222,9 @@ export interface CadCommandMap {
   'feature.cutExtrude': {
     sketchId: CadSketchId;
     end: 'blind' | 'through-all';
+    /** Optional world-axis side for a blind cut measured from the local stock surface. */
+    entrySide?: 'min' | 'max';
+    entryPosition?: number;
     distance?: number;
   };
   'feature.fillet': {

@@ -1,3 +1,4 @@
+import { hiddenBore } from '../../../contracts/hiddenBore';
 import { LetteringForm } from './LetteringForm';
 import { dimensionGap, DimensionOptions, offsetDimension } from './DimensionOptions';
 import { baseLayer } from '../../../contracts/draftLayers';
@@ -32,7 +33,8 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
   const scale=c.sheet?.scale??1;
   const [diameter,swap]=useState(false);
   const line=isLinear(g), rect=t==='rectangle' || t==='ellipse', circle=t==='circle'||t==='polygon'||t==='arc';
-  const direct = !line && !rect && !circle;
+  const bore=edit?hiddenBore(g):undefined;
+  const direct = !line && !rect && !circle && !bore;
   const length = b && distance(a,b);
   const abs = rect && b ? delta(a,b) : undefined;
   const text = t==='text'||t==='leader';
@@ -53,6 +55,7 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
       const p=position(0);
       let next:Point[];
       if (direct || coords) next=Array.from({ length:count },(_,i)=>position(i));
+      else if (bore) next=bore.resize(p,num('depth'));
       else if (rect) {
         const width=num('width'), height=num('height');
         if (width<=0 || height<=0) throw Error('Размеры должны быть положительными');
@@ -103,12 +106,13 @@ export function GeometryForm({c,g,edit}:{c:DraftController;g:DraftGeometry;edit:
       <option value="aligned">Параллельно</option><option value="horizontal">Горизонтально</option><option value="vertical">Вертикально</option>
     </select></label>}
     {!direct && <div className="kd-switch">
-      <button type="button" aria-pressed={!coords} onClick={()=>mode(false)}>{line?'Длина и угол':rect?'Габариты':'Радиус'}</button>
+      <button type="button" aria-pressed={!coords} onClick={()=>mode(false)}>{bore?'Глубина':line?'Длина и угол':rect?'Габариты':'Радиус'}</button>
       <button type="button" aria-pressed={coords} onClick={()=>mode(true)}>По точкам</button>
     </div>}
     <div className="kd-subtitle">{circle || t==='ellipse' ? 'Центр' : count===1 ? 'Положение' : 'Первая точка'} · мм</div>
     <XY i={0} p={a}/>
     {direct || coords ? Array.from({length:count-1},(_,i)=><XY key={i} i={i+1} p={points[i+1]}/>) :
+      bore?<Numeric name="depth" label="Глубина отверстия, мм" value={bore.depth}/>:
       rect ? <>
         <Numeric name="width" label={t==='ellipse'?'Полуось X':'Ширина'} value={abs && Math.abs(abs[0])}/>
         <Numeric name="height" label={t==='ellipse'?'Полуось Y':'Высота'} value={abs && Math.abs(abs[1])}/>

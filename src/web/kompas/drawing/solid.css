@@ -14,9 +14,22 @@
 .kd-solid details label{padding:4px 0}
 .kd-solid-inspect{display:flex;flex-direction:column;gap:7px;min-width:0}
 .kd-solid-stage{display:grid;place-items:center;position:relative;flex:1;background:#fff;color:#5a6572;min-height:290px;border:1px solid var(--k-field-border);overflow:hidden}
+.kd-solid .kd-inspect-view{position:absolute;top:3px;left:3px;display:flex;z-index:2;gap:3px}
+.kd-solid .kd-inspect-view select{width:auto;max-width:130px;font-size:13px}
+.kd-workspace .kd-solid .kd-inspect-view button{background:var(--k-instr);border:1px solid var(--k-field-border);min-width:32px;font-size:17px}
 .kd-solid-stage svg{position:absolute;width:100%;height:100%}
 .kd-solid-stage polygon{cursor:pointer;stroke-width:1.6;stroke:#096fc0;fill:#d7eaff}
 .kd-solid-stage polygon.hole{fill:#fff}
+.kd-solid-stage polygon.pocket{fill:#7cd8b7;stroke:#087655}
+.kd-solid details.kd-cuts{min-width:0;max-height:none;overflow:visible}
+.kd-cuts .kd-cut{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding-block:6px;border-bottom:1px solid var(--k-field-border)}
+.kd-cut-params{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px}
+.kd-cut-params label{align-content:end}
+.kd-cuts small{display:block;margin-top:4px}
+.kd-trace-note{color:#096544;background:#e1f7ed;padding:5px 8px}
+.kd-cuts input[readonly]{border-style:dashed}
+.kd-solid .kd-solid-inspect{position:sticky;top:6px;max-height:72dvh}
+@media(max-width:720px){.kd-solid .kd-solid-inspect{position:static;max-height:none}}
 .kd-solid-stage polygon.unused{stroke:#788392;stroke-width:1;fill:#979ea822}
 .kd-solid-stage[aria-busy=true] polygon{cursor:progress}
 .kd-solid-stage[aria-busy=false] polygon:hover{stroke:#239364;stroke-width:2.5}
