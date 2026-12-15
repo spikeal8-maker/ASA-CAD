@@ -529,7 +529,7 @@
       ],
       "acceptance": "One shared v4 part, 60x40x10 mm, one-step undo, 60 to 80 mm, 24000 to 32000 mm3, same sketch across three shells."
     },
-    "currentIssue": 376,
+    "currentIssue": 377,
     "lab": {
       "inspectedSha": "8c583852b8bb4fb5d8f2c8bd5c3e282801674ab1",
       "liveIntegration": "NOT_RUN",
@@ -537,7 +537,8 @@
     },
     "ownerVisualParity": "PENDING",
     "completedOnIntegration": [
-      372
+      372,
+      376
     ]
   }
 }
