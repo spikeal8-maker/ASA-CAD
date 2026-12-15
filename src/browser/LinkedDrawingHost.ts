@@ -42,7 +42,9 @@ export function linkedDrawingHost(catalog:LocalCadProjects,id:string,mode:()=>Ca
   return {
     async load(){
       try{
-        if(await refreshDrawingPart(catalog,id,check)===true)report('Деталь перестроена по чертежу.');
+        const status=await refreshDrawingPart(catalog,id,check);
+        if(status===true)report('Деталь перестроена по чертежу.');
+        if(status==='unchanged')report('Связь обновлена. Геометрия детали не изменилась.');
       }catch(e){report('Открыта последняя сохранённая деталь. '+reason(e),true);}
       return host.load();
     },
