@@ -6,7 +6,37 @@ import {
   cadViewerPath,
   evaluateCadCapabilities,
   parseCadClientRoute,
+  probeCurrentBrowserCapabilities,
 } from '../../src';
+
+// Hold the probe context alive so a GC pass cannot hide missing disposal.
+for (const kind of ['webgl2', 'webgl', 'experimental-webgl', 'none'] as const) {
+  for (const support of ['available', 'missing', 'throws']) {
+    let releases = 0;
+    const context = {
+      getExtension(name: string) {
+        assert.equal(name, 'WEBGL_lose_context');
+        if (support === 'throws') throw new Error('extension disabled');
+        return support === 'missing' ? null : { loseContext() { releases++; } };
+      },
+    };
+    const canvas = { getContext: (type: string) => type === kind ? context : null };
+    const stubs = { window: { crossOriginIsolated: true }, document: { createElement: () => canvas }, navigator: {} };
+    const descriptors = new Map(Object.keys(stubs).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+    try {
+      for (const [key, value] of Object.entries(stubs)) Object.defineProperty(globalThis, key, { configurable: true, value });
+      const { features } = probeCurrentBrowserCapabilities();
+      assert.equal(features.webgl, kind !== 'none');
+      assert.equal(features.webgl2, kind === 'webgl2');
+      assert.equal(releases, Number(kind !== 'none' && support === 'available'), kind + ' / ' + support);
+    } finally {
+      for (const [key, descriptor] of descriptors) {
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+        else Reflect.deleteProperty(globalThis, key);
+      }
+    }
+  }
+}
 
 const full = evaluateCadCapabilities({
   webAssembly: true,
@@ -83,3 +113,4 @@ assert.deepEqual(parseCadClientRoute('/cad/view/v%2F2'), { kind: 'viewer', versi
 console.log('ASA-CAD M1B capability/lazy-loader/routes PASS');
 
 await import('./client-runtime-async');
+await import('./idle-kernel');

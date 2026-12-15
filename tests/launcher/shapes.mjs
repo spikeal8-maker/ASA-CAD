@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+
+export async function verifyShapes(page, { stored, atHome, homeButton, leave, artifacts }) {
+  const title = 'ASA 3D — учебный брусок';
+  const button = name => page.getByRole('button', { name, exact: true });
+  const canvas = page.locator('.a3-stage canvas');
+  const size = name => page.getByRole('spinbutton', { name, exact: true });
+  const ready = async () => {
+    await page.locator('.a3-editor[data-recompute-status="clean"][data-feature-count="1"]').waitFor({ timeout: 60000 });
+    await page.waitForFunction(() => {
+      const bounds = document.querySelector('.a3-stage [data-bounds]')?.getAttribute('data-bounds')?.split(',').map(Number);
+      return bounds?.length === 6 && [60, 40, 10].every((n, i) => Math.abs(bounds[i + 3] - bounds[i] - n) < 1e-4);
+    });
+    await canvas.waitFor();
+  };
+  await atHome();
+  await button('Создать проект — ASA 3D').click();
+  await page.getByLabel('Название проекта', { exact: true }).fill(title);
+  await button('Создать и открыть').click();
+  await page.waitForURL(/\/cad\/vassalite\/[^/]+$/);
+  const id = new URL(page.url()).pathname.split('/').pop();
+  const original = await stored(id);
+  await canvas.waitFor();
+  await button('Брусок').click();
+  await size('Высота Z').fill('0');
+  await button('Добавить').click();
+  assert.equal(await size('Высота Z').evaluate(input => input.validity.valid), false);
+  await button('Отмена').click();
+  assert.equal(await button('Отменить').isDisabled(), true);
+  assert.equal((await stored(id)).raw, original.raw);
+  await button('Брусок').click();
+  await button('Добавить').click();
+  await ready();
+  await page.screenshot({ path: artifacts + '/04-asa-3d.png' });
+  await page.goBack();
+  await leave().waitFor();
+  await button('Остаться').click();
+  await ready();
+  await button('Отменить').click();
+  await page.locator('.a3-editor[data-sketch-count="0"][data-feature-count="0"]').waitFor();
+  await button('Повторить').click();
+  await ready();
+  await button('Сохранить').click();
+  await page.locator('.a3-editor[data-document-dirty="false"]').waitFor();
+  const saved = await stored(id);
+  assert.equal(saved.mode, 'vassalite');
+  assert.equal(saved.document.documentId, original.document.documentId);
+  assert.equal(saved.document.features[0].parameters.sketchId, saved.document.sketches[0].id);
+  await homeButton().click();
+  await atHome();
+  await button('Продолжить: ' + title).click();
+  await ready();
+  await page.reload();
+  await ready();
+  assert.equal((await stored(id)).raw, saved.raw);
+  await homeButton().click();
+  await atHome();
+  await button('Открыть проект — ASA 3D').click();
+  await page.getByRole('dialog').getByRole('button').filter({ hasText: title }).click();
+  await ready();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button('Сверху').click();
+  await page.screenshot({ path: artifacts + '/05-asa-3d-phone.png' });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await button('Изометрия').click();
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  assert.equal((await stored(id)).raw, saved.raw);
+  return { id, saved };
+}
+
+export async function verifyUnsupported(page, { stored, atHome, homeButton }) {
+  const button = name => page.getByRole('button', { name, exact: true });
+  await atHome();
+  await button('Создать проект — Fusion').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox').selectOption('drawing');
+  await dialog.getByLabel('Название проекта', { exact: true }).fill('Чертёж вне ASA 3D');
+  await button('Создать и открыть').click();
+  await page.waitForURL(/\/cad\/fusion\/[^/]+$/);
+  const id = new URL(page.url()).pathname.split('/').pop();
+  await homeButton().waitFor();
+  const initial = await stored(id);
+  assert.equal(initial.document.kind, 'drawing');
+  await page.goto(page.url().replace('/cad/fusion/', '/cad/vassalite/'));
+  await page.getByRole('heading', { name: 'ASA 3D открывает только детали' }).waitFor();
+  assert.equal((await stored(id)).raw, initial.raw);
+  await button('На главную').click();
+  await atHome();
+  await button('Открыть проект — ASA 3D').click();
+  await page.getByRole('dialog').waitFor();
+  assert.equal(await page.getByRole('dialog').getByText('Чертёж вне ASA 3D', { exact: true }).count(), 0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  assert.equal((await stored(id)).raw, initial.raw);
+}

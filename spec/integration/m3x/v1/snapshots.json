@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/api/projects/402ea404-5315-45ab-8c76-b4e51d77d32c/snapshot",
+    "body": {
+      "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAMElEQVR4nGO48ekXTRHDqAWjFoxaMGrBqAVDwgLLup00RaMWjFowasGoBaMWDAkLAP1raHm6TbBqAAAAAElFTkSuQmCC",
+      "sourceRevision": 8
+    }
+  },
+  "stale": {
+    "sourceRevision": 7,
+    "status": 409,
+    "code": "project_revision_conflict"
+  },
+  "invalid": {
+    "imageDataUrl": "data:image/png;base64,AA==",
+    "status": 400,
+    "code": "validation_error"
+  }
+}

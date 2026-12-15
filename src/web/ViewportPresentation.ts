@@ -1,7 +1,15 @@
-import type { PerspectiveCamera, Vector3 } from 'three';
+import type { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import type { CadRenderBounds } from '../contracts/render';
 import type { CadViewportViewName, ViewportCameraPose } from './viewport/ViewportCameraController';
 import type { CadEditorMode } from '../browser/editorModes';
 import { createViewportReferenceLayer } from './viewport/ViewportReferenceLayer';
+
+/** This renderer owns its canvas. Do not retain GPU contexts until browser GC. */
+export function disposeViewport(renderer: WebGLRenderer) {
+  renderer.dispose();
+  renderer.forceContextLoss();
+  renderer.domElement.remove();
+}
 
 /** Select presentation adapters; the viewport, render model and geometry runtime remain shared. */
 export async function loadViewportPresentation(mode: CadEditorMode) {
@@ -13,7 +21,20 @@ export async function loadViewportPresentation(mode: CadEditorMode) {
     return [{ ...three, PerspectiveCamera: camera.FusionProjectionCamera }, controls, reference.createViewportReferenceLayer] as const;
   }
   const [three, controls] = await Promise.all([import('three'), import('three/examples/jsm/controls/OrbitControls.js')]);
+  if (mode === 'vassalite') {
+    const { workplane } = await import('./vassalite/Workplane');
+    return [three, controls, workplane] as const;
+  }
   return [three, controls, createViewportReferenceLayer] as const;
+}
+
+export function viewportFrame(three: typeof import('three'), camera: PerspectiveCamera, bounds: CadRenderBounds) {
+  const { minX, minY, minZ, maxX, maxY, maxZ } = bounds;
+  const center = new three.Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
+  const diagonal = Math.max(Math.hypot(maxX - minX, maxY - minY, maxZ - minZ), 10);
+  camera.near = Math.max(diagonal / 1000, 0.01);
+  camera.far = diagonal * 100;
+  return { center, diagonal };
 }
 
 type ProjectionScaleCamera = PerspectiveCamera & { fitScale?(distance: number): void };

@@ -1,3 +1,4 @@
+import { sameJsonValue } from './sameJsonValue';
 import type { CadProjectHost, CadProjectLoadResult } from '../contracts/application';
 import type { CadDocument } from '../contracts/document';
 import { parseCadDocument, serializeCadDocument } from '../contracts/document';
@@ -9,7 +10,7 @@ import { parseCadDocument, serializeCadDocument } from '../contracts/document';
 export class MemoryCadProjectHost implements CadProjectHost {
   private serializedDocument: string;
   private revision: number;
-  private readonly appliedMutations = new Map<string, number>();
+  private lastMutationId?: string;
 
   constructor(document: CadDocument, revision = 0) {
     if (!Number.isInteger(revision) || revision < 0) throw new Error('revision must be a non-negative integer');
@@ -29,17 +30,20 @@ export class MemoryCadProjectHost implements CadProjectHost {
     baseRevision: number;
     mutationId: string;
   }): Promise<{ revision: number }> {
-    const existing = this.appliedMutations.get(input.mutationId);
-    if (existing !== undefined) return { revision: existing };
-
+    if (!input.mutationId) throw new Error('mutationId is required');
     if (input.baseRevision !== this.revision) {
+      // Project Core only replays the immediately preceding write. The
+      // client sends the same serialized document, including its metadata.
+      if (input.baseRevision === this.revision - 1 && this.lastMutationId === input.mutationId &&
+          sameJsonValue(JSON.parse(serializeCadDocument(input.document)), JSON.parse(this.serializedDocument))) {
+        return { revision: this.revision };
+      }
       throw new CadRevisionConflictError(input.baseRevision, this.revision);
     }
-    if (!input.mutationId) throw new Error('mutationId is required');
 
     this.serializedDocument = serializeCadDocument(input.document);
     this.revision += 1;
-    this.appliedMutations.set(input.mutationId, this.revision);
+    this.lastMutationId = input.mutationId;
     return { revision: this.revision };
   }
 }

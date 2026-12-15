@@ -57,6 +57,25 @@ export async function verifySolidDimension(page, { create, createSketch, stored,
   await bounds(60);
   await page.keyboard.press('Control+Shift+KeyZ');
   await bounds(80);
+  const change = async (mode, mm) => {
+    await page.getByLabel('Редактор детали', { exact: true }).selectOption(mode);
+    await atEditor(mode, id, 1);
+    await bounds(mm);
+    assert.equal(await page.getByRole('dialog').count(), 0);
+  };
+  await change('kompas', 80);
+  await page.locator(QUICK + ' [data-command-id="system.undo"]').first().click();
+  await bounds(60);
+  await page.goBack();
+  await atEditor('fusion', id, 1);
+  await bounds(60);
+  await page.locator('.live-quickbuttons [data-command-id="system.redo"]').click();
+  await bounds(80);
+  await page.goForward();
+  await atEditor('kompas', id, 1);
+  await bounds(80);
+  await change('fusion', 80);
+  assert.deepEqual((await stored(id)).document, before, 'presentation switch implicitly saved a draft');
   await width(80).click();
   await input.fill('85');
   await input.press('Enter');
@@ -69,10 +88,25 @@ export async function verifySolidDimension(page, { create, createSketch, stored,
   await page.locator('.live-quickbuttons [data-command-id="system.save"]').click();
   await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.launcher?.mode === 'fusion',
     'asa-cad-local-project:' + id + ':state');
+  // Storage is written before recovery acknowledgement. Wait for the visible clean title too.
+  await page.locator('.live-document').filter({ hasNotText: /\*$/ }).waitFor();
   const after = (await stored(id)).document;
   assert.equal(after.documentId, before.documentId);
   assert.deepEqual(after.features, before.features);
   assert.equal(after.dimensions.find(d => d.name === 'width').value, 85);
   await reopen('kompas', 85);
   assert.deepEqual((await stored(id)).document, after);
+  for (const key of ['bodies', 'sketches', 'constraints', 'dimensions'])
+    assert.deepEqual(after[key].map(item => item.id), before[key].map(item => item.id), key);
+  await homeButton().click();
+  await atHome();
+  const second = await create('kompas', 'Изоляция второго проекта');
+  await createSketch(1);
+  await homeButton().click();
+  await page.getByRole('button', { name: 'Сохранить и выйти', exact: true }).click();
+  await atHome();
+  const other = (await stored(second)).document;
+  assert.notEqual(other.documentId, before.documentId);
+  assert.notEqual(other.sketches[0].id, after.sketches[0].id);
+  assert.deepEqual((await stored(id)).document, after, 'editing B rewrote project A');
 }

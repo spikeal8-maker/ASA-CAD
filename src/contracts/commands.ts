@@ -59,6 +59,7 @@ export type CadCommandId =
   | 'dimension.diameter'
   | 'dimension.radius'
   | 'dimension.angular'
+  | 'feature.box'
   | 'feature.extrude'
   | 'feature.cutExtrude'
   | 'feature.fillet'
@@ -213,6 +214,7 @@ export interface CadCommandMap {
     value: number;
     name?: string;
   };
+  'feature.box': { sizeX: number; sizeY: number; sizeZ: number };
   'feature.extrude': {
     sketchId: CadSketchId;
     distance: number;

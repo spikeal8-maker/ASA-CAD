@@ -1,3 +1,4 @@
+import { sameJsonValue } from './sameJsonValue';
 import type { CadProjectHost, CadProjectLoadResult } from '../contracts/application';
 import type { CadDocument } from '../contracts/document';
 import { migrateCadDocument } from '../contracts/migrations';
@@ -35,6 +36,10 @@ export class AsaLabCadProjectHost implements CadProjectHost {
   async load(): Promise<CadProjectLoadResult> {
     const response = await this.request(this.projectUrl(), { method: 'GET' });
     const payload = await response.json() as Record<string, unknown>;
+    const project = payload.project as Record<string, unknown> | null;
+    if (project?.id !== this.projectId || project.moduleKey !== 'cad') {
+      throw new Error('Ответ ASA Lab не соответствует запрошенному проекту CAD');
+    }
     const draft = this.readDraft(payload.draft, 'load');
     return {
       document: migrateCadDocument(draft.document),
@@ -52,17 +57,18 @@ export class AsaLabCadProjectHost implements CadProjectHost {
     }
     if (!isCadMutationId(input.mutationId)) throw new Error('mutationId must be a UUID v4');
 
+    const { document, baseRevision, mutationId } = input;
+    const body = JSON.stringify({ document, baseRevision, mutationId });
     const response = await this.request(`${this.projectUrl()}/draft`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        document: input.document,
-        baseRevision: input.baseRevision,
-        mutationId: input.mutationId,
-      }),
+      body,
     });
     const payload = await response.json() as Record<string, unknown>;
     const draft = this.readDraft(payload.draft, 'save');
+    if (draft.revision <= baseRevision || !sameJsonValue(JSON.parse(body).document, draft.document)) {
+      throw new Error('ASA Lab не подтвердил новую ревизию отправленного документа');
+    }
     return { revision: draft.revision };
   }
 
@@ -70,8 +76,8 @@ export class AsaLabCadProjectHost implements CadProjectHost {
     imageDataUrl: string;
     sourceRevision: number;
   }): Promise<void> {
-    if (!Number.isSafeInteger(input.sourceRevision) || input.sourceRevision < 0) {
-      throw new Error('sourceRevision must be a non-negative integer');
+    if (!Number.isSafeInteger(input.sourceRevision) || input.sourceRevision < 1) {
+      throw new Error('sourceRevision must be a positive integer');
     }
     await this.request(`${this.projectUrl()}/snapshot`, {
       method: 'PUT',
@@ -121,6 +127,7 @@ export class AsaLabCadProjectHost implements CadProjectHost {
   private readDraft(value: unknown, operation: string): DraftEnvelope {
     if (!value || typeof value !== 'object') throw new Error(`ASA Lab ${operation} response has no draft`);
     const draft = value as Record<string, unknown>;
+    if (draft.projectId !== this.projectId) throw new Error('Черновик принадлежит другому проекту');
     if (!Number.isSafeInteger(draft.revision) || Number(draft.revision) < 0) {
       throw new Error(`ASA Lab ${operation} draft.revision is invalid`);
     }
