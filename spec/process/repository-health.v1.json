@@ -121,8 +121,8 @@
     }
   ],
   "frozenCeilings": {
-    "src/web/App.tsx": 13651,
-    "src/web/CadViewport.tsx": 26928,
+    "src/web/App.tsx": 13052,
+    "src/web/CadViewport.tsx": 26841,
     "src/web/ParameterPanel.tsx": 8598,
     "src/web/usePartSketchWorkspace.ts": 6692,
     "src/web/usePartSelectionController.ts": 3211,
