@@ -52,7 +52,7 @@ export function SectionEditor({c,local,app,seed,current,views,close}:Props&{curr
         patch(key==='x'?{origin:[n,plan.origin[1]]}:key==='y'?{origin:[plan.origin[0],n]}:{[key]:n});
       }}/></label>;
   };
-  const duplicate=views.some(v=>v!==current&&v.sectionView?.layout?.letter===plan.letter);
+  const duplicate=views.some(v=>v.sectionKey!==group&&v.sectionView?.layout?.letter===plan.letter);
   const failed=error||(duplicate?'Такое обозначение уже есть на листе.':warning);
   const unavailable=!seed&&!part;
   async function submit(deleting=false,explode=false){
@@ -82,6 +82,13 @@ export function SectionEditor({c,local,app,seed,current,views,close}:Props&{curr
     }catch(e){if(job===op.current)warn((e as Error).message);}
     finally{if(job===op.current)work(false);}
   }
+  if(!local&&current)return <div>
+    <p style={{padding:18}}>В этом проекте доступна геометрия листа. Чтобы редактировать линии по отдельности, разрушьте сечение.</p>
+    {error&&<p role="alert">{error}</p>}
+    <footer><button disabled={busy} onClick={()=>void submit(true,true)}>Разрушить сечение</button>
+      <button disabled={busy} onClick={()=>void submit(true)}>Удалить сечение</button>
+      <button onClick={close}>Отмена</button></footer>
+  </div>;
   return <form onSubmit={e=>{e.preventDefault();void submit();}}>
     <div className="kd-section-controls">
       <fieldset disabled={busy}>
@@ -93,7 +100,7 @@ export function SectionEditor({c,local,app,seed,current,views,close}:Props&{curr
         </select></label>}
         {unavailable&&<p>Выберите сохранённую деталь в этом браузере или постройте её командой 3D.</p>}
         {part&&<label><input type="checkbox" checked={link} onChange={e=>{connect(e.target.checked);warn('');}}/>Связать с деталью</label>}
-        <small>{link?'При открытии и после сохранения чертежа сечение обновится из местной детали.':'Независимая копия. Для перестроения потребуется снова выбрать деталь.'}</small>
+        <small>{link&&part?'При открытии и после сохранения чертежа сечение обновится из местной детали.':'Независимая копия. Для перестроения потребуется снова выбрать деталь.'}</small>
         <div>
           <label>Плоскость<select value={plan.axis} onChange={e=>patch({axis:+e.target.value as 0|1|2})}>
             {sectionPlanes.map((p,i)=><option value={i} key={p}>{p}</option>)}</select></label>

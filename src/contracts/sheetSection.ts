@@ -50,14 +50,16 @@ export function checkSectionGroups(entities:DraftEntity[]){
   }
 }
 
-/** The stamp covers all generated primitives, including layer and lettering,
+/** Object key order can change during server storage. Preserve array order.
+ * The stamp covers all generated primitives, including layer and lettering,
  * but not their application-assigned IDs. Manual changes prevent replacement. */
 export function sectionSignature(items:readonly DraftGeometry[]){
   let a=2166136261,b=5381;
   const text=JSON.stringify(items.map(item=>{
     const {id,sectionKey,sectionView,...geometry}=item as DraftEntity;
     return geometry;
-  }));
+  }),(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+    ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
   for(let i=0;i<text.length;i++){
     a=Math.imul(a^text.charCodeAt(i),16777619);
     b=Math.imul(b,33)^text.charCodeAt(i);

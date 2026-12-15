@@ -17,6 +17,28 @@ export function sheetChecks({p,hit,d,btn,wait,snap,touch,storage,prefix}){
     assert.ok(await form.getByLabel('Связать с деталью').isChecked());
     await form.locator('[data-projection]').waitFor();
   };
+  async function remote(document){
+    // Exercise the nonlocal editor with a real sheet. JSON storage can reorder keys.
+    const q=await p.context().browser().newPage({viewport:p.viewportSize(),isMobile:touch,hasTouch:touch});
+    try{
+      const data=JSON.parse(JSON.stringify(document,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+        ?Object.fromEntries(Object.entries(v).reverse()):v));
+      await q.route('**/api/projects/sections',r=>r.fulfill({json:{
+        project:{id:'sections',moduleKey:'cad'},draft:{projectId:'sections',revision:4,document:data}
+      }}));
+      await q.goto(new URL('/cad/projects/sections',p.url()).href);
+      const choose=name=>hit(q.getByRole('button',{name,exact:true}));
+      await q.locator('.kd-canvas').waitFor();
+      await choose('Сечение на листе');await choose('Разрушить сечение');
+      await q.locator('dialog.kd-section-form').waitFor({state:'detached'});
+      assert.equal(await q.locator('.kd-canvas [data-entity]').count(),document.sheets[0].entities.length);
+      await q.reload();await q.locator('.kd-canvas').waitFor();
+      await choose('Сечение на листе');await choose('Удалить сечение');
+      await q.locator('dialog.kd-section-form').waitFor({state:'detached'});
+      assert.equal(await q.locator('.kd-canvas [data-entity]').count(),document.sheets[0].entities.length-group(document).length);
+      console.log('PASS ASA Lab editor, reordered keys, explode and remove without a local catalog');
+    }finally{await q.close();}
+  }
   let original;
   return {
     async insert(source,after){
@@ -88,6 +110,7 @@ export function sheetChecks({p,hit,d,btn,wait,snap,touch,storage,prefix}){
       await save();
       assert.deepEqual(group((await storage(source)).doc),lines);
       console.log('PASS linked sheet section, 12.5 to 16.5 cone, replay, flip, deletion, double undo');
+      await remote(next);
       return next;
     }
   };
