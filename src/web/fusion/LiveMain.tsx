@@ -24,7 +24,7 @@ import {getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
 import {setPlaneHoverEnabled} from '../viewport/planeHoverGate';
 import {LiveNavIcon} from './LiveNavIcon';
 export function CadShellMain(p:CadShellMainProps){
- const [treeOpen,setTreeOpen]=useState(true),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
+ const [treeOpen,setTreeOpen]=useState(!matchMedia('(max-width:899px)').matches),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
  const rightDrag=useRightDragGate();
  const contextFrame=useRef<number|null>(null);
  const closeContext=useCallback(()=>{
