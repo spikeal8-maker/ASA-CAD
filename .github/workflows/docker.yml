@@ -75,6 +75,11 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx --yes playwright@1.60.0 install --with-deps chromium
 
+      # Hosted runner images may ship a stale Docker Hub auth entry that makes
+      # anonymous image pulls fail with 401/429; clear it before building.
+      - name: Clear stale runner Docker Hub credentials
+        run: rm -f "$HOME/.docker/config.json"
+
       - name: Build standalone image
         run: docker build -t asa-cad:ci .
 
