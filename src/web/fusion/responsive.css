@@ -1,14 +1,14 @@
-/* Fusion responsive shell (<900px); desktop keeps native geometry. */
+/* Fusion <900px; desktop geometry unchanged. */
 @media(max-width:899px){
 .asa-editor-root[data-mode=fusion] .cad-app.cad-app:has(main.live-workarea[data-workspace]){padding-bottom:0!important;grid-template-rows:92px 132px minmax(0,1fr) 0!important}
 .asa-editor-root[data-mode=fusion] .live-top .live-quickbar{display:grid;grid-template-columns:46px minmax(0,1fr) auto;grid-template-rows:48px 44px;height:92px!important;padding:0 5px;column-gap:5px;row-gap:0;align-items:center}
 .asa-editor-root[data-mode=fusion] .live-quickbar .live-brand{grid-area:1/1;display:grid;place-items:center;width:46px;height:44px;padding:0 2px;font-size:9px;white-space:nowrap}
 .asa-editor-root[data-mode=fusion] .live-quickbar .live-document{grid-area:1/2;font-size:13px}
 .asa-editor-root[data-mode=fusion] .live-quickbar .part-editor-select{grid-area:1/3;justify-self:end;height:44px;margin:0;padding-inline:3px;font-size:16px;max-width:96px}
-.asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons{grid-area:2/1/3/3;display:flex;gap:2px}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons{grid-area:2/1/3/3;display:flex;gap:1px}
 .asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons button{flex:none;width:44px;height:44px;padding:0}
 .asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons svg{width:22px;height:22px}
-.asa-editor-root[data-mode=fusion] .live-quickbar .live-search{grid-area:2/3;width:clamp(108px,calc(100vw - 252px),140px)!important;height:44px;margin:0;padding:0 8px;font-size:16px;border:1px solid #c9ced1;border-radius:3px;background:#fff}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-search{grid-area:2/3;width:clamp(72px,calc(100vw - 248px),140px)!important;height:44px;margin:0;padding:0 8px;font-size:16px;border:1px solid #c9ced1;border-radius:3px;background:#fff}
 .asa-editor-root[data-mode=fusion] .live-top .live-workspace{display:none}
 .asa-editor-root[data-mode=fusion] .live-top.live-top .live-ribbon{height:132px;border-bottom:0}
 .asa-editor-root[data-mode=fusion] .live-top.live-top .live-tabs{flex:0 0 44px;height:44px;align-items:center;gap:2px;padding:0 4px}
@@ -25,9 +25,10 @@
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish{width:auto;min-width:88px;height:88px}
 .asa-editor-root[data-mode=fusion] .live-tree{left:4px!important;top:4px!important;width:224px!important;max-width:calc(100vw - 152px)!important;max-height:calc(100% - 160px)!important;background:rgba(255,255,255,.86)!important;border:1px solid #d7dadd!important;border-radius:4px}
 .asa-editor-root[data-mode=fusion] .live-workarea[data-workspace] .live-tree>header{height:44px}
-.asa-editor-root[data-mode=fusion] .live-tree>header button{width:44px;height:44px;font-size:16px}
+.asa-editor-root[data-mode=fusion] .live-tree>header button{flex:none;width:44px;height:44px;font-size:16px}
+.asa-editor-root[data-mode=fusion] .live-tree>header span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .asa-editor-root[data-mode=fusion] .live-tree .tree-row{min-height:44px!important;font-size:13px!important}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-disclosure{width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-tree .tree-disclosure{flex:none;width:44px;height:44px}
 .asa-editor-root[data-mode=fusion] .live-viewcube{right:6px;top:8px;width:112px!important}
 .asa-editor-root[data-mode=fusion] .live-viewcube.live-sketch-cube{right:10px;top:16px;width:104px!important;height:110px!important}
 .asa-editor-root[data-mode=fusion] .live-viewcube>button,.asa-editor-root[data-mode=fusion] .live-viewcube .cube-roll button{width:44px;height:44px;font-size:20px}
