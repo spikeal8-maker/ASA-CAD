@@ -19,12 +19,12 @@ import {acceptLiveLine,focusLineStage,handleLiveLineKey} from './LiveLineInput';
 import {liveLineInteraction} from './LiveLineInteraction';
 import {useRightDragGate} from './liveRightDrag';
 import {DisplaySettingsMenu} from './DisplaySettingsMenu';
-import {setPlanePickActive} from './fusionDisplay';
-import {getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
+import {setPlanePickActive,getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
 import {setPlaneHoverEnabled} from '../viewport/planeHoverGate';
 import {LiveNavIcon} from './LiveNavIcon';
+import {useTree} from './useTree';
 export function CadShellMain(p:CadShellMainProps){
- const [treeOpen,setTreeOpen]=useState(!matchMedia('(max-width:899px)').matches),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
+ const [treeOpen,setTreeOpen]=useTree(),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
  const rightDrag=useRightDragGate();
  const contextFrame=useRef<number|null>(null);
  const closeContext=useCallback(()=>{
