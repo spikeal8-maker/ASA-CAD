@@ -18,7 +18,7 @@ const inside = (r, vw, vh, m) => { assert.ok(r, `${m} missing`); assert.ok(r.lef
 const noHudOverlap = (b, m) => { S(b.par, b.cube, m + ' par/cube'); S(b.par, b.tree, m + ' par/tree'); S(b.pal, b.cube, m + ' pal/cube'); S(b.pal, b.tree, m + ' pal/tree'); };
 
 async function landscape(browser) {
-  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width: 568, height: 521 }, isMobile: true, hasTouch: true });
   const p = await context.newPage();
   const errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(base, { waitUntil: 'networkidle' });
@@ -34,22 +34,17 @@ async function landscape(browser) {
   await p.getByRole('button', { name: 'Отмена', exact: true }).click();
   await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor({ state: 'detached' });
   await createFusionXYSketch(p); await p.waitForTimeout(200);
-  x = await layout(p); b = x.b;
-  assert.equal(x.scroll, 0, 'land pal scroll'); inside(b.pal, x.vw, x.vh, 'land pal'); assert.ok(b.pal.h >= 190, `land pal h ${b.pal.h}`);
-  inside(b.palFinish, x.vw, x.vh, 'land finish'); assert.ok(b.palFinish.top >= b.pal.top && b.palFinish.bottom <= b.pal.bottom + 1 && b.palFinish.h >= 43.5, 'land finish inside');
-  S(b.pal, b.nav, 'land pal/nav'); S(b.pal, b.tl, 'land pal/tl'); S(b.pal, b.toast, 'land pal/toast'); noHudOverlap(b, 'land pal');
-  assert.deepEqual(await small(p), [], 'land pal small');
-  await activateFusionCircle(p); await p.waitForTimeout(120);
-  assert.deepEqual(await small(p), [], 'land circle small');
-  await cancelFusionCircle(p);
-  await p.setViewportSize({ width: 568, height: 320 }); await p.waitForTimeout(200);
-  x = await layout(p); b = x.b;
-  assert.equal(x.scroll, 0, 'short scroll'); inside(b.pal, x.vw, x.vh, 'short pal'); assert.ok(b.pal.h >= 170, `short pal h ${b.pal.h}`);
-  inside(b.palFinish, x.vw, x.vh, 'short finish'); assert.ok(b.palFinish.bottom <= b.pal.bottom + 1, 'short finish inside');
-  S(b.pal, b.nav, 'short pal/nav'); S(b.pal, b.toast, 'short pal/toast'); noHudOverlap(b, 'short pal');
-  assert.deepEqual(await small(p), [], 'short small');
-  await activateFusionCircle(p); await p.waitForTimeout(120);
-  await cancelFusionCircle(p);
+  for (const [w, h] of [[844, 390], [844, 521], [768, 600], [568, 521], [568, 320]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(180);
+    x = await layout(p); b = x.b;
+    assert.equal(x.scroll, 0, `${w}x${h} scroll`); inside(b.pal, x.vw, x.vh, `${w}x${h} pal`); assert.ok(b.pal.h >= 170, `${w}x${h} pal h ${b.pal.h}`);
+    inside(b.palFinish, x.vw, x.vh, `${w}x${h} finish`); assert.ok(b.palFinish.top >= b.pal.top && b.palFinish.bottom <= b.pal.bottom + 1 && b.palFinish.h >= 43.5, `${w}x${h} finish inside`);
+    S(b.pal, b.nav, `${w}x${h} pal/nav`); S(b.pal, b.tl, `${w}x${h} pal/tl`); S(b.pal, b.toast, `${w}x${h} pal/toast`); noHudOverlap(b, `${w}x${h} pal`);
+    assert.deepEqual(await small(p), [], `${w}x${h} pal small`);
+    await activateFusionCircle(p); await p.waitForTimeout(120);
+    assert.deepEqual(await small(p), [], `${w}x${h} circle small`);
+    await cancelFusionCircle(p);
+  }
   assertNoPageErrors(errors, 'responsive landscape');
   await context.close();
 }
@@ -60,25 +55,31 @@ async function xsPhone(browser) {
   const errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(base, { waitUntil: 'networkidle' });
   await atFusionEditor(p, await createFusionPart(p, 'Responsive xs'), 0);
-  let x = await layout(p), b = x.b;
-  assert.equal(x.scroll, 0, 'xs scroll'); S(b.search, b.qbs, 'xs search/quick'); inside(b.tree, x.vw, x.vh, 'xs tree'); assert.deepEqual(await small(p), [], 'xs idle small');
-  await p.locator('.live-top [data-command-id="part.sketch.create"]').click();
-  await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor();
-  x = await layout(p); b = x.b;
-  assert.equal(x.scroll, 0, 'xs sheet scroll'); inside(b.par, x.vw, x.vh, 'xs par'); assert.ok(b.parFoot && b.parFoot.bottom <= b.par.bottom + 1 && b.par.top >= b.work.top - 1, 'xs par fit');
-  S(b.par, b.tree, 'xs par/tree'); S(b.par, b.cube, 'xs par/cube'); S(b.par, b.toast, 'xs par/toast'); S(b.par, b.nav, 'xs par/nav'); S(b.par, b.tl, 'xs par/tl');
-  assert.deepEqual(await small(p), [], 'xs sheet small');
-  await p.getByRole('button', { name: 'Отмена', exact: true }).click();
-  await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor({ state: 'detached' });
+  let x, b;
+  for (const [w, h] of [[320, 568], [480, 640], [375, 667]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(180);
+    if (w === 320) { x = await layout(p); b = x.b; assert.equal(x.scroll, 0, 'xs scroll'); S(b.search, b.qbs, 'xs search/quick'); inside(b.tree, x.vw, x.vh, 'xs tree'); assert.deepEqual(await small(p), [], 'xs idle small'); }
+    await p.locator('.live-top [data-command-id="part.sketch.create"]').click();
+    await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor();
+    x = await layout(p); b = x.b;
+    assert.equal(x.scroll, 0, `${w}x${h} sheet scroll`); inside(b.par, x.vw, x.vh, `${w}x${h} par`); assert.ok(b.parFoot && b.parFoot.top >= b.par.top && b.parFoot.bottom <= b.par.bottom + 1 && b.par.top >= b.work.top - 1, `${w}x${h} par fit`);
+    S(b.par, b.tree, `${w}x${h} par/tree`); S(b.par, b.cube, `${w}x${h} par/cube`); S(b.par, b.toast, `${w}x${h} par/toast`); S(b.par, b.nav, `${w}x${h} par/nav`); S(b.par, b.tl, `${w}x${h} par/tl`);
+    assert.deepEqual(await small(p), [], `${w}x${h} sheet small`);
+    await p.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor({ state: 'detached' });
+  }
   await createFusionXYSketch(p); await p.waitForTimeout(200);
-  x = await layout(p); b = x.b;
-  assert.equal(x.scroll, 0, 'xs pal scroll'); inside(b.pal, x.vw, x.vh, 'xs pal'); assert.ok(b.pal.top >= b.work.top - 1 && b.pal.h >= 190, `xs pal ${JSON.stringify(b.pal)}`);
-  inside(b.palFinish, x.vw, x.vh, 'xs finish'); assert.ok(b.palFinish.top >= b.pal.top && b.palFinish.bottom <= b.pal.bottom + 1, 'xs finish inside');
-  S(b.pal, b.toast, 'xs pal/toast'); S(b.pal, b.nav, 'xs pal/nav'); S(b.pal, b.tl, 'xs pal/tl'); noHudOverlap(b, 'xs pal');
-  assert.deepEqual(await small(p), [], 'xs pal small');
-  await activateFusionCircle(p); await p.waitForTimeout(120);
-  assert.deepEqual(await small(p), [], 'xs circle small');
-  await cancelFusionCircle(p);
+  for (const [w, h] of [[480, 640], [375, 667], [320, 568]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(180);
+    x = await layout(p); b = x.b;
+    assert.equal(x.scroll, 0, `${w}x${h} pal scroll`); inside(b.pal, x.vw, x.vh, `${w}x${h} pal`); assert.ok(b.pal.top >= b.work.top - 1 && b.pal.h >= 190, `${w}x${h} pal ${JSON.stringify(b.pal)}`);
+    inside(b.palFinish, x.vw, x.vh, `${w}x${h} finish`); assert.ok(b.palFinish.top >= b.pal.top && b.palFinish.bottom <= b.pal.bottom + 1, `${w}x${h} finish inside`);
+    S(b.pal, b.toast, `${w}x${h} pal/toast`); S(b.pal, b.nav, `${w}x${h} pal/nav`); S(b.pal, b.tl, `${w}x${h} pal/tl`); noHudOverlap(b, `${w}x${h} pal`);
+    assert.deepEqual(await small(p), [], `${w}x${h} pal small`);
+    await activateFusionCircle(p); await p.waitForTimeout(120);
+    assert.deepEqual(await small(p), [], `${w}x${h} circle small`);
+    await cancelFusionCircle(p);
+  }
   assertNoPageErrors(errors, 'responsive xs');
   await context.close();
 }
