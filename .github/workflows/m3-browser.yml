@@ -236,6 +236,11 @@ jobs:
           ASA_FUSION_SOLID_FIT_DIR: ${{ runner.temp }}/fusion-solid-fit
         run: node tests/m3/fusion-solid-fit-browser.mjs
 
+      - name: Exercise Fusion sketch rendering fidelity
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-sketch-visuals-browser.mjs
+
       - name: Exercise Fusion RMB drag orbit and RMB click marking menu
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
@@ -265,11 +270,6 @@ jobs:
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-desktop-parity-browser.mjs
-
-      - name: Exercise Fusion sketch rendering fidelity
-        env:
-          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
-        run: node tests/m3/fusion-sketch-visuals-browser.mjs
 
       - name: Upload Fusion Solid Fit evidence
         if: always()
