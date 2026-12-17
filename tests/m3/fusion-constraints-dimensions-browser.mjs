@@ -4,7 +4,7 @@ import{assertNoPageErrors,createFusionPart,createFusionXYSketch,fusionLauncher,l
 const eq=assert.equal,ok=assert.ok,de=assert.deepEqual;
 const base=process.env.ASA_CAD_SHELL_URL??'http://127.0.0.1:8090/';
 const out=process.env.ASA_FUSION_EVIDENCE_DIR??(process.env.TEMP??'/tmp')+'/opencode';
-const N='Fusion constraints dimensions';
+const N='Fusion constraints dim';
 const br=await launchFusionBrowser(),{page:p,errors:er}=await newFusionPage(br);
 try{
 await mkdir(out,{recursive:true});await p.goto(base,{waitUntil:'networkidle'});
@@ -22,9 +22,9 @@ let n=0;
 const L=async t=>{const id=await P(`${O} ${t}[data-sketch-entity-id]`).last().getAttribute('data-sketch-entity-id');ok(id);return id};
 const g=async k=>H(`${R}[data-sketch-group="${k}"]`);
 const J=async s=>H(s,180);
-const l=async(a,d)=>{await H(R+'[data-command-id="sketch.line"]');await W(I+'[data-tool=line]');await ck(a);await ck(d,300);await E();await b(++n);return L('line')};
-const q=async(c,e)=>{await H(R+'[data-native-command=CircleCenterRadius]');await W(I+'[data-tool=circle]');await ck(c);await ck(e,300);await E();await b(++n);return L('circle')};
-const arc=async(c,s,e)=>{await P('.live-search').fill('Дуга из центра');await H('.live-search-results [data-command-id="sketch.arc"]');await W(I+'[data-tool=arc]');await ck(c);await ck(s);await ck(e,330);await E();await b(++n);return L('path')};
+const l=async(a,d)=>{await H(R+'[data-command-id="sketch.line"]');await W(I+'[data-tool=line]');await z(120);await ck(a);await ck(d,300);await b(++n);await E();return L('line')};
+const q=async(c,e)=>{await H(R+'[data-native-command=CircleCenterRadius]');await W(I+'[data-tool=circle]');await z(120);await ck(c);await ck(e,300);await b(++n);await E();return L('circle')};
+const arc=async(c,s,e)=>{await P('.live-search').fill('Дуга из центра');await H('.live-search-results [data-command-id="sketch.arc"]');await W(I+'[data-tool=arc]');await z(120);await ck(c);await ck(s);await ck(e,330);await b(++n);await E();return L('path')};
 const h=async(s,w=150)=>{const b=await P(s).first().boundingBox();await mc(b.x+b.width/2,b.y+b.height/2);await z(w)};
 const m=async id=>h(`[data-sketch-entity-id="${id}"]`);
 const o=async(id,pt)=>{await(pt?ck(pt):m(id));await W(`.cad-app[data-selected-sketch-entity-id="${id}"]`)};
