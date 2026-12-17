@@ -3,6 +3,7 @@ import type {ParameterPanelProps} from '../ParameterPanel';
 import {action,run} from './liveActions';
 import {LiveIcon} from './LiveIcon';
 import {useFusionCirclePresentation} from './FusionCircleParameters';
+import {useFusionArcPresentation} from './FusionArcParameters';
 import {focusCadEditor} from '../CadKeyboardHandler';
 import {names, constraintHints} from './LiveParameterLabels';
 type Props={panel:ParameterPanelProps;fallback:React.ReactNode;embedded?:boolean;dimensionEditUnit?:string};
@@ -13,17 +14,20 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  const box=useRef<HTMLElement>(null),drag=useRef<{dx:number;dy:number}|null>(null);
  const id=p.activeCommand||'',x=p.extrude;
  const circle=useFusionCirclePresentation(p.circleInput,p.onCancel,box);
+ const arc=useFusionArcPresentation(p.arcInput,p.onCancel,box);
  let content:React.ReactNode=null,submit:(()=>void|Promise<void>)|null=null,valid=true;
  if(id==='part.sketch.create'){
   content=<><Field name="Плоскость">{p.requiresFaceSelection?<span>{p.selectedPick?.kind==='face'?'Грань выбрана':'Выберите грань на модели'}</span>:<select aria-label="Плоскость эскиза" value={p.sketchPlane} onChange={e=>p.setSketchPlane(e.target.value as 'XY'|'XZ'|'YZ')}>{['XY','XZ','YZ'].map(v=><option key={v}>{v}</option>)}</select>}</Field><p className="live-param-note">Опору также можно выбрать в рабочей области или дереве.</p></>;
   submit=p.onCreateSketch;valid=!p.requiresFaceSelection||p.selectedPick?.kind==='face';
- }else if(id==='sketch.line'||id==='sketch.arc'){
-  content=embedded&&id==='sketch.line'?<div className="sketch-palette-native-row sketch-palette-feature-row">
+ }else if(id==='sketch.line'){
+  content=embedded?<div className="sketch-palette-native-row sketch-palette-feature-row">
    <span>Отрезок</span><div className="sketch-palette-line-buttons">
     <button type="button" aria-label="Отрезок по двум точкам" aria-pressed="true" title="Укажите начальную и конечную точки. Esc завершает ввод." onClick={()=>run('sketch.line')}><LiveIcon id="sketch.line" size={24}/></button>
     <button type="button" aria-label="Другой вариант линии — недоступен" title="Этот вариант инструмента пока не подключён." disabled><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 18-18" fill="none" stroke="#818181" strokeWidth="1.5" strokeDasharray="7 3"/></svg></button>
    </div>
-  </div>:<><p className="live-param-note">{id==='sketch.line'?'Укажите начальную и конечную точки отрезка левой кнопкой мыши.':'Укажите центр, начальную и конечную точки дуги левой кнопкой мыши.'}</p><p className="live-param-note">Колесо мыши изменяет масштаб плоскости эскиза. Esc отменяет текущий ввод, сохраняя уже построенные элементы.</p><button type="button" onClick={p.onCancel}>Завершить ввод</button></>;
+  </div>:<><p className="live-param-note">Укажите начальную и конечную точки отрезка левой кнопкой мыши.</p><p className="live-param-note">Колесо мыши изменяет масштаб плоскости эскиза. Esc отменяет текущий ввод, сохраняя уже построенные элементы.</p><button type="button" onClick={p.onCancel}>Завершить ввод</button></>;
+ }else if(id==='sketch.arc'){
+  ({content,submit,valid}=arc);p={...p,onCancel:arc.cancel};
  }else if(id==='sketch.rectangle'){
   content=<><Numeric name="Ширина" value={p.rectangleWidth} onChange={p.setRectangleWidth}/><Numeric name="Высота" value={p.rectangleHeight} onChange={p.setRectangleHeight}/><p className="live-param-note">Задайте размеры или укажите две точки на плоскости эскиза.</p></>;
   submit=p.onCreateRectangle;valid=Number.isFinite(p.rectangleWidth)&&p.rectangleWidth>0&&Number.isFinite(p.rectangleHeight)&&p.rectangleHeight>0;
