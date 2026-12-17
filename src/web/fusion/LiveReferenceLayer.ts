@@ -19,8 +19,8 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  const layer=original(THREE,reference);
  const span=Math.max(500,...Object.values(reference.bounds).map(Math.abs).map(n=>n*6));
  // Fusion parity (real Fusion 360 reference): an even layout grid with a
- // darker major line every N subdivisions, a soft radial fade into the white
- // canvas, X/Y axes through the origin and a small origin marker.
+ // darker major line every N subdivisions, constant opacity across the whole
+ // extent (no radial fade), X/Y axes through the origin and a small origin marker.
  const positions:number[]=[];const colors:number[]=[];
  const gridGeometry=new THREE.BufferGeometry();
  const gridMaterial=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
@@ -39,32 +39,16 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   // Lines are anchored at the origin, so major lines coincide with the X/Y axes.
   const steps=Math.max(1,Math.min(1000,Math.floor(half/minor)));
   const extent=steps*minor;
-  const fadeSegments=8;
   positions.length=0;colors.length=0;
-  // Radial fade removes the hard square edge and thins far perspective grids
-  // into the white canvas while keeping the center around the model crisp.
-  const fade=(x:number,z:number)=>{
-   const ratio=Math.min(1,Math.hypot(x,z)/half);
-   if(ratio<=.6)return 1;
-   const t=(ratio-.6)/.4;
-   return 1-t*t*(3-2*t);
-  };
   const vertex=(x:number,z:number,isMajor:boolean)=>{
    positions.push(x,0,z);
    const c=isMajor?majorColor:minorColor;
-   colors.push(c.r,c.g,c.b,fade(x,z)*(isMajor?FUSION_VISUAL_TOKENS.gridMajorOpacity:FUSION_VISUAL_TOKENS.gridMinorOpacity));
-  };
-  const spanLine=(major:boolean,alongX:boolean,at:number)=>{
-   for(let s=0;s<fadeSegments;s++){
-    const a=-extent+2*extent*s/fadeSegments,b=-extent+2*extent*(s+1)/fadeSegments;
-    if(alongX){vertex(a,at,major);vertex(b,at,major);}
-    else{vertex(at,a,major);vertex(at,b,major);}
-   }
+   colors.push(c.r,c.g,c.b,isMajor?FUSION_VISUAL_TOKENS.gridMajorOpacity:FUSION_VISUAL_TOKENS.gridMinorOpacity);
   };
   for(let k=-steps;k<=steps;k++){
    const c=k*minor,isMajor=k%subdivisions===0;
-   spanLine(isMajor,false,c);
-   spanLine(isMajor,true,c);
+   vertex(c,-extent,isMajor);vertex(c,extent,isMajor);
+   vertex(-extent,c,isMajor);vertex(extent,c,isMajor);
   }
   const positionAttr=gridGeometry.getAttribute('position') as InstanceType<typeof THREE.Float32BufferAttribute>|undefined;
   if(positionAttr&&positionAttr.array.length===positions.length){
