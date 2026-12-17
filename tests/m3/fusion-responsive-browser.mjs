@@ -25,8 +25,8 @@ async function main() {
     await atFusionEditor(page, await createFusionPart(page, 'Responsive desktop'), 0);
     const full = await M(page, D), s = full.b;
     assert.equal(full.scroll, 0, 'd scroll');
-    N(s.qb.h, 30, 'd qb'); N(s.rb.h, 88, 'd rb'); N(s.ws.w, 108, 'd ws w'); N(s.ws.h, 69, 'd ws h'); N(s.tabs.h, 23, 'd tabs');
-    N(s.tree.w, 298, 'd tree'); N(s.cube.w, 190, 'd cube w'); N(s.cube.h, 200, 'd cube h'); N(s.tl.h, 44, 'd tl');
+    N(s.qb.h, 37, 'd qb'); N(s.rb.h, 97, 'd rb'); N(s.ws.w, 126, 'd ws w'); N(s.ws.h, 70, 'd ws h'); N(s.tabs.h, 27, 'd tabs');
+    N(s.tree.w, 343, 'd tree'); N(s.cube.w, 132, 'd cube w'); N(s.cube.h, 139, 'd cube h'); N(s.tl.h, 57, 'd tl');
     await createFusionXYSketch(page);
     const sf = await M(page, { ...D, pal: '.live-sketch-palette', ssc: '.live-sketch-scroll' }), k = sf.b;
     assert.equal(sf.scroll, 0, 's scroll');

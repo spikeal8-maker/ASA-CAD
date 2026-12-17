@@ -40,7 +40,7 @@ export function CadShellTop(p:CadShellTopProps){
   const a=forNative(id);if(a?.enabled)run(a.id);
  };
  const group=(items:Item[],el:HTMLElement,level=0)=>{const r=el.getBoundingClientRect(),width=280;let left=level?r.right-1:r.left;if(left+width>innerWidth-5)left=level?Math.max(4,r.left-width):innerWidth-width-5;setMenus(prev=>[...prev.slice(0,level),{items,left:Math.max(4,left),top:Math.max(32,Math.min(level?r.top:r.bottom,innerHeight-120))}]);};
- const nativeButton=(id:string)=>{const a=forNative(id),name=nativeLabel(id),enabled=nativeEnabled(id);return <button key={id} type="button" className="live-tool" data-native-command={id} data-command-id={isHole(id)?'fusion.hole.guided':a?.id||nativeMap[id]} aria-label={name} disabled={!enabled} title={name+(isHole(id)?' · Сквозное отверстие, базовый режим':'')+(!enabled?' — '+nativeReason(id):'')} onClick={()=>invokeNative(id)}><LiveIcon id={id}/></button>;};
+ const nativeButton=(id:string)=>{const a=forNative(id),name=nativeLabel(id),enabled=nativeEnabled(id);return <button key={id} type="button" className="live-tool" data-native-command={id} data-command-id={isHole(id)?'fusion.hole.guided':a?.id||nativeMap[id]} aria-label={name} disabled={!enabled} title={name+(isHole(id)?' · Сквозное отверстие, базовый режим':'')+(!enabled?' — '+nativeReason(id):'')} onClick={()=>invokeNative(id)}><LiveIcon id={id} size={40}/></button>;};
  const panel=(ref.panels as unknown as Record<string,{name:string;menu:Item[];promoted:Item[]}>);
  const active=ref.tabs.find(t=>t.id===tab)||ref.tabs[0];
  const sketchResults=search&&sketchWorkspace?sketchSearchItems.filter(item=>item.label.toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru'))&&(!item.children||itemAction(item,p.getAction))).slice(0,15):[];
