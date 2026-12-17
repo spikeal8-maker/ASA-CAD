@@ -50,6 +50,9 @@ jobs:
       - name: Verify Fusion plane hover gate contract
         run: node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/plane-hover-gate.ts
 
+      - name: Verify Fusion sketch visuals unit
+        run: node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/fusion-sketch-visuals-unit.ts
+
       - name: Build ASA shell
         run: npm run build:asa
 
@@ -237,6 +240,11 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
           ASA_FUSION_SOLID_FIT_DIR: ${{ runner.temp }}/fusion-solid-fit
         run: node tests/m3/fusion-solid-fit-browser.mjs
+
+      - name: Exercise Fusion sketch rendering fidelity
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-sketch-visuals-browser.mjs
 
       - name: Exercise Fusion RMB drag orbit and RMB click marking menu
         env:
