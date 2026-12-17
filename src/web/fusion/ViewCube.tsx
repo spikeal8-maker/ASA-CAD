@@ -69,10 +69,10 @@ export function ViewCube({sketch=false,sketchNormal}:{sketch?:boolean;sketchNorm
     return axes.map(([label,dir,color])=>{
      const worldDir=toWorld(dir,view.frame);
      const sx=dot(worldDir,r),sy=-dot(worldDir,u),len=Math.hypot(sx,sy);
-     const degenerate=len<1e-6,ux=degenerate?-.55:sx/len,uy=degenerate?.72:sy/len;
+     const degenerate=len<1e-6,ux=degenerate?-.607:sx/len,uy=degenerate?.795:sy/len;
      const reach=Math.max(...rel.map(p=>p[0]*ux+p[1]*uy));
      const at=(radius:number):[number,number]=>[Math.max(9,Math.min(181,center[0]+ux*radius)),Math.max(9,Math.min(191,center[1]+uy*radius))];
-     const from=at(reach+4),to=at(reach+15),letter=degenerate?[62,140]:at(reach+26);
+     const from=at(reach+4),to=at(reach+15),letter=at(reach+26);
      return <g key={label} pointerEvents="none">
       {!degenerate&&<line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke={color} strokeWidth="2.3" strokeLinecap="round"/>}
       <text x={letter[0]} y={letter[1]} fill={color} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="600">{label}</text>
