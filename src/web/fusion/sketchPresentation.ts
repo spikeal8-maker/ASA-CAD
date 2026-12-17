@@ -1,4 +1,4 @@
-import type { CadPoint2, CadSketch, CadSketchEntity } from '../../contracts/document';
+import type { CadConstraint, CadPoint2, CadSketch, CadSketchEntity } from '../../contracts/document';
 import { analyzeSketchProfile } from '../../application/SketchProfile';
 import type { SketchOverlayModel } from '../viewport/SketchOverlayModel';
 import {
@@ -57,11 +57,18 @@ export function sketchPointMarks(entities: readonly CadSketchEntity[]): SketchPo
   });
 }
 
-/** Native reference minor pitch is about 26.7 CSS px; ticks retain real sketch units. */
+/** Local sketch units per stage CSS pixel; camera zoom/tilt keeps marks screen-constant. */
+export function sketchLocalPerPixel(camera: CameraAffine | null | undefined, fallback: number): number {
+  if (!camera) return fallback;
+  const det = Math.abs(camera.a * camera.d - camera.b * camera.c);
+  return det > 1e-12 && Number.isFinite(det) ? 1 / Math.sqrt(det) : fallback;
+}
+
+/** Native reference minor pitch is about 42 CSS px; ticks retain real sketch units. */
 export function sketchGridStep(span: number, shortEdge = 700): number {
   const validSpan = Number.isFinite(span) && span > 0 ? span : 100;
   const validEdge = Number.isFinite(shortEdge) && shortEdge > 0 ? shortEdge : 700;
-  const target = 26.7 * validSpan / validEdge;
+  const target = 42 * validSpan / validEdge;
   const magnitude = 10 ** Math.floor(Math.log10(target));
   return [1, 2, 2.5, 5, 10].map(value => value * magnitude).reduce((best, value) =>
     Math.abs(Math.log(value / target)) < Math.abs(Math.log(best / target)) ? value : best);
@@ -146,6 +153,41 @@ export function sketchEntityAnchor(entity: CadSketchEntity): CadPoint2 {
   if (entity.type === 'circle') return [entity.data.center[0] + entity.data.diameter / 2, entity.data.center[1]];
   const angle = (entity.data.startAngle + entity.data.endAngle) / 2;
   return [entity.data.center[0] + entity.data.radius * Math.cos(angle), entity.data.center[1] + entity.data.radius * Math.sin(angle)];
+}
+
+export const sketchConstraintLabels: Record<string, string> = {
+  horizontal: 'H', vertical: 'V', coincident: '●', parallel: '∥', perpendicular: '⊥',
+  equal: '=', tangent: 'T', concentric: '◎', symmetric: 'S', fixed: 'F', pointOnCurve: 'P',
+};
+export const sketchConstraintNames: Record<string, string> = {
+  horizontal: 'Горизонтальность', vertical: 'Вертикальность', coincident: 'Совпадение',
+  parallel: 'Параллельность', perpendicular: 'Перпендикулярность', equal: 'Равенство',
+  tangent: 'Касание', concentric: 'Концентричность', symmetric: 'Симметрия',
+  fixed: 'Фиксация', pointOnCurve: 'Точка на кривой',
+};
+
+export interface SketchConstraintBadge { constraint: CadConstraint; x: number; y: number }
+
+/** Stagger badges sharing one entity anchor so each constraint glyph stays legible. */
+export function sketchConstraintBadges(
+  constraints: readonly CadConstraint[], entities: readonly CadSketchEntity[],
+  displayedIds: ReadonlySet<string>, localPerPixel: number,
+): SketchConstraintBadge[] {
+  const placed = new Map<string, number>();
+  return constraints.flatMap(constraint => {
+    if (!constraint.entityIds.every(id => displayedIds.has(id))) return [];
+    const entity = entities.find(candidate => candidate.id === constraint.entityIds[0]);
+    if (!entity) return [];
+    const anchor = sketchEntityAnchor(entity);
+    const key = `${entity.id}:${anchor[0].toFixed(6)}:${anchor[1].toFixed(6)}`;
+    const slot = placed.get(key) ?? 0;
+    placed.set(key, slot + 1);
+    return [{
+      constraint,
+      x: anchor[0] + (9 + (slot % 2) * 17) * localPerPixel,
+      y: -anchor[1] - (9 + Math.floor(slot / 2) * 17) * localPerPixel,
+    }];
+  });
 }
 
 /** The product profile analyzer alone decides whether a contour is a supported closed profile. */
