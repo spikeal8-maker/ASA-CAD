@@ -50,6 +50,9 @@ jobs:
       - name: Verify Fusion plane hover gate contract
         run: node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/plane-hover-gate.ts
 
+      - name: Verify Fusion sketch visuals unit
+        run: node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/fusion-sketch-visuals-unit.ts
+
       - name: Build ASA shell
         run: npm run build:asa
 
