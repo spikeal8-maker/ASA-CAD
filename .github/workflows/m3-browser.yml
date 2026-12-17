@@ -271,6 +271,16 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-responsive-browser.mjs
 
+      - name: Exercise Fusion phone and tablet experience
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-phone-experience-browser.mjs
+
+      - name: Exercise Fusion phone menus and search results
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-phone-menus-browser.mjs
+
       - name: Exercise Fusion responsive landscape and xs phone
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/

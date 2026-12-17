@@ -1,0 +1,56 @@
+@import "./phone-controls.css";
+@import "./phone-portrait.css";
+@import "./phone-sheets.css";
+@import "./phone-menus.css";
+@media(max-width:599px) and (orientation:portrait),(max-width:899px) and (orientation:landscape){
+.asa-editor-root[data-mode=fusion]{--fp-mag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b858c' stroke-width='2'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E")}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-brand{width:44px!important;height:44px!important;padding:0 2px!important;display:grid;place-items:center;font-size:9px;border-radius:10px;white-space:nowrap}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:10px}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons :is(.live-icon,svg,img){width:22px!important;height:22px!important}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-document{min-width:0;text-align:left;font-weight:600;color:#2f3b42}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-document-cube{width:15px;height:15px;margin-right:4px}
+.asa-editor-root[data-mode=fusion] .live-quickbar .part-editor-select{height:44px;max-width:78px;margin:0;padding:0 2px;font-size:16px;border-radius:10px}
+.asa-editor-root[data-mode=fusion] .live-top.live-top .live-groups{height:var(--fp-rh)!important;min-height:0!important;display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.asa-editor-root[data-mode=fusion] .live-group{flex-direction:row;align-items:center;flex-shrink:0;height:var(--fp-rh);padding:0 3px;min-width:max-content;border-right:1px solid #e2e5e7}
+.asa-editor-root[data-mode=fusion] .live-tools{height:var(--fp-rh);gap:0}
+.asa-editor-root[data-mode=fusion] .live-group .live-tool{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:8px}
+.asa-editor-root[data-mode=fusion] .live-group .live-group-title{width:auto;height:44px;min-width:44px;padding:0 6px;font-size:10.5px;line-height:1.1;white-space:nowrap;flex:none}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon{height:var(--fp-rh)!important;flex:1;min-width:0}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-scroll{height:var(--fp-rh)!important;flex:1 1 auto;min-width:0;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group{flex-direction:row;align-items:center;height:var(--fp-rh)!important;width:auto!important;min-width:0;padding:0 2px;border-right:1px solid #e2e5e7}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-tools{height:var(--fp-rh)!important;gap:0}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group .live-sketch-tool-slot{width:48px!important;height:48px!important}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-tool{width:48px!important;min-width:0;height:48px!important;padding:0;border-radius:8px}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group .live-sketch-group-title{width:auto;height:44px;min-width:44px;padding:0 8px;font-size:11px;line-height:1.1}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish{width:56px!important;min-width:56px;padding:0;border-left:1px solid #d4d9dc;background:#eef5f0}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish .live-sketch-group-title{display:none}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish .live-tool{width:48px!important;min-width:0;height:48px!important}
+}
+@media(max-width:899px) and (orientation:landscape){
+.asa-editor-root[data-mode=fusion]{--fp-tl:44px;--fp-rh:48px;--fp-drawer:min(340px,calc(100vw - 220px));--fp-safe-top:env(safe-area-inset-top,0px);--fp-safe-bottom:env(safe-area-inset-bottom,0px);--fp-safe-left:env(safe-area-inset-left,0px);--fp-safe-right:env(safe-area-inset-right,0px);--fp-emb-max:calc(100dvh - 244px - var(--fp-safe-top) - var(--fp-safe-bottom))}
+.asa-editor-root[data-mode=fusion] .cad-app.cad-app:has(main.live-workarea[data-workspace]){grid-template-rows:48px 48px minmax(0,1fr) 0!important;padding:var(--fp-safe-top) var(--fp-safe-right) var(--fp-safe-bottom) var(--fp-safe-left)}
+.asa-editor-root[data-mode=fusion] .live-top.live-top .live-quickbar{grid-row:1/2;height:48px!important;display:grid;grid-template-columns:44px auto minmax(0,1fr) auto clamp(84px,16vw,150px);gap:4px;align-items:center;padding:0 4px;background:#f5f5f5;border:0;border-bottom:1px solid #dfe3e5}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-search{width:auto!important;min-width:0;margin:0;padding:0 6px 0 28px;border-radius:8px;background:#fff var(--fp-mag) no-repeat 7px 50%/18px 18px}
+.asa-editor-root[data-mode=fusion] .live-top.live-top .live-ribbon{grid-row:2/3;height:48px!important;border-bottom:1px solid #d9dcde;background:#f5f5f5;overflow:hidden}
+.asa-editor-root[data-mode=fusion] .live-ribbon-content{display:flex;flex-direction:row;height:48px;min-width:0}
+.asa-editor-root[data-mode=fusion] .live-top.live-top .live-tabs{position:static;flex:0 1 auto;max-width:32%;height:48px!important;padding:0 2px;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border:0;border-right:1px solid #dfe2e4;background:#f5f5f5}
+.asa-editor-root[data-mode=fusion] .live-workarea{grid-row:3/4}
+.asa-editor-root[data-mode=fusion] .live-viewcube{top:4px;right:6px;width:104px!important}
+.asa-editor-root[data-mode=fusion] .live-viewcube.live-sketch-cube{top:8px;right:8px;width:104px!important;height:110px!important}
+.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-sketch-palette:not(.is-collapsed)) .live-viewcube,.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-parameters:not(.live-parameters-embedded)) .live-viewcube{right:calc(var(--fp-drawer) + 12px)}
+.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-sketch-palette:not(.is-collapsed)) .live-navigation,.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-parameters:not(.live-parameters-embedded)) .live-navigation{right:calc(var(--fp-drawer) + 12px)}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace] .live-sketch-palette{position:absolute!important;left:auto!important;right:4px!important;top:4px!important;bottom:48px!important;width:var(--fp-drawer)!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:12px!important;box-shadow:-2px 2px 16px #0003!important;z-index:27}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace] .live-sketch-palette.is-collapsed{top:4px!important;bottom:auto!important;height:44px!important;max-height:44px!important}
+.asa-editor-root[data-mode=fusion] .live-parameters:not(.live-parameters-embedded){position:fixed!important;left:auto!important;right:calc(4px + var(--fp-safe-right))!important;top:calc(100px + var(--fp-safe-top))!important;bottom:calc(48px + var(--fp-safe-bottom))!important;width:var(--fp-drawer)!important;min-width:0!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:12px;box-shadow:-2px 2px 16px #0003;z-index:32}
+.asa-editor-root[data-mode=fusion] .live-parameters:not(.live-parameters-embedded)::before{display:none}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .live-parameters-embedded:has(>footer)>header{display:none}
+.asa-editor-root[data-mode=fusion] .live-toast{left:calc(8px + var(--fp-safe-left));right:auto;bottom:calc(100px + var(--fp-safe-bottom));transform:none;max-width:min(300px,calc(100vw - var(--fp-drawer) - 24px))}
+.asa-editor-root[data-mode=fusion] .live-search-results{left:6px!important;right:6px!important;top:50px!important;min-width:0!important;max-height:calc(100dvh - 62px);z-index:120}
+}
+@media(max-width:699px) and (orientation:landscape){
+.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-sketch-palette:not(.is-collapsed)) .live-viewcube,.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-parameters:not(.live-parameters-embedded)) .live-viewcube{display:none}
+}
+@media(max-width:899px) and (orientation:landscape) and (max-height:400px){
+.asa-editor-root[data-mode=fusion]{--fp-emb-max:calc(100dvh - 200px - var(--fp-safe-top) - var(--fp-safe-bottom))}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette:has(.live-parameters-embedded)>header{display:none!important}
+}
