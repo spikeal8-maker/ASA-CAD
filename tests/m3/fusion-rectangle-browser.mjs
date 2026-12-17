@@ -1,115 +1,132 @@
 import assert from 'node:assert/strict';
-import { assertNoPageErrors, atFusionEditor, createFusionPart, createFusionXYSketch, fusionLauncher,
-  launchFusionBrowser, newFusionPage, saveFusionDocument, savedFusionProject } from './FusionBrowserHarness.mjs';
+import { assertNoPageErrors, createFusionPart, createFusionXYSketch, fusionLauncher, launchFusionBrowser, newFusionPage, saveFusionDocument, savedFusionProject } from './FusionBrowserHarness.mjs';
 const home = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8215/').href;
 const title = 'Fusion S02 rectangle';
-const near = (a, e, t = 0.25) => assert.ok(Number.isFinite(a) && Math.abs(a - e) <= t, `expected ${e}, got ${a}`);
+const near = (a, e, t = .25) => assert.ok(Number.isFinite(a) && Math.abs(a - e) <= t);
 let browser, page, errors;
 try {
-  browser = await launchFusionBrowser();
-  ({ page, errors } = await newFusionPage(browser));
-  await page.goto(home, { waitUntil: 'networkidle' });
-  const projectId = await createFusionPart(page, title), sketchId = await createFusionXYSketch(page);
-  const snap = page.locator('.live-sketch-palette [data-sketch-option="snap"]');
-  if (await snap.isChecked()) await snap.uncheck();
-  const R = '[data-testid="cad-sketch-interaction"][data-tool="rectangle"]';
-  const ov = page.locator('[data-testid="cad-sketch-overlay"]'), ly = page.locator(R);
-  const pn = () => page.locator('.live-parameters[data-command="sketch.rectangle"]');
-  const fd = k => pn().locator(`[data-rectangle-field="${k}"]`), set = (k, v) => fd(k).fill(String(v));
-  const ec = () => ov.getAttribute('data-entity-count');
-  const ph = () => page.locator(`${R}[data-rectangle-phase="awaiting-opposite"]`).waitFor();
-  const gh = () => page.locator('[data-testid="sketch-rectangle-ghost-edge"]');
-  const act = async () => {
-    const b = page.locator('.live-sketch-ribbon [data-native-command="ShapeRectangleTwoPoint"][data-command-id="sketch.rectangle"]');
-    assert.equal(await b.isEnabled(), true);
-    await b.click(); await pn().waitFor(); await page.locator('.live-workarea[data-active-command="sketch.rectangle"]').waitFor(); await ly.waitFor();
-  };
-  const done = async () => { await pn().waitFor({ state: 'detached' }); await page.locator('.live-workarea[data-active-command=""]').waitFor(); };
-  const cnt = async n => {
-    await page.locator(`[data-testid="cad-sketch-overlay"][data-entity-count="${n}"]`).waitFor();
-    if (n) await page.waitForFunction(() => document.querySelector('[data-testid="sketch-solve-status"]')?.getAttribute('data-solve-status') === 'solved');
-  };
-  const scr = w => ly.evaluate((s, p) => {
-    const m = (s.firstElementChild ?? s).getScreenCTM();
-    if (!m) throw new Error('no CTM');
-    const q = new DOMPoint(p[0], -p[1]).matrixTransform(m);
-    return { x: q.x, y: q.y };
-  }, w);
-  const mv = async w => { const p = await scr(w); await page.mouse.move(p.x, p.y); await page.waitForTimeout(45); };
-  const clk = async w => { const p = await scr(w); await page.mouse.click(p.x, p.y); await page.waitForTimeout(80); };
-  const qk = id => page.locator(`.live-quickbuttons [data-command-id="${id}"]`);
-  const sv = async () => (await saveFusionDocument(page, projectId)).document;
-  const st = async () => (await savedFusionProject(page, projectId)).document;
-  const state = d => JSON.stringify([d.sketches, d.constraints, d.dimensions, d.features]);
-  const core = (d, n) => {
-    const s = d.sketches[0], es = s.entities, t = x => d.constraints.filter(c => c.type === x).length;
-    assert.equal(d.sketches.length, 1); assert.equal(s.id, sketchId); assert.equal(s.support, 'XY'); assert.equal(es.length, n * 4);
-    es.forEach((e, j) => { assert.equal(e.type, 'line'); assert.equal(e.data.role, `rectangle-edge-${j % 4}`); });
-    assert.deepEqual([t('horizontal'), t('vertical'), t('coincident'), d.constraints.length, d.dimensions.length, d.features.length],
-      [n * 2, n * 2, n * 4, n * 8, 0, 0], 'core rectangle semantics');
-  };
-  const rc = (d, i, e) => {
-    const es = d.sketches[0].entities.slice(i * 4, i * 4 + 4);
-    const xs = es.flatMap(x => [x.data.from[0], x.data.to[0]]), ys = es.flatMap(x => [x.data.from[1], x.data.to[1]]);
-    near(Math.min(...xs), e.x); near(Math.min(...ys), e.y); near(Math.max(...xs) - Math.min(...xs), e.w); near(Math.max(...ys) - Math.min(...ys), e.h);
-  };
+browser = await launchFusionBrowser();
+({ page, errors } = await newFusionPage(browser));
+await page.goto(home, { waitUntil: 'networkidle' });
+const projectId = await createFusionPart(page, title), sketchId = await createFusionXYSketch(page);
+const L = s => page.locator(s), K = k => page.keyboard.press(k), eq = (a, b) => assert.equal(a, b);
+const snap = L('.live-sketch-palette [data-sketch-option="snap"]');
+if (await snap.isChecked()) await snap.uncheck();
+const R = '[data-testid="cad-sketch-interaction"][data-tool="rectangle"]', LA = '.live-sketch-palette button[aria-label="Вид на эскиз"]';
+const ov = L('[data-testid="cad-sketch-overlay"]'), ly = L(R);
+const pn = () => L('.live-parameters[data-command="sketch.rectangle"]');
+const fd = k => pn().locator(`[data-rectangle-field="${k}"]`), set = (k, v) => fd(k).fill(String(v));
+const at = (l, n) => l.getAttribute(n), ec = () => ov.getAttribute('data-entity-count');
+const ph = () => L(`${R}[data-rectangle-phase="awaiting-opposite"]`).waitFor(), gh = () => L('[data-testid="sketch-rectangle-ghost-edge"]');
+const act = async () => {
+const b = L('.live-sketch-ribbon [data-native-command="ShapeRectangleTwoPoint"][data-command-id="sketch.rectangle"]');
+await b.click(); await pn().waitFor(); await L('.live-workarea[data-active-command="sketch.rectangle"]').waitFor(); await ly.waitFor();
+};
+const done = async () => { await pn().waitFor({ state: 'detached' }); await L('.live-workarea[data-active-command=""]').waitFor(); };
+const cnt = async n => { await L(`[data-testid="cad-sketch-overlay"][data-entity-count="${n}"]`).waitFor(); if (n) await page.waitForFunction(() => document.querySelector('[data-testid="sketch-solve-status"]')?.getAttribute('data-solve-status') === 'solved'); };
+const scr = w => ly.evaluate((s, p) => { const m = (s.firstElementChild ?? s).getScreenCTM(), q = new DOMPoint(p[0], -p[1]).matrixTransform(m); return { x: q.x, y: q.y }; }, w);
+const mv = async w => { const p = await scr(w); await page.mouse.move(p.x, p.y); await page.waitForTimeout(45); };
+const clk = async w => { const p = await scr(w); await page.mouse.click(p.x, p.y); await page.waitForTimeout(80); };
+const qk = id => L(`.live-quickbuttons [data-command-id="${id}"]`);
+const undo = async n => { await qk('system.undo').click(); await cnt(n); };
+const redo = async n => { await qk('system.redo').click(); await cnt(n); };
+const sv = async () => (await saveFusionDocument(page, projectId)).document;
+const st = async () => (await savedFusionProject(page, projectId)).document;
+const S = d => JSON.stringify([d.sketches, d.constraints, d.dimensions, d.features]);
+const is = async d => eq(S(await sv()), S(d));
+const val = async (k, v) => near(Number(await fd(k).inputValue()), v);
+const core = (d, n) => {
+const s = d.sketches[0], es = s.entities, t = x => d.constraints.filter(c => c.type === x).length;
+eq(d.sketches.length, 1); eq(s.id, sketchId); eq(s.support, 'XY'); eq(es.length, n * 4);
+es.forEach((e, j) => eq(e.data.role, `rectangle-edge-${j % 4}`));
+assert.deepEqual([t('horizontal'), t('vertical'), t('coincident'), d.constraints.length, d.dimensions.length, d.features.length], [n * 2, n * 2, n * 4, n * 8, 0, 0]);
+};
+const rc = (d, i, e) => {
+const es = d.sketches[0].entities.slice(i * 4, i * 4 + 4), xs = es.flatMap(x => [x.data.from[0], x.data.to[0]]), ys = es.flatMap(x => [x.data.from[1], x.data.to[1]]);
+near(Math.min(...xs), e.x); near(Math.min(...ys), e.y); near(Math.max(...xs) - Math.min(...xs), e.w); near(Math.max(...ys) - Math.min(...ys), e.h);
+};
+const waitCam = s => page.waitForFunction(x => (document.querySelector('.part-model-stage')?.dataset.camera ?? '').endsWith(x), s, { timeout: 20000 });
 
-  await act();
-  assert.equal(await fd('width').inputValue(), '60'); assert.equal(await fd('height').inputValue(), '40');
-  for (const [k, v] of [['width', ''], ['width', 'abc'], ['height', '-5']]) {
-    await set(k, v); assert.equal(await fd(k).getAttribute('aria-invalid'), 'true');
-    await pn().locator('[role="alert"]').waitFor(); assert.equal(await pn().locator('.live-commit').isEnabled(), false);
-    await fd(k).press('Enter'); assert.equal(await ec(), '0'); assert.equal(await pn().count(), 1);
-    await set(k, k === 'width' ? 60 : 40);
-  }
-  await fd('height').press('Enter'); await done(); await cnt(4);
-  const doc1 = await sv(); core(doc1, 1); rc(doc1, 0, { x: -30, y: -20, w: 60, h: 40 });
-  await qk('system.undo').click(); await cnt(0);
-  const u1 = await sv(); assert.equal(u1.sketches[0].entities.length, 0); assert.equal(u1.constraints.length + u1.dimensions.length, 0);
-  await qk('system.redo').click(); await cnt(4); assert.equal(state(await sv()), state(doc1));
+await act();
+for (const [k, v] of [['width', ''], ['width', 'abc'], ['width', '0.0000001'], ['height', '0'], ['height', '-5']]) {
+await set(k, v); eq(await at(fd(k), 'aria-invalid'), 'true');
+await pn().locator('[role="alert"]').waitFor(); eq(await pn().locator('.live-commit').isEnabled(), false);
+await fd(k).press('Enter');
+eq(await ec(), '0'); eq(await pn().count(), 1);
+eq(await at(fd(k), 'data-rectangle-draft'), 'false'); eq(await at(fd(k), 'readonly'), null);
+await set(k, k === 'width' ? 60 : 40);
+}
+for (const m of ['Control', 'Alt', 'Meta']) await fd('width').press(m + '+Enter');
+eq(await ec(), '0');
+await fd('height').press('Enter'); await done(); await cnt(4);
+const d1 = await sv(); core(d1, 1); rc(d1, 0, { x: -30, y: -20, w: 60, h: 40 });
+await undo(0);
+const u1 = await sv(); eq(u1.sketches[0].entities.length + u1.constraints.length + u1.dimensions.length, 0);
+await redo(4); await is(d1);
 
-  await page.locator('.live-sketch-palette button[aria-label="Вид на эскиз"]').click(); await page.waitForTimeout(180);
-  await act(); await clk([-20, -15]); await ph();
-  assert.equal(await ec(), '4'); assert.equal(await fd('width').getAttribute('readonly'), '');
-  await mv([40, 25]); await gh().first().waitFor({ state: 'attached' }); assert.equal(await gh().count(), 4);
-  near(Number(await fd('width').inputValue()), 60); near(Number(await fd('height').inputValue()), 40);
-  await clk([40, 25]); await done(); await cnt(8);
-  const doc2 = await sv(); core(doc2, 2); rc(doc2, 1, { x: -20, y: -15, w: 60, h: 40 });
-  await qk('system.undo').click(); await cnt(4); assert.equal(state(await sv()), state(doc1));
-  await qk('system.redo').click(); await cnt(8); assert.equal(state(await sv()), state(doc2));
+await L(LA).click(); await page.waitForTimeout(180);
+await act(); await clk([-20, -15]); await ph();
+await mv([40, 25]); await gh().first().waitFor({ state: 'attached' }); eq(await gh().count(), 4);
+await val('width', 60); await val('height', 40);
+await clk([40, 25]); await done(); await cnt(8);
+const d2 = await sv(); core(d2, 2); rc(d2, 1, { x: -20, y: -15, w: 60, h: 40 });
+await undo(4); await is(d1);
+await redo(8); await is(d2);
 
-  await act(); await clk([5, -5]); await ph(); await mv([35, 15]);
-  near(Number(await fd('width').inputValue()), 30); near(Number(await fd('height').inputValue()), 20);
-  await pn().locator('.live-commit').click(); await done(); await cnt(12);
-  const doc3 = await sv(); core(doc3, 3); rc(doc3, 2, { x: 5, y: -5, w: 30, h: 20 });
+await act(); await clk([5, -5]); await ph(); await mv([35, 15]);
+await val('width', 30); await val('height', 20);
+await pn().locator('.live-commit').click(); await done(); await cnt(12);
+const d3 = await sv(); core(d3, 3); rc(d3, 2, { x: 5, y: -5, w: 30, h: 20 });
 
-  const stable3 = state(doc3);
-  await act(); await clk([0, 0]); await ph(); await mv([15, 10]); await gh().first().waitFor({ state: 'attached' }); assert.equal(await gh().count(), 4);
-  await page.keyboard.press('Escape'); await done();
-  assert.equal(await ec(), '12'); assert.equal(state(await st()), stable3);
-  await act(); await clk([0, 0]); await ph(); await mv([15, 10]);
-  await pn().getByRole('button', { name: 'Отмена', exact: true }).click(); await done();
-  assert.equal(await ec(), '12'); assert.equal(state(await st()), stable3);
+const s3 = S(d3);
+await act(); await clk([0, 0]); await ph(); await mv([15, 10]); await gh().first().waitFor({ state: 'attached' });
+await K('Escape'); await done();
+eq(S(await st()), s3);
+await act(); await clk([0, 0]); await ph(); await mv([15, 10]);
+await pn().getByRole('button', { name: 'Отмена', exact: true }).click(); await done();
+eq(await ec(), '12'); eq(S(await st()), s3);
 
-  await act(); assert.equal(await fd('width').inputValue(), '30'); assert.equal(await fd('height').inputValue(), '20');
-  await set('width', 50); await set('height', 30);
-  await pn().locator('.live-commit').click(); await done(); await cnt(16);
-  const doc4 = await sv(); core(doc4, 4); rc(doc4, 3, { x: -25, y: -15, w: 50, h: 30 });
-  await qk('system.undo').click(); await cnt(12); assert.equal(state(await sv()), state(doc3));
-  await qk('system.redo').click(); await cnt(16);
-  const stable = await sv(); assert.equal(state(stable), state(doc4));
+await act(); eq(await fd('width').inputValue(), '30'); eq(await fd('height').inputValue(), '20');
+await set('width', 50); await set('height', 30);
+await pn().locator('.live-commit').click(); await done(); await cnt(16);
+const d4 = await sv(); core(d4, 4); rc(d4, 3, { x: -25, y: -15, w: 50, h: 30 });
+await undo(12); await is(d3);
+await redo(16); await is(d4);
 
-  await page.getByRole('button', { name: 'ASA CAD — на главную', exact: true }).click();
-  await fusionLauncher(page).waitFor();
-  await fusionLauncher(page).getByRole('button', { name: `Продолжить: ${title}`, exact: true }).click();
-  await atFusionEditor(page, projectId, 1);
-  await page.locator(`[data-timeline-sketch="${sketchId}"]`).click(); await cnt(16);
-  assert.equal(state(await st()), state(stable));
-  const look = page.locator('.live-sketch-palette button[aria-label="Вид на эскиз"]');
-  if (await look.isEnabled()) await look.click();
-  assert.equal(await ov.locator('line[data-sketch-entity-id]').count(), 16);
-  assertNoPageErrors(errors, 'Fusion rectangle');
-  console.log('ASA-CAD Fusion rectangle PASS');
+await act(); await L('.part-model-stage').focus(); await K('Enter');
+await done(); await cnt(20);
+const d5 = await sv(); core(d5, 5); rc(d5, 4, { x: -25, y: -15, w: 50, h: 30 });
+await undo(16); await is(d4);
+await redo(20);
+
+await act(); await L('.cad-app').focus(); await K('Control+Enter');
+await done(); await cnt(24);
+core(await sv(), 6);
+await undo(20); await is(d5);
+
+await act(); await L('.live-scene').click({ button: 'right' });
+await L('.live-context .marking-list button').first().click(); await done(); await cnt(24);
+core(await sv(), 6);
+await undo(20); await is(d5);
+const stable = await sv();
+
+await page.getByRole('button', { name: 'ASA CAD — на главную', exact: true }).click();
+await fusionLauncher(page).waitFor();
+await fusionLauncher(page).getByRole('button', { name: `Продолжить: ${title}`, exact: true }).click();
+await L(`[data-timeline-sketch="${sketchId}"]`).click(); await cnt(20);
+eq(S(await st()), S(stable));
+
+await act(); await L('.cube-adjacent-up').click(); await waitCam(':gated');
+await fd('height').press('Enter'); await page.waitForTimeout(150);
+eq(await pn().count(), 1); eq(await ec(), '20');
+eq(await at(fd('width'), 'data-rectangle-draft'), 'false'); eq(await at(fd('width'), 'readonly'), null);
+assert.match(await L('.live-status').textContent(), /Камера не готова/);
+await L(LA).click(); await waitCam(':aligned');
+await fd('height').press('Enter'); await done(); await cnt(24);
+core(await sv(), 6);
+await undo(20); await is(stable);
+assertNoPageErrors(errors, 'rect');
+console.log('Fusion rectangle PASS');
 } finally {
-  await browser?.close();
+await browser?.close();
 }

@@ -3,6 +3,7 @@
 // non-Fusion (KOMPAS) passes through unchanged. Rejection is notice-only: no
 // draft loss, no history, no document revision change.
 import { isSketchMutationReady } from './SketchMutationReadiness';
+import { commitRegisteredFusionRectangle } from './fusion/fusionRectangleCommit';
 import type { CadDocumentKind } from '../contracts/document';
 import type { CadWorkspacePanel, Workspace } from './PartSketchWorkspaceTypes';
 
@@ -85,7 +86,10 @@ export async function dispatchCmd(gate: SketchMutationGate, ctx: ActiveCommandCo
   if (ctx.activeCommand === 'sketch.line') return sketch(() => ctx.commitLinePreview());
   if (ctx.activeCommand === 'sketch.arc') return sketch(() => ctx.commitArcPreview());
   if (ctx.activeCommand === 'part.sketch.create') return ctx.commitCreateSketch();
-  if (ctx.activeCommand === 'sketch.rectangle') return sketch(() => (ctx.hasRectangleDraft ? ctx.commitRectanglePreview() : ctx.commitRectangle()));
+  if (ctx.activeCommand === 'sketch.rectangle') return sketch(() => {
+    const fusion = commitRegisteredFusionRectangle();
+    return fusion !== null ? fusion : (ctx.hasRectangleDraft ? ctx.commitRectanglePreview() : ctx.commitRectangle());
+  });
   if (ctx.activeCommand === 'sketch.circle') return sketch(() => (ctx.hasCircleDraft ? ctx.commitCirclePreview() : ctx.commitCircle()));
   if (ctx.activeCommand === 'part.extrude') return ctx.commitExtrude();
   if (ctx.activeCommand === 'part.cutExtrude') return ctx.commitCut();

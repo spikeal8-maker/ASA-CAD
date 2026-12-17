@@ -92,6 +92,7 @@ export function useSketchRectangleTool(options: UseSketchRectangleToolOptions) {
         },
       });
       if (!result.ok) {
+        publishDraft(EMPTY_DRAFT);
         setNotice(result.error?.message ?? 'Не удалось создать прямоугольник');
         return false;
       }
@@ -101,6 +102,7 @@ export function useSketchRectangleTool(options: UseSketchRectangleToolOptions) {
       onCommitted(geometry.width, geometry.height);
       return true;
     } catch (error) {
+      publishDraft(EMPTY_DRAFT);
       setNotice(error instanceof Error ? error.message : 'Не удалось создать прямоугольник');
       return false;
     } finally {

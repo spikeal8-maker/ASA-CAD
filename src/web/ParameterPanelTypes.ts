@@ -20,9 +20,9 @@ export interface ParameterPanelProps {
   rectangleHeight: number;
   setRectangleWidth: (value: number) => void;
   setRectangleHeight: (value: number) => void;
-  rectangleDraft?: SketchRectangleDraft;
-  onRectanglePoint?: (point: CadPoint2) => void | Promise<void>;
-  commitRectanglePreview?: () => void | Promise<boolean>;
+  rectangleDraft: SketchRectangleDraft;
+  onRectanglePoint: (point: CadPoint2) => void | Promise<void>;
+  commitRectanglePreview: () => void | Promise<boolean>;
   circleDiameter: number;
   setCircleDiameter: (value: number) => void;
   extrude: ExtrudeOperationController;

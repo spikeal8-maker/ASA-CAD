@@ -2,14 +2,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ParameterPanelProps } from '../ParameterPanelTypes';
 import { focusCadEditor } from '../CadKeyboardHandler';
 import { canonicalSketchRectangle } from '../viewport/SketchRectangleGeometry';
+import { registerFusionRectangleCommit } from './fusionRectangleCommit';
 
 type RectangleField = 'width' | 'height';
+const MIN_SIZE = 1e-6; // matches canonicalSketchRectangle's minimum
 
 function parseNumber(text: string): number | null {
   const trimmed = text.trim();
   if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(trimmed)) return null;
   const value = Number(trimmed.replace(',', '.'));
   return Number.isFinite(value) ? value : null;
+}
+
+function validSize(value: number | null): value is number {
+  return value !== null && value > MIN_SIZE;
 }
 
 function formatNumber(value: number): string {
@@ -27,6 +33,7 @@ export function useFusionRectanglePresentation(panel: ParameterPanelProps, frame
   const latest = useRef(panel);
   latest.current = panel;
   const pending = useRef(false);
+  const submitRef = useRef<() => Promise<boolean>>(async () => false);
 
   useEffect(() => {
     if (panel.activeCommand !== 'sketch.rectangle') return;
@@ -43,11 +50,11 @@ export function useFusionRectanglePresentation(panel: ParameterPanelProps, frame
     : null;
   const width = parseNumber(texts.width);
   const height = parseNumber(texts.height);
-  const invalidWidth = !(width !== null && width > 0);
-  const invalidHeight = !(height !== null && height > 0);
+  const invalidWidth = !validSize(width);
+  const invalidHeight = !validSize(height);
   const error = draftActive
     ? (draft?.opposite && !geometry ? 'Ширина и высота прямоугольника должны быть больше нуля' : null)
-    : (invalidWidth || invalidHeight ? 'Введите положительные ширину и высоту' : null);
+    : (invalidWidth || invalidHeight ? 'Введите ширину и высоту больше 0,000001 мм' : null);
   const valid = draftActive ? geometry !== null : error === null;
   const widthValue = draftActive ? (geometry ? formatNumber(geometry.width) : '0') : texts.width;
   const heightValue = draftActive ? (geometry ? formatNumber(geometry.height) : '0') : texts.height;
@@ -60,47 +67,51 @@ export function useFusionRectanglePresentation(panel: ParameterPanelProps, frame
     const next = { ...texts, [field]: value };
     setTexts(next);
     const parsed = parseNumber(value);
-    if (parsed === null || !(parsed > 0)) return;
+    if (!validSize(parsed)) return;
     const owner = latest.current;
     if (field === 'width') owner.setRectangleWidth(parsed);
     else owner.setRectangleHeight(parsed);
   };
 
-  const submit = async () => {
-    if (pending.current) return;
+  const submit = async (): Promise<boolean> => {
+    if (pending.current) return false;
     const owner = latest.current;
     const first = owner.rectangleDraft?.first;
     if (first) {
       const opposite = owner.rectangleDraft?.opposite;
-      if (!opposite || !canonicalSketchRectangle(first, opposite)) return;
+      if (!opposite || !canonicalSketchRectangle(first, opposite)) return false;
       pending.current = true;
       try {
         focusCadEditor(widthField.current ?? frame.current);
-        await owner.commitRectanglePreview?.();
+        await owner.commitRectanglePreview();
+        return true;
       } finally {
         pending.current = false;
       }
-      return;
     }
     const parsedWidth = parseNumber(texts.width);
     const parsedHeight = parseNumber(texts.height);
-    if (parsedWidth === null || parsedHeight === null || !(parsedWidth > 0) || !(parsedHeight > 0)) return;
+    if (!validSize(parsedWidth) || !validSize(parsedHeight)) return false;
+    const firstCorner = [-parsedWidth / 2, -parsedHeight / 2] as const;
+    const oppositeCorner = [parsedWidth / 2, parsedHeight / 2] as const;
+    if (!canonicalSketchRectangle(firstCorner, oppositeCorner)) return false;
     pending.current = true;
     try {
       focusCadEditor(widthField.current ?? frame.current);
-      if (owner.onRectanglePoint) {
-        // One shared draft and one sketch.rectangle history entry, centered on the origin.
-        await owner.onRectanglePoint([-parsedWidth / 2, -parsedHeight / 2]);
-        await owner.onRectanglePoint([parsedWidth / 2, parsedHeight / 2]);
-      } else {
-        owner.setRectangleWidth(parsedWidth);
-        owner.setRectangleHeight(parsedHeight);
-        owner.onCreateRectangle();
-      }
+      // One shared draft and one sketch.rectangle history entry, centered on the origin.
+      await owner.onRectanglePoint(firstCorner);
+      await owner.onRectanglePoint(oppositeCorner);
+      return true;
     } finally {
       pending.current = false;
     }
   };
+  submitRef.current = submit;
+
+  useEffect(() => {
+    if (panel.activeCommand !== 'sketch.rectangle') return;
+    return registerFusionRectangleCommit(() => submitRef.current());
+  }, [panel.activeCommand]);
 
   const cancel = () => {
     focusCadEditor(widthField.current ?? frame.current);
@@ -109,10 +120,9 @@ export function useFusionRectanglePresentation(panel: ParameterPanelProps, frame
 
   const enter = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return;
-    if (event.nativeEvent.isComposing) { event.stopPropagation(); return; }
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    event.preventDefault();
     event.stopPropagation();
+    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
     void submit();
   };
 
