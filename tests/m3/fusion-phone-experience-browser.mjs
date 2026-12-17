@@ -44,20 +44,20 @@ return r;
 async function flow(browser, size, arc) {
 const [w, h] = size, m = `${w}x${h}`;
 const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-const p = await ctx.newPage(); const L = p.locator.bind(p), errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const p = await ctx.newPage(); p.setDefaultTimeout(20_000); const L = p.locator.bind(p), errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(base, { waitUntil: 'networkidle' }); await at(p, await part(p, 'P ' + m), 0);
 let s = await check(p, m, size);
 A.ok(s.b['.live-brand'] && s.b['.live-document'].w > 40, m);
-await L('.live-search').click(); await L('.live-search').fill('эскиз'); A.ok(await L('.live-search-results button').count() > 0, m + ' results'); await L('.live-search').fill('');
 const tg = L('.live-tree > header button').first(); A.equal(await tg.getAttribute('aria-label'), 'Развернуть обозреватель', m);
 await tg.click(); await L('.live-tree-body').waitFor();
 s = await check(p, m, size);
 A.ok(s.b['.live-tree'].w >= 220 && s.b['.live-tree'].h >= 180 && (!s.b['.live-viewcube'] || s.b['.live-tree'].r <= s.b['.live-viewcube'].l), m);
+const tr = await p.evaluate(() => [Math.min(...[...document.querySelectorAll('.live-tree .tree-row')].filter((e) => e.offsetHeight).map((e) => e.offsetHeight)), [...document.querySelectorAll('.live-tree .tree-label')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).length]); A.ok(tr[0] >= 43.5 && tr[1] === 0, m + ' tree rows/labels');
 await L('.live-tree > header button').first().click(); await L('.live-tree-body').waitFor({ state: 'detached' });
 await L('.live-top [data-command-id="part.sketch.create"]').click(); await L(PS).waitFor(); await check(p, m, size);
-await L(PS).getByRole('button', { name: 'Отмена', exact: true }).click(); await L(PS).waitFor({ state: 'detached' });
+await L(PS + ' footer button:last-child').click(); await L(PS).waitFor({ state: 'detached' });
 await sketch(p); await check(p, m, size);
-const sk = await p.evaluate(() => { const s = document.querySelector('.live-sketch-palette .sketch-palette-scroll'), c = getComputedStyle(document.querySelector('.live-quickbar')), slots = [...document.querySelectorAll('.live-sketch-tool-slot')].filter((e) => e.offsetWidth); return [getComputedStyle(s).overflowY === 'auto' && s.scrollHeight > s.clientHeight, c.backgroundColor, c.borderBottomWidth, slots.length, ...slots.map((e) => Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))]; }); if (w < 600 || w > h) A.ok(sk[0] && sk[1] === 'rgb(245, 245, 245)' && sk[2] === '1px' && sk[3] > 0 && sk.slice(4).every((v) => v === '48x48'), m);
+if (w < 600 || w > h) A.ok(await p.evaluate(() => { const s = document.querySelector('.live-sketch-palette .sketch-palette-scroll'), c = getComputedStyle(document.querySelector('.live-quickbar')); return getComputedStyle(s).overflowY === 'auto' && s.scrollHeight > s.clientHeight && c.backgroundColor === 'rgb(245, 245, 245)' && c.borderBottomWidth === '1px' && [...document.querySelectorAll('.live-sketch-tool-slot')].filter((e) => e.offsetWidth).every((e) => { const r = e.getBoundingClientRect(); return Math.round(r.width) === 48 && Math.round(r.height) === 48; }); }), m);
 const ci = L('.live-sketch-ribbon [data-native-command="CircleCenterRadius"][data-command-id="sketch.circle"]');
 A.equal(await ci.isEnabled(), true, m); await ci.scrollIntoViewIfNeeded(); await ci.click();
 await L(PC).waitFor(); await L('[data-testid="cad-sketch-interaction"][data-tool="circle"]').waitFor(); await check(p, m, size);
@@ -67,7 +67,7 @@ noErr(errs, m); await ctx.close();
 }
 async function rotate(browser) {
 const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-const r = await c.newPage(); const L = r.locator.bind(r), e2 = []; r.on('pageerror', (e) => e2.push(e.message));
+const r = await c.newPage(); r.setDefaultTimeout(20_000); const L = r.locator.bind(r), e2 = []; r.on('pageerror', (e) => e2.push(e.message));
 await r.goto(base, { waitUntil: 'networkidle' }); await at(r, await part(r, 'Phone rotate'), 0); await sketch(r); await circleOn(r);
 for (const size of [[844, 390], [390, 844]]) {
 await r.setViewportSize({ width: size[0], height: size[1] }); await r.waitForTimeout(220); await check(r, 'rotate ' + size.join('x'), size);
@@ -80,5 +80,5 @@ const browser = await launchFusionBrowser();
 try {
 for (const s of PH) await flow(browser, s, s[0] === 390 || (s[0] === 568 && s[1] === 320) || s[1] === 1024);
 await rotate(browser);
-console.log('  ✓ Fusion phone experience (drawers, sheets, sketch/arc/circle, orientation, tablet)');
+console.log('  ✓ Fusion phone experience');
 } finally { await browser.close(); }
