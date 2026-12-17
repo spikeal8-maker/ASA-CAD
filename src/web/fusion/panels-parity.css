@@ -50,7 +50,7 @@
  & .sketch-palette-content>footer button:active:not(:disabled){background:#d3e6f1}
  & .sketch-palette-content>footer button:disabled{color:#a3a3a3;background:#f2f2f2;border-color:#d3d3d3;box-shadow:none}
 }
-& .live-menu:not(.live-sketch-menu){padding:4px 0;background:#fdfdfd;border:1px solid #aeb3b6;border-radius:2px;box-shadow:0 2px 8px #0000002b;color:#333;scrollbar-width:thin;scrollbar-color:#c3c7c9 transparent;
+& .live-menu:not(.live-sketch-menu, .cube-menu, .cube-submenu){padding:4px 0;background:#fdfdfd;border:1px solid #aeb3b6;border-radius:2px;box-shadow:0 2px 8px #0000002b;color:#333;scrollbar-width:thin;scrollbar-color:#c3c7c9 transparent;
  & button{min-height:26px;padding:3px 10px;gap:8px;font-size:12px;color:#333;background:transparent}
  & button:hover:not(:disabled),& button:focus-visible{background:#dfeef7;color:#17384b;outline:0}
  & button:disabled{color:#a6abad}
