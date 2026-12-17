@@ -19,8 +19,8 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  const layer=original(THREE,reference);
  const span=Math.max(500,...Object.values(reference.bounds).map(Math.abs).map(n=>n*6));
  // Fusion parity (real Fusion 360 reference): an even layout grid with a
- // darker major line every N subdivisions, a soft radial fade into the white
- // canvas, X/Y axes through the origin and a small origin marker.
+ // darker major line every N subdivisions, constant opacity across the whole
+ // extent (no radial fade), X/Y axes through the origin and a small origin marker.
  const positions:number[]=[];const colors:number[]=[];
  const gridGeometry=new THREE.BufferGeometry();
  const gridMaterial=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
@@ -28,7 +28,7 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  grid.rotation.x=Math.PI/2;grid.position.z=-.01;
  grid.frustumCulled=false;
  const majorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMajor),minorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMinor);
- const half=span/2;
+ const half=span/2,groundExtent=half*4;
  const buildGrid=()=>{
   const display=getFusionDisplay();
   const subdivisions=display.gridMode==='fixed'?display.gridSubdivisions:10;
@@ -37,34 +37,21 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   // requested spacing, so a 0.1 mm fixed step cannot freeze the canvas.
   const minor=Math.max(major/subdivisions,span/2000);
   // Lines are anchored at the origin, so major lines coincide with the X/Y axes.
-  const steps=Math.max(1,Math.min(1000,Math.floor(half/minor)));
+  // Draw to 4x the home half-span so zoom-out does not expose a square cutoff
+  // while preserving the adaptive minor/major spacing; the 1000-step cap still
+  // bounds extreme fixed-grid requests.
+  const steps=Math.max(1,Math.min(1000,Math.floor(groundExtent/minor)));
   const extent=steps*minor;
-  const fadeSegments=8;
   positions.length=0;colors.length=0;
-  // Radial fade removes the hard square edge and thins far perspective grids
-  // into the white canvas while keeping the center around the model crisp.
-  const fade=(x:number,z:number)=>{
-   const ratio=Math.min(1,Math.hypot(x,z)/half);
-   if(ratio<=.6)return 1;
-   const t=(ratio-.6)/.4;
-   return 1-t*t*(3-2*t);
-  };
   const vertex=(x:number,z:number,isMajor:boolean)=>{
    positions.push(x,0,z);
    const c=isMajor?majorColor:minorColor;
-   colors.push(c.r,c.g,c.b,fade(x,z)*(isMajor?FUSION_VISUAL_TOKENS.gridMajorOpacity:FUSION_VISUAL_TOKENS.gridMinorOpacity));
-  };
-  const spanLine=(major:boolean,alongX:boolean,at:number)=>{
-   for(let s=0;s<fadeSegments;s++){
-    const a=-extent+2*extent*s/fadeSegments,b=-extent+2*extent*(s+1)/fadeSegments;
-    if(alongX){vertex(a,at,major);vertex(b,at,major);}
-    else{vertex(at,a,major);vertex(at,b,major);}
-   }
+   colors.push(c.r,c.g,c.b,isMajor?FUSION_VISUAL_TOKENS.gridMajorOpacity:FUSION_VISUAL_TOKENS.gridMinorOpacity);
   };
   for(let k=-steps;k<=steps;k++){
    const c=k*minor,isMajor=k%subdivisions===0;
-   spanLine(isMajor,false,c);
-   spanLine(isMajor,true,c);
+   vertex(c,-extent,isMajor);vertex(c,extent,isMajor);
+   vertex(-extent,c,isMajor);vertex(extent,c,isMajor);
   }
   const positionAttr=gridGeometry.getAttribute('position') as InstanceType<typeof THREE.Float32BufferAttribute>|undefined;
   if(positionAttr&&positionAttr.array.length===positions.length){
@@ -81,14 +68,14 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   gridGeometry.computeBoundingSphere();
  };
  buildGrid();
- // Axes and origin marker, sized to the same span as the grid.
+ // Axes and origin marker, sized to the same wide ground footprint as the grid.
  const axisCount=64;
  const makeAxis=(from:Vector3,to:Vector3,color:number)=>{
   const g=new THREE.BufferGeometry().setFromPoints([from,to]);
   const m=new THREE.LineBasicMaterial({color,transparent:true,opacity:FUSION_VISUAL_TOKENS.axisOpacity,depthWrite:false});
   const line=new THREE.Line(g,m);line.frustumCulled=false;return line;
  };
- const axes=[makeAxis(new THREE.Vector3(-half,0,.004),new THREE.Vector3(half,0,.004),FUSION_VISUAL_TOKENS.axisX),makeAxis(new THREE.Vector3(0,-half,.004),new THREE.Vector3(0,half,.004),FUSION_VISUAL_TOKENS.axisY)];
+ const axes=[makeAxis(new THREE.Vector3(-groundExtent,0,.004),new THREE.Vector3(groundExtent,0,.004),FUSION_VISUAL_TOKENS.axisX),makeAxis(new THREE.Vector3(0,-groundExtent,.004),new THREE.Vector3(0,groundExtent,.004),FUSION_VISUAL_TOKENS.axisY)];
  const originRadius=Math.max(2,span*.004),originPoints:Vector3[]=[];
  for(let i=0;i<=axisCount;i++){const a=i/axisCount*Math.PI*2;originPoints.push(new THREE.Vector3(Math.cos(a)*originRadius,Math.sin(a)*originRadius,.006));}
  const originGeometry=new THREE.BufferGeometry().setFromPoints(originPoints);

@@ -4,7 +4,7 @@ import type { SketchViewportState } from '../viewport/SketchViewportGeometry';
 import type { CadSketchSolveSnapshot } from '../../application/SketchSolveSession';
 
 /** Fusion presentation only. The document, solver and editing commands stay in App. */
-export type SketchDisplayOption = 'grid' | 'snap' | 'points' | 'profiles' | 'dimensions' | 'constraints' | 'construction' | 'projected';
+export type SketchDisplayOption = 'grid' | 'snap' | 'points' | 'profiles' | 'dimensions' | 'constraints' | 'construction';
 export type SketchViewCommand = 'look-at' | 'fit' | 'zoom-in' | 'zoom-out' | 'reset';
 export interface ActiveSketchView {
   id: CadSketchId;
@@ -30,13 +30,12 @@ export interface SketchViewSnapshot {
   capabilities: Readonly<Record<SketchDisplayOption, boolean> & {
     lookAt: boolean; fit: boolean; zoom: boolean; pan: boolean; orbit: false;
   }>;
-  unavailable: Readonly<Partial<Record<SketchDisplayOption, string>>>;
   orbitUnavailableReason: string;
   snapScope: string;
 }
 
 let snapshot: SketchViewSnapshot = {
-  settings: { grid: true, snap: true, points: true, profiles: true, dimensions: true, constraints: true, construction: true, projected: false },
+  settings: { grid: true, snap: true, points: true, profiles: true, dimensions: true, constraints: true, construction: true },
   active: null,
   viewport: null,
   panMode: false,
@@ -45,9 +44,7 @@ let snapshot: SketchViewSnapshot = {
   solve: null,
   computeReady: false,
   capabilities: { grid: true, snap: true, points: true, profiles: true, dimensions: true, constraints: true,
-    construction: true, projected: false,
-    lookAt: true, fit: true, zoom: true, pan: true, orbit: false },
-  unavailable: { projected: 'Проецированная геометрия пока не поддерживается: в модели эскиза нет признака проекции.' },
+    construction: true, lookAt: true, fit: true, zoom: true, pan: true, orbit: false },
   orbitUnavailableReason: 'Эскиз отображается в собственной 2D-плоскости. Для вращения нужен общий мост камеры и проекции выбора; плоскости граней пока не разрешены в origin/u/v/normal.',
   snapScope: 'Отрезок: конечные точки создают совпадение; горизонталь и вертикаль — соответствующую связь. Начало координат, середины и привязки других инструментов задают только координаты.',
 };
@@ -61,7 +58,7 @@ export function subscribeSketchView(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-/** Root palette: const {settings, unavailable, active} = useSketchView(). */
+/** Root palette: const {settings, active} = useSketchView(). */
 export function useSketchView(): SketchViewSnapshot {
   return useSyncExternalStore(subscribeSketchView, getSketchViewState, getSketchViewState);
 }
