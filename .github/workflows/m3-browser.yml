@@ -246,6 +246,11 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-sketch-visuals-browser.mjs
 
+      - name: Exercise Fusion sketch constraint and dimension menus
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-constraints-dimensions-browser.mjs
+
       - name: Exercise Fusion RMB drag orbit and RMB click marking menu
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
