@@ -25,7 +25,6 @@
   height:78px;min-height:78px;margin:0 15px 0 10px;border-bottom:1px solid #dedede;
 }
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-status[data-open=false]{height:36px;min-height:36px}
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-status[data-open=true][data-under-constrained=true]{height:148px;min-height:148px}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-section-heading{
   display:flex;align-items:center;gap:5px;width:100%;height:36px;min-height:36px;
   padding:0;border:0;background:transparent;text-align:left;font-size:14px;
@@ -46,15 +45,16 @@
   font-size:14px;font-weight:400;line-height:18px;
 }
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>span:first-child{white-space:nowrap}
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-solver-extra{height:35px;min-height:35px;font-size:13px}
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>button,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label{
+.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label{
   position:relative;display:flex;align-items:center;justify-content:center;
   width:26px;height:27px;padding:0;margin:0;border:1px solid transparent;border-radius:1px;background:transparent;
 }
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button:hover:not(:disabled),.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label:has(input:enabled):hover{
   background:#e5edf3;border-color:#a8becd;
 }
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button:disabled,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>button:disabled,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label:has(input:disabled){opacity:.4}
+.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button:disabled,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label:has(input:disabled){opacity:.4}
+/* The embedded Line parameters still describe an older second variant in another owner; never present it as a palette stub. */
+.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .live-parameters-embedded .sketch-palette-feature-row .sketch-palette-line-buttons>button:disabled{display:none}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle{justify-content:normal}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle>input{
   appearance:none;-webkit-appearance:none;display:block;position:relative;
@@ -68,7 +68,7 @@
 }
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle>input:disabled{background:#fafafa;border-color:#cacaca}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle:has(input:disabled){color:#8b8b8b}
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle:has([data-sketch-option=projected]),.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle:has([data-sketch-option=construction]){font-size:12px}
+.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle:has([data-sketch-option=construction]){font-size:12px}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons{display:flex;align-items:center;gap:9px}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons input{
   position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:1;
@@ -91,10 +91,6 @@
 }
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-content>footer button:disabled{color:#a3a3a3}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette.is-collapsed{height:28px;max-height:28px}
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-a11y{
-  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
-  clip-path:inset(50%);white-space:nowrap;border:0;
-}
 /* Existing command controls stay in the palette and scroll above the anchored footer. */
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .live-parameters-embedded{
   margin:0 15px 0 10px;border-bottom:1px solid #dedede;background:transparent;
