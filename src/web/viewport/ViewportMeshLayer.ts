@@ -1,5 +1,5 @@
 import type { CadRenderModel } from '../../contracts/render';
-import { VIEWPORT_VISUAL_TOKENS } from '../viewportTokens';
+import { FUSION_VISUAL_TOKENS, VIEWPORT_VISUAL_TOKENS } from '../viewportTokens';
 import type { ViewportSelectionSnapshot } from './ViewportSelectionController';
 
 type Three = typeof import('three');
@@ -21,6 +21,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
   mode: import('../../browser/editorModes').CadEditorMode = 'kompas') {
   const group = new THREE.Group();
   const records: ViewportMeshRecord[] = [];
+  const fusion = mode === 'fusion';
 
   for (const source of meshes) {
     const geometry = new THREE.BufferGeometry();
@@ -34,27 +35,27 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
     // overlay so LineSegments never z-fight with the faces they outline.
     const materials = [
       new THREE.MeshStandardMaterial({
-        color: mode === 'vassalite' ? 0xf45449 : VIEWPORT_VISUAL_TOKENS.solid,
-        roughness: 0.5,
-        metalness: 0.05,
+        color: mode === 'vassalite' ? 0xf45449 : fusion ? FUSION_VISUAL_TOKENS.solid : VIEWPORT_VISUAL_TOKENS.solid,
+        roughness: fusion ? FUSION_VISUAL_TOKENS.roughness : 0.5,
+        metalness: fusion ? FUSION_VISUAL_TOKENS.metalness : 0.05,
         side: THREE.DoubleSide,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
       }),
       new THREE.MeshStandardMaterial({
-        color: VIEWPORT_VISUAL_TOKENS.facePreselection,
-        roughness: 0.48,
-        metalness: 0.05,
+        color: fusion ? FUSION_VISUAL_TOKENS.facePreselection : VIEWPORT_VISUAL_TOKENS.facePreselection,
+        roughness: fusion ? FUSION_VISUAL_TOKENS.hoverRoughness : 0.48,
+        metalness: fusion ? FUSION_VISUAL_TOKENS.metalness : 0.05,
         side: THREE.DoubleSide,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
       }),
       new THREE.MeshStandardMaterial({
-        color: VIEWPORT_VISUAL_TOKENS.faceSelection,
-        roughness: 0.42,
-        metalness: 0.05,
+        color: fusion ? FUSION_VISUAL_TOKENS.faceSelection : VIEWPORT_VISUAL_TOKENS.faceSelection,
+        roughness: fusion ? FUSION_VISUAL_TOKENS.selectionRoughness : 0.42,
+        metalness: fusion ? FUSION_VISUAL_TOKENS.metalness : 0.05,
         side: THREE.DoubleSide,
         polygonOffset: true,
         polygonOffsetFactor: 1,
@@ -72,9 +73,9 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
 
     const edgeGeometry = new THREE.EdgesGeometry(geometry, 25);
     const edgeMaterial = new THREE.LineBasicMaterial({
-      color: mode === 'vassalite' ? 0xb73026 : VIEWPORT_VISUAL_TOKENS.edge,
+      color: mode === 'vassalite' ? 0xb73026 : fusion ? FUSION_VISUAL_TOKENS.edge : VIEWPORT_VISUAL_TOKENS.edge,
       transparent: true,
-      opacity: 0.85,
+      opacity: fusion ? FUSION_VISUAL_TOKENS.edgeOpacity : 0.85,
     });
     const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
     edges.userData = {
@@ -97,6 +98,8 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
       const bodyHovered = ordinaryMode
         && hoverCandidate?.kind === 'body'
         && hoverCandidate.bodyId === record.source.bodyId;
+      let anyFaceSelected = false;
+      let anyFaceHovered = false;
       for (let index = 0; index < record.source.faceGroups.length; index++) {
         const face = record.source.faceGroups[index];
         const faceSelected = selectedCandidate?.kind === 'face'
@@ -105,9 +108,28 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
         const faceHovered = hoverCandidate?.kind === 'face'
           && hoverCandidate.meshId === record.source.meshId
           && hoverCandidate.faceIndex === face.faceIndex;
+        anyFaceSelected = anyFaceSelected || faceSelected;
+        anyFaceHovered = anyFaceHovered || faceHovered;
         record.mesh.geometry.groups[index].materialIndex = bodySelected || faceSelected
           ? 2
           : bodyHovered || faceHovered ? 1 : 0;
+      }
+      if (fusion) {
+        // Fusion keeps face and edge highlights in one palette: hovering or
+        // selecting a body/face/edge also tints that body's visible B-Rep edges.
+        const edgeSelected = selectedCandidate?.kind === 'edge'
+          && selectedCandidate.meshId === record.source.meshId;
+        const edgeHovered = hoverCandidate?.kind === 'edge'
+          && hoverCandidate.meshId === record.source.meshId;
+        const selected = bodySelected || anyFaceSelected || edgeSelected;
+        const hovered = bodyHovered || anyFaceHovered || edgeHovered;
+        const color = selected
+          ? FUSION_VISUAL_TOKENS.edgeSelection
+          : hovered ? FUSION_VISUAL_TOKENS.edgePreselection : FUSION_VISUAL_TOKENS.edge;
+        record.edgeMaterial.color.setHex(color);
+        record.edgeMaterial.opacity = selected || hovered
+          ? FUSION_VISUAL_TOKENS.edgeHighlightOpacity
+          : FUSION_VISUAL_TOKENS.edgeOpacity;
       }
     }
   };

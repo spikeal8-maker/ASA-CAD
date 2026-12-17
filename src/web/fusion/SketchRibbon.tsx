@@ -69,7 +69,7 @@ export function SketchRibbon({getAction}:{getAction:SketchActionGetter}){
     disabled={!chooser&&!a?.enabled} onFocus={e=>beginHover(item,e.currentTarget)} onBlur={clearHover}
     onClick={e=>chooser?open(item.children!,e.currentTarget,0,item.label,false,item.nativeId):invoke(item)}
     onKeyDown={e=>{if(chooser&&e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();open(item.children!,e.currentTarget,0,item.label,true,item.nativeId);}}}>
-    <LiveIcon id={item.icon} size={40}/>
+    <LiveIcon id={item.icon} size={32}/>
    </button>
   </div>;
  };

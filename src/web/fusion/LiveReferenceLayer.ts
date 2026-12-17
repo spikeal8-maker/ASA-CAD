@@ -2,6 +2,7 @@ import {createViewportReferenceLayer as original} from '../viewport/ViewportRefe
 import type {Material,Vector3} from 'three';
 import type {ViewportReferenceScene} from '../viewport/PartReferenceGeometry';
 import type {ViewportSelectionSnapshot} from '../viewport/ViewportSelectionController';
+import {FUSION_VISUAL_TOKENS} from '../viewportTokens';
 import {getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
 import {isPlaneHoverEnabled,subscribePlaneHover} from '../viewport/planeHoverGate';
 
@@ -18,15 +19,15 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  const layer=original(THREE,reference);
  const span=Math.max(500,...Object.values(reference.bounds).map(Math.abs).map(n=>n*6));
  // Fusion parity (real Fusion 360 reference): an even layout grid with a
- // darker major line every N subdivisions, no radial fade, X/Y axes through
- // the origin and a small origin marker.
+ // darker major line every N subdivisions, a soft radial fade into the white
+ // canvas, X/Y axes through the origin and a small origin marker.
  const positions:number[]=[];const colors:number[]=[];
  const gridGeometry=new THREE.BufferGeometry();
  const gridMaterial=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
  const grid=new THREE.LineSegments(gridGeometry,gridMaterial);
  grid.rotation.x=Math.PI/2;grid.position.z=-.01;
  grid.frustumCulled=false;
- const majorColor=new THREE.Color(0xc4c4c4),minorColor=new THREE.Color(0xdedede);
+ const majorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMajor),minorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMinor);
  const half=span/2;
  const buildGrid=()=>{
   const display=getFusionDisplay();
@@ -37,16 +38,33 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   const minor=Math.max(major/subdivisions,span/2000);
   // Lines are anchored at the origin, so major lines coincide with the X/Y axes.
   const steps=Math.max(1,Math.min(1000,Math.floor(half/minor)));
+  const extent=steps*minor;
+  const fadeSegments=8;
   positions.length=0;colors.length=0;
+  // Radial fade removes the hard square edge and thins far perspective grids
+  // into the white canvas while keeping the center around the model crisp.
+  const fade=(x:number,z:number)=>{
+   const ratio=Math.min(1,Math.hypot(x,z)/half);
+   if(ratio<=.6)return 1;
+   const t=(ratio-.6)/.4;
+   return 1-t*t*(3-2*t);
+  };
   const vertex=(x:number,z:number,isMajor:boolean)=>{
    positions.push(x,0,z);
    const c=isMajor?majorColor:minorColor;
-   colors.push(c.r,c.g,c.b,isMajor?.42:.22);
+   colors.push(c.r,c.g,c.b,fade(x,z)*(isMajor?FUSION_VISUAL_TOKENS.gridMajorOpacity:FUSION_VISUAL_TOKENS.gridMinorOpacity));
+  };
+  const spanLine=(major:boolean,alongX:boolean,at:number)=>{
+   for(let s=0;s<fadeSegments;s++){
+    const a=-extent+2*extent*s/fadeSegments,b=-extent+2*extent*(s+1)/fadeSegments;
+    if(alongX){vertex(a,at,major);vertex(b,at,major);}
+    else{vertex(at,a,major);vertex(at,b,major);}
+   }
   };
   for(let k=-steps;k<=steps;k++){
    const c=k*minor,isMajor=k%subdivisions===0;
-   vertex(c,-steps*minor,isMajor);vertex(c,steps*minor,isMajor);
-   vertex(-steps*minor,c,isMajor);vertex(steps*minor,c,isMajor);
+   spanLine(isMajor,false,c);
+   spanLine(isMajor,true,c);
   }
   const positionAttr=gridGeometry.getAttribute('position') as InstanceType<typeof THREE.Float32BufferAttribute>|undefined;
   if(positionAttr&&positionAttr.array.length===positions.length){
@@ -67,14 +85,14 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  const axisCount=64;
  const makeAxis=(from:Vector3,to:Vector3,color:number)=>{
   const g=new THREE.BufferGeometry().setFromPoints([from,to]);
-  const m=new THREE.LineBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false});
+  const m=new THREE.LineBasicMaterial({color,transparent:true,opacity:FUSION_VISUAL_TOKENS.axisOpacity,depthWrite:false});
   const line=new THREE.Line(g,m);line.frustumCulled=false;return line;
  };
- const axes=[makeAxis(new THREE.Vector3(-half,0,.004),new THREE.Vector3(half,0,.004),0xdf7575),makeAxis(new THREE.Vector3(0,-half,.004),new THREE.Vector3(0,half,.004),0x7f61cb)];
+ const axes=[makeAxis(new THREE.Vector3(-half,0,.004),new THREE.Vector3(half,0,.004),FUSION_VISUAL_TOKENS.axisX),makeAxis(new THREE.Vector3(0,-half,.004),new THREE.Vector3(0,half,.004),FUSION_VISUAL_TOKENS.axisY)];
  const originRadius=Math.max(2,span*.004),originPoints:Vector3[]=[];
  for(let i=0;i<=axisCount;i++){const a=i/axisCount*Math.PI*2;originPoints.push(new THREE.Vector3(Math.cos(a)*originRadius,Math.sin(a)*originRadius,.006));}
  const originGeometry=new THREE.BufferGeometry().setFromPoints(originPoints);
- const originMaterial=new THREE.LineBasicMaterial({color:0x9a9a9a,transparent:true,opacity:.85,depthWrite:false});
+ const originMaterial=new THREE.LineBasicMaterial({color:FUSION_VISUAL_TOKENS.originMarker,transparent:true,opacity:FUSION_VISUAL_TOKENS.originMarkerOpacity,depthWrite:false});
  const originMarker=new THREE.Line(originGeometry,originMaterial);originMarker.frustumCulled=false;
  axes.forEach(a=>layer.group.add(a));
  layer.group.add(originMarker);

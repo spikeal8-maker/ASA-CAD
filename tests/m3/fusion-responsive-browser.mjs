@@ -25,12 +25,12 @@ async function main() {
     await atFusionEditor(page, await createFusionPart(page, 'Responsive desktop'), 0);
     const full = await M(page, D), s = full.b;
     assert.equal(full.scroll, 0, 'd scroll');
-    N(s.qb.h, 37, 'd qb'); N(s.rb.h, 97, 'd rb'); N(s.ws.w, 126, 'd ws w'); N(s.ws.h, 70, 'd ws h'); N(s.tabs.h, 27, 'd tabs');
+    N(s.qb.h, 31, 'd qb'); N(s.rb.h, 84, 'd rb'); N(s.ws.w, 108, 'd ws w'); N(s.ws.h, 60, 'd ws h'); N(s.tabs.h, 24, 'd tabs');
     N(s.tree.w, 343, 'd tree'); N(s.cube.w, 132, 'd cube w'); N(s.cube.h, 139, 'd cube h'); N(s.tl.h, 57, 'd tl');
     await createFusionXYSketch(page);
     const sf = await M(page, { ...D, pal: '.live-sketch-palette', ssc: '.live-sketch-scroll' }), k = sf.b;
     assert.equal(sf.scroll, 0, 's scroll');
-    N(k.qb.h, 37, 's qb'); N(k.rb.h, 97, 's rb'); N(k.ws.w, 126, 's ws w'); N(k.ws.h, 70, 's ws h'); N(k.cube.w, 110, 's cube w'); N(k.cube.h, 116, 's cube h'); N(k.pal.w, 286, 's pal'); N(k.tl.h, 57, 's tl');
+    N(k.qb.h, 31, 's qb'); N(k.rb.h, 84, 's rb'); N(k.ws.w, 108, 's ws w'); N(k.ws.h, 60, 's ws h'); N(k.cube.w, 110, 's cube w'); N(k.cube.h, 116, 's cube h'); N(k.pal.w, 286, 's pal'); N(k.tl.h, 57, 's tl');
     assert.equal(k.ssc.ovx, 'visible', 's scroll');
     assertNoPageErrors(errors, 'responsive desktop');
     await page.context().close();
