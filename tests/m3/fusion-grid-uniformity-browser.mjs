@@ -18,18 +18,39 @@ try {
   await page.locator('.live-toast').waitFor({ state: 'detached', timeout: 8000 });
   await page.waitForTimeout(300);
 
-  const box = await page.locator('[data-testid="cad-viewport"] canvas').boundingBox();
-  assert.ok(box && box.width > 500 && box.height > 300, 'canvas');
-  const regions = {
-    center: [.44, .48], midLeft: [.24, .50], midRight: [.72, .50],
-    topLeft: [.24, .12], topRight: [.78, .12], bottomLeft: [.24, .88],
-    bottomEdge: [.67, .90], rightEdge: [.94, .68],
+  const layout = await page.evaluate(() => {
+    const rect = selector => {
+      const node = document.querySelector(selector);
+      if (!node) return null;
+      const r = node.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    };
+    return {
+      canvas: rect('[data-testid="cad-viewport"] canvas'),
+      tree: rect('.live-tree'), cube: rect('.live-viewcube'), nav: rect('.live-navigation'),
+    };
+  });
+  const box = layout.canvas, tree = layout.tree, cube = layout.cube, nav = layout.nav;
+  assert.ok(box && box.w > 500 && box.h > 300, 'canvas');
+  assert.ok(tree && cube && nav, 'Fusion overlays');
+  const R = Math.round, right = box.x + box.w, bottom = box.y + box.h;
+  // Outer probes sit ~195-247mm from the origin on the 250mm half-span, where
+  // the pre-fix radial fade fell to ~0.57-0.0; overlay rects keep them clear.
+  const probes = [
+    { name: 'center', x: R(box.x + box.w * .44 - 50), y: R(box.y + box.h * .48 - 50), w: 100, h: 100 },
+    { name: 'outerLeft', x: R(box.x + 20), y: R(box.y + box.h / 2 - 70), w: 100, h: 140 },
+    { name: 'outerRight', x: R(right - 120), y: R(box.y + box.h / 2 - 70), w: 100, h: 140 },
+    { name: 'topOuterLeft', x: R(tree.x + tree.w + 12), y: R(box.y + 15), w: 160, h: 50 },
+    { name: 'topOuterRight', x: R(cube.x - 270), y: R(box.y + 15), w: 200, h: 60 },
+    { name: 'bottomOuterLeft', x: R(tree.x + tree.w + 12), y: R(bottom - 75), w: 150, h: 65 },
+    { name: 'bottomOuterRight', x: R(box.x + box.w * .80), y: R(bottom - 103), w: 180, h: 85 },
+  ];
+  const scan = {
+    x0: R(Math.max(box.x + 12, tree.x + tree.w + 12)), y0: R(box.y + 12),
+    x1: R(cube.x - 12), y1: R(nav.y - 10),
   };
-  const probes = Object.entries(regions).map(([name, [cx, cy]]) => ({
-    name, x: Math.round(box.x + box.width * cx - 50), y: Math.round(box.y + box.height * cy - 50), w: 100, h: 100,
-  }));
   const shot = await page.screenshot();
-  const metrics = await page.evaluate(async ({ b64, probes }) => {
+  const metrics = await page.evaluate(async ({ b64, probes, scan }) => {
     const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
     const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
     const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
@@ -47,25 +68,26 @@ try {
       return { name: p.name, count: lum.length, p01: q(.01), p05: q(.05), median: q(.5) };
     });
     let red = 0, blue = 0, green = 0;
-    for (let y = 140; y < 950; y++) for (let x = 380; x < 1740; x++) {
+    for (let y = scan.y0; y < scan.y1; y++) for (let x = scan.x0; x < scan.x1; x++) {
       const [r, g, b] = at(x, y);
       if (r - g >= 20 && r - b >= 15 && r > 160) red++;
       if (b - r >= 20 && b - g >= 15 && b > 140) blue++;
       if (g - r >= 20 && g - b >= 10 && g > 120) green++;
     }
     return { grid, red, blue, green };
-  }, { b64: shot.toString('base64'), probes });
+  }, { b64: shot.toString('base64'), probes, scan });
 
   const center = metrics.grid.find(r => r.name === 'center');
   for (const r of metrics.grid) {
-    assert.ok(r.count >= 9000, `${r.name}: neutral grid sample area ${r.count}`);
+    const probe = probes.find(p => p.name === r.name);
+    assert.ok(r.count >= Math.round(probe.w * probe.h * .8), `${r.name}: neutral grid sample area ${r.count}`);
     // Subtle neutral gray lines remain visible on the white canvas.
     assert.ok(r.p01 >= 195 && r.p01 <= 230, `${r.name}: grid line luminance ${r.p01}`);
     assert.ok(r.median >= 242 && r.median <= 252, `${r.name}: grid field median ${r.median}`);
     // Constant opacity to the outer extent: no radial fade center -> edge.
-    assert.ok(r.p01 <= center.p01 + 4, `${r.name}: edge grid faded (${r.p01} vs center ${center.p01})`);
-    assert.ok(r.p05 <= center.p05 + 3, `${r.name}: edge grid lighter (${r.p05} vs center ${center.p05})`);
-    assert.ok(r.median <= center.median + 2, `${r.name}: edge field washed out (${r.median} vs center ${center.median})`);
+    assert.ok(r.p01 <= center.p01 + 4, `${r.name}: outer grid faded (${r.p01} vs center ${center.p01})`);
+    assert.ok(r.p05 <= center.p05 + 3, `${r.name}: outer grid lighter (${r.p05} vs center ${center.p05})`);
+    assert.ok(r.median <= center.median + 2, `${r.name}: outer field washed out (${r.median} vs center ${center.median})`);
   }
   assert.ok(metrics.red >= 300, `red X axis pixels ${metrics.red}`);
   assert.ok(metrics.blue >= 300, `blue-violet second axis pixels ${metrics.blue}`);

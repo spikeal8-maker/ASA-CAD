@@ -28,7 +28,7 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  grid.rotation.x=Math.PI/2;grid.position.z=-.01;
  grid.frustumCulled=false;
  const majorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMajor),minorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMinor);
- const half=span/2;
+ const half=span/2,groundExtent=half*4;
  const buildGrid=()=>{
   const display=getFusionDisplay();
   const subdivisions=display.gridMode==='fixed'?display.gridSubdivisions:10;
@@ -37,7 +37,10 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   // requested spacing, so a 0.1 mm fixed step cannot freeze the canvas.
   const minor=Math.max(major/subdivisions,span/2000);
   // Lines are anchored at the origin, so major lines coincide with the X/Y axes.
-  const steps=Math.max(1,Math.min(1000,Math.floor(half/minor)));
+  // Draw to 4x the home half-span so zoom-out does not expose a square cutoff
+  // while preserving the adaptive minor/major spacing; the 1000-step cap still
+  // bounds extreme fixed-grid requests.
+  const steps=Math.max(1,Math.min(1000,Math.floor(groundExtent/minor)));
   const extent=steps*minor;
   positions.length=0;colors.length=0;
   const vertex=(x:number,z:number,isMajor:boolean)=>{
@@ -65,14 +68,14 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   gridGeometry.computeBoundingSphere();
  };
  buildGrid();
- // Axes and origin marker, sized to the same span as the grid.
+ // Axes and origin marker, sized to the same wide ground footprint as the grid.
  const axisCount=64;
  const makeAxis=(from:Vector3,to:Vector3,color:number)=>{
   const g=new THREE.BufferGeometry().setFromPoints([from,to]);
   const m=new THREE.LineBasicMaterial({color,transparent:true,opacity:FUSION_VISUAL_TOKENS.axisOpacity,depthWrite:false});
   const line=new THREE.Line(g,m);line.frustumCulled=false;return line;
  };
- const axes=[makeAxis(new THREE.Vector3(-half,0,.004),new THREE.Vector3(half,0,.004),FUSION_VISUAL_TOKENS.axisX),makeAxis(new THREE.Vector3(0,-half,.004),new THREE.Vector3(0,half,.004),FUSION_VISUAL_TOKENS.axisY)];
+ const axes=[makeAxis(new THREE.Vector3(-groundExtent,0,.004),new THREE.Vector3(groundExtent,0,.004),FUSION_VISUAL_TOKENS.axisX),makeAxis(new THREE.Vector3(0,-groundExtent,.004),new THREE.Vector3(0,groundExtent,.004),FUSION_VISUAL_TOKENS.axisY)];
  const originRadius=Math.max(2,span*.004),originPoints:Vector3[]=[];
  for(let i=0;i<=axisCount;i++){const a=i/axisCount*Math.PI*2;originPoints.push(new THREE.Vector3(Math.cos(a)*originRadius,Math.sin(a)*originRadius,.006));}
  const originGeometry=new THREE.BufferGeometry().setFromPoints(originPoints);
