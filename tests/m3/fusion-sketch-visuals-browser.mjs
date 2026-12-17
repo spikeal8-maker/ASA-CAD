@@ -35,7 +35,7 @@ try {
       c(q('[data-sketch-axis="x"]')).stroke, c(q('[data-sketch-axis="y"]')).stroke, c(l).fill, c(q('[data-sketch-origin-ring]')).stroke,
     ];
   });
-  eq(g.slice(0, 3), [10, 50, '-200,-150,-100,-50']);
+  eq(g.slice(0, 3), [5, 25, '-225,-200,-175,-150,-125,-100,-75,-50,-25']);
   eq(g.slice(3, 9), ['rgb(238, 238, 238)', 'rgb(222, 222, 222)', 'rgb(232, 151, 151)', 'rgb(151, 232, 151)', 'rgb(75, 75, 75)', 'rgb(162, 162, 162)']);
   await p.locator('.live-sketch-ribbon [data-native-command="ShapeRectangleTwoPoint"]').click();
   await clk([-35, 15]); await move([5, 45]); await p.waitForTimeout(80); await clk([5, 45]);

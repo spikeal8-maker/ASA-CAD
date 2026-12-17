@@ -2,7 +2,8 @@ import React from 'react';
 import type { CadDimension, CadSketchEntity } from '../../contracts/document';
 import type { CadDimensionId } from '../../contracts/ids';
 import { dimensionLabel, dimensionUnit } from '../SketchDimensionPresentation';
-import { sketchEntityAnchor, sketchLocalPerPixel } from './sketchPresentation';
+import { sketchEntityAnchor } from './sketchPresentation';
+import { sketchLocalPerPixel } from './sketchVisualGeometry';
 import { sketchLineDimensionLayout } from './sketchDimensionLayout';
 import type { CameraAffine } from './SketchScreenGeometry';
 import { inverseMatrix, projectSvgPoint } from './SketchScreenGeometry';
@@ -47,7 +48,8 @@ export function SketchDimensionAnnotations({ dimensions, entities, displayedIds,
       legacy: React.SVGProps<SVGTextElement>, content: React.ReactNode) => at
       ? <g transform={inv as string}><text {...textProps} {...cam(at)}>{title}{content}</text></g>
       : <text {...textProps} {...legacy}>{title}{content}</text>;
-    const unitSpan = unit === '°' ? null : <tspan className="cad-sketch-dimension-unit" dx="2" fontSize=".74em" fill="#4c5960">{unit}</tspan>;
+    const unitGap = camera && inv ? 2 : 2 * px;
+    const unitSpan = unit === '°' ? null : <tspan className="cad-sketch-dimension-unit" dx={unitGap} fontSize=".74em" fill="#4c5960">{unit}</tspan>;
     const line = sketchLineDimensionLayout(dimension, entity, px);
     if (line) {
       const at = toScreen(line.label.point[0], line.label.point[1]);
