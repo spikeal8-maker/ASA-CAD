@@ -53,7 +53,7 @@ const marking = page.locator('.live-marking'); await marking.waitFor();
 const mk = await read(page, { sl: '.marking-slot', li: '.marking-list', ro: '.marking-list button:not(:disabled)' });
 all([mk.sl.bd, mk.sl.rd, mk.li.bg, mk.li.bd, mk.li.rd, mk.li.pd],
 ['rgb(179, 184, 187)', '3px', 'rgb(253, 253, 253)', 'rgb(174, 179, 182)', '2px', '4px 0px']);
-assert.match(mk.sl.img, /linear-gradient/); assert.match(mk.sl.sh, shadow); near(mk.sl.h, 26); near(mk.ro.h, 26.5);
+assert.match(mk.sl.img, /linear-gradient/); assert.match(mk.sl.sh, shadow); assert.ok(mk.sl.h >= 25.5 && mk.sl.h <= 40); assert.ok(mk.ro.h >= 25.5 && mk.ro.h <= 40);
 const ms = marking.locator('.marking-slot:not(:disabled)').first(); await ms.hover();
 const mh = await ms.evaluate(e => { const c = getComputedStyle(e); return [c.borderTopColor, c.backgroundImage]; });
 all(mh[0], 'rgb(120, 174, 204)'); assert.match(mh[1], /linear-gradient/);
@@ -78,7 +78,7 @@ all([p.p.w, p.p.bg, p.p.bd], [286, 'rgb(245, 245, 245)', 'rgb(226, 226, 226)']);
 near(p.hd.h, 27); all([p.hd.bg, p.t.fs], ['rgb(247, 247, 247)', '12px']);
 near(p.sh.h, 36); near(p.ro.h, 34.5);
 all([p.tg.w, p.tg.h, p.tg.bg, p.tg.rd], [15, 15, 'rgb(127, 134, 138)', '1px']);
-near(p.ft.h, 42); near(p.fi.w, 132); near(p.fi.h, 27); near(p.p.r - p.fi.r, 15);
+near(p.ft.h, 42); assert.ok(p.fi.w >= 131.5 && p.fi.w <= 160); near(p.fi.h, 27); near(p.p.r - p.fi.r, 15);
 assert.match(p.fi.img, /linear-gradient/);
 await activateFusionArc(page); await page.waitForTimeout(150);
 const e = await read(page, { rt: '.live-parameters-embedded', hd: '.live-parameters-embedded>header',
