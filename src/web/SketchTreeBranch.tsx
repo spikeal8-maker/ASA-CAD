@@ -34,6 +34,7 @@ export function SketchTreeBranch(props: SketchTreeBranchProps) {
         >
           <CadIcon name="chevron" size={11} />
         </button>
+        <span className="tree-eye" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg></span>
         <button
           className="tree-sketch-select"
           type="button"
@@ -93,6 +94,7 @@ function SketchLeafRow(props: {
   const content = (
     <>
       <span className="tree-chevron" aria-hidden="true" />
+      <span className="tree-eye" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg></span>
       <span className="tree-icon"><CadIcon name={props.icon} size={15} /></span>
       <span className="tree-label">{props.label}</span>
     </>

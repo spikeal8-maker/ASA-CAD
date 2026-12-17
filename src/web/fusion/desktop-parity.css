@@ -1,0 +1,79 @@
+/* Measured desktop parity with the installed Fusion 360 reference (Fusion light theme).
+   Desktop only; the <900px responsive shell keeps its own rules. */
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-eye{display:none}
+.asa-editor-root[data-mode="fusion"] .live-document-cube{display:inline-flex;width:17px;height:17px;margin-right:6px;vertical-align:-3px}
+.asa-editor-root[data-mode="fusion"] .live-document-cube svg{display:block;width:100%;height:100%}
+@media(min-width:900px){
+.asa-editor-root[data-mode="fusion"].cad-app,.asa-editor-root[data-mode="fusion"] .cad-app:not(.kd-workspace),.asa-editor-root[data-mode="fusion"] .cad-app:has(main.live-workarea[data-workspace]){grid-template-rows:37px 97px minmax(0,1fr) 0!important;background:#fff}
+.asa-editor-root[data-mode="fusion"] .live-workarea{background:#fff}
+.asa-editor-root[data-mode="fusion"] .live-scene{background:#fff;inset:0 0 57px}
+.asa-editor-root[data-mode="fusion"] .live-scene .stage-grid{background-color:#fff}
+.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace=sketch]{background:#fff}
+
+/* Application bar */
+.asa-editor-root[data-mode="fusion"] .live-top .live-quickbar.live-quickbar{height:37px;background:#f5f5f5;border-bottom:1px solid #e5e5e5;padding:0 10px;gap:10px;color:#3a3a3a;font-family:"Segoe UI",Arial,sans-serif}
+.asa-editor-root[data-mode="fusion"] .live-quickbuttons{gap:2px}
+.asa-editor-root[data-mode="fusion"] .live-quickbuttons button{width:26px;height:29px;padding:5px;border-radius:2px}
+.asa-editor-root[data-mode="fusion"] .live-quickbuttons button:hover:not(:disabled){background:#e7eaec}
+.asa-editor-root[data-mode="fusion"] .live-quickbuttons button svg{width:16px;height:16px}
+.asa-editor-root[data-mode="fusion"] .live-brand{font-size:10px;font-weight:600;letter-spacing:.2px;padding:3px 9px;border-radius:4px;background:#2a9bc7}
+.asa-editor-root[data-mode="fusion"] .live-document{font-size:13px;color:#333;font-weight:400;text-align:center}
+.asa-editor-root[data-mode="fusion"] .live-search{width:190px;height:26px;padding:0 9px 0 27px;border:1px solid #d2d2d2;border-radius:3px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2'%3E%3Ccircle cx='10.5' cy='10.5' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E") no-repeat 8px 50%/13px 13px;font-size:12px;color:#444}
+.asa-editor-root[data-mode="fusion"] .live-search::placeholder{color:#8a8a8a}
+.asa-editor-root[data-mode="fusion"] .live-search:focus{border-color:#7fb7d2;box-shadow:0 0 0 1px #a8d1e5;background-color:#fff;outline:none}
+.asa-editor-root[data-mode="fusion"] .live-quickbar .part-editor-select{height:27px;border:1px solid #c9c9c9;border-radius:3px;background:#fff;font-size:12px;color:#333}
+
+/* Ribbon and tabs */
+.asa-editor-root[data-mode="fusion"] .live-top .live-ribbon.live-ribbon{height:97px;background:#f5f5f5;border-bottom:1px solid #d2d2d2}
+.asa-editor-root[data-mode="fusion"] .live-top .live-workspace.live-workspace{width:126px;min-width:126px;height:70px;margin:12px 9px 15px 13px;border:1px solid #bcbcbc;border-radius:4px;background:#fafafa;font-size:14px;font-weight:500;letter-spacing:.2px;color:#333;gap:7px;font-family:"Segoe UI",Arial,sans-serif}
+.asa-editor-root[data-mode="fusion"] .live-workspace span{font-size:10px;color:#666}
+.asa-editor-root[data-mode="fusion"] .live-top .live-tabs{flex:0 0 27px;height:27px;gap:8px;align-items:flex-start}
+.asa-editor-root[data-mode="fusion"] .live-top .live-tabs button{height:25px;flex-shrink:0;padding:0 21px;border-bottom:3px solid transparent;font:12px "Segoe UI",Arial,sans-serif;letter-spacing:.65px;color:#272727}
+.asa-editor-root[data-mode="fusion"] .live-top .live-tabs button[aria-selected=true]{border-bottom-color:#545454;font-weight:400}
+.asa-editor-root[data-mode="fusion"] .live-top .live-tabs button:hover:not([aria-selected=true]){background:#ececec}
+.asa-editor-root[data-mode="fusion"] .live-top .live-groups{min-height:70px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.asa-editor-root[data-mode="fusion"] .live-top .live-groups::-webkit-scrollbar{display:none}
+.asa-editor-root[data-mode="fusion"] .live-group{padding:0 10px;border-right:1px solid #cecece}
+.asa-editor-root[data-mode="fusion"] .live-tools{height:44px}
+.asa-editor-root[data-mode="fusion"] .live-tool{width:46px;height:44px;padding:0;border-radius:0}
+.asa-editor-root[data-mode="fusion"] .live-tool:hover:not(:disabled){border-color:transparent;background:#e9e9e9}
+.asa-editor-root[data-mode="fusion"] .live-tool:active:not(:disabled){background:#d6e9f2}
+.asa-editor-root[data-mode="fusion"] .live-group-title{height:22px;font:12.5px/20px "Segoe UI",Arial,sans-serif;letter-spacing:.15px;color:#252525;border-radius:0}
+.asa-editor-root[data-mode="fusion"] .live-group-title span{color:#777;font-size:8px}
+.asa-editor-root[data-mode="fusion"] .live-group-title:hover{border-color:transparent;background:#e9e9e9}
+
+/* Browser tree */
+.asa-editor-root[data-mode="fusion"] .live-tree{left:5px;top:5px;width:343px;font-size:14px}
+.asa-editor-root[data-mode="fusion"] .live-tree>header,.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace=sketch] .live-tree>header{height:28px;padding:0 4px 0 2px;background:#f5f5f5;border:1px solid #e2e2e2;border-radius:1px;font-size:13px;letter-spacing:.04em;color:#4a4a4a;gap:4px}
+.asa-editor-root[data-mode="fusion"] .live-tree>header button{width:24px;height:26px;font-size:15px;color:#777}
+.asa-editor-root[data-mode="fusion"] .live-tree>header button:hover{background:#e8e8e8;color:#333}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row{min-height:28px;height:28px;font-size:13px;color:#3c3c3c;gap:6px}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row:hover{background:#e6eff5}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.selected{background:#cfe3f0}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.bold .tree-label{font-weight:600;color:#2f2f2f}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row .tree-label{color:#3c3c3c}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.interactive .tree-label{color:#3c3c3c}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.selected .tree-label{color:#1f4b66;font-weight:600}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-icon{width:18px;color:#8a8a8a}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-eye{display:grid;place-items:center;width:18px;height:18px;flex:none;color:#868686}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-eye svg{display:block;width:15px;height:15px}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-chevron{width:10px}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-disclosure{width:16px;height:26px;color:#777}
+
+/* ViewCube chrome positions; geometry comes from the single ViewCube component. */
+.asa-editor-root[data-mode="fusion"] .live-viewcube:not(.live-sketch-cube){top:0;right:18px}
+.asa-editor-root[data-mode="fusion"] .live-viewcube>button,.asa-editor-root[data-mode="fusion"] .cube-roll button{width:20px;height:20px;padding:0;font-size:15px;color:#a8a8a8;line-height:18px}
+.asa-editor-root[data-mode="fusion"] .cube-home{top:-2px;left:0}
+.asa-editor-root[data-mode="fusion"] .cube-roll{top:-2px;right:0;gap:0}
+.asa-editor-root[data-mode="fusion"] .cube-menu-button{bottom:0;right:2px}
+
+/* Bottom navigation and parametric timeline */
+.asa-editor-root[data-mode="fusion"] .live-navigation{bottom:62px}
+.asa-editor-root[data-mode="fusion"] .live-navigation>button{width:28px;height:28px}
+.asa-editor-root[data-mode="fusion"] .live-navigation>button svg{width:17px;height:17px}
+.asa-editor-root[data-mode="fusion"] .live-timeline{height:57px;background:#f5f5f5;border-top:1px solid #d2d2d2;padding:0 14px;gap:6px}
+.asa-editor-root[data-mode="fusion"] .live-timeline button,.asa-editor-root[data-mode="fusion"] .live-timeline>span{width:29px;height:32px}
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback{padding-right:10px;margin-right:8px;border-right:1px solid #dcdcdc}
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback button{width:24px;height:28px;color:#8a8f94}
+.asa-editor-root[data-mode="fusion"] .live-toast{bottom:100px}
+}

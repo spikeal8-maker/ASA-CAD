@@ -26,7 +26,7 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  const grid=new THREE.LineSegments(gridGeometry,gridMaterial);
  grid.rotation.x=Math.PI/2;grid.position.z=-.01;
  grid.frustumCulled=false;
- const majorColor=new THREE.Color(0xb9b9b7),minorColor=new THREE.Color(0xd6d6d3);
+ const majorColor=new THREE.Color(0xc4c4c4),minorColor=new THREE.Color(0xdedede);
  const half=span/2;
  const buildGrid=()=>{
   const display=getFusionDisplay();
@@ -41,7 +41,7 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   const vertex=(x:number,z:number,isMajor:boolean)=>{
    positions.push(x,0,z);
    const c=isMajor?majorColor:minorColor;
-   colors.push(c.r,c.g,c.b,isMajor?.5:.16);
+   colors.push(c.r,c.g,c.b,isMajor?.42:.22);
   };
   for(let k=-steps;k<=steps;k++){
    const c=k*minor,isMajor=k%subdivisions===0;
@@ -70,11 +70,11 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
   const m=new THREE.LineBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false});
   const line=new THREE.Line(g,m);line.frustumCulled=false;return line;
  };
- const axes=[makeAxis(new THREE.Vector3(-half,0,.004),new THREE.Vector3(half,0,.004),0xd96a6a),makeAxis(new THREE.Vector3(0,-half,.004),new THREE.Vector3(0,half,.004),0x6a7ed9)];
+ const axes=[makeAxis(new THREE.Vector3(-half,0,.004),new THREE.Vector3(half,0,.004),0xdf7575),makeAxis(new THREE.Vector3(0,-half,.004),new THREE.Vector3(0,half,.004),0x7f61cb)];
  const originRadius=Math.max(2,span*.004),originPoints:Vector3[]=[];
  for(let i=0;i<=axisCount;i++){const a=i/axisCount*Math.PI*2;originPoints.push(new THREE.Vector3(Math.cos(a)*originRadius,Math.sin(a)*originRadius,.006));}
  const originGeometry=new THREE.BufferGeometry().setFromPoints(originPoints);
- const originMaterial=new THREE.LineBasicMaterial({color:0x8c8c8c,transparent:true,opacity:.9,depthWrite:false});
+ const originMaterial=new THREE.LineBasicMaterial({color:0x9a9a9a,transparent:true,opacity:.85,depthWrite:false});
  const originMarker=new THREE.Line(originGeometry,originMaterial);originMarker.frustumCulled=false;
  axes.forEach(a=>layer.group.add(a));
  layer.group.add(originMarker);
