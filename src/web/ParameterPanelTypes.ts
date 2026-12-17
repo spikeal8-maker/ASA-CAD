@@ -1,9 +1,11 @@
+import type { CadPoint2 } from '../contracts/document';
 import type { CadViewportPick } from '../contracts/render';
 import type { ExtrudeOperationController } from './useExtrudeOperationController';
 import type { SketchDimensionCreationState } from './useSketchDimensionCreationControllers';
 import type { SketchLineNumericInput } from './SketchLineNumericInput';
 import type { SketchArcNumericInput } from './SketchArcNumericInput';
 import type { SketchCircleNumericInput } from './SketchCircleNumericInput';
+import type { SketchRectangleDraft } from './useSketchRectangleTool';
 
 export interface ParameterPanelProps {
   activeCommand: string | null;
@@ -18,6 +20,9 @@ export interface ParameterPanelProps {
   rectangleHeight: number;
   setRectangleWidth: (value: number) => void;
   setRectangleHeight: (value: number) => void;
+  rectangleDraft?: SketchRectangleDraft;
+  onRectanglePoint?: (point: CadPoint2) => void | Promise<void>;
+  commitRectanglePreview?: () => void | Promise<boolean>;
   circleDiameter: number;
   setCircleDiameter: (value: number) => void;
   extrude: ExtrudeOperationController;

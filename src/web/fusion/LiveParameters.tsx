@@ -4,6 +4,7 @@ import {action,run} from './liveActions';
 import {LiveIcon} from './LiveIcon';
 import {useFusionCirclePresentation} from './FusionCircleParameters';
 import {useFusionArcPresentation} from './FusionArcParameters';
+import {useFusionRectanglePresentation} from './FusionRectangleParameters';
 import {focusCadEditor} from '../CadKeyboardHandler';
 import {names, constraintHints} from './LiveParameterLabels';
 type Props={panel:ParameterPanelProps;fallback:React.ReactNode;embedded?:boolean;dimensionEditUnit?:string};
@@ -15,6 +16,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  const id=p.activeCommand||'',x=p.extrude;
  const circle=useFusionCirclePresentation(p.circleInput,p.onCancel,box);
  const arc=useFusionArcPresentation(p.arcInput,p.onCancel,box);
+ const rectangle=useFusionRectanglePresentation(p,box);
  let content:React.ReactNode=null,submit:(()=>void|Promise<void>)|null=null,valid=true;
  if(id==='part.sketch.create'){
   content=<><Field name="Плоскость">{p.requiresFaceSelection?<span>{p.selectedPick?.kind==='face'?'Грань выбрана':'Выберите грань на модели'}</span>:<select aria-label="Плоскость эскиза" value={p.sketchPlane} onChange={e=>p.setSketchPlane(e.target.value as 'XY'|'XZ'|'YZ')}>{['XY','XZ','YZ'].map(v=><option key={v}>{v}</option>)}</select>}</Field><p className="live-param-note">Опору также можно выбрать в рабочей области или дереве.</p></>;
@@ -29,8 +31,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  }else if(id==='sketch.arc'){
   ({content,submit,valid}=arc);p={...p,onCancel:arc.cancel};
  }else if(id==='sketch.rectangle'){
-  content=<><Numeric name="Ширина" value={p.rectangleWidth} onChange={p.setRectangleWidth}/><Numeric name="Высота" value={p.rectangleHeight} onChange={p.setRectangleHeight}/><p className="live-param-note">Задайте размеры или укажите две точки на плоскости эскиза.</p></>;
-  submit=p.onCreateRectangle;valid=Number.isFinite(p.rectangleWidth)&&p.rectangleWidth>0&&Number.isFinite(p.rectangleHeight)&&p.rectangleHeight>0;
+  ({content,submit,valid}=rectangle);p={...p,onCancel:rectangle.cancel};
  }else if(id==='sketch.circle'){
   ({content,submit,valid}=circle);p={...p,onCancel:circle.cancel};
  }else if(id==='part.extrude'||id==='part.cutExtrude'){
