@@ -1,6 +1,6 @@
 import { tipLength } from '../../contracts/boreBottom';
 import type { CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
-import { boxAvailability, boxExtrusion } from './BoxFeature';
+import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
@@ -19,6 +19,15 @@ export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCo
         ? { enabled: true }
         : { enabled: false, reason: 'A stable edge/face reference is required' };
   }
+}
+
+/** Payload-aware admission: additive Box extends non-empty mm Parts with the same template command. */
+export function featureExecutionAvailability(
+  part: CadPartDocument,
+  command: CadCommand<FeatureId>,
+): CadCommandAvailability {
+  if (command.id === 'feature.box' && command.payload.additive === true) return boxAdditiveAvailability(part);
+  return featureAvailability(part, command.id);
 }
 
 export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {

@@ -43,6 +43,7 @@ const implemented = new Set<string>(CAD_IMPLEMENTED_COMMAND_IDS);
 export const CAD_BACKEND_COMMAND_ALIASES = {
   'system.rebuild': 'document.rebuild',
   'part.sketch.create': 'sketch.create',
+  'part.box': 'feature.box',
   'part.extrude': 'feature.extrude',
   'part.cutExtrude': 'feature.cutExtrude',
   'part.fillet': 'feature.fillet',

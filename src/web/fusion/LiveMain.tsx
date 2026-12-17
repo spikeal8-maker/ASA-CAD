@@ -8,6 +8,7 @@ import {LiveIcon} from './LiveIcon';
 import {ViewCube} from './ViewCube';
 import {MarkingMenu} from './MarkingMenu';
 import {HoleWizardPanel} from './HoleWizardPanel';
+import {FusionBoxPanel} from './FusionBoxPanel';
 import {SketchPalette} from './SketchPalette';
 import {SketchPlaneCube} from './SketchPlaneCube';
 import {useSketchView,toggleSketchDisplay,requestSketchView,setSketchPanMode,registerSketchDimensionEditor,requestSketchWorkspaceExit} from './sketchView';
@@ -130,6 +131,7 @@ export function CadShellMain(p:CadShellMainProps){
   <aside className={'live-tree '+(!treeOpen?'collapsed':'')}><header><button type="button" aria-label={treeOpen?'Свернуть обозреватель':'Развернуть обозреватель'} onClick={()=>setTreeOpen(v=>!v)}>{treeOpen?'«':'»'}</button><span>ОБОЗРЕВАТЕЛЬ</span><button type="button" aria-label="Скрыть дерево" onClick={()=>setTreeOpen(false)}>−</button></header>{treeOpen&&<div className="live-tree-body">{treeContent}</div>}</aside>
   {sketchMode?<SketchPlaneCube view={sketchView}/>:<ViewCube/>}
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={p.activeCommand||null} cancelActive={p.cancelCommand}/>}
+  <FusionBoxPanel activeCommand={p.activeCommand||null}/>
   {sketchMode?<SketchPalette settings={sketchView.settings}
     onToggle={toggleSketchDisplay} supportLabel={sketchView.active?.supportLabel||activeSketch?.support||'Эскиз'}
     onLookAt={()=>requestSketchView('look-at')} construction={action('sketch.construction')}

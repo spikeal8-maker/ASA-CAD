@@ -1,4 +1,6 @@
 import type { CadUiActionExecutor } from './CadUiAction';
+import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
+import { openFusionBox } from './fusion/FusionBox';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
 
@@ -37,6 +39,11 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     concentricConstraint, equalConstraint, symmetricConstraint, pointOnCurveConstraint,
     requestView,
   } = options;
+  const additiveBox = workspace.part ? boxAdditiveAvailability(workspace.part) : null;
+  const boxDisabledReason = !workspace.part ? 'Брусок доступен только для детали'
+    : additiveBox && !additiveBox.enabled ? additiveBox.reason
+    : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
+    : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   return useM2CadUiActions({
     newDocument, open, save: ignoreResult(save), undo, redo, rebuild,
     createSketch: workspace.beginCreateSketch,
@@ -67,6 +74,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
+    box: openFusionBox,
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -104,5 +112,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     canFillet: workspace.canFillet,
+    canBox: !boxDisabledReason,
+    boxDisabledReason,
   });
 }
