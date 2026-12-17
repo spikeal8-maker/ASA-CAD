@@ -2,77 +2,15 @@ import React, { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 
 import type { CadPoint2 } from '../../contracts/document';
 import type { SketchDisplayFrame } from '../viewport/SketchViewportGeometry';
 import { liveLineInteraction } from './LiveLineInteraction';
-import type { LiveLineNumericField, LiveLineSnap } from './LiveLineInteraction';
+import type { LiveLineNumericField } from './LiveLineInteraction';
+import { lineOverlayPosition, placeLineControl, snapNames, type LineInputBox } from './LiveLineLayout';
 import { navigation } from './navigation';
 import { sketchInverseReady } from './SketchPointerMapping';
 import { useSketchCameraPresentationValue } from './useSketchCameraPresentation';
 import { projectSketchPoint } from './SketchScreenGeometry';
+export { acceptLiveLine, focusLineStage, handleLiveLineKey } from './LiveLineKeyboard';
 
 const EPSILON = 1e-6;
-const distance = (a: CadPoint2, b: CadPoint2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-
-export function focusLineStage(): void {
-  document.querySelector<HTMLElement>('.live-workarea [data-testid="part-model-stage"]')?.focus({ preventScroll: true });
-}
-
-/** Native Enter / Marking Menu OK commits the preview, then exits Line. */
-export async function acceptLiveLine(): Promise<void> {
-  const state = liveLineInteraction.getSnapshot();
-  if (!state.active || state.committing) return;
-  focusLineStage();
-  if (!state.from || !state.to || distance(state.from, state.to) <= EPSILON) {
-    if (state.numericTextValid && !state.lengthEdited && !state.angleEdited) liveLineInteraction.exitTool();
-    return;
-  }
-  if (await liveLineInteraction.commitPreview()) liveLineInteraction.exitTool();
-}
-
-/** Capture before App's numeric-view shortcuts and unconditional Escape handler. */
-export function handleLiveLineKey(event: React.KeyboardEvent<HTMLElement>): boolean {
-  const state = liveLineInteraction.getSnapshot();
-  if (!state.active) return false;
-  const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest('[role="menu"]')) return false;
-  const field = target?.getAttribute('data-line-numeric-field') as LiveLineNumericField | null;
-  const unrelatedInput = target?.closest('input,textarea,select,[contenteditable="true"]') && !field;
-  if (unrelatedInput || (target?.closest('button,[role="button"]') && event.key !== 'Escape')) return false;
-  const consume = () => { event.preventDefault(); event.stopPropagation(); };
-  if (event.key === 'Escape') {
-    consume(); focusLineStage(); liveLineInteraction.exitTool(); return true;
-  }
-  if (event.key === 'Enter' && !event.altKey) {
-    consume();
-    if (!event.repeat) void acceptLiveLine().catch(error => window.dispatchEvent(new CustomEvent('asa-live-error', { detail: String(error) })));
-    return true;
-  }
-  if (event.key === 'Tab' && state.from && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    consume();
-    const current = field ?? state.focusedField ?? 'length';
-    const edited = current === 'length' ? state.lengthEdited : state.angleEdited;
-    if (edited && !liveLineInteraction.lockNumeric(current)) return true;
-    liveLineInteraction.focusNumeric(current === 'length' ? 'angle' : 'length');
-    return true;
-  }
-  if (!field && state.from && !state.committing && !event.ctrlKey && !event.metaKey && !event.altKey
-      && /^[0-9.,+\-]$/.test(event.key)) {
-    consume();
-    // Respect Tab even before the zero-length preview has shown its inputs.
-    const numericField = state.focusedField ?? 'length';
-    const input = event.currentTarget.querySelector<HTMLInputElement>(`[data-line-numeric-field="${numericField}"]`);
-    input?.focus({ preventScroll: true });
-    liveLineInteraction.focusNumeric(numericField);
-    liveLineInteraction.setNumeric(numericField, event.key);
-    return true;
-  }
-  return false;
-}
-
-const snapNames: Record<LiveLineSnap['kind'], string> = {
-  endpoint: 'Конечная точка', 'chain-start': 'Замкнуть цепочку',
-  horizontal: 'Горизонтально', vertical: 'Вертикально',
-  origin: 'Начало координат · координатная привязка',
-  midpoint: 'Середина · координатная привязка',
-};
 
 interface Props {
   frame: SketchDisplayFrame;
@@ -135,40 +73,13 @@ export function LiveLineInput({ frame, size, focusStage }: Props) {
   const nx = dy / screenLength, ny = -dx / screenLength;
   const lengthAt = { x: (start.x + end.x) / 2 + nx * 53, y: (start.y + end.y) / 2 + ny * 53 };
   const angleAt = { x: end.x + (dx >= 0 ? 110 : -110), y: (start.y + end.y) / 2 + 26 };
-  const position = (at: { x: number; y: number }, width = 152) => ({
-    left: Math.max(8, Math.min(size.width - width - 8, at.x - width / 2)),
-    top: Math.max(8, Math.min(size.height - 38, at.y - 14)),
-  });
-  type InputBox = { left: number; top: number; width: number; height: number };
-  const placeControl = (at: { x: number; y: number }, width: number, occupied: readonly InputBox[] = []): InputBox | null => {
-    const height = width === 28 ? 28 : 26;
-    if (size.width < width + 16 || size.height < height + 16) return null;
-    const candidates = [at];
-    for (const anchor of [end, start]) {
-      for (const [x, y] of [[110, 48], [-110, 48], [110, -48], [-110, -48], [0, 72], [0, -72]]) {
-        candidates.push({ x: anchor.x + x, y: anchor.y + y });
-      }
-    }
-    for (const x of [8 + width / 2, size.width - width / 2 - 8]) {
-      for (const y of [24, size.height - 24]) candidates.push({ x, y });
-    }
-    const boxes = candidates.map(point => ({ ...position(point, width), width, height }));
-    // Numeric locks can put the endpoint away from the drawing pointer. Protect
-    // construction points with a halo, but the last canvas pick only against the
-    // actual hit area. A pointer can approach an existing input without chasing
-    // it away; overlay interactions do not update that last canvas pick.
-    // Clamping at the viewport edge must not reintroduce a hit trap.
-    return boxes.find(box => !protectedPoints.some(point =>
-      point.x >= box.left - point.margin && point.x <= box.left + box.width + point.margin
-      && point.y >= box.top - point.margin && point.y <= box.top + box.height + point.margin)
-      && !occupied.some(other => box.left < other.left + other.width + 4 && box.left + box.width + 4 > other.left
-        && box.top < other.top + other.height + 4 && box.top + box.height + 4 > other.top)) ?? null;
-  };
-  const presentBox = (box: InputBox | null): box is InputBox => box !== null;
-  const lengthBox = placeControl(lengthAt, 152);
-  const angleBox = placeControl(angleAt, 152, [lengthBox].filter(presentBox));
-  const finishBox = placeControl({ x: start.x + 28, y: start.y + 42 }, 28, [lengthBox, angleBox].filter(presentBox));
-  const numericInput = (field: LiveLineNumericField, at: InputBox | null) => {
+  const position = (at: { x: number; y: number }, width = 152) => lineOverlayPosition(size, at, width);
+  const presentBox = (box: LineInputBox | null): box is LineInputBox => box !== null;
+  const lengthBox = placeLineControl(size, lengthAt, 152, protectedPoints, [], start, end);
+  const angleBox = placeLineControl(size, angleAt, 152, protectedPoints, [lengthBox].filter(presentBox), start, end);
+  const finishBox = placeLineControl(size, { x: start.x + 28, y: start.y + 42 }, 28,
+    protectedPoints, [lengthBox, angleBox].filter(presentBox), start, end);
+  const numericInput = (field: LiveLineNumericField, at: LineInputBox | null) => {
     if (!at) return null;
     const length = field === 'length';
     const locked = length ? state.lengthLocked : state.angleLocked;

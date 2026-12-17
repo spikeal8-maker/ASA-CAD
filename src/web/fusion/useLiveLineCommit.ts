@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { CadCommand, CadCommandId } from '../../contracts/commands';
+import type { CadCommand, CadCommandId, CadCommandMap } from '../../contracts/commands';
 import type { CadPoint2, CadSketchLineEntity } from '../../contracts/document';
 import type { CadSketchEntityId } from '../../contracts/ids';
 import { isSketchMutationReady } from '../SketchMutationReadiness';
@@ -54,6 +54,21 @@ export function useLiveLineCommit(owner: LiveLineCommitOwner) {
       currentOptions.setNotice(error);
       return false;
     }
+    // One shared sketch.line command owns the line and every relation it implies,
+    // so each accepted segment is exactly one Undo frame. The handler rolls back
+    // atomically if any relation is rejected.
+    const orientation: 'horizontal' | 'vertical' | undefined = snap && Math.abs(to[1] - from[1]) <= POINT_TOLERANCE
+      ? 'horizontal'
+      : snap && Math.abs(to[0] - from[0]) <= POINT_TOLERANCE ? 'vertical' : undefined;
+    const dimensionLength = current.lengthEdited || current.lengthLocked
+      ? parseNumeric(current.lengthText) : null;
+    const payload: CadCommandMap['sketch.line'] = { sketchId, from, to };
+    if (current.fromReference) payload.coincidentFrom = current.fromReference;
+    if (endReference) payload.coincidentTo = endReference;
+    if (orientation) payload.orientation = orientation;
+    if (dimensionLength !== null) payload.lengthDimension = dimensionLength;
+    const beforeConstraintIds = new Set(sketch.constraintIds);
+    const beforeDimensionIds = new Set(sketch.dimensionIds);
     // Synchronous ref ownership prevents two clicks/Enter events before rerender.
     const pending: LiveLineFlight = { epoch: epoch.current, app, document };
     flight.current = pending;
@@ -93,41 +108,20 @@ export function useLiveLineCommit(owner: LiveLineCommitOwner) {
       return result;
     };
     try {
-      const lineResult = await execute({ id: 'sketch.line', payload: { sketchId, from, to } });
+      const lineResult = await execute({ id: 'sketch.line', payload });
       const lineIds = new Set<string>(lineResult.createdIds ?? []);
       const created = sketch.entities.find((item): item is CadSketchLineEntity => item.type === 'line' && lineIds.has(item.id));
       if (!created) throw new Error('Команда линии не вернула идентификатор созданного отрезка');
       entityId = created.id;
-      if (current.fromReference) {
-        const result = await execute({
-          id: 'constraint.coincident',
-          payload: { sketchId, a: current.fromReference, b: { entityId, point: 'a' } },
-        });
-        coincidentIds.push(...(result.createdIds ?? []));
+      const constraintsById = document.kind === 'part'
+        ? new Map(document.constraints.map(item => [item.id, item])) : null;
+      for (const constraintId of sketch.constraintIds) {
+        if (beforeConstraintIds.has(constraintId)) continue;
+        const constraint = constraintsById?.get(constraintId);
+        if (constraint?.type === 'coincident') coincidentIds.push(constraintId);
+        else if (constraint?.type === 'horizontal' || constraint?.type === 'vertical') orientationConstraintId = constraintId;
       }
-      if (endReference) {
-        const result = await execute({
-          id: 'constraint.coincident',
-          payload: { sketchId, a: { entityId, point: 'b' }, b: endReference },
-        });
-        coincidentIds.push(...(result.createdIds ?? []));
-      }
-      // A current endpoint/closure snap can also imply an exact axis alignment.
-      // Null context (including Snap off) never creates an inferred H/V constraint.
-      if (snap && Math.abs(to[1] - from[1]) <= POINT_TOLERANCE) {
-        const result = await execute({ id: 'constraint.horizontal', payload: { sketchId, entityId } });
-        orientationConstraintId = result.createdIds?.[0] ?? null;
-      } else if (snap && Math.abs(to[0] - from[0]) <= POINT_TOLERANCE) {
-        const result = await execute({ id: 'constraint.vertical', payload: { sketchId, entityId } });
-        orientationConstraintId = result.createdIds?.[0] ?? null;
-      }
-      if (current.lengthEdited || current.lengthLocked) {
-        const result = await execute({
-          id: 'dimension.linear',
-          payload: { sketchId, entityIds: [entityId], value: parseNumeric(current.lengthText)! },
-        });
-        lengthDimensionId = result.createdIds?.[0] ?? null;
-      }
+      lengthDimensionId = sketch.dimensionIds.find(dimensionId => !beforeDimensionIds.has(dimensionId)) ?? null;
       if (app.getDocument() !== document) throw new Error('Документ изменён; завершение сегмента отменено');
       const expectedGeometry = sketchFingerprint(document, sketchId);
       const solved = await resolveLiveLineCommit(sketchId);

@@ -35,10 +35,12 @@ export function MarkingMenu(p:Props){
  const [menuScale,setMenuScale]=useState(1);
  const choose=(fn:()=>void)=>{fn();p.close();};
  const last=lastAction(),lastLabel=last?action(last)?.label:null;
+ const lineState=p.activeCommand==='sketch.line'?liveLineInteraction.getSnapshot():null;
+ const lineCommit=!lineState||(lineState.numericTextValid&&!lineState.error&&!lineState.committing);
  const root:Slot[]=[
   {label:lastLabel?'Повторить: '+lastLabel:'Повторить',callback:p.activeCommand==='sketch.line'?()=>liveLineInteraction.finishChain():repeat,enabled:!!last&&!!action(last)?.enabled,icon:editingSketch&&last?last:'system.redo'},
   {label:'Нажать/Вытянуть',native:'FusionPressPullCommand',icon:'FusionPressPullCommand'},
-  {label:p.activeCommand==='sketch.line'?'ОК':editingSketch?'Вернуть':'Повторить действие',id:p.activeCommand==='sketch.line'?undefined:'system.redo',callback:p.activeCommand==='sketch.line'?()=>{void p.commit();}:undefined,enabled:p.activeCommand==='sketch.line'?true:undefined,contextGlyph:p.activeCommand==='sketch.line'?'ok':undefined,icon:'system.redo'},
+  {label:p.activeCommand==='sketch.line'?'ОК':editingSketch?'Вернуть':'Повторить действие',id:p.activeCommand==='sketch.line'?undefined:'system.redo',callback:p.activeCommand==='sketch.line'?()=>{void p.commit();}:undefined,enabled:p.activeCommand==='sketch.line'?lineCommit:undefined,contextGlyph:p.activeCommand==='sketch.line'?'ok':undefined,icon:'system.redo'},
   {label:'Отверстие',native:'FusionHoleCommand',icon:'FusionHoleCommand'},
   {label:'Эскиз',callback:()=>setSketch(true),enabled:true,icon:'SketchCreate',submenu:true},
   {label:'Переместить/Копировать',native:'FusionMoveCommand',icon:'FusionMoveCommand'},
@@ -117,7 +119,7 @@ export function MarkingMenu(p:Props){
   </div>}
  </>;
  const sketchList=<>
-  <button type="button" role="menuitem" disabled={!p.activeCommand} title={!p.activeCommand?'Нет активной команды для подтверждения.':'Подтвердить текущую команду'} onClick={()=>{p.close();void p.commit();}}><ContextGlyph name="ok"/><span>ОК</span><small>Enter</small></button>
+  <button type="button" role="menuitem" disabled={!p.activeCommand||!lineCommit} title={!p.activeCommand?'Нет активной команды для подтверждения.':'Подтвердить текущую команду'} onClick={()=>{p.close();void p.commit();}}><ContextGlyph name="ok"/><span>ОК</span><small>Enter</small></button>
   <button type="button" role="menuitem" onClick={()=>choose(p.cancel)}><ContextGlyph name="cancel"/><span>Отмена</span><small>Esc</small></button>
   {!p.selectionContext&&<>
    {sketchUnsupported('Ограниченная орбита','orbit','orbit',undefined,'Вращение во время редактирования эскиза требует общего моста 3D-камеры и выбора.')}

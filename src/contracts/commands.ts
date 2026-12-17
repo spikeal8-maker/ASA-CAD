@@ -87,6 +87,11 @@ export interface CadCommandMap {
     sketchId: CadSketchId;
     from: readonly [number, number];
     to: readonly [number, number];
+    /** Relations created atomically with the line in one Undo frame. */
+    coincidentFrom?: CadSketchCommandReference;
+    coincidentTo?: CadSketchCommandReference;
+    orientation?: 'horizontal' | 'vertical';
+    lengthDimension?: number;
   };
   'sketch.rectangle': {
     sketchId: CadSketchId;

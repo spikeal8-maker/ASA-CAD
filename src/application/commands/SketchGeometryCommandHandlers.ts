@@ -1,8 +1,9 @@
-import type { CadCommandId } from '../../contracts/commands';
+import type { CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadSketch, CadSketchEntity } from '../../contracts/document';
-import type { CadSketchEntityId, CadSketchId } from '../../contracts/ids';
+import type { CadConstraintId, CadDimensionId, CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import { constrainRectangle } from './SketchConstraintCommandHandlers';
+import { addCoincidentConstraint } from './SketchCoincidentConstraintOwner';
 import {
   ENABLED,
   defineSketchCommandHandler,
@@ -49,7 +50,30 @@ export const sketchGeometryCommandHandlers = {
         type: 'line',
         data: { from: command.payload.from, to: command.payload.to },
       });
-      return { ok: true, changed: true, createdIds: [id] };
+      const createdIds: NonNullable<CadCommandResult['createdIds']> = [id];
+      const { coincidentFrom, coincidentTo, orientation, lengthDimension } = command.payload;
+      if (coincidentFrom) {
+        createdIds.push(...(addCoincidentConstraint(part, sketch.id, [coincidentFrom, { entityId: id, point: 'a' }]).createdIds ?? []));
+      }
+      if (coincidentTo) {
+        createdIds.push(...(addCoincidentConstraint(part, sketch.id, [{ entityId: id, point: 'b' }, coincidentTo]).createdIds ?? []));
+      }
+      if (orientation) {
+        const constraintId = createCadId<CadConstraintId>('constraint');
+        part.constraints.push({ id: constraintId, type: orientation, entityIds: [id] });
+        sketch.constraintIds.push(constraintId);
+        createdIds.push(constraintId);
+      }
+      if (lengthDimension !== undefined) {
+        if (!Number.isFinite(lengthDimension) || lengthDimension <= 0) {
+          throw new Error('Linear dimension value must be positive finite');
+        }
+        const dimensionId = createCadId<CadDimensionId>('dimension');
+        part.dimensions.push({ id: dimensionId, type: 'linear', entityIds: [id], value: lengthDimension, driving: true });
+        sketch.dimensionIds.push(dimensionId);
+        createdIds.push(dimensionId);
+      }
+      return { ok: true, changed: true, createdIds };
     },
   }),
 
