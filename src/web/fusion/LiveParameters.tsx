@@ -1,4 +1,5 @@
-import React,{useRef,useState} from 'react';
+import React,{useRef,useState,useSyncExternalStore} from 'react';
+import {holeWizard} from './HoleWizard';
 import type {ParameterPanelProps} from '../ParameterPanel';
 import {action,run} from './liveActions';
 import {LiveIcon} from './LiveIcon';
@@ -13,6 +14,7 @@ function Field({name,children}:{name:string;children:React.ReactNode}){return <l
 function Numeric({name,value,onChange,unit='мм'}:{name:string;value:number;onChange:(n:number)=>void;unit?:string}){return <Field name={name}><input type="number" step="any" aria-label={name} value={Number.isFinite(value)?value:''} onChange={e=>onChange(e.target.value===''?NaN:Number(e.target.value))}/><small>{unit}</small></Field>;}
 export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUnit=''}:Props){
  const [collapsed,setCollapsed]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null),[busy,setBusy]=useState(false);
+ const holeState=useSyncExternalStore(holeWizard.subscribe,holeWizard.snapshot);
  const box=useRef<HTMLElement>(null),drag=useRef<{dx:number;dy:number}|null>(null);
  const id=p.activeCommand||'',x=p.extrude;
  const circle=useFusionCirclePresentation(p.circleInput,p.onCancel,box);
@@ -36,7 +38,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  }else if(id==='sketch.circle'){
   ({content,submit,valid}=circle);p={...p,onCancel:circle.cancel};
  }else if(id==='part.extrude'||id==='part.cutExtrude'||id==='part.fillet'){
-  const solid=solidFeatureParameters(p,id);
+  const solid=solidFeatureParameters(p,id,holeState);
   content=solid.content;valid=solid.valid;
   submit=id==='part.extrude'?x.commit:id==='part.cutExtrude'?p.onCut:p.onFillet;
  }else if(p.dimensionCreation.mode){

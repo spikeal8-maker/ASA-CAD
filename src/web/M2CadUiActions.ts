@@ -38,6 +38,9 @@ export interface M2CadUiActionHandlers {
   fillet(): void | Promise<void>;
   measure(): void | Promise<void>;
   box(): void | Promise<void>;
+  holeSimple?(): void | Promise<void>;
+  holeCounterbore?(): void | Promise<void>;
+  holeCountersink?(): void | Promise<void>;
   fit(): void | Promise<void>;
   front(): void | Promise<void>;
   back(): void | Promise<void>;
@@ -75,6 +78,8 @@ export interface M2CadUiActionState {
   canFillet: boolean;
   canBox: boolean;
   boxDisabledReason?: string;
+  canHoleWizard?: boolean;
+  holeWizardDisabledReason?: string;
 }
 
 function binding(
@@ -136,6 +141,15 @@ export function createM2CadUiActionBindings(
     'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
     'part.measure': binding(handlers.measure),
     'part.box': binding(handlers.box, state.canBox, state.boxDisabledReason ?? 'Брусок недоступен'),
+    'part.hole.simple': handlers.holeSimple
+      ? binding(handlers.holeSimple, state.canHoleWizard ?? false, state.holeWizardDisabledReason ?? 'Мастер отверстий недоступен')
+      : undefined,
+    'part.hole.counterbore': handlers.holeCounterbore
+      ? binding(handlers.holeCounterbore, state.canHoleWizard ?? false, state.holeWizardDisabledReason ?? 'Мастер отверстий недоступен')
+      : undefined,
+    'part.hole.countersink': handlers.holeCountersink
+      ? binding(handlers.holeCountersink, state.canHoleWizard ?? false, state.holeWizardDisabledReason ?? 'Мастер отверстий недоступен')
+      : undefined,
 
     'view.fit': binding(handlers.fit),
     'view.front': binding(handlers.front),

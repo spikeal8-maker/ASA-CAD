@@ -29,6 +29,7 @@ export interface ExtrudeOperationController {
   cutDistance: number;
   setCutEnd(end: CutExtrudeEnd): void;
   setCutDistance(value: number): void;
+  clearCutError(): void;
   cutValidationError: string | null;
   validationError: string | null;
   canStart: boolean;
@@ -183,6 +184,7 @@ export function useExtrudeOperationController(
     cutDistance: cutOptions.distance,
     setCutEnd,
     setCutDistance,
+    clearCutError: () => cutExtrudeOptionStore(options.profile).set({ error: null }),
     cutValidationError: cutExtrudeValidation(cutOptions.end, cutOptions.distance) ?? cutOptions.error,
     validationError,
     canStart: currentAvailability.enabled,

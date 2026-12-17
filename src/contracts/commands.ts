@@ -231,8 +231,10 @@ export interface CadCommandMap {
     end: 'blind' | 'through-all';
     /** Optional world-axis side for a blind cut measured from the local stock surface. */
     entrySide?: 'min' | 'max';
-    /** Opt-in UI bounded blind anchors; absent keeps the legacy saved-document prism. */
+    /** Opt-in UI bounded anchors; absent keeps the legacy saved-document prism. */
     anchor?: 'profile' | 'support';
+    /** Optional coaxial counterbore/countersink entry on one circular sketch profile. */
+    hole?: import('./holeModifier').CadHoleModifier;
     bottom?: import('./boreBottom').BoreBottom;
     coneAngle?: number;
     entryPosition?: number;

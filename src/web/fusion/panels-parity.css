@@ -94,3 +94,6 @@
 & .hole-status{margin:8px 11px;padding:7px 8px;background:#eef4f7;border-left:3px solid #6fa9c6;border-radius:0 2px 2px 0;color:#5f737f;font-size:11px}
 }
 }
+.asa-editor-root[data-mode="fusion"] .live-hole-wizard .hole-options{margin:0;padding:4px 10px 2px;background:#f3f7f9;border-top:1px solid #dfe7eb;border-bottom:1px solid #dfe7eb}
+.asa-editor-root[data-mode="fusion"] .live-hole-wizard .hole-options .live-param-row{grid-template-columns:110px minmax(0,1fr);min-height:30px;margin:0}
+.asa-editor-root[data-mode="fusion"] .live-hole-wizard .hole-options .live-param-error{margin:4px 0 6px}

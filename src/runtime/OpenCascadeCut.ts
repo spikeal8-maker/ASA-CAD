@@ -2,6 +2,7 @@ import type { CadSketchProfile } from '../application/SketchProfile';
 import type { CadFeature } from '../contracts/document';
 import type { CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
 import { drillTool } from './OpenCascadeDrill';
+import { buildHoleTool } from './OpenCascadeHole';
 import { profilePrism } from './OpenCascadeProfileSolid';
 
 type Box={minX:number;minY:number;minZ:number;maxX:number;maxY:number;maxZ:number};
@@ -124,15 +125,38 @@ function fromProfileAnchor(oc:any,target:any,frame:CadSketchPlaneFrame,profile:C
 
 export function cutProfile(oc:any,target:any,feature:CadFeature,frame:CadSketchPlaneFrame,
   profile:CadSketchProfile,measure:Measure){
-  const {distance,end,entrySide,bottom,coneAngle,anchor}=feature.parameters;
+  const {distance,end,entrySide,bottom,coneAngle,anchor,hole}=feature.parameters;
+  if(hole!==undefined&&(entrySide!==undefined||bottom!==undefined||coneAngle!==undefined
+    ||(anchor!=='profile'&&anchor!=='support')))
+    throw Error('Проверьте параметры фасонного отверстия.');
   if((bottom!==undefined||coneAngle!==undefined)&&
     (end!=='blind'||entrySide===undefined||(bottom!=='cone'&&coneAngle!==undefined)))
     throw Error('Проверьте параметры дна отверстия.');
-  if(anchor!==undefined&&(end!=='blind'||(anchor!=='profile'&&anchor!=='support')||entrySide!==undefined))
+  if(anchor!==undefined&&((anchor!=='profile'&&anchor!=='support')||entrySide!==undefined
+    ||(end!=='blind'&&hole===undefined)))
     throw Error('Проверьте привязку глухого выреза.');
   const b=measure.bounds(target);
   const span=Math.hypot(b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ)
     +Math.hypot(...frame.origin)+Math.hypot((b.minX+b.maxX)/2,(b.minY+b.maxY)/2,(b.minZ+b.maxZ)/2)+2;
+  if(hole!==undefined){
+    if(end!=='through-all'&&end!=='blind')throw Error('Проверьте параметры фасонного отверстия.');
+    const tool=buildHoleTool(oc,target,frame,profile,measure,{
+      end,distance,anchor:anchor as 'profile'|'support',hole,span,
+    });
+    try{
+      const before=measure.volume(target),common=boolean(oc,'Common',target,tool);
+      let removed;
+      try{removed=measure.volume(common);}finally{common.delete();}
+      const result=boolean(oc,'Cut',target,tool);
+      const after=measure.volume(result);
+      if(!(removed>1e-9&&Number.isFinite(after)&&after<before-1e-9
+        &&Math.abs((before-after)-removed)<=Math.max(1e-6,removed*1e-6))){
+        result.delete?.();
+        throw Error('Не удалось подтвердить корректный вырез фасонного отверстия.');
+      }
+      return result;
+    }finally{tool.delete();}
+  }
   let tool;
   if(end==='through-all'){
     tool=profilePrism(oc,profile,frame,-span,2*span);
