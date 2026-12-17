@@ -263,6 +263,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Exercise Fusion Hole variants (counterbore and countersink)
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+          ASA_FUSION_HOLE_DIR: ${{ runner.temp }}/fusion-hole-variants
+        run: |
+          node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/fusion-solid-hole-variants.ts
+          node tests/m3/fusion-solid-hole-counterbore-browser.mjs
+          node tests/m3/fusion-solid-hole-countersink-browser.mjs
+
+      - name: Upload Fusion Hole variants evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asa-cad-fusion-hole-variants
+          path: ${{ runner.temp }}/fusion-hole-variants
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Exercise Fusion Solid Extrude, Cut, Fillet and Hole real flows
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
