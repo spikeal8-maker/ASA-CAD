@@ -4,29 +4,61 @@ import type {
   CadMeasurementResult,
 } from '../contracts/measurement';
 import type { CadDocument } from '../contracts/document';
-import { OpenCascadePartRuntime } from './OpenCascadePartRuntime';
+import type { CadSketchId } from '../contracts/ids';
+import type { CadRuntimeRecomputeResult } from '../contracts/runtime';
+import type { OpenCascadePartAnalysis } from './OpenCascadePartRuntime';
+import { measureSketchEntities } from '../application/SketchMeasurements';
+
+/** Structural runtime view used by the measurement adapter. */
+export interface OpenCascadeMeasurementRuntime {
+  recompute(document: Readonly<CadDocument>): Promise<CadRuntimeRecomputeResult>;
+  getLastAnalysis(): Readonly<OpenCascadePartAnalysis> | null;
+}
+
+export interface OpenCascadeMeasurementOptions {
+  /** Resolve transient solved Sketch geometry through the shared solver seam. */
+  solveSketch?: (
+    document: Readonly<CadDocument>,
+    sketchId: CadSketchId,
+  ) => Promise<Readonly<CadDocument>>;
+}
+
+type MeasurementRuntimeSource =
+  | OpenCascadeMeasurementRuntime
+  | (() => Promise<OpenCascadeMeasurementRuntime>);
 
 /**
- * First measurement adapter. It deliberately returns only serializable ASA
- * values and reuses the same Part runtime/recompute path as modeling.
+ * Measurement adapter. Model summaries reuse the same Part runtime/recompute
+ * path as modeling; sketch measurements derive serializable ASA values from
+ * transiently solved document geometry. No native kernel object crosses this seam.
  */
 export class OpenCascadeMeasurementAdapter implements CadMeasurementAdapter {
-  constructor(private readonly runtime: OpenCascadePartRuntime) {}
+  constructor(
+    private readonly runtime: MeasurementRuntimeSource | null,
+    private readonly options: OpenCascadeMeasurementOptions = {},
+  ) {}
 
   async measure(
     document: Readonly<CadDocument>,
     request: CadMeasurementRequest,
   ): Promise<CadMeasurementResult> {
+    if (request.kind === 'sketch-entities') {
+      const resolved = this.options.solveSketch
+        ? await this.options.solveSketch(document, request.sketchId)
+        : document;
+      return measureSketchEntities(resolved, request);
+    }
     if (request.kind !== 'model-summary') {
       throw new Error(`Unsupported measurement: ${(request as { kind: string }).kind}`);
     }
-
-    const recompute = await this.runtime.recompute(document);
+    if (!this.runtime) throw new Error('Measurement runtime is unavailable');
+    const runtime = typeof this.runtime === 'function' ? await this.runtime() : this.runtime;
+    const recompute = await runtime.recompute(document);
     if (!recompute.ok) {
       throw new Error(recompute.diagnostics.find((item) => item.severity === 'error')?.message ?? 'Measurement recompute failed');
     }
 
-    const analysis = this.runtime.getLastAnalysis();
+    const analysis = runtime.getLastAnalysis();
     if (!analysis) throw new Error('Model has no measurable B-Rep result');
 
     return {

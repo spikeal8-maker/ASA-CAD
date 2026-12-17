@@ -36,6 +36,7 @@ export interface M2CadUiActionHandlers {
   extrude(): void | Promise<void>;
   cutExtrude(): void | Promise<void>;
   fillet(): void | Promise<void>;
+  measure(): void | Promise<void>;
   box(): void | Promise<void>;
   holeSimple?(): void | Promise<void>;
   holeCounterbore?(): void | Promise<void>;
@@ -138,6 +139,7 @@ export function createM2CadUiActionBindings(
     'part.extrude': binding(handlers.extrude, state.canExtrude, state.extrudeDisabledReason ?? 'Завершите эскиз с замкнутым контуром'),
     'part.cutExtrude': binding(handlers.cutExtrude, state.canCutExtrude, state.cutExtrudeDisabledReason ?? 'Создайте и завершите эскиз выреза'),
     'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
+    'part.measure': binding(handlers.measure),
     'part.box': binding(handlers.box, state.canBox, state.boxDisabledReason ?? 'Брусок недоступен'),
     'part.hole.simple': handlers.holeSimple
       ? binding(handlers.holeSimple, state.canHoleWizard ?? false, state.holeWizardDisabledReason ?? 'Мастер отверстий недоступен')

@@ -8,6 +8,7 @@ import {LiveIcon} from './LiveIcon';
 import {ViewCube} from './ViewCube';
 import {MarkingMenu} from './MarkingMenu';
 import {HoleWizardPanel} from './HoleWizardPanel';
+import {FusionMeasurePanel} from './FusionMeasurePanel';
 import {FusionBoxPanel} from './FusionBoxPanel';
 import {SketchPalette} from './SketchPalette';
 import {SketchPlaneCube} from './SketchPlaneCube';
@@ -133,6 +134,7 @@ export function CadShellMain(p:CadShellMainProps){
   <aside className={'live-tree '+(!treeOpen?'collapsed':'')}><header><button type="button" aria-label={treeOpen?'Свернуть обозреватель':'Развернуть обозреватель'} onClick={()=>setTreeOpen(v=>!v)}>{treeOpen?'«':'»'}</button><span>ОБОЗРЕВАТЕЛЬ</span><button type="button" aria-label="Скрыть дерево" onClick={()=>setTreeOpen(false)}>−</button></header>{treeOpen&&<div className="live-tree-body">{treeContent}</div>}</aside>
   {sketchMode?<SketchPlaneCube view={sketchView}/>:<ViewCube/>}
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={p.activeCommand||null} cancelActive={p.cancelCommand} clearCutError={params?.extrude.clearCutError}/>}
+  <FusionMeasurePanel document={part} activeSketch={activeSketch??null} selectedSketchEntityId={p.selectedSketchEntityId??null} workspace={modelProps?.activeWorkspace||'solid'}/>
   <FusionBoxPanel document={part} activeCommand={p.activeCommand||null} workspace={sketchMode?'sketch':'solid'}/>
   {sketchMode?<SketchPalette settings={sketchView.settings}
     onToggle={toggleSketchDisplay} supportLabel={sketchView.active?.supportLabel||activeSketch?.support||'Эскиз'}

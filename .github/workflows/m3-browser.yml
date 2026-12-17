@@ -246,6 +246,24 @@ jobs:
           ASA_FUSION_SOLID_FIT_DIR: ${{ runner.temp }}/fusion-solid-fit
         run: node tests/m3/fusion-solid-fit-browser.mjs
 
+      - name: Exercise Fusion Measure for model and sketch geometry
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+          ASA_FUSION_MEASURE_SHOTS: ${{ runner.temp }}/fusion-measure
+        run: |
+          node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/fusion-measure-geometry.ts
+          node tests/m3/fusion-measure-browser.mjs
+          node tests/m3/fusion-measure-session-browser.mjs
+
+      - name: Upload Fusion Measure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asa-cad-fusion-measure
+          path: ${{ runner.temp }}/fusion-measure
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Exercise Fusion Box primitive and dialog lifecycle
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/

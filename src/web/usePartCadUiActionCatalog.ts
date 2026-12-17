@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { CadUiActionExecutor } from './CadUiAction';
+import { fusionMeasurePanel } from './fusion/FusionMeasureState';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { holeWizard } from './fusion/HoleWizard';
@@ -86,6 +87,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
+    measure: () => fusionMeasurePanel.toggle(),
     box: () => openFusionBox(workspace.part ?? undefined),
     holeSimple: () => { holeWizard.start('simple'); },
     holeCounterbore: () => { holeWizard.start('counterbore'); },
