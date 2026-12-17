@@ -45,14 +45,14 @@
   font-size:14px;font-weight:400;line-height:18px;
 }
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>span:first-child{white-space:nowrap}
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label{
+.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>button,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label{
   position:relative;display:flex;align-items:center;justify-content:center;
   width:26px;height:27px;padding:0;margin:0;border:1px solid transparent;border-radius:1px;background:transparent;
 }
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button:hover:not(:disabled),.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label:has(input:enabled):hover{
+.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button:hover:not(:disabled),.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>button:hover:not(:disabled),.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label:has(input:enabled):hover{
   background:#e5edf3;border-color:#a8becd;
 }
-.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button:disabled,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label:has(input:disabled){opacity:.4}
+.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-native-row>button:disabled,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>button:disabled,.asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>label:has(input:disabled){opacity:.4}
 /* The embedded Line parameters still describe an older second variant in another owner; never present it as a palette stub. */
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .live-parameters-embedded .sketch-palette-feature-row .sketch-palette-line-buttons>button:disabled{display:none}
 .asa-editor-root[data-mode="fusion"] .live-workarea .live-sketch-palette .sketch-palette-toggle{justify-content:normal}
