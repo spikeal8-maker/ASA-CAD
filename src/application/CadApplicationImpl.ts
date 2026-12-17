@@ -45,6 +45,7 @@ export class CadApplicationImpl implements CadApplication {
   private disposed = false;
   private documentGeneration = 0;
   private rebuildRequest = 0;
+  private lastRollback: { undoLength: number; redoStack: CadDocument[]; dirty: boolean; generation: number } | null = null;
   private state: CadApplicationState;
 
   constructor(document: CadDocument, runtime: CadRuntimeAdapter, private readonly drawingSolver?:CadSketchSolverAdapter) {
@@ -122,9 +123,17 @@ export class CadApplicationImpl implements CadApplication {
     }
     if (!result.changed) return result;
 
+    const redoBefore = this.redoStack;
+    const dirtyBefore = this.state.dirty;
     this.documentGeneration++;
     this.undoStack.push(before);
     this.redoStack = [];
+    this.lastRollback = {
+      undoLength: this.undoStack.length,
+      redoStack: redoBefore,
+      dirty: dirtyBefore,
+      generation: this.documentGeneration,
+    };
     this.state = {
       ...this.state,
       dirty: true,
@@ -164,6 +173,7 @@ export class CadApplicationImpl implements CadApplication {
       locator: structuredClone(captured.locator),
     };
     part.stableReferences.push(reference);
+    this.lastRollback = null;
     this.documentGeneration++;
     this.undoStack.push(before);
     this.redoStack = [];
@@ -185,23 +195,34 @@ export class CadApplicationImpl implements CadApplication {
     return this.restoreHistory(this.redoStack, this.undoStack);
   }
 
-  /** Roll back the newest committed frame without leaving a redo entry. */
   async discardLastChange(): Promise<CadCommandResult> {
     this.assertAlive();
-    if (!this.undoStack.length) return { ok: true, changed: false };
+    const rollback = this.lastRollback;
+    if (!rollback || !this.undoStack.length || this.undoStack.length !== rollback.undoLength
+      || this.documentGeneration !== rollback.generation) {
+      return {
+        ok: false,
+        changed: false,
+        error: { code: 'CAD_NO_LAST_CHANGE', message: 'Нет последнего изменения для отката' },
+      };
+    }
+    const previous = this.undoStack.pop()!;
+    this.lastRollback = null;
+    this.document = previous;
+    this.redoStack = rollback.redoStack;
     this.documentGeneration++;
-    this.document = this.undoStack.pop()!;
-    this.redoStack = [];
     this.state = {
       ...this.state,
       documentKind: this.document.kind,
-      dirty: true,
+      dirty: rollback.dirty,
+      mode: 'rebuilding',
       canUndo: this.undoStack.length > 0,
-      canRedo: false,
+      canRedo: this.redoStack.length > 0,
       recompute: { status: 'dirty' },
     };
     this.emit();
-    return { ...await this.recompute(), changed: true };
+    const rebuild = await this.recompute();
+    return rebuild.ok ? { ...rebuild, changed: true } : rebuild;
   }
 
   private async restoreHistory(from: CadDocument[], to: CadDocument[]): Promise<CadCommandResult> {
@@ -209,6 +230,7 @@ export class CadApplicationImpl implements CadApplication {
     if (!from.length) return { ok: true, changed: false };
 
     // Only the outgoing document can have external readers. The popped frame is private.
+    this.lastRollback = null;
     to.push(cloneDocument(this.document));
     this.documentGeneration++;
     this.document = from.pop()!;
@@ -227,6 +249,7 @@ export class CadApplicationImpl implements CadApplication {
 
   async replaceDocument(document: CadDocument): Promise<void> {
     this.assertAlive();
+    this.lastRollback = null;
     this.documentGeneration++;
     this.document = cloneDocument(document);
     this.undoStack = [];
@@ -254,6 +277,7 @@ export class CadApplicationImpl implements CadApplication {
     if (this.disposed) return;
     this.disposed = true;
     this.documentGeneration++;
+    this.lastRollback = null;
     this.listeners.clear();
     this.undoStack = [];
     this.redoStack = [];

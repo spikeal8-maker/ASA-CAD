@@ -13,12 +13,17 @@ export function HoleWizardPanel({state,activeCommand,cancelActive}:{
  state:HoleState;activeCommand:string|null;cancelActive():void;
 }){
  const step=state.stage==='complete'?4:steps.findIndex(s=>s.id===state.stage);
+ const primary=(label:string,execute:()=>boolean,id:string)=>{
+  const available=action(id);
+  const disabled=!!activeCommand||!available?.enabled;
+  return {label,execute,disabled,title:disabled?(activeCommand?'Дождитесь завершения активной команды':available?.disabledReason??'Команда недоступна'):label};
+ };
  const button=state.stage==='circle'
-  ? {label:'Нарисовать окружность',execute:()=>holeWizard.beginCircle(),disabled:!!activeCommand||!action('sketch.circle')?.enabled}
+  ? primary('Нарисовать окружность',()=>holeWizard.beginCircle(),'sketch.circle')
   :state.stage==='finish'
-  ? {label:'Завершить эскиз',execute:()=>holeWizard.finishSketch(),disabled:!!activeCommand||!action('sketch.finish')?.enabled}
+  ? primary('Завершить эскиз',()=>holeWizard.finishSketch(),'sketch.finish')
   :state.stage==='cut'
-  ? {label:'Вырезать сквозь тело',execute:()=>holeWizard.beginCut(),disabled:!!activeCommand||!action('part.cutExtrude')?.enabled}
+  ? primary('Вырезать сквозь тело',()=>holeWizard.beginCut(),'part.cutExtrude')
   :null;
  return <aside className="live-hole-wizard" role="region" aria-label="Мастер сквозного отверстия" data-hole-stage={state.stage}>
   <header><LiveIcon id="FusionHoleCommand" size={27}/><div><strong>Отверстие</strong><small>Сквозное · базовый режим</small></div><button type="button" aria-label="Закрыть мастер отверстия" onClick={()=>holeWizard.dismiss(cancelActive)}>×</button></header>
@@ -29,8 +34,8 @@ export function HoleWizardPanel({state,activeCommand,cancelActive}:{
   {state.stage==='cut'&&<p>Выполните вырез «Через всё». Эта операция использует общий OpenCascade и сохраняется в истории.</p>}
   {state.stage==='complete'&&<p className="hole-done">Сквозное отверстие создано. Результат доступен в дереве модели и истории построения.</p>}
   <div role="status" className="hole-status">{state.message}</div>
-  {button&&<button className="hole-primary" type="button" onClick={button.execute} disabled={button.disabled}>{button.label}</button>}
+  {button&&<button className="hole-primary" type="button" onClick={()=>{void button.execute();}} disabled={button.disabled} title={button.title}>{button.label}</button>}
   {state.stage==='complete'&&<button className="hole-primary" type="button" onClick={()=>holeWizard.dismiss()}>Готово</button>}
-  <footer>Резьба, зенковка и глухие отверстия пока не поддерживаются. Закрытие мастера не удаляет уже созданные операции.</footer>
+  <footer>Мастер выполняет базовое сквозное отверстие; резьба и зенковка недоступны. Закрытие мастера не удаляет уже созданные операции.</footer>
  </aside>;
 }
