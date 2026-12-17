@@ -16,7 +16,9 @@ export const VIEWPORT_VISUAL_TOKENS = Object.freeze({
  * Fusion presentation tokens (display-only). The default Fusion modeling body
  * is a light steel blue-gray with a soft satin highlight, dark crisp edges and
  * a three-light neutral studio setup so no visible face falls to near-black on
- * the white canvas. KOMPAS/Vassalite keep the legacy VIEWPORT_VISUAL_TOKENS.
+ * the white canvas. Ground grid tokens are neutral grays at constant opacity;
+ * the ground axes use Fusion's red X and blue-violet second axis. KOMPAS/Vassalite
+ * keep the legacy VIEWPORT_VISUAL_TOKENS.
  */
 export const FUSION_VISUAL_TOKENS = Object.freeze({
   solid: 0xb1bfcb,
@@ -38,12 +40,12 @@ export const FUSION_VISUAL_TOKENS = Object.freeze({
   keyIntensity: 2.05,
   fillLight: 0xedf2ff,
   fillIntensity: 0.85,
-  gridMajor: 0xbfc1c3,
-  gridMinor: 0xd8dadb,
-  gridMajorOpacity: 0.44,
+  gridMajor: 0xafafaf,
+  gridMinor: 0xd3d3d3,
+  gridMajorOpacity: 0.48,
   gridMinorOpacity: 0.24,
-  axisX: 0xdd7474,
-  axisY: 0x58b36a,
+  axisX: 0xdf7575,
+  axisY: 0x7f61cb,
   axisOpacity: 0.85,
   originMarker: 0x9a9a9a,
   originMarkerOpacity: 0.8,
