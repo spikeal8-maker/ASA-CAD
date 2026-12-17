@@ -36,6 +36,7 @@ export interface M2CadUiActionHandlers {
   extrude(): void | Promise<void>;
   cutExtrude(): void | Promise<void>;
   fillet(): void | Promise<void>;
+  box(): void | Promise<void>;
   fit(): void | Promise<void>;
   front(): void | Promise<void>;
   back(): void | Promise<void>;
@@ -71,6 +72,8 @@ export interface M2CadUiActionState {
   canCutExtrude: boolean;
   cutExtrudeDisabledReason?: string;
   canFillet: boolean;
+  canBox: boolean;
+  boxDisabledReason?: string;
 }
 
 function binding(
@@ -130,6 +133,7 @@ export function createM2CadUiActionBindings(
     'part.extrude': binding(handlers.extrude, state.canExtrude, state.extrudeDisabledReason ?? 'Завершите эскиз с замкнутым контуром'),
     'part.cutExtrude': binding(handlers.cutExtrude, state.canCutExtrude, state.cutExtrudeDisabledReason ?? 'Создайте и завершите эскиз выреза'),
     'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
+    'part.box': binding(handlers.box, state.canBox, state.boxDisabledReason ?? 'Брусок недоступен'),
 
     'view.fit': binding(handlers.fit),
     'view.front': binding(handlers.front),

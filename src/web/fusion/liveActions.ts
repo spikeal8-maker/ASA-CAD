@@ -5,7 +5,7 @@ export const ref=reference;
 export const russian=russianLabels;
 export const tr=(name:string)=>russian[name]||name;
 export const nativeMap:Readonly<Record<string,string>>={
- SketchCreate:'part.sketch.create',Extrude:'part.extrude',FusionFilletEdgesCommand:'part.fillet',FusionComputeAllCommand:'system.rebuild',
+ SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',FusionFilletEdgesCommand:'part.fillet',FusionComputeAllCommand:'system.rebuild',
 };
 let getAction:((id:string)=>CadUiAction)|null=null;
 let last:string|null=null;
@@ -15,5 +15,5 @@ export function forNative(id:string){const a=nativeMap[id]?action(nativeMap[id])
 export function run(id:string){const a=action(id);if(!a?.enabled)return;if(!id.startsWith('system.')&&!id.startsWith('view.'))last=id;void Promise.resolve().then(()=>a.execute()).catch(err=>window.dispatchEvent(new CustomEvent('asa-live-error',{detail:err instanceof Error?err.message:String(err)})));}
 export function repeat(){if(last)run(last);}
 export function lastAction(){return last;}
-export function nativeLabel(id:string){return tr((ref.commands as Record<string,{name:string}>)[id]?.name||id);}
+export function nativeLabel(id:string){if(id==='PrimitiveBox')return 'Брусок';return tr((ref.commands as Record<string,{name:string}>)[id]?.name||id);}
 export function reason(a:CadUiAction|null){const r=a?.disabledReason;if(r&&/[А-Яа-яЁё]/.test(r))return r;return a?'Команда недоступна в текущем состоянии':'Операция пока не реализована в ядре ASA-CAD';}

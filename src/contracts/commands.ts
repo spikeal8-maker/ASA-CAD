@@ -219,7 +219,7 @@ export interface CadCommandMap {
     value: number;
     name?: string;
   };
-  'feature.box': { sizeX: number; sizeY: number; sizeZ: number };
+  'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {
     sketchId: CadSketchId;
     distance: number;

@@ -30,7 +30,7 @@ import {
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
 import {drawingChange,needsCore} from './commands/DrawingChange';
 import { applyDocumentEdit, editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
-import { applyFeature, featureAvailability } from './commands/PartFeatures';
+import { applyFeature, featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
 
 function cloneDocument<T extends CadDocument>(document: T): T {
   return structuredClone(document);
@@ -89,7 +89,9 @@ export class CadApplicationImpl implements CadApplication {
 
   async execute(command: CadCommand): Promise<CadCommandResult> {
     this.assertAlive();
-    const availability = this.getCommandAvailability(command.id);
+    const availability = command.id === 'feature.box' && command.payload.additive === true && this.document.kind === 'part'
+      ? featureExecutionAvailability(this.document, command)
+      : this.getCommandAvailability(command.id);
     if (!availability.enabled) {
       return {
         ok: false,

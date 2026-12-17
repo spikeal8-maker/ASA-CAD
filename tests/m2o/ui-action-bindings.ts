@@ -49,6 +49,7 @@ const handlers: M2CadUiActionHandlers = {
   extrude: call('extrude'),
   cutExtrude: call('cutExtrude'),
   fillet: call('fillet'),
+  box: call('box'),
   fit: call('fit'),
   front: call('front'),
   back: call('back'),
@@ -83,6 +84,7 @@ const bindings = createM2CadUiActionBindings(handlers, {
   canExtrude: false,
   canCutExtrude: true,
   canFillet: false,
+  canBox: true,
 });
 const actions = indexCadUiActions(createCadUiActions(definitions, bindings));
 
@@ -112,6 +114,7 @@ assert.equal(actions.get('dimension.angular')?.enabled, true);
 assert.equal(actions.get('part.extrude')?.enabled, false);
 assert.equal(actions.get('part.cutExtrude')?.enabled, true);
 assert.equal(actions.get('part.fillet')?.enabled, false);
+assert.equal(actions.get('part.box')?.enabled, true);
 
 assert.equal(await executeCadUiAction(actions.get('system.new')!), true);
 assert.equal(await executeCadUiAction(actions.get('system.redo')!), true);
@@ -134,8 +137,9 @@ assert.equal(await executeCadUiAction(actions.get('dimension.diameter')!), true)
 assert.equal(await executeCadUiAction(actions.get('dimension.radius')!), true);
 assert.equal(await executeCadUiAction(actions.get('dimension.angular')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.cutExtrude')!), true);
+assert.equal(await executeCadUiAction(actions.get('part.box')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.extrude')!), false);
-assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude']);
+assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude', 'box']);
 
 const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, createM2CadUiActionBindings(handlers, {
   canUndo: false,
@@ -160,7 +164,11 @@ const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, cr
   canExtrude: false,
   canCutExtrude: false,
   canFillet: false,
+  canBox: false,
+  boxDisabledReason: 'Завершите текущую операцию',
 })));
+assert.equal(disabledConstraints.get('part.box')?.enabled, false);
+assert.equal(disabledConstraints.get('part.box')?.disabledReason, 'Завершите текущую операцию');
 assert.equal(disabledConstraints.get('sketch.construction')?.enabled, false);
 assert.equal(disabledConstraints.get('constraint.horizontal')?.enabled, false);
 assert.equal(disabledConstraints.get('constraint.horizontal')?.disabledReason, 'Выберите отрезок эскиза');
