@@ -1,4 +1,5 @@
 import type { CadUiActionExecutor } from './CadUiAction';
+import { fusionMeasurePanel } from './fusion/FusionMeasureState';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { useM2CadUiActions } from './useM2CadUiActions';
@@ -77,6 +78,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
+    measure: () => fusionMeasurePanel.toggle(),
     box: () => openFusionBox(workspace.part ?? undefined),
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),

@@ -8,6 +8,7 @@ import type {
   CadRuntimeRequest,
 } from '../contracts/runtime';
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
+import type { OpenCascadePartAnalysis } from './OpenCascadePartRuntime';
 
 const superseded = (): CadRuntimeRecomputeResult => ({
   ok: false,
@@ -62,6 +63,14 @@ export class SolvedSketchPartRuntimeAdapter implements CadRuntimeAdapter {
     this.requestId++;
     this.delegate.dispose();
     this.solver.dispose();
+  }
+
+  /** Measurement-analysis view of the wrapped B-Rep runtime after a solved rebuild. */
+  getLastAnalysis(): OpenCascadePartAnalysis | null {
+    const delegate = this.delegate as CadRuntimeAdapter & {
+      getLastAnalysis?: () => OpenCascadePartAnalysis | null;
+    };
+    return typeof delegate.getLastAnalysis === 'function' ? delegate.getLastAnalysis() : null;
   }
 
   private beginRequest(parent?: CadRuntimeRequest): CadRuntimeRequest {

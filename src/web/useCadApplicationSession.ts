@@ -4,6 +4,7 @@ import {createSharedBrowserSketchSolverClient} from '../browser/SharedBrowserSke
 import { CadApplicationImpl } from '../application/CadApplicationImpl';
 import { BrowserPartRuntimeAdapter } from '../browser/BrowserPartRuntimeAdapter';
 import { createEmptyCadDocument } from '../contracts/document';
+import { registerFusionMeasureHost } from './fusion/FusionMeasureState';
 import { registerFusionBoxApplication } from './fusion/FusionBox';
 
 /** The single document, runtime and history owner survives presentation changes. */
@@ -16,8 +17,9 @@ export function useCadApplicationSession() {
   const [revisionToken, setRevisionToken] = useState(0);
   useEffect(() => {
     const unsubscribe = app.subscribe(() => setRevisionToken(value => value + 1));
-    return () => { unsubscribe(); app.dispose(); };
-  }, [app]);
-  useEffect(() => registerFusionBoxApplication(app), [app]);
+    const unregisterMeasurement = registerFusionMeasureHost(runtime, app);
+    const unregisterBox = registerFusionBoxApplication(app);
+    return () => { unregisterMeasurement(); unregisterBox(); unsubscribe(); app.dispose(); };
+  }, [app, runtime]);
   return { route, initialDocument, runtime, app, revisionToken };
 }
