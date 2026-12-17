@@ -39,6 +39,8 @@ export interface CadApplication {
   captureReference(request: CadReferenceCaptureRequest): Promise<CadStableReferenceId>;
   undo(): Promise<CadCommandResult>;
   redo(): Promise<CadCommandResult>;
+  /** Discard the newest committed frame without creating redo history. */
+  discardLastChange?(): Promise<CadCommandResult>;
   replaceDocument(document: CadDocument): Promise<void>;
   subscribe(listener: CadApplicationListener): () => void;
   dispose(): void;

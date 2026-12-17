@@ -1,9 +1,10 @@
 import type { CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadSketch, CadSketchEntity } from '../../contracts/document';
-import type { CadConstraintId, CadDimensionId, CadSketchEntityId, CadSketchId } from '../../contracts/ids';
+import type { CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
-import { constrainRectangle } from './SketchConstraintCommandHandlers';
-import { addCoincidentConstraint } from './SketchCoincidentConstraintOwner';
+import { addLineOrientationConstraint, constrainRectangle, validateLineOrientation } from './SketchConstraintCommandHandlers';
+import { addCoincidentConstraint, requireLineEndpointReference } from './SketchCoincidentConstraintOwner';
+import { addLinearDimension, validateLinearDimensionValue } from './SketchDimensionCommandHandlers';
 import {
   ENABLED,
   defineSketchCommandHandler,
@@ -44,6 +45,12 @@ export const sketchGeometryCommandHandlers = {
     availability: requireSketchAvailability,
     execute: (part, command) => {
       const sketch = requireSketch(part, command.payload.sketchId);
+      const { coincidentFrom, coincidentTo, orientation, lengthDimension } = command.payload;
+      // Validate every optional relation before mutating so direct handler callers stay atomic.
+      if (coincidentFrom) requireLineEndpointReference(sketch, coincidentFrom, 'first');
+      if (coincidentTo) requireLineEndpointReference(sketch, coincidentTo, 'second');
+      if (orientation !== undefined) validateLineOrientation(orientation);
+      if (lengthDimension !== undefined) validateLinearDimensionValue(lengthDimension);
       const id = createCadId<CadSketchEntityId>('entity');
       sketch.entities.push({
         id,
@@ -51,7 +58,6 @@ export const sketchGeometryCommandHandlers = {
         data: { from: command.payload.from, to: command.payload.to },
       });
       const createdIds: NonNullable<CadCommandResult['createdIds']> = [id];
-      const { coincidentFrom, coincidentTo, orientation, lengthDimension } = command.payload;
       if (coincidentFrom) {
         createdIds.push(...(addCoincidentConstraint(part, sketch.id, [coincidentFrom, { entityId: id, point: 'a' }]).createdIds ?? []));
       }
@@ -59,19 +65,10 @@ export const sketchGeometryCommandHandlers = {
         createdIds.push(...(addCoincidentConstraint(part, sketch.id, [{ entityId: id, point: 'b' }, coincidentTo]).createdIds ?? []));
       }
       if (orientation) {
-        const constraintId = createCadId<CadConstraintId>('constraint');
-        part.constraints.push({ id: constraintId, type: orientation, entityIds: [id] });
-        sketch.constraintIds.push(constraintId);
-        createdIds.push(constraintId);
+        createdIds.push(...(addLineOrientationConstraint(part, sketch.id, orientation, id).createdIds ?? []));
       }
       if (lengthDimension !== undefined) {
-        if (!Number.isFinite(lengthDimension) || lengthDimension <= 0) {
-          throw new Error('Linear dimension value must be positive finite');
-        }
-        const dimensionId = createCadId<CadDimensionId>('dimension');
-        part.dimensions.push({ id: dimensionId, type: 'linear', entityIds: [id], value: lengthDimension, driving: true });
-        sketch.dimensionIds.push(dimensionId);
-        createdIds.push(dimensionId);
+        createdIds.push(...(addLinearDimension(part, sketch.id, [id], lengthDimension).createdIds ?? []));
       }
       return { ok: true, changed: true, createdIds };
     },

@@ -1,10 +1,13 @@
 import { useCallback } from 'react';
-import type { CadCommand, CadCommandId, CadCommandMap } from '../../contracts/commands';
+import type { CadCommand, CadCommandId } from '../../contracts/commands';
 import type { CadPoint2, CadSketchLineEntity } from '../../contracts/document';
 import type { CadSketchEntityId } from '../../contracts/ids';
 import { isSketchMutationReady } from '../SketchMutationReadiness';
 import { createLiveLineSnapshot, resolveLiveLineCommit, type LiveLineCommit } from './LiveLineInteraction';
 import type { LiveLineCommitOwner, LiveLineFlight } from './LiveLineToolTypes';
+import {
+  collectLineRelations, lineCommandPayload, lineDocumentSnapshot, rollbackLineCommit, solveLineGeometry,
+} from './LiveLineCommitGuard';
 import {
   MIN_LINE_LENGTH, POINT_TOLERANCE, withGeometry, numericError, finitePoint,
   distance, findLine, copyPoint, matchingSnap, endpointReference, parseNumeric,
@@ -55,18 +58,8 @@ export function useLiveLineCommit(owner: LiveLineCommitOwner) {
       return false;
     }
     // One shared sketch.line command owns the line and every relation it implies,
-    // so each accepted segment is exactly one Undo frame. The handler rolls back
-    // atomically if any relation is rejected.
-    const orientation: 'horizontal' | 'vertical' | undefined = snap && Math.abs(to[1] - from[1]) <= POINT_TOLERANCE
-      ? 'horizontal'
-      : snap && Math.abs(to[0] - from[0]) <= POINT_TOLERANCE ? 'vertical' : undefined;
-    const dimensionLength = current.lengthEdited || current.lengthLocked
-      ? parseNumeric(current.lengthText) : null;
-    const payload: CadCommandMap['sketch.line'] = { sketchId, from, to };
-    if (current.fromReference) payload.coincidentFrom = current.fromReference;
-    if (endReference) payload.coincidentTo = endReference;
-    if (orientation) payload.orientation = orientation;
-    if (dimensionLength !== null) payload.lengthDimension = dimensionLength;
+    // so each accepted segment is exactly one Undo frame.
+    const payload = lineCommandPayload({ sketchId, current, from, to, snap, endReference });
     const beforeConstraintIds = new Set(sketch.constraintIds);
     const beforeDimensionIds = new Set(sketch.dimensionIds);
     // Synchronous ref ownership prevents two clicks/Enter events before rerender.
@@ -80,6 +73,7 @@ export function useLiveLineCommit(owner: LiveLineCommitOwner) {
     let entityId: CadSketchEntityId | null = null;
     let orientationConstraintId: string | null = null;
     let lengthDimensionId: string | null = null;
+    let committedSnapshot: string | null = null;
     let resolvedFrom = from;
     let resolvedTo = to;
     const inputAngleDegrees = current.angleEdited || current.angleLocked
@@ -112,40 +106,23 @@ export function useLiveLineCommit(owner: LiveLineCommitOwner) {
       const lineIds = new Set<string>(lineResult.createdIds ?? []);
       const created = sketch.entities.find((item): item is CadSketchLineEntity => item.type === 'line' && lineIds.has(item.id));
       if (!created) throw new Error('Команда линии не вернула идентификатор созданного отрезка');
-      entityId = created.id;
-      const constraintsById = document.kind === 'part'
-        ? new Map(document.constraints.map(item => [item.id, item])) : null;
-      for (const constraintId of sketch.constraintIds) {
-        if (beforeConstraintIds.has(constraintId)) continue;
-        const constraint = constraintsById?.get(constraintId);
-        if (constraint?.type === 'coincident') coincidentIds.push(constraintId);
-        else if (constraint?.type === 'horizontal' || constraint?.type === 'vertical') orientationConstraintId = constraintId;
-      }
-      lengthDimensionId = sketch.dimensionIds.find(dimensionId => !beforeDimensionIds.has(dimensionId)) ?? null;
+      const lineId = created.id;
+      entityId = lineId;
+      const relations = collectLineRelations(document, sketch, beforeConstraintIds, beforeDimensionIds);
+      coincidentIds.push(...relations.coincidentIds);
+      orientationConstraintId = relations.orientationConstraintId;
+      lengthDimensionId = relations.lengthDimensionId;
       if (app.getDocument() !== document) throw new Error('Документ изменён; завершение сегмента отменено');
       const expectedGeometry = sketchFingerprint(document, sketchId);
+      committedSnapshot = lineDocumentSnapshot(document);
       const solved = await resolveLiveLineCommit(sketchId);
       if (app.getDocument() !== document || sketchFingerprint(app.getDocument(), sketchId) !== expectedGeometry) {
         throw new Error('Эскиз изменён во время решения; продолжение цепочки отменено');
       }
-      if (solved.status !== 'solved' || solved.converged !== true || solved.sketchId !== sketchId) {
-        const diagnostic = solved.diagnostics.find(item => item.severity === 'error')?.message;
-        throw new Error('Решение эскиза не завершено' + (diagnostic ? ': ' + diagnostic : ''));
-      }
-      const solvedLine = solved.previewEntities.find(
-        (item): item is CadSketchLineEntity => item.id === entityId && item.type === 'line',
-      );
-      const firstId = current.chainSegmentIds[0] ?? entityId;
-      const solvedFirst = solved.previewEntities.find(
-        (item): item is CadSketchLineEntity => item.id === firstId && item.type === 'line',
-      );
-      if (!solvedLine || !solvedFirst || !finitePoint(solvedLine.data.from)
-        || !finitePoint(solvedLine.data.to) || !finitePoint(solvedFirst.data.from)
-        || distance(solvedLine.data.from, solvedLine.data.to) <= MIN_LINE_LENGTH) {
-        throw new Error('Решение не содержит корректные конечные точки созданной цепочки');
-      }
-      resolvedFrom = copyPoint(solvedLine.data.from);
-      resolvedTo = copyPoint(solvedLine.data.to);
+      const firstId = current.chainSegmentIds[0] ?? lineId;
+      const solvedLine = solveLineGeometry(solved, sketchId, lineId, firstId);
+      resolvedFrom = solvedLine.from;
+      resolvedTo = solvedLine.to;
       const lastCommit = describeCommit(true, null);
       const canContinue = sameSession();
       if (canContinue) {
@@ -156,8 +133,8 @@ export function useLiveLineCommit(owner: LiveLineCommitOwner) {
           ...next, phase: 'CONTINUING_CHAIN', committing: true,
           from: copyPoint(resolvedTo), to: copyPoint(resolvedTo), pointerPoint: copyPoint(requested),
           fromReference: { entityId, point: 'b' },
-          chainStart: copyPoint(solvedFirst.data.from),
-          chainStartReference: current.chainStartReference ?? { entityId, point: 'a' },
+          chainStart: copyPoint(solvedLine.firstFrom),
+          chainStartReference: current.chainStartReference ?? { entityId: lineId, point: 'a' },
           chainSegmentIds: [...current.chainSegmentIds, entityId],
           previousSegmentFrom: copyPoint(resolvedFrom), angleMode: 'chain-interior',
           angleDegrees: 180, lengthText: '0', angleText: '180', lastCommit,
@@ -175,8 +152,20 @@ export function useLiveLineCommit(owner: LiveLineCommitOwner) {
       return canContinue;
     } catch (cause) {
       const detail = cause instanceof Error ? cause.message : String(cause);
-      const error = entityId && app.getDocument() === document
-        ? 'Отрезок создан, но часть ограничений не выполнена: ' + detail : detail;
+      const rolledBack = !!entityId && committedSnapshot !== null
+        && await rollbackLineCommit(app, document, committedSnapshot);
+      if (rolledBack) {
+        entityId = null;
+        createdIds.length = 0;
+        coincidentIds.length = 0;
+        orientationConstraintId = null;
+        lengthDimensionId = null;
+        undoFrames = 0;
+        commands.length = 0;
+      }
+      const error = rolledBack ? 'Отрезок не создан: ' + detail
+        : entityId && app.getDocument() === document
+          ? 'Отрезок создан, но часть ограничений не выполнена: ' + detail : detail;
       const lastCommit = describeCommit(false, error);
       if (sameSession()) {
         if (entityId) {

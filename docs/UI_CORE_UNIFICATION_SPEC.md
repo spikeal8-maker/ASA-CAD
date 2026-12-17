@@ -326,7 +326,7 @@ STOP только затронутого направления, если:
 
 Задание владельца 08.11.2026: главный экран `/`, общий CadDocument в `/cad/kompas/:id` и `/cad/fusion/:id`; прежние standalone/server/fixture routes сохранены. Viewer без установленного API явно недоступен. `editorModes` владеет маршрутами, `LauncherApp` — identity по projectId; mode не пересоздаёт host/application/history. `useCadApplicationSession` владеет общим runtime. Viewport меняет только presentation adapters.
 
-Fusion UI выборочно перенесён с #207 `8721ee1`, без prototype entry/engine. Absolute/interior angles задают координаты, не постоянный driving angle; Line/связи/length имеют отдельные Undo frames. Native parity не принята.
+Fusion UI выборочно перенесён с #207 `8721ee1`, без prototype entry/engine. Absolute/interior angles задают координаты, не постоянный driving angle; Line/связи/length создаются одной атомарной командой sketch.line и одним Undo frame на сегмент. Native parity не принята.
 
 Локальный каталог использует existing canonical host envelopes, UUID slots и прежний legacy key; чтение не мигрирует bytes. Оболочка недоступна до успешного открытия документа. Уход защищён dirty dialog и beforeunload. Компас/Fusion меняют только представление.
 

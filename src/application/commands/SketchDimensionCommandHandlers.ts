@@ -1,6 +1,6 @@
-import type { CadCommandId } from '../../contracts/commands';
-import type { CadDimension } from '../../contracts/document';
-import type { CadDimensionId } from '../../contracts/ids';
+import type { CadCommandId, CadCommandResult } from '../../contracts/commands';
+import type { CadDimension, CadPartDocument } from '../../contracts/document';
+import type { CadDimensionId, CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import {
   ENABLED,
@@ -24,30 +24,41 @@ export const SKETCH_DIMENSION_COMMAND_IDS = [
 
 export type SketchDimensionCommandId = typeof SKETCH_DIMENSION_COMMAND_IDS[number];
 
+export function validateLinearDimensionValue(value: number): void {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error('Linear dimension value must be positive finite');
+  }
+}
+
+export function addLinearDimension(
+  part: CadPartDocument, sketchId: CadSketchId, entityIds: readonly CadSketchEntityId[],
+  value: number, name?: string,
+): CadCommandResult {
+  const sketch = requireSketch(part, sketchId);
+  validateLinearDimensionValue(value);
+  const [firstEntityId, ...remainingEntityIds] = entityIds;
+  if (!firstEntityId) throw new Error('Linear dimension requires at least one entity');
+  for (const entityId of entityIds) requireSketchEntity(sketch, entityId);
+  const id = createCadId<CadDimensionId>('dimension');
+  const dimension: CadDimension = {
+    id,
+    type: 'linear',
+    entityIds: [firstEntityId, ...remainingEntityIds],
+    value,
+    driving: true,
+    name,
+  };
+  part.dimensions.push(dimension);
+  sketch.dimensionIds.push(id);
+  return { ok: true, changed: true, createdIds: [id] };
+}
+
 export const sketchDimensionCommandHandlers = {
   'dimension.linear': defineSketchCommandHandler<'dimension.linear'>({
     availability: requireSketchAvailability,
-    execute: (part, command) => {
-      const sketch = requireSketch(part, command.payload.sketchId);
-      if (!Number.isFinite(command.payload.value) || command.payload.value <= 0) {
-        throw new Error('Linear dimension value must be positive finite');
-      }
-      const [firstEntityId, ...remainingEntityIds] = command.payload.entityIds;
-      if (!firstEntityId) throw new Error('Linear dimension requires at least one entity');
-      for (const entityId of command.payload.entityIds) requireSketchEntity(sketch, entityId);
-      const id = createCadId<CadDimensionId>('dimension');
-      const dimension: CadDimension = {
-        id,
-        type: 'linear',
-        entityIds: [firstEntityId, ...remainingEntityIds],
-        value: command.payload.value,
-        driving: true,
-        name: command.payload.name,
-      };
-      part.dimensions.push(dimension);
-      sketch.dimensionIds.push(id);
-      return { ok: true, changed: true, createdIds: [id] };
-    },
+    execute: (part, command) => addLinearDimension(
+      part, command.payload.sketchId, command.payload.entityIds, command.payload.value, command.payload.name,
+    ),
   }),
 
   'dimension.horizontal': defineSketchCommandHandler<'dimension.horizontal'>({

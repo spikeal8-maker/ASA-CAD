@@ -26,9 +26,13 @@ export async function acceptLiveLine(): Promise<void> {
 export function handleLiveLineKey(event: React.KeyboardEvent<HTMLElement>): boolean {
   const state = liveLineInteraction.getSnapshot();
   if (!state.active) return false;
-  // IME composition keys must reach the input unchanged: never commit, lock or exit.
-  if (event.nativeEvent?.isComposing || event.nativeEvent?.keyCode === 229 || event.keyCode === 229) return false;
   const target = event.target instanceof Element ? event.target : null;
+  // IME composition keys must reach editable inputs intact: never commit, lock or
+  // exit, and never let a non-editable composing key reach global shortcuts.
+  if (event.nativeEvent?.isComposing || event.nativeEvent?.keyCode === 229 || event.keyCode === 229) {
+    if (!target?.closest('input,textarea,select,[contenteditable="true"]')) event.stopPropagation();
+    return false;
+  }
   if (target?.closest('[role="menu"]')) return false;
   const field = target?.getAttribute('data-line-numeric-field') as LiveLineNumericField | null;
   const unrelatedInput = target?.closest('input,textarea,select,[contenteditable="true"]') && !field;

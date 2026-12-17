@@ -183,6 +183,25 @@ export class CadApplicationImpl implements CadApplication {
     return this.restoreHistory(this.redoStack, this.undoStack);
   }
 
+  /** Roll back the newest committed frame without leaving a redo entry. */
+  async discardLastChange(): Promise<CadCommandResult> {
+    this.assertAlive();
+    if (!this.undoStack.length) return { ok: true, changed: false };
+    this.documentGeneration++;
+    this.document = this.undoStack.pop()!;
+    this.redoStack = [];
+    this.state = {
+      ...this.state,
+      documentKind: this.document.kind,
+      dirty: true,
+      canUndo: this.undoStack.length > 0,
+      canRedo: false,
+      recompute: { status: 'dirty' },
+    };
+    this.emit();
+    return { ...await this.recompute(), changed: true };
+  }
+
   private async restoreHistory(from: CadDocument[], to: CadDocument[]): Promise<CadCommandResult> {
     this.assertAlive();
     if (!from.length) return { ok: true, changed: false };
