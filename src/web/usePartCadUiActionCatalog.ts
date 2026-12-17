@@ -1,6 +1,6 @@
 import type { CadUiActionExecutor } from './CadUiAction';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
-import { openFusionBox } from './fusion/FusionBox';
+import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
 
@@ -44,8 +44,11 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : additiveBox && !additiveBox.enabled ? additiveBox.reason
     : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
+  const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   return useM2CadUiActions({
-    newDocument, open, save: ignoreResult(save), undo, redo, rebuild,
+    newDocument: async () => { dismissBox(); await newDocument(); },
+    open: async () => { dismissBox(); await open(); },
+    save: ignoreResult(save), undo, redo, rebuild,
     createSketch: workspace.beginCreateSketch,
     line: workspace.beginLine,
     rectangle: workspace.beginRectangle,
@@ -74,7 +77,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
-    box: openFusionBox,
+    box: () => openFusionBox(workspace.part ?? undefined),
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
