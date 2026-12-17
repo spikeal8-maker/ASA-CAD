@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CadApplication } from '../contracts/application';
 import type { CadPoint2 } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
@@ -32,78 +32,100 @@ const EMPTY_DRAFT: SketchRectangleDraft = {
  * direction into origin + positive width/height and commits exactly one
  * `sketch.rectangle` CadApplication history mutation.
  *
- * Numeric Width/Height Rectangle remains a separate presentation of the same
- * typed command through the existing ParameterPanel workflow.
+ * Numeric Width/Height Rectangle uses the same typed command and this same
+ * draft owner: the Fusion panel submits two corner points for one
+ * `sketch.rectangle` history entry rather than a second geometry engine.
  */
 export function useSketchRectangleTool(options: UseSketchRectangleToolOptions) {
   const { app, sketchId, active, setNotice, onCommitted } = options;
   const [draft, setDraft] = useState<SketchRectangleDraft>(EMPTY_DRAFT);
   const [committing, setCommitting] = useState(false);
+  // Refs keep sequential pointer/numeric calls in one event on the same draft.
+  const draftRef = useRef<SketchRectangleDraft>(EMPTY_DRAFT);
+  const committingRef = useRef(false);
+  const publishDraft = useCallback((next: SketchRectangleDraft) => {
+    draftRef.current = next;
+    setDraft(next);
+  }, []);
 
   useEffect(() => {
     if (!active) {
+      draftRef.current = EMPTY_DRAFT;
+      committingRef.current = false;
       setDraft(EMPTY_DRAFT);
       setCommitting(false);
     }
   }, [active, sketchId]);
 
   const reset = useCallback(() => {
+    draftRef.current = EMPTY_DRAFT;
+    committingRef.current = false;
     setDraft(EMPTY_DRAFT);
     setCommitting(false);
   }, []);
 
   const move = useCallback((point: CadPoint2) => {
-    if (!active || !draft.first || committing) return;
-    setDraft((current) => current.first
-      ? { ...current, opposite: point, hover: point }
-      : current);
-  }, [active, committing, draft.first]);
+    const current = draftRef.current;
+    if (!active || !current.first || committingRef.current) return;
+    publishDraft({ ...current, opposite: point, hover: point });
+  }, [active, publishDraft]);
 
   const commit = useCallback(async (opposite: CadPoint2) => {
-    if (!active || !sketchId || !draft.first || committing) return false;
-    const geometry = canonicalSketchRectangle(draft.first, opposite);
+    const first = draftRef.current.first;
+    if (!active || !sketchId || !first || committingRef.current) return false;
+    const geometry = canonicalSketchRectangle(first, opposite);
     if (!geometry) {
       setNotice('Ширина и высота прямоугольника должны быть больше нуля');
       return false;
     }
 
+    committingRef.current = true;
     setCommitting(true);
-    const result = await app.execute({
-      id: 'sketch.rectangle',
-      payload: {
-        sketchId,
-        origin: geometry.origin,
-        width: geometry.width,
-        height: geometry.height,
-      },
-    });
-    setCommitting(false);
+    try {
+      const result = await app.execute({
+        id: 'sketch.rectangle',
+        payload: {
+          sketchId,
+          origin: geometry.origin,
+          width: geometry.width,
+          height: geometry.height,
+        },
+      });
+      if (!result.ok) {
+        publishDraft(EMPTY_DRAFT);
+        setNotice(result.error?.message ?? 'Не удалось создать прямоугольник');
+        return false;
+      }
 
-    if (!result.ok) {
-      setNotice(result.error?.message ?? 'Не удалось создать прямоугольник');
+      publishDraft(EMPTY_DRAFT);
+      setNotice(`Прямоугольник ${formatLength(geometry.width)}×${formatLength(geometry.height)} мм создан`);
+      onCommitted(geometry.width, geometry.height);
+      return true;
+    } catch (error) {
+      publishDraft(EMPTY_DRAFT);
+      setNotice(error instanceof Error ? error.message : 'Не удалось создать прямоугольник');
       return false;
+    } finally {
+      committingRef.current = false;
+      setCommitting(false);
     }
-
-    setDraft(EMPTY_DRAFT);
-    setNotice(`Прямоугольник ${formatLength(geometry.width)}×${formatLength(geometry.height)} мм создан`);
-    onCommitted(geometry.width, geometry.height);
-    return true;
-  }, [active, app, committing, draft.first, onCommitted, setNotice, sketchId]);
+  }, [active, app, onCommitted, publishDraft, setNotice, sketchId]);
 
   const point = useCallback(async (value: CadPoint2) => {
-    if (!active || committing) return;
-    if (!draft.first) {
-      setDraft({ first: value, opposite: null, hover: value });
+    if (!active || committingRef.current) return;
+    if (!draftRef.current.first) {
+      publishDraft({ first: value, opposite: null, hover: value });
       setNotice('Укажите противоположный угол прямоугольника');
       return;
     }
     await commit(value);
-  }, [active, commit, committing, draft.first, setNotice]);
+  }, [active, commit, publishDraft, setNotice]);
 
   const commitPreview = useCallback(async () => {
-    if (!draft.opposite) return false;
-    return commit(draft.opposite);
-  }, [commit, draft.opposite]);
+    const opposite = draftRef.current.opposite;
+    if (!opposite) return false;
+    return commit(opposite);
+  }, [commit]);
 
   return {
     draft,
