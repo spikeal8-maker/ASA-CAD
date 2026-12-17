@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +19,7 @@ export async function shot(page, name) {
   await page.screenshot({ path: path.join(outDir, name) });
 }
 export function measureHole(doc, label) {
+  mkdirSync(outDir, { recursive: true });
   const file = path.join(outDir, `measure-${label}-${process.pid}.json`);
   writeFileSync(file, JSON.stringify(doc));
   const cli = path.join(root, 'vendor/toubkal/node_modules/tsx/dist/cli.mjs');
