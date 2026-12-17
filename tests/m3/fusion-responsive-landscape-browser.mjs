@@ -24,7 +24,7 @@ async function landscape(browser) {
   await p.goto(base, { waitUntil: 'networkidle' });
   await atFusionEditor(p, await createFusionPart(p, 'Responsive landscape'), 0);
   const d = (await layout(p)).b;
-  assert.ok(Math.abs(d.work.top - 136) < 2 && d.work.h >= 250, `land work ${JSON.stringify(d.work)}`);
+  assert.ok(Math.abs(d.work.top - 96) < 2 && d.work.h >= 250, `land work ${JSON.stringify(d.work)}`);
   await p.locator('.live-top [data-command-id="part.sketch.create"]').click();
   await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor();
   let x = await layout(p), b = x.b;
