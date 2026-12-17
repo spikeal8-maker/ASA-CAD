@@ -1,6 +1,8 @@
+import type { CadCommandMap } from '../contracts/commands';
 import { cutAvailability } from './PartFeatureAvailability';
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
 import { cutExtrudeOptionStore, cutExtrudeValidation, useCutExtrudeOptions } from './CutExtrudeOptions';
+import { holeWizard } from './fusion/HoleWizard';
 import type { ExtrudeOperationControllerOptions } from './useExtrudeOperationController';
 
 interface CutOperationOptions extends ExtrudeOperationControllerOptions {
@@ -45,14 +47,23 @@ export function useCutOperationController(options: CutOperationOptions) {
     const blind = selected.end === 'blind';
     const originPlane = sketch.support === 'XY' || sketch.support === 'XZ' || sketch.support === 'YZ';
     const anchor: 'profile' | 'support' = originPlane ? 'profile' : 'support';
-    const feature = await options.app.execute({
-      id: 'feature.cutExtrude',
-      payload: blind
-        ? { sketchId: sketch.id, end: 'blind', distance: selected.distance, anchor }
-        : { sketchId: sketch.id, end: 'through-all' },
-    });
+    let hole: CadCommandMap['feature.cutExtrude']['hole'];
+    try {
+      hole = holeWizard.cutModifier(sketch, blind ? selected.distance : undefined) ?? undefined;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      options.setNotice(message);
+      cutExtrudeOptionStore(options.profile).set({ error: message });
+      return;
+    }
+    const payload: CadCommandMap['feature.cutExtrude'] = blind
+      ? { sketchId: sketch.id, end: 'blind', distance: selected.distance, anchor, ...(hole ? { hole } : {}) }
+      : { sketchId: sketch.id, end: 'through-all', ...(hole ? { anchor, hole } : {}) };
+    const feature = await options.app.execute({ id: 'feature.cutExtrude', payload });
     if (!feature.ok) {
-      options.setNotice(feature.error?.message ?? 'Не удалось построить вырезание');
+      const message = feature.error?.message ?? 'Не удалось построить вырезание';
+      options.setNotice(message);
+      cutExtrudeOptionStore(options.profile).set({ error: message });
       return;
     }
     await (blind

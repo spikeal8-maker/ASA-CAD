@@ -1,6 +1,9 @@
+import { useSyncExternalStore } from 'react';
 import type { CadUiActionExecutor } from './CadUiAction';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
+import { holeWizard } from './fusion/HoleWizard';
+import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
 
@@ -39,6 +42,12 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     concentricConstraint, equalConstraint, symmetricConstraint, pointOnCurveConstraint,
     requestView,
   } = options;
+  const editorMode = useEditorMode();
+  const holeState = useSyncExternalStore(holeWizard.subscribe, holeWizard.snapshot);
+  const canHoleWizard = editorMode === 'fusion' && holeState.eligible && holeState.stage === 'idle' && !workspace.activeCommand;
+  const holeWizardDisabledReason = editorMode !== 'fusion' ? 'Мастер отверстий доступен в оболочке Fusion'
+    : !holeState.eligible ? holeState.disabledReason
+    : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   const additiveBox = workspace.part ? boxAdditiveAvailability(workspace.part) : null;
   const boxDisabledReason = !workspace.part ? 'Брусок доступен только для детали'
     : additiveBox && !additiveBox.enabled ? additiveBox.reason
@@ -78,6 +87,9 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
     box: () => openFusionBox(workspace.part ?? undefined),
+    holeSimple: () => { holeWizard.start('simple'); },
+    holeCounterbore: () => { holeWizard.start('counterbore'); },
+    holeCountersink: () => { holeWizard.start('countersink'); },
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -117,5 +129,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canFillet: workspace.canFillet,
     canBox: !boxDisabledReason,
     boxDisabledReason,
+    canHoleWizard,
+    holeWizardDisabledReason,
   });
 }

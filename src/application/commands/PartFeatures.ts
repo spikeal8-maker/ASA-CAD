@@ -1,4 +1,6 @@
 import { tipLength } from '../../contracts/boreBottom';
+import { validateHoleModifier } from '../../contracts/holeModifier';
+import { analyzeSketchProfile } from '../SketchProfile';
 import type { CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
 import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
@@ -67,17 +69,30 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
       }
-      const {entrySide,end,bottom,coneAngle,anchor}=command.payload;
+      const {entrySide,end,bottom,coneAngle,anchor,hole}=command.payload;
+      if(hole!==undefined&&(entrySide!==undefined||bottom!==undefined||coneAngle!==undefined
+        ||(anchor!=='profile'&&anchor!=='support')))
+        throw Error('Проверьте параметры фасонного отверстия.');
       if(bottom!==undefined||coneAngle!==undefined){
         if(!entrySide||end!=='blind'||(bottom!=='cone'&&coneAngle!==undefined))throw Error('Проверьте параметры дна отверстия.');
         tipLength(1,bottom,coneAngle);
       }
       if(entrySide!==undefined&&(end!=='blind'||(entrySide!=='min'&&entrySide!=='max')))
         throw Error('Проверьте сторону глухого выреза.');
-      if(anchor!==undefined&&(end!=='blind'||(anchor!=='profile'&&anchor!=='support')||entrySide!==undefined))
+      if(anchor!==undefined&&((anchor!=='profile'&&anchor!=='support')||entrySide!==undefined
+        ||(end!=='blind'&&hole===undefined)))
         throw Error('Проверьте привязку глухого выреза.');
       if (end === 'blind' && (!Number.isFinite(command.payload.distance) || !command.payload.distance || command.payload.distance <= 0)) {
         throw new Error('Blind cut requires a positive distance');
+      }
+      let normalizedHole=hole;
+      if(hole!==undefined){
+        const sketch=part.sketches.find((item)=>item.id===command.payload.sketchId);
+        const analysis=sketch?analyzeSketchProfile(sketch):null;
+        const circle=analysis?.ok?analysis.profile.outer.circle:null;
+        if(!analysis?.ok||!circle||analysis.profile.holes.length>0)
+          throw Error('Отверстие с цековкой или зенковкой поддерживается только для одного круглого контура.');
+        normalizedHole=validateHoleModifier(hole,circle.radius*2,end==='blind'?command.payload.distance:undefined);
       }
       const id = createCadId<CadFeatureId>('feature');
       part.features.push({
@@ -85,7 +100,9 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
         type: 'cut-extrude',
         name: `Вырезать выдавливанием ${part.features.filter((item) => item.type === 'cut-extrude').length + 1}`,
         suppressed: false,
-        parameters: { ...command.payload },
+        parameters: normalizedHole!==undefined
+          ? {...command.payload, hole:normalizedHole}
+          : { ...command.payload },
         inputReferences: [],
       });
       return { ok: true, changed: true, createdIds: [id] };
