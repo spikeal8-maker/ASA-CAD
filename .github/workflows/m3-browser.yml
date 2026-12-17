@@ -235,6 +235,11 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-arc-numeric-browser.mjs
 
+      - name: Exercise Fusion Line numeric locks, chain, IME and persistence
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-line-locks-browser.mjs
+
       - name: Exercise Fusion Solid wheel Fit, history and Save/Continue
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/

@@ -26,6 +26,8 @@ export function focusCadEditor(node: Element | null): void {
 /** Existing central shortcut policy, with scoped direct-Line placement keys. */
 export function cadKeyboardHandler(options: CadKeyboardOptions) {
   return (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    // Native IME owns composition keys; never dispatch global shortcuts from them.
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     const inputKind = shortcutInputKind(event.target);
     const target = event.target instanceof Element ? event.target : null;
     const line = options.activeCommand === 'sketch.line' ? options.lineInput : null;

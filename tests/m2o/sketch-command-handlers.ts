@@ -7,11 +7,13 @@ import {
   type CadRuntimeRecomputeResult,
   type CadRuntimeReferenceCaptureResult,
   type CadDimensionId,
+  type CadPartDocument,
   type CadSketchEntityId,
   type CadSketchId,
 } from '../../src';
 import {
   SKETCH_GROWTH_COMMAND_IDS,
+  applySketchGrowthCommand,
   getSketchGrowthCommandAvailability,
   isSketchGrowthCommandId,
 } from '../../src/application/commands/SketchCommandHandlers';
@@ -269,6 +271,56 @@ assert.equal(
   afterArcRadius,
   'invalid Arc target must roll back atomically',
 );
+
+// Direct sketch.line handler stays self-atomic: optional relations validate before any mutation.
+const direct = createEmptyCadDocument('part', { title: 'atomic line handler' }) as CadPartDocument;
+const directSketchId = applySketchGrowthCommand(direct, { id: 'sketch.create', payload: { support: 'XY' } }).createdIds?.[0] as CadSketchId;
+const directBaseLine = applySketchGrowthCommand(direct, {
+  id: 'sketch.line', payload: { sketchId: directSketchId, from: [0, 0], to: [4, 0] },
+}).createdIds?.[0] as CadSketchEntityId;
+const directBefore = serializeCadDocument(direct);
+for (const [label, payload, pattern] of [
+  ['zero length dimension', { sketchId: directSketchId, from: [0, 0], to: [4, 0], lengthDimension: 0 }, /positive finite/],
+  ['non-finite length dimension', { sketchId: directSketchId, from: [0, 0], to: [4, 0], lengthDimension: Number.NaN }, /positive finite/],
+  ['unknown coincident target', { sketchId: directSketchId, from: [0, 0], to: [4, 0], coincidentFrom: { entityId: 'entity_missing' as CadSketchEntityId, point: 'a' } }, /Unknown sketch entity/],
+  ['missing coincident point', { sketchId: directSketchId, from: [0, 0], to: [4, 0], coincidentFrom: { entityId: directBaseLine } }, /endpoint a or b/],
+  ['bad orientation', { sketchId: directSketchId, from: [0, 0], to: [4, 0], orientation: 'diagonal' }, /horizontal or vertical/],
+] as const) {
+  assert.throws(() => applySketchGrowthCommand(direct, { id: 'sketch.line', payload: payload as never }), pattern, label);
+  assert.equal(serializeCadDocument(direct), directBefore, `${label} must not mutate the part`);
+}
+const directLine = applySketchGrowthCommand(direct, {
+  id: 'sketch.line',
+  payload: {
+    sketchId: directSketchId, from: [30, 20], to: [30, 30], orientation: 'vertical', lengthDimension: 10,
+    coincidentFrom: { entityId: directBaseLine, point: 'a' },
+  },
+});
+assert.equal(directLine.ok, true);
+const directLineId = directLine.createdIds?.[0] as CadSketchEntityId;
+assert.ok(directLineId && directLineId.startsWith('entity_'));
+const directSketch = direct.sketches.find(sketch => sketch.id === directSketchId)!;
+assert.ok(directSketch.entities.some(entity => entity.id === directLineId));
+assert.equal(directSketch.constraintIds.length, 2, 'line handler creates coincident and orientation constraints in one command');
+assert.deepEqual(
+  direct.dimensions.filter(dimension => dimension.entityIds[0] === directLineId).map(dimension => dimension.value),
+  [10],
+  'line handler creates its linear length dimension in the same command',
+);
+
+// Guarded rollback discards only the newest frame and never creates redo history.
+const beforeDiscard = serializeCadDocument(app.getDocument());
+const discardLine = await app.execute({
+  id: 'sketch.line',
+  payload: { sketchId, from: [40, 20], to: [40, 30], orientation: 'vertical', lengthDimension: 10 },
+});
+assert.equal(discardLine.ok, true);
+assert.notEqual(serializeCadDocument(app.getDocument()), beforeDiscard);
+const discarded = await app.discardLastChange();
+assert.equal(discarded.changed, true);
+assert.equal(serializeCadDocument(app.getDocument()), beforeDiscard, 'discardLastChange restores the pre-command document');
+assert.equal((await app.redo()).changed, false, 'discardLastChange leaves no redo frame');
+assert.equal((await app.undo()).changed, true, 'prior application history remains available after discardLastChange');
 
 app.dispose();
 console.log('M2O O6 Sketch handler behavior PASS (typed registry + atomic rollback + centralized undo/redo)');
