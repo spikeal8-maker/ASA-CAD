@@ -246,11 +246,13 @@ jobs:
           ASA_FUSION_SOLID_FIT_DIR: ${{ runner.temp }}/fusion-solid-fit
         run: node tests/m3/fusion-solid-fit-browser.mjs
 
-      - name: Exercise Fusion Box primitive real flow
+      - name: Exercise Fusion Box primitive and dialog lifecycle
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
           ASA_FUSION_BOX_DIR: ${{ runner.temp }}/fusion-box-primitive
-        run: node tests/m3/fusion-box-primitive-browser.mjs
+        run: |
+          node tests/m3/fusion-box-primitive-browser.mjs
+          node tests/m3/fusion-box-lifecycle-browser.mjs
 
       - name: Upload Fusion Box evidence
         if: always()
