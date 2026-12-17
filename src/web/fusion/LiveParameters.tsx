@@ -7,6 +7,7 @@ import {useFusionArcPresentation} from './FusionArcParameters';
 import {useFusionRectanglePresentation} from './FusionRectangleParameters';
 import {focusCadEditor} from '../CadKeyboardHandler';
 import {names, constraintHints} from './LiveParameterLabels';
+import {solidFeatureParameters} from './FusionSolidParameters';
 type Props={panel:ParameterPanelProps;fallback:React.ReactNode;embedded?:boolean;dimensionEditUnit?:string};
 function Field({name,children}:{name:string;children:React.ReactNode}){return <label className="live-param-row"><span>{name}</span><div>{children}</div></label>;}
 function Numeric({name,value,onChange,unit='мм'}:{name:string;value:number;onChange:(n:number)=>void;unit?:string}){return <Field name={name}><input type="number" step="any" aria-label={name} value={Number.isFinite(value)?value:''} onChange={e=>onChange(e.target.value===''?NaN:Number(e.target.value))}/><small>{unit}</small></Field>;}
@@ -34,15 +35,10 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
   ({content,submit,valid}=rectangle);p={...p,onCancel:rectangle.cancel};
  }else if(id==='sketch.circle'){
   ({content,submit,valid}=circle);p={...p,onCancel:circle.cancel};
- }else if(id==='part.extrude'||id==='part.cutExtrude'){
-  const cut=id==='part.cutExtrude';content=<><Field name="Профиль"><span className="live-selected-value">{x.profileName||'Не выбран'}</span></Field><Field name="Начало"><span>Плоскость профиля</span></Field>
-   {!cut&&<><Field name="Направление"><select aria-label="Направление" value={x.symmetric?'symmetric':x.reverse?'reverse':'forward'} onChange={e=>{const v=e.target.value;if(v==='symmetric')x.setSymmetric(true);else{x.setSymmetric(false);if((v==='reverse')!==x.reverse)x.toggleReverse();}}}><option value="forward">В одну сторону</option><option value="reverse">В обратную сторону</option><option value="symmetric">Симметрично</option></select></Field><Numeric name="Расстояние" value={x.distance} onChange={x.setDistance}/></>}
-   {cut&&<Field name="Протяжённость"><span>Через всё</span></Field>}
-   <Field name="Операция"><select aria-label="Операция" value={cut?'cut':'new'} onChange={e=>run(e.target.value==='cut'?'part.cutExtrude':'part.extrude')}><option value="new" disabled={!action('part.extrude')?.enabled}>Новое тело</option><option value="cut" disabled={!action('part.cutExtrude')?.enabled}>Вырезание</option></select></Field>{x.validationError&&!cut&&<p role="alert" className="live-param-error">{x.validationError}</p>}</>;
-  submit=cut?p.onCut:x.commit;valid=cut?!!x.profileId:!x.validationError&&!!x.profileId;
- }else if(id==='part.fillet'){
-  content=<><Field name="Рёбра"><span>{p.selectedPick?.kind==='edge'?'Ребро выбрано':'Выберите ребро в модели'}</span></Field><Numeric name="Радиус" value={p.filletRadius} onChange={p.setFilletRadius}/></>;
-  submit=p.onFillet;valid=p.selectedPick?.kind==='edge'&&Number.isFinite(p.filletRadius)&&p.filletRadius>0;
+ }else if(id==='part.extrude'||id==='part.cutExtrude'||id==='part.fillet'){
+  const solid=solidFeatureParameters(p,id);
+  content=solid.content;valid=solid.valid;
+  submit=id==='part.extrude'?x.commit:id==='part.cutExtrude'?p.onCut:p.onFillet;
  }else if(p.dimensionCreation.mode){
   const d=p.dimensionCreation,angular=d.mode==='angular';
   content=<><Field name="Объект"><span>{d.targetKind==='line-pair'?(d.secondaryEntityId?'Выбраны два отрезка':'Выберите два отрезка'):d.targetKind==='circle'?'Окружность':d.targetKind==='arc'?'Дуга':'Отрезок'}</span></Field><Numeric name={angular?'Угол':'Размер'} value={d.value} onChange={d.setValue} unit={angular?'°':'мм'}/><p className="live-param-note">Изменение размера перестраивает геометрию эскиза.</p></>;

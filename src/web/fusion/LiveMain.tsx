@@ -23,6 +23,7 @@ import {setPlanePickActive,getFusionDisplay,subscribeFusionDisplay} from './fusi
 import {setPlaneHoverEnabled} from '../viewport/planeHoverGate';
 import {LiveNavIcon} from './LiveNavIcon';
 import {useTree} from './useTree';
+import {useFusionDocumentEscape} from './useFusionDocumentEscape';
 export function CadShellMain(p:CadShellMainProps){
  const [treeOpen,setTreeOpen]=useTree(),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
  const rightDrag=useRightDragGate();
@@ -79,6 +80,7 @@ export function CadShellMain(p:CadShellMainProps){
   features:(part?.features||[]).map(f=>({id:f.id,type:f.type,sketchId:(f.parameters as {sketchId?:string}).sketchId})),
  });},[part,modelProps?.activeWorkspace,p.activeCommand,tree?.activeSketchId]);
  useEffect(()=>{const close=(e:PointerEvent)=>{if(!(e.target as Element).closest('.live-context'))closeContext();};const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){closeContext();navigation.setMode('select');setSketchPanMode(false);}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);};},[closeContext]);
+ useFusionDocumentEscape(p.activeCommand||null,cancel);
  function fit(){if(sketchMode)requestSketchView('fit');else run('view.fit');}
  function showContext(nextContext:{x:number;y:number;selectionContext:boolean}){
   // The shared selection and LiveTop's action bridge commit before menu mount.
