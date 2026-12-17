@@ -3,7 +3,7 @@ import { activateFusionCircle, assertNoPageErrors, atFusionEditor, cancelFusionC
 
 const base = process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/';
 const T = ['.live-quickbar button', '.live-tabs button', '.live-tool', '.live-tree button', '.live-navigation > button', '.live-timeline button', '.cube-home', '.cube-roll button', '.cube-menu-button', '.cube-adjacent button', '.live-sketch-palette button', '.live-parameters button', '.live-parameters input', '.live-parameters select'];
-const S = (a, b, m) => { if (!a || !b || a.w < 1 || b.w < 1) return; const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); assert.ok(x <= 0 || y <= 0, `${m} overlap ${Math.round(x)}x${Math.round(y)}`); };
+const S = (a, b, m) => { if (!a || !b || a.w < 1 || b.w < 1) return; const x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); assert.ok(x <= 0 || y <= 0, m); };
 async function layout(p, extra = {}) {
   return p.evaluate((extra) => {
     const sel = { work: '.live-workarea', tree: '.live-tree', cube: '.live-viewcube', nav: '.live-navigation', tl: '.live-timeline', toast: '.live-toast', par: '.live-parameters:not(.live-parameters-embedded)', pal: '.live-sketch-palette', palFinish: '.live-sketch-palette > .sketch-palette-content > footer button', parFoot: '.live-parameters:not(.live-parameters-embedded) footer button', search: '.live-search', qbs: '.live-quickbuttons', ...extra };
@@ -14,7 +14,7 @@ async function layout(p, extra = {}) {
 async function small(p) {
   return p.evaluate((sels) => { const bad = []; for (const s of sels) for (const e of document.querySelectorAll(s)) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && (r.width < 43.5 || r.height < 43.5)) bad.push(`${s}:${Math.round(r.width)}x${Math.round(r.height)}`); } return bad; }, T);
 }
-const inside = (r, vw, vh, m) => { assert.ok(r, `${m} missing`); assert.ok(r.left >= -1 && r.top >= -1 && r.right <= vw + 1 && r.bottom <= vh + 1, `${m} out of viewport ${JSON.stringify(r)}`); };
+const inside = (r, vw, vh, m) => { assert.ok(r, m); assert.ok(r.left >= -1 && r.top >= -1 && r.right <= vw + 1 && r.bottom <= vh + 1, m); };
 const noHudOverlap = (b, m) => { S(b.par, b.cube, m + ' par/cube'); S(b.par, b.tree, m + ' par/tree'); S(b.pal, b.cube, m + ' pal/cube'); S(b.pal, b.tree, m + ' pal/tree'); };
 
 async function landscape(browser) {

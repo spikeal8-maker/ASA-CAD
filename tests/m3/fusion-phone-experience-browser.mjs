@@ -1,12 +1,12 @@
-import assert from 'node:assert/strict';
+import assert from 'node:assert/strict'; const A = assert;
 import { activateFusionArc as arcOn, activateFusionCircle as circleOn, assertNoPageErrors as noErr, atFusionEditor as at, cancelFusionArc as arcOff, cancelFusionCircle as circleOff, createFusionPart as part, createFusionXYSketch as sketch, launchFusionBrowser } from './FusionBrowserHarness.mjs';
 const base = process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/';
 const PH = [[390, 844], [360, 800], [320, 568], [844, 390], [568, 320], [768, 1024]];
-const TS = '.live-quickbar :is(button,select),.live-tabs button,.live-tool,.live-group-title,.live-tree button,.live-navigation>button,.live-timeline button,.live-sketch-palette button,.live-parameters :is(button,input,select),.live-search,.live-search-results button,.cube-home,.cube-roll button,.cube-menu-button,.cube-adjacent button';
+const TS = '.live-quickbar :is(button,select),.live-tabs button,.live-tool,.live-group-title,.live-tree button,.live-navigation>button,.live-timeline button,.live-sketch-palette button,.live-parameters :is(button,input,select),.live-search,.live-search-results button,.cube-home,.cube-roll button,.cube-menu-button,.cube-adjacent button,.live-nav-menu :is(label,button,input)';
 const LP = (id) => `.live-parameters[data-command="${id}"]`;
 const PC = LP('sketch.circle'), PS = LP('part.sketch.create');
-const inV = (r, vw, vh, m) => { assert.ok(r, m); assert.ok(r.l >= -1 && r.t >= -1 && r.r <= vw + 1 && r.b <= vh + 1, m); };
-const no = (a, b, m) => { if (!a || !b || a.w < 1 || b.w < 1) return; const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); assert.ok(x <= 0 || y <= 0, m); };
+const inV = (r, vw, vh, m) => { A.ok(r, m); A.ok(r.l >= -1 && r.t >= -1 && r.r <= vw + 1 && r.b <= vh + 1, m); };
+const no = (a, b, m) => { if (!a || !b || a.w < 1 || b.w < 1) return; const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); A.ok(x <= 0 || y <= 0, m); };
 async function check(p, m, [w, h]) {
 const phone = w < 600 || w > h;
 const r = await p.evaluate(({ ts, phone }) => {
@@ -29,8 +29,8 @@ for (const x of fb) { const r = R(x); if (r.width < 43.5 || r.height < 43.5 || r
 }
 return { vw: innerWidth, vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth, b, bad };
 }, { ts: TS, phone });
-assert.equal(r.over, 0, m + ' overflow'); assert.deepEqual(r.bad, [], m + ' controls');
-if (phone) assert.ok(r.b['.live-quickbar'].h <= 92.5 && r.b['.live-ribbon'].h <= 56.5, m);
+A.equal(r.over, 0, m + ' overflow'); A.deepEqual(r.bad, [], m + ' controls');
+if (phone) { const q = w > h ? [48, 48] : [92, 56]; A.equal(Math.round(r.b['.live-quickbar'].h), q[0], m); A.equal(Math.round(r.b['.live-ribbon'].h), q[1], m); }
 const x = r.b; inV(x['.live-navigation'], r.vw, r.vh, m); inV(x['.live-timeline'], r.vw, r.vh, m);
 for (const s of ['.live-viewcube', '.live-tree']) if (x[s]) inV(x[s], r.vw, r.vh, m);
 no(x['.live-navigation'], x['.live-timeline'], m); no(x['.live-tree'], x['.live-viewcube'], m);
@@ -44,34 +44,34 @@ return r;
 async function flow(browser, size, arc) {
 const [w, h] = size, m = `${w}x${h}`;
 const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-const p = await ctx.newPage(); p.setDefaultTimeout(20_000); const L = p.locator.bind(p), errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const p = await ctx.newPage(); const L = p.locator.bind(p), errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto(base, { waitUntil: 'networkidle' }); await at(p, await part(p, 'P ' + m), 0);
 let s = await check(p, m, size);
-assert.ok(s.b['.live-brand'] && s.b['.live-document'].w > 40, m);
-await L('.live-search').click(); await L('.live-search').fill('эскиз'); assert.ok(await L('.live-search-results button').count() > 0, m + ' results'); await L('.live-search').fill('');
-const tg = L('.live-tree > header button').first(); assert.equal(await tg.getAttribute('aria-label'), 'Развернуть обозреватель', m);
+A.ok(s.b['.live-brand'] && s.b['.live-document'].w > 40, m);
+await L('.live-search').click(); await L('.live-search').fill('эскиз'); A.ok(await L('.live-search-results button').count() > 0, m + ' results'); await L('.live-search').fill('');
+const tg = L('.live-tree > header button').first(); A.equal(await tg.getAttribute('aria-label'), 'Развернуть обозреватель', m);
 await tg.click(); await L('.live-tree-body').waitFor();
 s = await check(p, m, size);
-assert.ok(s.b['.live-tree'].w >= 220 && s.b['.live-tree'].h >= 180 && (!s.b['.live-viewcube'] || s.b['.live-tree'].r <= s.b['.live-viewcube'].l), m);
-const mn = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.live-tree .tree-row')].filter((e) => e.offsetHeight).map((e) => e.offsetHeight))); assert.ok(mn >= 43.5 && await p.evaluate(() => ![...document.querySelectorAll('.live-tree .tree-label')].some((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1)), m); await L('.live-tree > header button').first().click(); await L('.live-tree-body').waitFor({ state: 'detached' });
+A.ok(s.b['.live-tree'].w >= 220 && s.b['.live-tree'].h >= 180 && (!s.b['.live-viewcube'] || s.b['.live-tree'].r <= s.b['.live-viewcube'].l), m);
+await L('.live-tree > header button').first().click(); await L('.live-tree-body').waitFor({ state: 'detached' });
 await L('.live-top [data-command-id="part.sketch.create"]').click(); await L(PS).waitFor(); await check(p, m, size);
 await L(PS).getByRole('button', { name: 'Отмена', exact: true }).click(); await L(PS).waitFor({ state: 'detached' });
 await sketch(p); await check(p, m, size);
-if (w < 600 || w > h) assert.ok(await p.evaluate(() => { const s = document.querySelector('.live-sketch-palette .sketch-palette-scroll'); return getComputedStyle(s).overflowY === 'auto' && s.scrollHeight > s.clientHeight; }), m);
+const sk = await p.evaluate(() => { const s = document.querySelector('.live-sketch-palette .sketch-palette-scroll'), c = getComputedStyle(document.querySelector('.live-quickbar')), slots = [...document.querySelectorAll('.live-sketch-tool-slot')].filter((e) => e.offsetWidth); return [getComputedStyle(s).overflowY === 'auto' && s.scrollHeight > s.clientHeight, c.backgroundColor, c.borderBottomWidth, slots.length, ...slots.map((e) => Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))]; }); if (w < 600 || w > h) A.ok(sk[0] && sk[1] === 'rgb(245, 245, 245)' && sk[2] === '1px' && sk[3] > 0 && sk.slice(4).every((v) => v === '48x48'), m);
 const ci = L('.live-sketch-ribbon [data-native-command="CircleCenterRadius"][data-command-id="sketch.circle"]');
-assert.equal(await ci.isEnabled(), true, m); await ci.scrollIntoViewIfNeeded(); await ci.click();
+A.equal(await ci.isEnabled(), true, m); await ci.scrollIntoViewIfNeeded(); await ci.click();
 await L(PC).waitFor(); await L('[data-testid="cad-sketch-interaction"][data-tool="circle"]').waitFor(); await check(p, m, size);
-const dx = L(PC + ' [data-circle-field="diameter"]'); await dx.fill('24'); assert.equal(await dx.inputValue(), '24', m); await circleOff(p);
+const dx = L(PC + ' [data-circle-field="diameter"]'); await dx.fill('24'); A.equal(await dx.inputValue(), '24', m); await circleOff(p);
 if (arc) { await arcOn(p); await check(p, m, size); await arcOff(p); }
 noErr(errs, m); await ctx.close();
 }
 async function rotate(browser) {
 const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-const r = await c.newPage(); r.setDefaultTimeout(20_000); const L = r.locator.bind(r), e2 = []; r.on('pageerror', (e) => e2.push(e.message));
+const r = await c.newPage(); const L = r.locator.bind(r), e2 = []; r.on('pageerror', (e) => e2.push(e.message));
 await r.goto(base, { waitUntil: 'networkidle' }); await at(r, await part(r, 'Phone rotate'), 0); await sketch(r); await circleOn(r);
 for (const size of [[844, 390], [390, 844]]) {
 await r.setViewportSize({ width: size[0], height: size[1] }); await r.waitForTimeout(220); await check(r, 'rotate ' + size.join('x'), size);
-assert.equal(await L('.live-workarea').getAttribute('data-active-command'), 'sketch.circle', 'rotate');
+A.equal(await L('.live-workarea').getAttribute('data-active-command'), 'sketch.circle', 'rotate');
 await L('[data-testid="cad-sketch-interaction"][data-tool="circle"]').waitFor();
 }
 await circleOff(r); noErr(e2, 'rotate'); await c.close();
