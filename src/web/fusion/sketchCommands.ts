@@ -81,20 +81,22 @@ export const observedMenuWidths:Readonly<Record<string,number>>={
 };
 type ObservedControl={id:string;isVisible:boolean|null;children?:ObservedControl[]};
 function presentedItem(item:SketchItem):SketchItem{
- if(item.nativeId==='SketchDimension')return {...item,children:undefined};
  if(item.nativeId==='DrawCVMSpline5D')return {...item,label:'Сплайн по управляющим точкам'};
  return {...item};
 }
 /** Active native visibility controls presentation only. Native isEnabled never
- * authorizes execution; enabled state comes exclusively from CadUiAction. */
+ * authorizes execution; enabled state comes exclusively from CadUiAction.
+ * Authored ASA actions (constraint.pointOnCurve, delete, construction) have no
+ * native snapshot control and remain visible in the same native panel menu. */
 function presentedMenu(items:SketchItem[],controls:ObservedControl[]):SketchItem[]{
  const byId=new Map(controls.map(control=>[control.id,control]));
  const visible:SketchItem[]=[];
  for(const item of items){
+  const authored=!!item.authored||item.id.startsWith('asa:');
   const control=byId.get(item.id);
-  if(control?.isVisible!==true)continue;
+  if(!authored&&control?.isVisible!==true)continue;
   const next=presentedItem(item);
-  if(item.nativeType==='DropDownControl')next.children=presentedMenu(item.children||[],control.children||[]);
+  if(item.nativeType==='DropDownControl')next.children=presentedMenu(item.children||[],control?.children||[]);
   if(next.separator&&(!visible.length||visible[visible.length-1].separator))continue;
   visible.push(next);
  }
@@ -104,10 +106,10 @@ function presentedMenu(items:SketchItem[],controls:ObservedControl[]):SketchItem
 export const sketchPanels:SketchPanel[]=nativeReference.panels.map(panel=>{
  const items=(panel.controls as NativeControl[]).map(fromNative);
  const observedPanel=activeNativeReference.tab.panels.find(candidate=>candidate.id===panel.id);
- const menuItems=presentedMenu(items,(observedPanel?.controls||[]) as ObservedControl[]);
- const promoted=(observedPromotedIds[panel.id]||[]).map(id=>findItem(items,id)).filter((item):item is SketchItem=>!!item).map(presentedItem);
  if(panel.id==='SketchModifyPanel')items.push({id:'asa:modify-separator',label:'',icon:'',separator:true},authoredAction('sketch.entity.delete'),authoredAction('sketch.construction'));
  if(panel.id==='SketchConstraintsPanel')items.push({id:'asa:constraints-separator',label:'',icon:'',separator:true},authoredAction('constraint.pointOnCurve'));
+ const menuItems=presentedMenu(items,(observedPanel?.controls||[]) as ObservedControl[]);
+ const promoted=(observedPromotedIds[panel.id]||[]).map(id=>findItem(items,id)).filter((item):item is SketchItem=>!!item).map(presentedItem);
  return {id:panel.id,key:panelLabels[panel.id][0],label:panelLabels[panel.id][1],items,menuItems,promoted};
 });
 export function flattenSketchItems(items:SketchItem[]):SketchItem[]{return items.flatMap(item=>[item,...(item.children?flattenSketchItems(item.children):[])]);}
