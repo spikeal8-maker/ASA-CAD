@@ -263,6 +263,11 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-desktop-parity-browser.mjs
 
+      - name: Exercise Fusion Rectangle numeric, pointer, undo and persistence
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-rectangle-browser.mjs
+
       - name: Upload Fusion Solid Fit evidence
         if: always()
         uses: actions/upload-artifact@v4
