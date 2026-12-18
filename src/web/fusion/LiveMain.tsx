@@ -13,6 +13,7 @@ import {FusionBoxPanel} from './FusionBoxPanel';
 import {FusionRevolvePanel} from './FusionRevolvePanel';
 import {useShellScene} from './useFusionShellScene';
 import {FusionOffsetPanel} from './FusionOffsetPanel';
+import {FusionSketchFilletPanel} from './FusionSketchFilletPanel';
 import {FusionParametersPanel} from './FusionParametersPanel';
 import {SketchPalette} from './SketchPalette';
 import {SketchPlaneCube} from './SketchPlaneCube';
@@ -37,7 +38,6 @@ export function CadShellMain(p:CadShellMainProps){
  const closeContext=useCallback(()=>{
   if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);
   contextFrame.current=null;
-  // Keep the next Escape / numeric keystroke inside the active Line surface.
   if(liveLineInteraction.getSnapshot().active&&document.activeElement?.closest('.live-context'))focusLineStage();
   setContext(null);
  },[]);
@@ -48,9 +48,7 @@ export function CadShellMain(p:CadShellMainProps){
  const tree=React.isValidElement<DocumentTreeProps>(p.treeContent)?p.treeContent.props:null;
  const params=React.isValidElement<ParameterPanelProps>(p.parametersContent)?p.parametersContent.props:null;
  const part=tree?.document.kind==='part'?tree.document:null;
- // FUS/SCENE01 v2.2: re-arm the navigation scene state per document owner in the
- // render body, before any child viewport/driver mounts and attaches: a project
- // switch opens on its own fresh home pose, a same-document remount keeps v2.1 restore.
+ // Re-arm navigation scene state per document owner before children mount.
  navigation.beginScene(part?.documentId||null);
  const modelProps=React.isValidElement<PartModelStageProps>(p.modelContent)?p.modelContent.props:null;
  const renderModel=modelProps?.renderModel||null;
@@ -144,6 +142,7 @@ export function CadShellMain(p:CadShellMainProps){
   {s}
   <FusionRevolvePanel document={part} activeSketch={sk} activeCommand={ac} workspace={ws}/>
   <FusionOffsetPanel document={part} activeSketch={sk} selectedSketchEntityId={p.selectedSketchEntityId??null} activeCommand={ac} workspace={ws}/>
+  <FusionSketchFilletPanel document={part} activeSketch={sk} activeCommand={ac} workspace={ws}/>
   <FusionParametersPanel document={part} activeCommand={ac} workspace={ws}/>
   {sketchMode?<SketchPalette settings={sketchView.settings}
     onToggle={toggleSketchDisplay} supportLabel={sketchView.active?.supportLabel||activeSketch?.support||'Эскиз'}

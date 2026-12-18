@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { usePartSketchWorkspace } from '../usePartSketchWorkspace';
+import { fusionMeasurePanel } from './FusionMeasureState';
 import { closeFusionOffset, getFusionOffsetStateFor, openFusionOffset, subscribeFusionOffset } from './FusionOffset';
+import { closeFusionParameters } from './FusionParametersStore';
 
 type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
 
@@ -26,6 +28,8 @@ export function useFusionOffsetCatalog(workspace: PartSketchWorkspace, editorMod
   const dismiss = () => closeFusionOffset(workspace.part ?? null);
   const open = () => {
     if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
+    closeFusionParameters(workspace.part ?? undefined);
+    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
     openFusionOffset(workspace.activeSketchId, workspace.selectedSketchEntityId);
   };
   return { offsetDisabledReason, dismiss, open };

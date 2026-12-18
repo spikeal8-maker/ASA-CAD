@@ -22,6 +22,7 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'sketch.offset',
   'sketch.trim',
   'sketch.extend',
+  'sketch.fillet',
   'sketch.construction',
   'sketch.finish',
   'constraint.coincident',

@@ -1,0 +1,3 @@
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-fillet-parameters{right:276px;top:160px}
+.asa-editor-root[data-mode="fusion"] .live-fillet-selection{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;margin:4px 0 2px}
+.asa-editor-root[data-mode="fusion"] .live-fillet-selection>span{display:block;min-width:0;padding:3px 5px;background:#e3f0f7;border:1px solid #9ac5de;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}

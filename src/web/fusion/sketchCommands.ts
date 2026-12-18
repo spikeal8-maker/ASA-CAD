@@ -2,7 +2,7 @@ import type {CadUiAction} from '../CadUiAction';
 import nativeReference from './sketch-native-reference.v1.json';
 import activeNativeReference from './sketch-active-ui-20261106.json';
 
-/** The inventory is verified by Fusion's API. Russian labels and SVG artwork are authored here. */
+/** Verified by Fusion API; labels and artwork authored here. */
 export const sketchReference = nativeReference;
 export const activeSketchReference = activeNativeReference;
 export type SketchActionGetter = (id:string)=>CadUiAction;
@@ -13,7 +13,7 @@ type NativeControl = {id:string;type:string;commandDefinition?:{id:string;name:s
 export const sketchNativeActions:Readonly<Record<string,string>> = {
  DrawPolyline:'sketch.line',ShapeRectangleTwoPoint:'sketch.rectangle',CircleCenterRadius:'sketch.circle',ArcCenterTwoPoint:'sketch.arc',Offset:'sketch.offset',SketchStop:'sketch.finish',MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
  ConstraintCoincident:'constraint.coincident',ConstraintTangent:'constraint.tangent',ConstraintEqual:'constraint.equal',ConstraintParallel:'constraint.parallel',ConstraintPerpendicular:'constraint.perpendicular',ConstraintFix:'constraint.fixed',ConstraintConcentric:'constraint.concentric',ConstraintSymmetry:'constraint.symmetric',
- TrimSketchCmd:'sketch.trim',ExtendSketchCmd:'sketch.extend',
+ TrimSketchCmd:'sketch.trim',ExtendSketchCmd:'sketch.extend',FilletSketchCmd:'sketch.fillet',
 };
 
 export const sketchLabels:Readonly<Record<string,string>> = {

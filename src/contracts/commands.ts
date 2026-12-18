@@ -45,6 +45,7 @@ export type CadCommandId =
   | 'sketch.entity.translate'
   | 'sketch.trim'
   | 'sketch.extend'
+  | 'sketch.fillet'
   | 'sketch.construction'
   | 'sketch.finish'
   | 'constraint.coincident'
@@ -138,6 +139,12 @@ export interface CadCommandMap {
   };
   'sketch.trim': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
   'sketch.extend': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
+  'sketch.fillet': {
+    sketchId: CadSketchId;
+    entityIds: readonly [CadSketchEntityId, CadSketchEntityId];
+    /** Positive finite fillet radius in document units (mm). */
+    radius: number;
+  };
   'sketch.construction': { sketchId: CadSketchId; entityId: CadSketchEntityId };
   'sketch.finish': {
     sketchId: CadSketchId;
