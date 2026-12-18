@@ -22,6 +22,7 @@ import { sketchArcGeometry } from './viewport/SketchArcGeometry';
 import { activeFusionOffsetState, subscribeFusionOffset } from './fusion/FusionOffset';
 import { useSketchCameraPresentationValue } from './fusion/useSketchCameraPresentation';
 import { FusionTrimExtendLayer } from './fusion/FusionTrimExtendLayer';
+import { FusionSketchFilletLayer } from './fusion/FusionSketchFilletLayer';
 
 export interface SketchDirectToolLayersProps {
   model: SketchOverlayModel | null;
@@ -59,6 +60,13 @@ export function SketchDirectToolLayers(props: SketchDirectToolLayersProps) {
     <>
       <SketchOffsetPreviewLayer frame={props.frame} sketchId={props.model?.sketchId ?? null} />
       <FusionTrimExtendLayer
+        model={props.model}
+        frame={props.frame}
+        viewportState={props.viewportState}
+        onViewportStateChange={props.onViewportStateChange}
+        activeCommand={props.activeCommand}
+      />
+      <FusionSketchFilletLayer
         model={props.model}
         frame={props.frame}
         viewportState={props.viewportState}

@@ -10,6 +10,7 @@ import {registerFusionRevolveApplication} from './fusion/FusionRevolve';
 import {registerFusionOffsetApplication} from './fusion/FusionOffset';
 import {registerFusionParametersApplication} from './fusion/FusionParametersStore';
 import {registerFusionTrimExtendApplication} from './fusion/FusionTrimExtend';
+import {registerFusionSketchFilletApplication} from './fusion/FusionSketchFillet';
 
 /** The single document, runtime and history owner survives presentation changes. */
 export function useCadApplicationSession(){
@@ -22,8 +23,9 @@ export function useCadApplicationSession(){
   const unsubscribe=app.subscribe(()=>setRevisionToken(value=>value+1));
   const offMeasure=registerFusionMeasureHost(runtime,app),offBox=registerFusionBoxApplication(app),
    offRevolve=registerFusionRevolveApplication(app),offOffset=registerFusionOffsetApplication(app),
-   offParameters=registerFusionParametersApplication(app),offTrimExtend=registerFusionTrimExtendApplication(app);
-  return()=>{offParameters();offTrimExtend();offMeasure();offBox();offRevolve();offOffset();unsubscribe();app.dispose();};
+   offParameters=registerFusionParametersApplication(app),offTrimExtend=registerFusionTrimExtendApplication(app),
+   offSketchFillet=registerFusionSketchFilletApplication(app);
+  return()=>{offSketchFillet();offParameters();offTrimExtend();offMeasure();offBox();offRevolve();offOffset();unsubscribe();app.dispose();};
  },[app,runtime]);
  return {route,initialDocument,runtime,app,revisionToken};
 }
