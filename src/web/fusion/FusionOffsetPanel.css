@@ -1,0 +1,6 @@
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-offset-parameters{right:276px;top:160px}
+.asa-editor-root[data-mode="fusion"] .live-offset-source{display:inline-block;min-width:0;max-width:100%;padding:3px 5px;background:#e3f0f7;border:1px solid #9ac5de;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asa-editor-root[data-mode="fusion"] .live-offset-side{display:flex;gap:4px;width:100%}
+.asa-editor-root[data-mode="fusion"] .live-offset-side button{flex:1;min-width:0;height:27px;padding:0 4px;border:1px solid #c8ced2;border-radius:2px;background:#fff;color:#333;font-size:12px}
+.asa-editor-root[data-mode="fusion"] .live-offset-side button[aria-pressed="true"]{border-color:#4a9cc4;background:#dceef8;color:#1e5f84}
+.asa-editor-root[data-mode="fusion"] .live-offset-side button:disabled{opacity:.5}

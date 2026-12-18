@@ -299,6 +299,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Exercise Fusion sketch Offset tool
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+          ASA_FUSION_OFFSET_SHOTS: ${{ runner.temp }}/fusion-sketch-offset
+        run: |
+          node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/sketch-offset.ts
+          node tests/m3/fusion-sketch-offset-browser.mjs
+          node tests/m3/fusion-sketch-offset-panels-browser.mjs
+
+      - name: Upload Fusion sketch Offset evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asa-cad-fusion-sketch-offset
+          path: ${{ runner.temp }}/fusion-sketch-offset
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Exercise Fusion model Parameters dialog
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
