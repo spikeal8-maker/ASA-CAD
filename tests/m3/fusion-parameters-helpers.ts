@@ -17,24 +17,31 @@ import {
   closeFusionParameters, getFusionParametersHostFor, openFusionParameters,
   registerFusionParametersApplication, resetFusionParametersForDocument, subscribeFusionParameters,
 } from '../../src/web/fusion/FusionParametersStore';
-import { commitParameterValue } from '../../src/web/fusion/FusionParametersCommit';
+import {
+  commitParameterValue, commitParameterValues, parameterBatchError,
+} from '../../src/web/fusion/FusionParametersCommit';
 
 function makeRuntime() {
-  let failNext = false;
+  let failAfter = -1;
   let calls = 0;
   const runtime: CadRuntimeAdapter = {
     async recompute(): Promise<CadRuntimeRecomputeResult> {
       calls += 1;
-      if (failNext) {
-        failNext = false;
+      if (failAfter === 0) {
+        failAfter = -1;
         return { ok: false, diagnostics: [{ severity: 'error', code: 'TEST_REBUILD', message: 'Перестроение не выполнено' }] };
       }
+      if (failAfter > 0) failAfter -= 1;
       return { ok: true, diagnostics: [], runtimeRevision: String(calls) };
     },
     async captureReference() { throw new Error('not used'); },
     dispose() {},
   };
-  return { runtime, failNextRebuild: () => { failNext = true; } };
+  return {
+    runtime,
+    failNextRebuild: () => { failAfter = 0; },
+    failRebuildAfter: (successfulCalls: number) => { failAfter = successfulCalls; },
+  };
 }
 
 function sketchWithRectangle(app: CadApplicationImpl) {
@@ -177,6 +184,65 @@ assert.equal(disabledActions.get('part.parameters')?.disabledReason, 'Завер
   app.dispose();
 }
 
+// Batch commit: local validation is all-or-nothing; core/rebuild failure keeps only already committed rows.
+{
+  const { runtime, failRebuildAfter } = makeRuntime();
+  const app = new CadApplicationImpl(createEmptyCadDocument('part', { title: 'Batch' }), runtime);
+  const { widthId, heightId } = await sketchWithRectangle(app);
+  const beforeBatch = serializeCadDocument(app.getDocument());
+
+  const invalidBatch = await commitParameterValues(app, [
+    { dimensionId: widthId, value: 80 },
+    { dimensionId: heightId, value: 0 },
+  ]);
+  assert.equal(invalidBatch.ok, false);
+  assert.equal(invalidBatch.applied.length, 0, 'invalid batch must not apply any row');
+  assert.equal(invalidBatch.failed?.edit.dimensionId, heightId);
+  assert.match(invalidBatch.failed?.error ?? '', /больше 0/);
+  assert.equal(serializeCadDocument(app.getDocument()), beforeBatch, 'invalid batch must not mutate the document');
+
+  // First row rebuild succeeds, second row rebuild fails: explicit partial success keeps only row 1.
+  failRebuildAfter(1);
+  const partial = await commitParameterValues(app, [
+    { dimensionId: widthId, value: 80 },
+    { dimensionId: heightId, value: 50 },
+  ]);
+  assert.equal(partial.ok, false);
+  assert.deepEqual(partial.applied, [{ dimensionId: widthId, value: 80 }]);
+  assert.equal(partial.failed?.edit.dimensionId, heightId);
+  assert.equal(partial.failed?.edit.value, 50);
+  assert.match(partial.failed?.error ?? '', /Перестроение не выполнено/);
+  let part = app.getDocument() as CadPartDocument;
+  assert.equal(part.dimensions.find((item) => item.id === widthId)?.value, 80, 'first row stays committed');
+  assert.equal(part.dimensions.find((item) => item.id === heightId)?.value, 40, 'failed row keeps prior value');
+  assert.equal(
+    parameterBatchError(partial.applied.length, 'Высота', partial.failed?.error ?? ''),
+    'Применено размеров: 1, затем ошибка — Высота: Перестроение не выполнено',
+  );
+  assert.equal(parameterBatchError(0, 'Высота', 'Ошибка'), 'Высота: Ошибка');
+  await app.undo();
+  part = app.getDocument() as CadPartDocument;
+  assert.equal(serializeCadDocument(part), beforeBatch, 'undo reverts the single committed batch row');
+  await app.redo();
+
+  const retried = await commitParameterValues(app, [
+    { dimensionId: widthId, value: 80 },
+    { dimensionId: heightId, value: 50 },
+  ]);
+  assert.equal(retried.ok, true);
+  assert.deepEqual(retried.applied, [
+    { dimensionId: widthId, value: 80 },
+    { dimensionId: heightId, value: 50 },
+  ]);
+  part = app.getDocument() as CadPartDocument;
+  assert.deepEqual(
+    [widthId, heightId].map((id) => part.dimensions.find((item) => item.id === id)?.value),
+    [80, 50],
+    'retry commits both rows in order',
+  );
+  app.dispose();
+}
+
 // Store lifecycle: document replacement epoch/close, reset, owner-token cleanup and multiple sessions.
 {
   const { runtime } = makeRuntime();
@@ -255,4 +321,4 @@ assert.equal(disabledActions.get('part.parameters')?.disabledReason, 'Завер
   app.dispose();
 }
 
-console.log('Fusion Parameters helpers PASS (labels/units/validation, core commit/rollback, lifecycle store, registry honesty)');
+console.log('Fusion Parameters helpers PASS (labels/units/validation, core single/batch commit semantics, lifecycle store, registry honesty)');

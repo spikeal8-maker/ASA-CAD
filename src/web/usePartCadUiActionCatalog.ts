@@ -59,6 +59,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
+    : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   return useM2CadUiActions({
     newDocument: async () => { dismissBox(); dismissParameters(); await newDocument(); },
@@ -95,6 +96,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     measure: () => { dismissParameters(); fusionMeasurePanel.toggle(); },
     parameters: () => {
       dismissBox();
+      if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
       if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
       openFusionParameters(workspace.part ?? undefined);
     },

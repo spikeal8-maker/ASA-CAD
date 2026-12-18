@@ -308,6 +308,7 @@ jobs:
           node tests/m3/fusion-parameters-browser.mjs
           node tests/m3/fusion-parameters-circle-lifecycle-browser.mjs
           node tests/m3/fusion-parameters-mobile-browser.mjs
+          node tests/m3/fusion-parameters-exclusion-browser.mjs
 
       - name: Upload Fusion Parameters evidence
         if: always()

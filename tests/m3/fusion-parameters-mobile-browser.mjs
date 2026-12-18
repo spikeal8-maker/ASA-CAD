@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { assertNoPageErrors, createFusionPart, launchFusionBrowser } from './FusionBrowserHarness.mjs';
 import {
-  circleSketch, closeParameters, home, openParameters, outDir, panel, prepareOut,
+  circleSketch, closeParameters, home, openParameters, outDir, panel, prepareOut, saved,
 } from './fusion-parameters-support.mjs';
 
 const eq = assert.deepEqual, ok = assert.ok;
@@ -53,7 +53,7 @@ async function assertLayout(label) {
 
 try {
   await page.goto(home, { waitUntil: 'networkidle' });
-  await createFusionPart(page, 'Fusion Parameters Mobile');
+  const id = await createFusionPart(page, 'Fusion Parameters Mobile');
   // Phone bottom sheets cover the sketch origin; place the circle in the unobstructed upper viewport.
   await circleSketch(page, 12, [0, 100]);
   await openParameters(page, 'sketch', 'ribbon');
@@ -62,8 +62,20 @@ try {
   const input = panel(page).locator('[data-parameter-type="diameter"] input');
   await input.fill('18');
   await panel(page).locator('[data-parameters-apply]').click();
-  await page.waitForFunction(() => document.querySelector('[data-parameter-type="diameter"] input')?.value === '18');
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[data-testid="fusion-parameters-panel"]');
+    const row = root?.querySelector('[data-parameter-type="diameter"]');
+    const valueInput = row?.querySelector('input');
+    return valueInput?.value === '18' && row?.getAttribute('data-parameter-dirty') === 'false'
+      && document.querySelector('.cad-app')?.getAttribute('data-recompute-status') === 'clean';
+  });
   ok(await panel(page).isVisible(), 'Apply keeps the phone dialog open');
+  await page.waitForFunction(() => {
+    const node = [...document.querySelectorAll('[data-sketch-entity-id]')].find(item => item.tagName.toLowerCase() === 'circle');
+    return node && Math.abs(Number(node.getAttribute('r')) - 9) < 0.02;
+  });
+  const edited = await saved(page, id);
+  eq(edited.dimensions.map(d => [d.type, d.value]), [['diameter', 18]], 'phone Apply must commit the diameter');
   await page.screenshot({ path: path.join(outDir, '08-parameters-phone-edited.png') });
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.waitForTimeout(250);

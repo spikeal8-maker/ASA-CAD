@@ -4,13 +4,16 @@ import { focusCadEditor } from '../CadKeyboardHandler';
 import { action } from './liveActions';
 import {
   buildFusionParameterModel, formatParameterInput, parameterValueError, parseParameterInput,
-  type FusionParameterGroup, type FusionParameterRow,
+  type FusionParameterRow,
 } from './FusionParametersModel';
 import {
   closeFusionParameters, getFusionParametersHostFor, resetFusionParametersForDocument,
   subscribeFusionParameters, type FusionParametersHostSnapshot,
 } from './FusionParametersStore';
-import { commitParameterValue } from './FusionParametersCommit';
+import { commitParameterValue, commitParameterValues, parameterBatchError } from './FusionParametersCommit';
+import {
+  FusionParametersFooter, FusionParametersMessages, FusionParametersRows, type FusionParameterRowState,
+} from './FusionParametersRows';
 import { LiveIcon } from './LiveIcon';
 import './FusionParametersPanel.css';
 
@@ -18,14 +21,6 @@ interface Props {
   document: Readonly<CadDocument> | null;
   workspace?: 'solid' | 'sketch';
   activeCommand?: string | null;
-}
-
-interface RowState {
-  row: FusionParameterRow;
-  text: string;
-  parsed: number;
-  error: string | null;
-  dirty: boolean;
 }
 
 export function FusionParametersPanel({ document: doc, workspace = 'solid', activeCommand = null }: Props) {
@@ -65,7 +60,7 @@ function ParametersDialog({ host, part, workspace }: {
   const model = buildFusionParameterModel(part);
   const working = busy || host.state.mode === 'rebuilding' || host.state.recompute.status === 'running';
 
-  const stateFor = (row: FusionParameterRow): RowState => {
+  const stateFor = (row: FusionParameterRow): FusionParameterRowState => {
     const hasDraft = Object.prototype.hasOwnProperty.call(drafts, row.dimensionId);
     const text = hasDraft ? drafts[row.dimensionId] : formatParameterInput(row.value);
     const parsed = parseParameterInput(text);
@@ -178,19 +173,29 @@ function ParametersDialog({ host, part, workspace }: {
     setStatusError(null);
     setStatusNote(null);
     try {
-      let completed = 0;
-      for (const item of pending) {
-        const result = await commitParameterValue(host.app, item.row.dimensionId, item.parsed);
-        if (!result.ok) {
-          setStatusError(`${item.row.label}: ${result.error ?? 'Не удалось изменить размер'}`);
-          return;
-        }
+      const result = await commitParameterValues(
+        host.app,
+        pending.map((item) => ({ dimensionId: item.row.dimensionId, value: item.parsed })),
+      );
+      if (result.applied.length > 0) {
+        const appliedIds = new Set(result.applied.map((item) => item.dimensionId));
         setDrafts((previous) => {
           const next = { ...previous };
-          delete next[item.row.dimensionId];
+          for (const id of appliedIds) delete next[id];
           return next;
         });
-        completed += 1;
+      }
+      if (!result.ok) {
+        const failedRow = result.failed
+          ? pending.find((item) => item.row.dimensionId === result.failed!.edit.dimensionId)?.row
+          : null;
+        setStatusError(parameterBatchError(
+          result.applied.length,
+          failedRow?.label ?? result.failed?.edit.dimensionId ?? 'Размер',
+          result.failed?.error ?? 'Не удалось изменить размер',
+        ));
+        restoreEditorFocus();
+        return;
       }
       if (closeAfter) {
         busyRef.current = false;
@@ -200,9 +205,9 @@ function ParametersDialog({ host, part, workspace }: {
         return;
       }
       const first = pending[0];
-      setStatusNote(completed === 1
+      setStatusNote(result.applied.length === 1
         ? `${first.row.label}: ${formatParameterInput(first.parsed)} ${first.row.unit}`
-        : `Изменено размеров: ${completed}`);
+        : `Изменено размеров: ${result.applied.length}`);
       restoreEditorFocus();
     } catch (caught) {
       setStatusError(caught instanceof Error ? caught.message : String(caught));
@@ -229,61 +234,12 @@ function ParametersDialog({ host, part, workspace }: {
         data-parameters-close disabled={working} onClick={cancel}>×</button>
     </header>
     <div className="live-fusion-parameters-body">
-      {model.groups.length === 0 ? (
-        <div className="live-fusion-parameters-empty" role="status" data-parameters-empty="true">
-          В детали пока нет управляющих размеров. Создайте эскиз с размерами (например, прямоугольник или окружность),
-          чтобы изменять их здесь.
-        </div>
-      ) : model.groups.map((group: FusionParameterGroup) => (
-        <section className="live-fusion-parameters-group" key={group.sketchId || 'unowned'} data-parameter-group={group.sketchId || 'unowned'}>
-          <h4><span>{group.sketchName}</span>{group.sketchSupport && <small>{group.sketchSupport}</small>}</h4>
-          {group.rows.map((row) => {
-            const state = rowStates.find((item) => item.row.dimensionId === row.dimensionId)!;
-            const first = model.rows[0]?.dimensionId === row.dimensionId;
-            return <div className="live-fusion-parameters-row" key={row.dimensionId} data-parameter-row={row.dimensionId}
-              data-parameter-type={row.type} data-parameter-unit={row.unit} data-parameter-label={row.label}
-              data-parameter-dirty={state.dirty ? 'true' : 'false'}>
-              <div className="live-fusion-parameters-label">
-                <span>{row.label}</span>
-                <small>{row.typeLabel}</small>
-              </div>
-              <div className="live-fusion-parameters-field">
-                <input ref={first ? firstInput : undefined} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
-                  aria-label={`Значение: ${row.label} (${row.sketchName})`} aria-invalid={state.error ? 'true' : 'false'}
-                  aria-describedby={state.error ? 'fusion-parameters-error' : undefined}
-                  data-parameter-input={row.dimensionId} data-dimension-id={row.dimensionId}
-                  value={state.text} disabled={working}
-                  onChange={(event) => changeDraft(row.dimensionId, event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    void commitRow(row);
-                  }} />
-                <small>{row.unit}</small>
-              </div>
-            </div>;
-          })}
-        </section>
-      ))}
-      {error && <p id="fusion-parameters-error" role="alert" className="live-fusion-parameters-error" data-parameters-error>{error}</p>}
-      {!error && (working || statusNote) && (
-        <p role="status" className="live-fusion-parameters-status" data-parameters-message="true">
-          {working ? 'Перестроение…' : statusNote}
-        </p>
-      )}
-      <p className="live-fusion-parameters-hint">
-        Показаны управляющие размеры документа. Изменения применяются через ядро ASA-CAD и перестраивают модель.
-        Переменные и выражения пока не поддерживаются.
-      </p>
+      <FusionParametersRows model={model} rowStates={rowStates} working={working} firstInput={firstInput}
+        onChange={changeDraft} onCommit={(row) => { void commitRow(row); }} />
+      <FusionParametersMessages error={error} working={working} statusNote={statusNote} />
     </div>
-    <footer>
-      <small>{model.rows.length > 0 ? `Размеров: ${model.rows.length}` : 'Нет размеров'}</small>
-      <button type="button" data-parameters-apply disabled={working || anyInvalid || changedRows.length === 0}
-        onClick={() => { void commitAll(false); }}>Применить</button>
-      <button type="button" className="live-commit" data-parameters-ok disabled={working || anyInvalid}
-        onClick={() => { void commitAll(true); }}>ОК</button>
-      <button type="button" data-parameters-cancel disabled={working} onClick={cancel}>Отмена</button>
-    </footer>
+    <FusionParametersFooter count={model.rows.length} working={working} invalid={anyInvalid}
+      canApply={changedRows.length > 0} onApply={() => { void commitAll(false); }}
+      onOk={() => { void commitAll(true); }} onCancel={cancel} />
   </section>;
 }
