@@ -1374,24 +1374,22 @@
                 "panel",
                 "promoted"
               ],
-              "asaCommandId": null,
-              "asaRelatedCommandIds": [
-                "sketch.fillet"
-              ],
-              "implementationStatus": "planned",
+              "asaCommandId": "sketch.fillet",
+              "asaRelatedCommandIds": [],
+              "implementationStatus": "implemented",
               "inFirstProfile": true,
               "browserAcceptance": "not_tested",
               "scenarios": [
                 "Q09"
               ],
               "nextTask": "X05",
-              "note": "sketch.fillet — planned; X05 — Sketch Fillet и Chamfer",
-              "bindingKind": "unbound",
+              "note": "direct dispatch: sketchNativeActions[\"FilletSketchCmd\"]=\"sketch.fillet\"; запуск itemAction->run (SketchRibbon.invoke); панель радиуса и предпросмотра, выбор двух отрезков; X05 — Sketch Fillet",
+              "bindingKind": "direct_command",
               "bindingEvidence": {
-                "sha": "93c781c52b5985d681f3a1177256d15b217c1616",
+                "sha": "682c80f615822b905eaa9568cd273ae42a449c50",
                 "path": "src/web/fusion/sketchCommands.ts",
                 "symbol": "sketchNativeActions",
-                "note": "sketch.fillet — planned (command-registry.v1.json); UI-подключения нет"
+                "note": "FilletSketchCmd -> 'sketch.fillet'"
               }
             },
             {

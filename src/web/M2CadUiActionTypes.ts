@@ -13,6 +13,7 @@ export interface M2CadUiActionHandlers {
   trimSketch?(): void | Promise<void>;
   extendSketch?(): void | Promise<void>;
   offset?(): void | Promise<void>;
+  filletSketch?(): void | Promise<void>;
   deleteSketchEntity(): void | Promise<void>;
   constructionToggle(): void | Promise<void>;
   horizontalConstraint(): void | Promise<void>;
@@ -85,6 +86,7 @@ export interface M2CadUiActionState {
   canExtendSketch?: boolean; extendDisabledReason?: string;
   trimActive?: boolean; extendActive?: boolean;
   canOffsetSketch?: boolean; offsetDisabledReason?: string;
+  canFilletSketch?: boolean; filletDisabledReason?: string; filletActive?: boolean;
   canHoleWizard?: boolean;
   holeWizardDisabledReason?: string;
 }

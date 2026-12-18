@@ -13,7 +13,6 @@ import {lineMenuState} from './MarkingMenuLine';
 type Props={x:number;y:number;workspace?:'solid'|'sketch';selectionContext?:boolean;activeCommand?:string|null;commit:()=>void|Promise<unknown>;cancel:()=>void;close:()=>void};
 type Slot={label:string;id?:string;native?:string;callback?:()=>void;enabled?:boolean;icon:string;submenu?:boolean;contextGlyph?:ContextGlyphName};
 
-/** The radial and list delegate to the same product actions as the ribbon. */
 export function MarkingMenu(p:Props){
  const [sketch,setSketch]=useState(false),[commandsOpen,setCommandsOpen]=useState(false);
  const ref=useRef<HTMLDivElement>(null);
@@ -35,16 +34,7 @@ export function MarkingMenu(p:Props){
   {label:'Удалить',id:'sketch.entity.delete',icon:'sketch.entity.delete'},
  ];
  const dimension=editingSketch?contextualDimension(id=>action(id)!):null;
- const sketchSlots:Slot[]=[
-  {label:'Завершить эскиз',id:'sketch.finish',icon:'sketch.finish'},
-  {label:'Прямоугольник',id:'sketch.rectangle',icon:'sketch.rectangle'},
-  {label:editingSketch?'Сплайн по точкам':'Сплайн',icon:editingSketch?'sketch.native.DrawSpline':'sketch.line',enabled:false},
-  {label:'Проецировать',icon:editingSketch?'sketch.native.ProjectNewCmd':'SketchCreate',enabled:false},
-  {label:'Отрезок',id:'sketch.line',icon:'sketch.line'},
-  {label:'Смещение',id:'sketch.offset',icon:editingSketch?'sketch.native.Offset':'sketch.line'},
-  {label:'Размер эскиза',id:dimension?.id??'dimension.linear',icon:'dimension.linear'},
-  {label:editingSketch?'Окружность по центру':'Окружность',id:'sketch.circle',icon:'sketch.circle'},
- ];
+ const sketchSlots:Slot[]=[{label:'Завершить эскиз',id:'sketch.finish',icon:'sketch.finish'},{label:'Прямоугольник',id:'sketch.rectangle',icon:'sketch.rectangle'},{label:editingSketch?'Сплайн по точкам':'Сплайн',icon:editingSketch?'sketch.native.DrawSpline':'sketch.line',enabled:false},{label:'Проецировать',icon:editingSketch?'sketch.native.ProjectNewCmd':'SketchCreate',enabled:false},{label:'Отрезок',id:'sketch.line',icon:'sketch.line'},{label:'Смещение',id:'sketch.offset',icon:editingSketch?'sketch.native.Offset':'sketch.line'},{label:'Скругление',id:'sketch.fillet',icon:'FilletSketchCmd'},{label:'Размер эскиза',id:dimension?.id??'dimension.linear',icon:'dimension.linear'},{label:editingSketch?'Окружность по центру':'Окружность',id:'sketch.circle',icon:'sketch.circle'}];
  const resolve=(slot:Slot)=>slot.id?action(slot.id):slot.native?forNative(slot.native):null;
  const enabled=(slot:Slot)=>slot.enabled??(slot.native==='FusionHoleCommand'?holeWizard.snapshot().eligible&&holeWizard.snapshot().stage==='idle':!!resolve(slot)?.enabled);
  const execute=(slot:Slot)=>{
@@ -53,9 +43,7 @@ export function MarkingMenu(p:Props){
   if(slot.native==='FusionHoleCommand'){choose(()=>{holeWizard.start();});return;}
   choose(()=>slot.callback?slot.callback():run(resolve(slot)!.id));
  };
- const legacyPositions=[[0,-102],[105,-66],[127,-29],[108,8],[0,44],[-112,8],[-133,-29],[-107,-66]];
- const nativePositions=[[0,-68],[80,-32],[91,0],[80,32],[0,68],[-84,32],[-91,0],[-68,-32]];
- const nativeSketchPositions=[[0,0],[102,36],[119,68],[73,100],[0,136],[-67,100],[-125,68],[-114,36]];
+ const legacyPositions=[[0,-102],[105,-66],[127,-29],[108,8],[0,44],[-112,8],[-133,-29],[-107,-66],[72,-110]],nativePositions=[[0,-68],[80,-32],[91,0],[80,32],[0,68],[-84,32],[-91,0],[-68,-32]],nativeSketchPositions=[[0,0],[102,36],[119,68],[73,100],[0,136],[-67,100],[-125,68],[-114,36],[150,8]];
  const positions=editingSketch?(sketch?nativeSketchPositions:nativePositions):legacyPositions;
  const origin=editingSketch?sketchOrigin:{left:Math.max(195,Math.min(innerWidth-195,p.x)),top:Math.max(240,Math.min(innerHeight-445,p.y))};
  const listTop=editingSketch?89:68;

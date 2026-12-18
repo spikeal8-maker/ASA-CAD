@@ -9,6 +9,7 @@ import { registerFusionBoxApplication } from './fusion/FusionBox';
 import { registerFusionOffsetApplication } from './fusion/FusionOffset';
 import { registerFusionParametersApplication } from './fusion/FusionParametersStore';
 import { registerFusionTrimExtendApplication } from './fusion/FusionTrimExtend';
+import { registerFusionSketchFilletApplication } from './fusion/FusionSketchFillet';
 
 /** The single document, runtime and history owner survives presentation changes. */
 export function useCadApplicationSession() {
@@ -25,7 +26,8 @@ export function useCadApplicationSession() {
     const unregisterOffset = registerFusionOffsetApplication(app);
     const unregisterParameters = registerFusionParametersApplication(app);
     const unregisterTrimExtend = registerFusionTrimExtendApplication(app);
-    return () => { unregisterParameters(); unregisterTrimExtend(); unregisterMeasurement(); unregisterBox(); unregisterOffset(); unsubscribe(); app.dispose(); };
+    const unregisterSketchFillet = registerFusionSketchFilletApplication(app);
+    return () => { unregisterParameters(); unregisterSketchFillet(); unregisterTrimExtend(); unregisterMeasurement(); unregisterBox(); unregisterOffset(); unsubscribe(); app.dispose(); };
   }, [app, runtime]);
   return { route, initialDocument, runtime, app, revisionToken };
 }
