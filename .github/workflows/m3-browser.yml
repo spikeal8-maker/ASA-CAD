@@ -306,6 +306,7 @@ jobs:
         run: |
           node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/sketch-offset.ts
           node tests/m3/fusion-sketch-offset-browser.mjs
+          node tests/m3/fusion-sketch-offset-panels-browser.mjs
 
       - name: Upload Fusion sketch Offset evidence
         if: always()

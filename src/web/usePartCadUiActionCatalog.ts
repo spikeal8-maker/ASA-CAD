@@ -3,7 +3,7 @@ import type { CadUiActionExecutor } from './CadUiAction';
 import { fusionMeasurePanel } from './fusion/FusionMeasureState';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
-import { getFusionOffsetStateFor, openFusionOffset, subscribeFusionOffset } from './fusion/FusionOffset';
+import { closeFusionOffset, getFusionOffsetStateFor, openFusionOffset, subscribeFusionOffset } from './fusion/FusionOffset';
 import { holeWizard } from './fusion/HoleWizard';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
@@ -73,6 +73,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : offsetState.open ? 'Смещение уже открыто'
     : undefined;
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
+  const dismissOffset = () => closeFusionOffset(workspace.part ?? null);
   return useM2CadUiActions({
     newDocument: async () => { dismissBox(); await newDocument(); },
     open: async () => { dismissBox(); await open(); },
@@ -84,6 +85,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     arc: workspace.beginArc,
     offset: () => {
       if (workspace.activeSketchId && workspace.selectedSketchEntityId) {
+        if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
         openFusionOffset(workspace.activeSketchId, workspace.selectedSketchEntityId);
       }
     },
@@ -110,7 +112,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
-    measure: () => fusionMeasurePanel.toggle(),
+    measure: () => { dismissOffset(); fusionMeasurePanel.toggle(); },
     box: () => openFusionBox(workspace.part ?? undefined),
     holeSimple: () => { holeWizard.start('simple'); },
     holeCounterbore: () => { holeWizard.start('counterbore'); },
