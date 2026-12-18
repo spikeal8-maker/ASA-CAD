@@ -17,6 +17,7 @@ export interface ComponentPlacement { name: string; source: CadDocumentReference
 
 export type CadSketchPointName = 'a' | 'b' | 'c';
 export type CadSketchOffsetSide = 'left' | 'right' | 'inside' | 'outside';
+export type CadRevolveAxis = 'horizontal' | 'vertical' | { entityId: CadSketchEntityId };
 
 export interface CadSketchCommandReference {
   entityId: CadSketchEntityId;
@@ -66,6 +67,8 @@ export type CadCommandId =
   | 'feature.box'
   | 'feature.extrude'
   | 'feature.cutExtrude'
+  | 'feature.revolve'
+  | 'feature.cutRevolve'
   | 'feature.fillet'
   | 'feature.chamfer'
   | 'feature.shell'
@@ -255,6 +258,18 @@ export interface CadCommandMap {
     coneAngle?: number;
     entryPosition?: number;
     distance?: number;
+  };
+  'feature.revolve': {
+    sketchId: CadSketchId;
+    angle: number;
+    axis: CadRevolveAxis;
+    reverse?: boolean;
+  };
+  'feature.cutRevolve': {
+    sketchId: CadSketchId;
+    angle: number;
+    axis: CadRevolveAxis;
+    reverse?: boolean;
   };
   'feature.fillet': {
     references: CadStableReferenceId[];

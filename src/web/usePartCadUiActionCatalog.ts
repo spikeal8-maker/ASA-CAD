@@ -10,6 +10,7 @@ import { holeWizard } from './fusion/HoleWizard';
 import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
+import { useRevolveUiCatalog } from './RevolveUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
 
 type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
@@ -52,42 +53,43 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     useFusionBoxHoleCatalog(workspace, editorMode);
   const offsetCatalog = useFusionOffsetCatalog(workspace, editorMode);
   const trimExtend = useFusionTrimExtendCatalog(workspace, editorMode);
-  const shellCatalog = useFusionShellCatalog(workspace, editorMode,
+  const shl = useFusionShellCatalog(workspace, editorMode,
     holeState.stage !== 'idle' ? 'Завершите мастер отверстий' : undefined);
   const closeBox = () => closeFusionBox(workspace.part ?? undefined);
-  const closeOffset = offsetCatalog.dismiss;
-  const closeParams = () => closeFusionParameters(workspace.part ?? undefined);
-  const closeShell = shellCatalog.dismiss;
+  const of = offsetCatalog.dismiss;
+  const pr = () => closeFusionParameters(workspace.part ?? undefined);
+  const shut = shl.dismiss;
   const chamfer = useFusionChamferCatalog(workspace, editorMode);
   const closeTrim = trimExtend.dismiss;
   const resetUi = () => {
-    closeBox(); closeOffset(); closeTrim();
+    closeBox(); of(); closeTrim();
     if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
     if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
   };
   const hole = (kind: 'simple' | 'counterbore' | 'countersink') => {
-    closeParams(); closeShell(); closeTrim(); holeWizard.start(kind);
+    pr(); shut(); closeTrim(); holeWizard.start(kind);
   };
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
+  const rv = useRevolveUiCatalog(workspace, editorMode);
   const closing = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
     closeTrim();
-    closeShell();
+    shut();
     return fn(...args);
   };
   const toggleTrimExtend = (tool: 'trim' | 'extend') => {
     if (!workspace.activeSketchId || workspace.activeCommand) return;
-    closeParams();
-    closeOffset();
-    closeShell();
+    pr();
+    of();
+    shut();
     if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
     trimExtend.toggle(tool);
   };
   return useM2CadUiActions({
-    newDocument: async () => { closeBox(); closeParams(); closeShell(); closeTrim(); await newDocument(); },
-    open: async () => { closeBox(); closeParams(); closeShell(); closeTrim(); await open(); },
+    newDocument: async () => { closeBox(); pr(); shut(); closeTrim(); await newDocument(); },
+    open: async () => { closeBox(); pr(); shut(); closeTrim(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
     createSketch: closing(workspace.beginCreateSketch),
     line: closing(workspace.beginLine),
@@ -98,9 +100,9 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extendSketch: () => toggleTrimExtend('extend'),
     offset: () => {
       closeTrim();
-      closeShell();
+      shut();
       if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
-      closeParams();
+      pr();
       if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
       offsetCatalog.open();
     },
@@ -126,12 +128,14 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     finishSketch: closing(workspace.finishSketch),
     extrude: closing(workspace.extrude.begin),
     cutExtrude: closing(workspace.beginCut),
+    revolve: closing(rv.revolve),
+    cutRevolve: closing(rv.cutRevolve),
     fillet: closing(workspace.beginFillet),
     chamfer: chamfer.begin,
-    measure: () => { closeParams(); closeOffset(); closeShell(); closeTrim(); fusionMeasurePanel.toggle(); },
-    parameters: () => { closeShell(); resetUi(); openFusionParameters(workspace.part ?? undefined); },
-    box: () => { closeShell(); closeParams(); closeTrim(); openFusionBox(workspace.part ?? undefined); },
-    shell: () => { closeParams(); resetUi(); shellCatalog.open(); },
+    measure: () => { pr(); of(); shut(); closeTrim(); fusionMeasurePanel.toggle(); },
+    parameters: () => { shut(); resetUi(); openFusionParameters(workspace.part ?? undefined); },
+    box: () => { shut(); pr(); closeTrim(); openFusionBox(workspace.part ?? undefined); },
+    shell: () => { pr(); resetUi(); shl.open(); },
     holeSimple: () => hole('simple'),
     holeCounterbore: () => hole('counterbore'),
     holeCountersink: () => hole('countersink'),
@@ -171,6 +175,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrudeDisabledReason: workspace.extrude.disabledReason,
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
+    ...rv.state,
     canFillet: workspace.canFillet,
     canChamfer: chamfer.canChamfer,
     chamferDisabledReason: chamfer.chamferDisabledReason,
@@ -178,8 +183,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     parametersDisabledReason,
     canBox: !boxDisabledReason,
     boxDisabledReason,
-    canShell: !shellCatalog.shellDisabledReason,
-    shellDisabledReason: shellCatalog.shellDisabledReason,
+    canShell: !shl.shellDisabledReason,
+    shellDisabledReason: shl.shellDisabledReason,
     canTrimSketch: !trimExtend.trimDisabledReason,
     trimDisabledReason: trimExtend.trimDisabledReason,
     trimActive: trimExtend.state.tool === 'trim' && trimExtend.state.sketchId === workspace.activeSketchId,

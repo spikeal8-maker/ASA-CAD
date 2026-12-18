@@ -6,12 +6,12 @@ import { FusionShellPanel } from './FusionShellPanel';
 import { addFusionShellPick, getFusionShellStateFor, subscribeFusionShell } from './FusionShell';
 
 /** Shell face picking/cloning and the Shell panel slot kept out of the large LiveMain owner. */
-export function useFusionShellScene(
+export function useShellScene(
   part: CadPartDocument | null,
   p: CadShellMainProps,
-  modelProps: PartModelStageProps | null,
   sketchMode: boolean,
 ) {
+  const modelProps = React.isValidElement<PartModelStageProps>(p.modelContent) ? p.modelContent.props : null;
   const shellState = useSyncExternalStore(
     subscribeFusionShell,
     () => getFusionShellStateFor(part),

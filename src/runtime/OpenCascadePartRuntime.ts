@@ -4,6 +4,7 @@ import type { CadFeatureId, CadSketchId } from '../contracts/ids';
 import { profilePrism } from './OpenCascadeProfileSolid';
 import { buildSketchProfile, CadSketchProfileError, type CadSketchProfile } from '../application/SketchProfile';
 import { evaluateEdgeBlend } from './OpenCascadeEdgeBlend';
+import { evaluateRevolveFeature } from './OpenCascadeRevolve';
 import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
 import { evaluateShellFeature } from './OpenCascadeShellFeature';
 import type {
@@ -122,6 +123,11 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       case 'cut-extrude':
         if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
         return this.evaluateCutExtrude(part, feature, currentShape);
+      case 'revolve':
+        return evaluateRevolveFeature(this.oc, part, feature, currentShape, this.featureShapes, false);
+      case 'cut-revolve':
+        if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
+        return evaluateRevolveFeature(this.oc, part, feature, currentShape, this.featureShapes, true);
       case 'fillet':
       case 'chamfer':
         if (!currentShape) throw new Error(`${feature.name}: ${feature.type} has no target body`);
@@ -144,8 +150,6 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const reverse = Boolean(feature.parameters.reverse);
     const start = symmetric ? -distance / 2 : reverse ? -distance : 0;
     const prism = profilePrism(this.oc, profile, frame, start, distance);
-    // A subsequent extrude is an additive feature: it unions with the existing
-    // body instead of replacing it (KOMPAS «Элемент выдавливания» = add).
     if (!currentShape) return prism;
     const operation = new this.oc.BRepAlgoAPI_Fuse_3(currentShape, prism, new this.oc.Message_ProgressRange_1());
     operation.Build(new this.oc.Message_ProgressRange_1());
