@@ -21,15 +21,17 @@ import { createCadId } from '../contracts/ids';
 import type { CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeRequest } from '../contracts/runtime';
 import { errorResult, recomputeOutcome, recomputeFailure, supersededResult } from './CadCommandOutcome';
 import {
+  applySketchGrowthCommand,
   getSketchGrowthCommandAvailability,
+  isSketchGrowthCommand,
   isSketchGrowthCommandId,
 } from './commands/SketchCommandHandlers';
 
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
 import {needsCore} from './commands/DrawingChange';
 import { editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
-import { featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
-import { applyDocumentCommandTo } from './CadDocumentCommands';
+import { applyFeature, featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
+import { applyDocumentEditCommandTo } from './CadDocumentEditApply';
 import { planRollbackDiscard, recordRollbackFrame, type CadLastRollback } from './CadHistoryFrames';
 
 function cloneDocument<T extends CadDocument>(document: T): T {
@@ -289,7 +291,10 @@ export class CadApplicationImpl implements CadApplication {
   }
 
   private applyDocumentCommand(command: Exclude<CadCommand, { id: 'document.rebuild' }>): CadCommandResult {
-    return applyDocumentCommandTo(this.document, command, this.drawingSolver);
+    if (isEdit(command)) return applyDocumentEditCommandTo(this.document, command, this.drawingSolver);
+    const part = this.requirePart();
+    if (isSketchGrowthCommand(command)) return applySketchGrowthCommand(part, command);
+    return applyFeature(part, command);
   }
 
   private async recompute(): Promise<CadCommandResult> {
