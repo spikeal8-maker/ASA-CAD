@@ -3,16 +3,19 @@ import { validateHoleModifier } from '../../contracts/holeModifier';
 import { analyzeSketchProfile } from '../SketchProfile';
 import type { CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
 import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFeature';
+import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.fillet' | 'feature.chamfer';
+type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer';
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
   if (id === 'feature.box') return boxAvailability(part);
   switch (id) {
     case 'feature.extrude':
     case 'feature.cutExtrude':
+    case 'feature.revolve':
+    case 'feature.cutRevolve':
       return part.sketches.length > 0
         ? { enabled: true }
         : { enabled: false, reason: 'A sketch/profile is required' };
@@ -111,6 +114,10 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       });
       return { ok: true, changed: true, createdIds: [id] };
     }
+
+    case 'feature.revolve':
+    case 'feature.cutRevolve':
+      return applyRevolveFeature(part, command);
 
     case 'feature.fillet': {
       if (command.payload.radius <= 0) throw new Error('Fillet radius must be positive');
