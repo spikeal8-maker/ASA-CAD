@@ -81,9 +81,12 @@ try {
   for (const r of metrics.grid) {
     const probe = probes.find(p => p.name === r.name);
     assert.ok(r.count >= Math.round(probe.w * probe.h * .8), `${r.name}: neutral grid sample area ${r.count}`);
-    // Subtle neutral gray lines remain visible on the white canvas.
-    assert.ok(r.p01 >= 195 && r.p01 <= 230, `${r.name}: grid line luminance ${r.p01}`);
-    assert.ok(r.median >= 242 && r.median <= 252, `${r.name}: grid field median ${r.median}`);
+    // Reference Fusion layout grid: a sparse 10 mm / 50 mm two-level neutral
+    // gray grid on the white field (measured sample-1: p01 224-239, p05 239-245,
+    // median 255). Lines must stay visible without turning into a dense wash.
+    assert.ok(r.p01 >= 220 && r.p01 <= 242, `${r.name}: grid line luminance ${r.p01}`);
+    assert.ok(r.p05 >= 235 && r.p05 <= 250, `${r.name}: grid line body luminance ${r.p05}`);
+    assert.ok(r.median >= 248 && r.median <= 255, `${r.name}: white grid field median ${r.median}`);
     // Constant opacity to the outer extent: no radial fade center -> edge.
     assert.ok(r.p01 <= center.p01 + 4, `${r.name}: outer grid faded (${r.p01} vs center ${center.p01})`);
     assert.ok(r.p05 <= center.p05 + 3, `${r.name}: outer grid lighter (${r.p05} vs center ${center.p05})`);

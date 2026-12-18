@@ -28,10 +28,10 @@ async function landscape(browser) {
   await p.locator('.live-top [data-command-id="part.sketch.create"]').click();
   await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor();
   let x = await layout(p), b = x.b;
-  assert.equal(x.scroll, 0, 'land sheet scroll'); inside(b.par, x.vw, x.vh, 'land par'); assert.ok(b.parFoot && b.parFoot.top >= b.par.top && b.parFoot.bottom <= b.par.bottom + 1, 'land par header');
+  assert.equal(x.scroll, 0, 'land sheet scroll'); inside(b.par, x.vw, x.vh, 'land par'); assert.equal(b.parFoot, null, 'land create prompt has no header');
   S(b.par, b.nav, 'land par/nav'); S(b.par, b.tl, 'land par/tl'); S(b.par, b.toast, 'land par/toast'); noHudOverlap(b, 'land sheet');
   assert.deepEqual(await small(p), [], 'land sheet small');
-  await p.locator('.live-parameters[data-command="part.sketch.create"] > header button[aria-label="Отменить команду"]').click();
+  await p.keyboard.press('Escape');
   await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor({ state: 'detached' });
   await createFusionXYSketch(p); await p.waitForTimeout(200);
   for (const [w, h] of [[844, 390], [844, 521], [768, 600], [568, 521], [568, 320]]) {
@@ -62,10 +62,10 @@ async function xsPhone(browser) {
     await p.locator('.live-top [data-command-id="part.sketch.create"]').click();
     await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor();
     x = await layout(p); b = x.b;
-    assert.equal(x.scroll, 0, `${w}x${h} sheet scroll`); inside(b.par, x.vw, x.vh, `${w}x${h} par`); assert.ok(b.parFoot && b.parFoot.top >= b.par.top && b.parFoot.bottom <= b.par.bottom + 1 && b.par.top >= b.work.top - 1, `${w}x${h} par fit`);
+    assert.equal(x.scroll, 0, `${w}x${h} sheet scroll`); inside(b.par, x.vw, x.vh, `${w}x${h} par`); assert.ok(b.parFoot === null && b.par.top >= b.work.top - 1, `${w}x${h} par fit`);
     S(b.par, b.tree, `${w}x${h} par/tree`); S(b.par, b.cube, `${w}x${h} par/cube`); S(b.par, b.toast, `${w}x${h} par/toast`); S(b.par, b.nav, `${w}x${h} par/nav`); S(b.par, b.tl, `${w}x${h} par/tl`);
     assert.deepEqual(await small(p), [], `${w}x${h} sheet small`);
-    await p.locator('.live-parameters[data-command="part.sketch.create"] > header button[aria-label="Отменить команду"]').click();
+    await p.keyboard.press('Escape');
     await p.locator('.live-parameters[data-command="part.sketch.create"]').waitFor({ state: 'detached' });
   }
   await createFusionXYSketch(p); await p.waitForTimeout(200);
