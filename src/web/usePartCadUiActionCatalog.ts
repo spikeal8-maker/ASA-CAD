@@ -1,8 +1,12 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import type { CadUiActionExecutor } from './CadUiAction';
 import { fusionMeasurePanel } from './fusion/FusionMeasureState';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
+import {
+  closeFusionTrimExtend, getFusionTrimExtendStateFor, hasTrimExtendEligibleEntity,
+  subscribeFusionTrimExtend, syncFusionTrimExtendContext, toggleFusionTrimExtend,
+} from './fusion/FusionTrimExtend';
 import { holeWizard } from './fusion/HoleWizard';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
@@ -54,44 +58,78 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : additiveBox && !additiveBox.enabled ? additiveBox.reason
     : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
+  const trimExtendState = useSyncExternalStore(
+    subscribeFusionTrimExtend,
+    () => getFusionTrimExtendStateFor(workspace.part ?? null),
+    () => getFusionTrimExtendStateFor(workspace.part ?? null),
+  );
+  useEffect(() => {
+    syncFusionTrimExtendContext(workspace.part ?? null, {
+      workspace: workspace.activeWorkspace,
+      activeSketchId: workspace.activeSketchId,
+      activeCommand: workspace.activeCommand,
+    });
+  }, [workspace.part, workspace.activeWorkspace, workspace.activeSketchId, workspace.activeCommand]);
+  const trimDisabledReason = editorMode !== 'fusion' ? 'Обрезка доступна в оболочке Fusion'
+    : !workspace.sketch ? 'Сначала создайте эскиз'
+    : workspace.activeCommand ? 'Завершите текущую операцию'
+    : !hasTrimExtendEligibleEntity(workspace.sketch, 'trim') ? 'Создайте отрезок, окружность или дугу эскиза'
+    : undefined;
+  const extendDisabledReason = editorMode !== 'fusion' ? 'Продление доступно в оболочке Fusion'
+    : !workspace.sketch ? 'Сначала создайте эскиз'
+    : workspace.activeCommand ? 'Завершите текущую операцию'
+    : !hasTrimExtendEligibleEntity(workspace.sketch, 'extend') ? 'Создайте отрезок или дугу эскиза'
+    : undefined;
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
+  const dismissTrimExtend = () => closeFusionTrimExtend(workspace.part ?? undefined);
+  const closing = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
+    dismissTrimExtend();
+    return fn(...args);
+  };
+  const toggleTrimExtend = (tool: 'trim' | 'extend') => {
+    if (!workspace.activeSketchId || workspace.activeCommand) return;
+    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+    toggleFusionTrimExtend(tool, workspace.activeSketchId);
+  };
   return useM2CadUiActions({
-    newDocument: async () => { dismissBox(); await newDocument(); },
-    open: async () => { dismissBox(); await open(); },
+    newDocument: async () => { dismissBox(); dismissTrimExtend(); await newDocument(); },
+    open: async () => { dismissBox(); dismissTrimExtend(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
-    createSketch: workspace.beginCreateSketch,
-    line: workspace.beginLine,
-    rectangle: workspace.beginRectangle,
-    circle: workspace.beginCircle,
-    arc: workspace.beginArc,
-    deleteSketchEntity: ignoreResult(workspace.deleteSelectedSketchEntity),
-    constructionToggle: ignoreResult(workspace.toggleSelectedConstruction),
-    horizontalConstraint: ignoreResult(horizontalConstraint),
-    verticalConstraint: ignoreResult(verticalConstraint),
-    fixedConstraint: ignoreResult(fixedConstraint),
-    coincidentConstraint: ignoreResult(workspace.beginCoincidentConstraint),
-    parallelConstraint: ignoreResult(workspace.beginParallelConstraint),
-    perpendicularConstraint: ignoreResult(workspace.beginPerpendicularConstraint),
-    tangentConstraint: ignoreResult(workspace.beginTangentConstraint),
-    concentricConstraint: ignoreResult(concentricConstraint),
-    equalConstraint: ignoreResult(equalConstraint),
-    symmetricConstraint: ignoreResult(symmetricConstraint),
-    pointOnCurveConstraint: ignoreResult(pointOnCurveConstraint),
-    linearDimension: ignoreResult(workspace.beginLinearDimension),
-    horizontalDimension: ignoreResult(workspace.beginHorizontalDimension),
-    verticalDimension: ignoreResult(workspace.beginVerticalDimension),
-    diameterDimension: ignoreResult(workspace.beginDiameterDimension),
-    radiusDimension: ignoreResult(workspace.beginRadiusDimension),
-    angularDimension: ignoreResult(workspace.beginAngularDimension),
-    finishSketch: workspace.finishSketch,
-    extrude: workspace.extrude.begin,
-    cutExtrude: workspace.beginCut,
-    fillet: workspace.beginFillet,
-    measure: () => fusionMeasurePanel.toggle(),
-    box: () => openFusionBox(workspace.part ?? undefined),
-    holeSimple: () => { holeWizard.start('simple'); },
-    holeCounterbore: () => { holeWizard.start('counterbore'); },
-    holeCountersink: () => { holeWizard.start('countersink'); },
+    createSketch: closing(workspace.beginCreateSketch),
+    line: closing(workspace.beginLine),
+    rectangle: closing(workspace.beginRectangle),
+    circle: closing(workspace.beginCircle),
+    arc: closing(workspace.beginArc),
+    trimSketch: () => toggleTrimExtend('trim'),
+    extendSketch: () => toggleTrimExtend('extend'),
+    deleteSketchEntity: ignoreResult(closing(workspace.deleteSelectedSketchEntity)),
+    constructionToggle: ignoreResult(closing(workspace.toggleSelectedConstruction)),
+    horizontalConstraint: ignoreResult(closing(horizontalConstraint)),
+    verticalConstraint: ignoreResult(closing(verticalConstraint)),
+    fixedConstraint: ignoreResult(closing(fixedConstraint)),
+    coincidentConstraint: ignoreResult(closing(workspace.beginCoincidentConstraint)),
+    parallelConstraint: ignoreResult(closing(workspace.beginParallelConstraint)),
+    perpendicularConstraint: ignoreResult(closing(workspace.beginPerpendicularConstraint)),
+    tangentConstraint: ignoreResult(closing(workspace.beginTangentConstraint)),
+    concentricConstraint: ignoreResult(closing(concentricConstraint)),
+    equalConstraint: ignoreResult(closing(equalConstraint)),
+    symmetricConstraint: ignoreResult(closing(symmetricConstraint)),
+    pointOnCurveConstraint: ignoreResult(closing(pointOnCurveConstraint)),
+    linearDimension: ignoreResult(closing(workspace.beginLinearDimension)),
+    horizontalDimension: ignoreResult(closing(workspace.beginHorizontalDimension)),
+    verticalDimension: ignoreResult(closing(workspace.beginVerticalDimension)),
+    diameterDimension: ignoreResult(closing(workspace.beginDiameterDimension)),
+    radiusDimension: ignoreResult(closing(workspace.beginRadiusDimension)),
+    angularDimension: ignoreResult(closing(workspace.beginAngularDimension)),
+    finishSketch: closing(workspace.finishSketch),
+    extrude: closing(workspace.extrude.begin),
+    cutExtrude: closing(workspace.beginCut),
+    fillet: closing(workspace.beginFillet),
+    measure: () => { dismissTrimExtend(); fusionMeasurePanel.toggle(); },
+    box: closing(() => openFusionBox(workspace.part ?? undefined)),
+    holeSimple: closing(() => { holeWizard.start('simple'); }),
+    holeCounterbore: closing(() => { holeWizard.start('counterbore'); }),
+    holeCountersink: closing(() => { holeWizard.start('countersink'); }),
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -131,6 +169,12 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canFillet: workspace.canFillet,
     canBox: !boxDisabledReason,
     boxDisabledReason,
+    canTrimSketch: !trimDisabledReason,
+    trimDisabledReason,
+    trimActive: trimExtendState.tool === 'trim' && trimExtendState.sketchId === workspace.activeSketchId,
+    canExtendSketch: !extendDisabledReason,
+    extendDisabledReason,
+    extendActive: trimExtendState.tool === 'extend' && trimExtendState.sketchId === workspace.activeSketchId,
     canHoleWizard,
     holeWizardDisabledReason,
   });

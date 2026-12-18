@@ -13,6 +13,8 @@ export interface M2CadUiActionHandlers {
   rectangle(): void | Promise<void>;
   circle(): void | Promise<void>;
   arc(): void | Promise<void>;
+  trimSketch?(): void | Promise<void>;
+  extendSketch?(): void | Promise<void>;
   deleteSketchEntity(): void | Promise<void>;
   constructionToggle(): void | Promise<void>;
   horizontalConstraint(): void | Promise<void>;
@@ -78,6 +80,9 @@ export interface M2CadUiActionState {
   canFillet: boolean;
   canBox: boolean;
   boxDisabledReason?: string;
+  canTrimSketch?: boolean; trimDisabledReason?: string;
+  canExtendSketch?: boolean; extendDisabledReason?: string;
+  trimActive?: boolean; extendActive?: boolean;
   canHoleWizard?: boolean;
   holeWizardDisabledReason?: string;
 }
@@ -86,8 +91,11 @@ function binding(
   execute: () => void | Promise<void>,
   enabled = true,
   disabledReason?: string,
+  checked?: boolean,
 ): CadUiActionBinding {
-  return { execute, enabled, disabledReason };
+  return checked === undefined
+    ? { execute, enabled, disabledReason }
+    : { execute, enabled, disabledReason, checked };
 }
 
 /** Permanent execution/enablement bindings shared by desktop, mobile and search. */
@@ -116,6 +124,12 @@ export function createM2CadUiActionBindings(
     'sketch.rectangle': binding(handlers.rectangle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.circle': binding(handlers.circle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.arc': binding(handlers.arc, state.hasSketch, 'Сначала создайте эскиз'),
+    'sketch.trim': handlers.trimSketch
+      ? binding(handlers.trimSketch, !!state.canTrimSketch, state.trimDisabledReason ?? 'Обрезка недоступна', !!state.trimActive)
+      : binding(() => {}, false, state.trimDisabledReason ?? 'Обрезка недоступна'),
+    'sketch.extend': handlers.extendSketch
+      ? binding(handlers.extendSketch, !!state.canExtendSketch, state.extendDisabledReason ?? 'Продление недоступно', !!state.extendActive)
+      : binding(() => {}, false, state.extendDisabledReason ?? 'Продление недоступно'),
     'sketch.entity.delete': binding(handlers.deleteSketchEntity, state.hasSketchEntitySelection, 'Выберите элемент эскиза'),
     'sketch.construction': binding(handlers.constructionToggle, state.canToggleConstruction, 'Select a Sketch Line'),
     'constraint.horizontal': binding(handlers.horizontalConstraint, state.canApplyOrientationConstraint, lineConstraintReason),

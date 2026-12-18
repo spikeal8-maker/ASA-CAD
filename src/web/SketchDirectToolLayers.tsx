@@ -18,6 +18,7 @@ import { SketchSymmetryInteractionLayer } from './viewport/SketchSymmetryInterac
 import { SketchPointOnCurveInteractionLayer } from './viewport/SketchPointOnCurveInteractionLayer';
 import type { SketchOverlayModel } from './viewport/SketchOverlayModel';
 import type { SketchDisplayFrame, SketchViewportState } from './viewport/SketchViewportGeometry';
+import { FusionTrimExtendLayer } from './fusion/FusionTrimExtendLayer';
 
 export interface SketchDirectToolLayersProps {
   model: SketchOverlayModel | null;
@@ -53,6 +54,13 @@ export function SketchDirectToolLayers(props: SketchDirectToolLayersProps) {
   };
   return (
     <>
+      <FusionTrimExtendLayer
+        model={props.model}
+        frame={props.frame}
+        viewportState={props.viewportState}
+        onViewportStateChange={props.onViewportStateChange}
+        activeCommand={props.activeCommand}
+      />
       <SketchLineInteractionLayer
         {...common}
         active={props.activeCommand === 'sketch.line'}

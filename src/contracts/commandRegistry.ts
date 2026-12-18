@@ -19,6 +19,8 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'sketch.line',
   'sketch.rectangle',
   'sketch.circle',
+  'sketch.trim',
+  'sketch.extend',
   'sketch.construction',
   'sketch.finish',
   'constraint.coincident',

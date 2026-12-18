@@ -13,6 +13,7 @@ type NativeControl = {id:string;type:string;commandDefinition?:{id:string;name:s
 export const sketchNativeActions:Readonly<Record<string,string>> = {
  DrawPolyline:'sketch.line',ShapeRectangleTwoPoint:'sketch.rectangle',CircleCenterRadius:'sketch.circle',ArcCenterTwoPoint:'sketch.arc',SketchStop:'sketch.finish',MeasureCommand:'part.measure',
  ConstraintCoincident:'constraint.coincident',ConstraintTangent:'constraint.tangent',ConstraintEqual:'constraint.equal',ConstraintParallel:'constraint.parallel',ConstraintPerpendicular:'constraint.perpendicular',ConstraintFix:'constraint.fixed',ConstraintConcentric:'constraint.concentric',ConstraintSymmetry:'constraint.symmetric',
+ TrimSketchCmd:'sketch.trim',ExtendSketchCmd:'sketch.extend',
 };
 
 export const sketchLabels:Readonly<Record<string,string>> = {
