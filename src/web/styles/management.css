@@ -43,7 +43,7 @@
 .tree-row.bold .tree-label { font-weight: 650; }
 .tree-row.muted { color: #8b929b; }
 .tree-sketch-branch { min-width: 0; }
-.tree-sketch-header { gap: 0; padding-inline-end: 5px; }
+.tree-sketch-header { gap: 0; padding-inline-end: 5px; min-width: 0; overflow: hidden; }
 .tree-sketch-header.selected { background: #dce9f8; }
 .tree-sketch-select {
   flex: 1 1 auto;
@@ -59,16 +59,19 @@
   cursor: pointer;
 }
 .tree-sketch-select:hover, .tree-sketch-select:focus-visible { background: #e4edf9; }
-.tree-sketch-select .tree-label { min-width: 0; }
+.tree-sketch-select .tree-label { flex: 1 1 auto; min-width: 0; }
 .tree-sketch-edit {
   flex: 0 0 auto;
-  min-height: 26px;
-  padding: 0 7px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 3px;
   background: white;
   color: #1f6690;
-  font-size: 10.5px;
   cursor: pointer;
 }
 .tree-sketch-edit:hover, .tree-sketch-edit:focus-visible { background: #e9f4fa; }

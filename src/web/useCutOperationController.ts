@@ -2,6 +2,7 @@ import type { CadCommandMap } from '../contracts/commands';
 import type { CadViewportPick } from '../contracts/render';
 import { cutAvailability } from './PartFeatureAvailability';
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
+import { resolveEffectivePartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 import { cutExtrudeOptionStore, cutExtrudeValidation, useCutExtrudeOptions } from './CutExtrudeOptions';
 import { holeWizard } from './fusion/HoleWizard';
 import type { ExtrudeOperationControllerOptions } from './useExtrudeOperationController';
@@ -21,9 +22,13 @@ export function useCutOperationController(options: CutOperationOptions) {
   usePartChamferController(options);
   usePartMeasureController(options);
   const cutOptions = useCutExtrudeOptions(options.profile);
+  useSelectedPartSketchId(options.document);
   function inspect() {
     const part = partDocument(options.app.getDocument());
-    const sketch = findSketch(part, options.sketch?.id ?? null);
+    const fallback = findSketch(part, options.sketch?.id ?? null);
+    const sketch = part
+      ? resolveEffectivePartSketch(part, options.activeSketchId, fallback)
+      : fallback;
     return { sketch, availability: cutAvailability(part, sketch, options.profile.getSnapshot()) };
   }
   const current = inspect().availability;

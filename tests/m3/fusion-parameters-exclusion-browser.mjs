@@ -49,10 +49,8 @@ try {
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
   await page.waitForTimeout(300);
   await clickWorld(page, [0, 0, 10]);
-  await page.locator('.cad-app[data-selected-kind="face"]').waitFor();
-  await page.locator('.live-parameters[data-command="part.sketch.create"] .live-commit').click();
-  await page.locator('.cad-app[data-sketch-count="2"]').waitFor();
   await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
+  await page.locator('.cad-app[data-sketch-count="2"]').waitFor();
   await hole.locator('[data-hole-step="circle"].current').waitFor();
   eq(await page.locator('.live-workarea').getAttribute('data-active-command'), '', 'circle stage has no active command');
   result = await queryParameters();
