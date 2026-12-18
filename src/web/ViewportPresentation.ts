@@ -3,6 +3,7 @@ import type { CadRenderBounds } from '../contracts/render';
 import type { CadViewportViewName, ViewportCameraPose } from './viewport/ViewportCameraController';
 import type { CadEditorMode } from '../browser/editorModes';
 import { createViewportReferenceLayer } from './viewport/ViewportReferenceLayer';
+import { createFusionRendererClass } from './fusion/fusionRenderBridge';
 
 /** This renderer owns its canvas. Do not retain GPU contexts until browser GC. */
 export function disposeViewport(renderer: WebGLRenderer) {
@@ -18,7 +19,11 @@ export async function loadViewportPresentation(mode: CadEditorMode) {
       import('three'), import('./fusion/ProjectionCamera'),
       import('./fusion/LiveOrbitControls'), import('./fusion/LiveReferenceLayer'),
     ]);
-    return [{ ...three, PerspectiveCamera: camera.FusionProjectionCamera }, controls, reference.createViewportReferenceLayer] as const;
+    return [{
+      ...three,
+      PerspectiveCamera: camera.FusionProjectionCamera,
+      WebGLRenderer: createFusionRendererClass(three),
+    }, controls, reference.createViewportReferenceLayer] as const;
   }
   const [three, controls] = await Promise.all([import('three'), import('three/examples/jsm/controls/OrbitControls.js')]);
   if (mode === 'vassalite') {

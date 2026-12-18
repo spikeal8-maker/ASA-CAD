@@ -1,0 +1,93 @@
+/* Fusion browser, parametric history, Create Sketch prompt and canvas chrome. */
+
+/* Fusion's canvas is white; overlays are neutral light-gray panels. */
+.asa-editor-root[data-mode="fusion"] .live-workarea{background:#fff}
+.asa-editor-root[data-mode="fusion"] .live-scene,
+.asa-editor-root[data-mode="fusion"] .live-scene .stage-grid{background:#fff}
+
+/* Create Sketch: Fusion shows a compact floating prompt beside the origin
+   planes instead of a modal parameter dialog. The second note remains a
+   compatibility hook for the earlier immediate-create tests. */
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-create-sketch-hint{
+  position:fixed!important;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
+  display:block!important;width:auto!important;min-width:0!important;max-width:none!important;
+  max-height:none!important;margin:0!important;padding:1px 8px!important;
+  transform:translate(-4px,142px);background:#fff!important;border:1px solid #a6a6a6!important;
+  border-radius:1px!important;box-shadow:none!important;color:#1f1f1f!important;
+  font-size:12px;line-height:16px;overflow:visible!important;z-index:26!important;pointer-events:none!important;
+}
+.asa-editor-root[data-mode="fusion"] .live-create-sketch-hint .live-param-note{
+  display:block;margin:0!important;padding:0!important;font-size:12px!important;line-height:16px!important;
+  color:#1f1f1f!important;white-space:nowrap;pointer-events:none;
+}
+.asa-editor-root[data-mode="fusion"] .live-create-sketch-hint .live-param-note-secondary{display:none!important}
+/* Create Sketch is a canvas prompt; the command-start toast would duplicate it. */
+.asa-editor-root[data-mode="fusion"] .cad-app:has(main.live-workarea[data-active-command="part.sketch.create"]) .live-toast{display:none!important}
+
+/* While Create Sketch asks for a plane, origin plane rows read like Fusion's
+   browser: no fake active selection, open eye affordance. */
+.asa-editor-root[data-mode="fusion"] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id] .tree-eye{color:#33708e}
+.asa-editor-root[data-mode="fusion"] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id] .tree-eye svg path:nth-of-type(2){display:none}
+
+@media(max-width:899px){
+.asa-editor-root[data-mode="fusion"] main.live-workarea[data-workspace] .live-parameters.live-create-sketch-hint{
+  left:50%!important;right:auto!important;top:auto!important;bottom:calc(var(--fp-sheet-bottom,136px) + 10px)!important;
+  transform:translateX(-50%)!important;display:block!important;width:max-content!important;max-width:calc(100vw - 24px)!important;
+  padding:3px 10px!important;border-radius:4px!important;box-shadow:0 1px 5px #0000001f!important;
+  background:#fff!important;border:1px solid #b6b6b6!important;z-index:32!important;
+}
+.asa-editor-root[data-mode="fusion"] main.live-workarea[data-workspace] .live-parameters.live-create-sketch-hint::before{display:none!important}
+.asa-editor-root[data-mode="fusion"] main.live-workarea[data-workspace] .live-create-sketch-hint .live-param-note{font-size:12px!important;line-height:17px!important;white-space:normal;text-align:center}
+}
+@media(max-width:899px) and (orientation:landscape){
+.asa-editor-root[data-mode="fusion"] main.live-workarea[data-workspace] .live-parameters.live-create-sketch-hint{
+  left:auto!important;right:8px!important;top:auto!important;bottom:calc(var(--fp-tl,44px) + 58px)!important;
+  transform:none!important;max-width:calc(100vw - 240px)!important;border-radius:4px!important;z-index:32!important;
+}
+}
+
+/* Playback icons are sized on every viewport so the 44px mobile buttons
+   contain their SVGs instead of clipping/overlapping at intrinsic size. */
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback button svg{display:block;width:19px;height:19px;fill:currentColor}
+
+@media(min-width:900px){
+/* Browser panel: light Fusion browser with gray header and white tree body. */
+.asa-editor-root[data-mode="fusion"] .live-tree{background:#fff;border:1px solid #d2d5d6;border-radius:2px;box-shadow:0 1px 4px #0000001f;overflow:hidden}
+.asa-editor-root[data-mode="fusion"] .live-tree>header,.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace="sketch"] .live-tree>header{height:28px;padding:0 4px 0 3px;gap:4px;background:#f5f5f5;border:0;border-bottom:1px solid #e2e2e2;border-radius:0;font-size:11.5px;font-weight:600;letter-spacing:.05em;color:#454b4f}
+.asa-editor-root[data-mode="fusion"] .live-tree>header button{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:2px;color:#5b6368}
+.asa-editor-root[data-mode="fusion"] .live-tree>header button svg{display:block;width:13px;height:13px}
+.asa-editor-root[data-mode="fusion"] .live-tree.collapsed>header button:first-child svg{transform:rotate(180deg)}
+.asa-editor-root[data-mode="fusion"] .live-tree>header button:hover{background:#e6e8e9;color:#2e3437}
+.asa-editor-root[data-mode="fusion"] .live-tree .live-tree-body{background:#fff;padding:2px 0 5px}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-panel{background:transparent;border:0}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-root{padding:0}
+.asa-editor-root[data-mode="fusion"] .live-tree button.tree-row,.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace="sketch"] .live-tree .tree-row{height:28px;min-height:28px;padding-right:6px;border:0;border-radius:0;background:transparent;color:#3c3c3c;font-size:13px;gap:6px}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row .tree-label,.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.interactive .tree-label{color:#3c3c3c}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row:hover{background:#e7f0f5}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.selected{background:#cfe4f2}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.selected .tree-label{color:#1e4a64;font-weight:600}
+.asa-editor-root[data-mode="fusion"] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id].selected{background:transparent}
+.asa-editor-root[data-mode="fusion"] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id].selected .tree-label{color:#3c3c3c;font-weight:400}
+.asa-editor-root[data-mode="fusion"] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id]:hover{background:#e7f0f5}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row.bold .tree-label{font-weight:600;color:#2f2f2f}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-icon{display:grid;place-items:center;width:18px;height:18px;color:#737f86}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-row[data-plane-id] .tree-icon{color:#58798c}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-eye{display:grid;place-items:center;width:18px;height:18px;color:#7e898f}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-eye svg{width:15px;height:15px}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-chevron{width:10px;flex:none}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-disclosure{display:grid;place-items:center;width:16px;height:24px;padding:0;flex:none;background:transparent;border:0;color:#5d676d}
+.asa-editor-root[data-mode="fusion"] .live-tree .tree-disclosure:hover{background:#e4e8ea;border-radius:2px}
+
+/* Parametric history: visible vector playback controls and Fusion end marker. */
+.asa-editor-root[data-mode="fusion"] .live-timeline{background:#f5f5f5;border-top:1px solid #d2d2d2;padding:0 7px;gap:5px}
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback{gap:0;padding-right:3px;margin-right:4px;border-right:0}
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback button{display:grid;place-items:center;width:27px;height:32px;padding:0;border:1px solid transparent;border-radius:2px;background:transparent;color:#787878}
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback button:disabled{opacity:.82}
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback button:disabled:hover{background:transparent;border-color:transparent}
+.asa-editor-root[data-mode="fusion"] .live-timeline button.live-timeline-sketch,.asa-editor-root[data-mode="fusion"] .live-timeline>span.live-timeline-feature{width:30px;height:32px;border:1px solid transparent;border-radius:2px;background:transparent}
+.asa-editor-root[data-mode="fusion"] .live-timeline button.live-timeline-sketch:hover{border-color:#9abdd2;background:#e2eef6}
+.asa-editor-root[data-mode="fusion"] .live-timeline button.live-timeline-sketch:focus-visible{border-color:#4f99c2;outline:1px solid #319ed3;outline-offset:-2px}
+.asa-editor-root[data-mode="fusion"] .live-timeline-feature .live-icon{opacity:.96}
+.asa-editor-root[data-mode="fusion"] .live-timeline-cursor{position:relative;width:2px;height:36px;margin:0 4px 0 5px;border:0;border-radius:0;background:#3c3c3c}
+.asa-editor-root[data-mode="fusion"] .live-timeline-cursor:before{content:'';position:absolute;top:0;left:-6px;width:14px;height:7px;border:0!important;transform:none;border-radius:0;background:#3c3c3c;clip-path:polygon(0 0,100% 0,57% 100%,43% 100%)}
+}

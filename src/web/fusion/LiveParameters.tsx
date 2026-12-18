@@ -23,10 +23,14 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  const arc=useFusionArcPresentation(p.arcInput,p.onCancel,box);
  const rectangle=useFusionRectanglePresentation(p,box);
  if(id==='part.measureEdge'||id==='part.measureArea')return null;
+ // Fusion Create Sketch has no dialog: a small prompt floats beside the origin
+ // planes while the canvas and tree stay the only plane/face selectors.
+ if(id==='part.sketch.create')return <section className="live-parameters live-create-sketch-hint" role="status" aria-label="Создать эскиз" data-command={id}>
+  <p className="live-param-note">Выберите плоскость или плоскую грань</p>
+  <p className="live-param-note live-param-note-secondary">Эскиз создастся сразу. Esc отменяет команду.</p>
+ </section>;
  let content:React.ReactNode=null,submit:(()=>void|Promise<unknown>)|null=null,valid=true;
- if(id==='part.sketch.create'){
-  content=<><p className="live-param-note">Выберите плоскость или грань в рабочей области или дереве.</p><p className="live-param-note">Эскиз создастся сразу. Esc отменяет команду.</p></>;
- }else if(id==='sketch.line'){
+ if(id==='sketch.line'){
   content=embedded?<div className="sketch-palette-native-row sketch-palette-feature-row">
    <span>Отрезок</span><div className="sketch-palette-line-buttons">
     <button type="button" aria-label="Отрезок по двум точкам" aria-pressed="true" title="Укажите начальную и конечную точки. Esc завершает ввод." onClick={()=>run('sketch.line')}><LiveIcon id="sketch.line" size={24}/></button>
