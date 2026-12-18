@@ -67,6 +67,7 @@ export type CadCommandId =
   | 'feature.extrude'
   | 'feature.cutExtrude'
   | 'feature.fillet'
+  | 'feature.chamfer'
   | 'feature.shell'
   | 'part.dimension.setValue';
 
@@ -258,6 +259,10 @@ export interface CadCommandMap {
   'feature.fillet': {
     references: CadStableReferenceId[];
     radius: number;
+  };
+  'feature.chamfer': {
+    references: CadStableReferenceId[];
+    distance: number;
   };
   'feature.shell': {
     thickness: number;

@@ -7,6 +7,7 @@ import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
 import { useFusionShellCatalog } from './fusion/useFusionShellCatalog';
 import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
 import { holeWizard } from './fusion/HoleWizard';
+import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
@@ -53,31 +54,40 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   const trimExtend = useFusionTrimExtendCatalog(workspace, editorMode);
   const shellCatalog = useFusionShellCatalog(workspace, editorMode,
     holeState.stage !== 'idle' ? 'Завершите мастер отверстий' : undefined);
-  const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
-  const dismissOffset = offsetCatalog.dismiss;
-  const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
-  const dismissShell = shellCatalog.dismiss;
-  const dismissTrimExtend = trimExtend.dismiss;
+  const closeBox = () => closeFusionBox(workspace.part ?? undefined);
+  const closeOffset = offsetCatalog.dismiss;
+  const closeParams = () => closeFusionParameters(workspace.part ?? undefined);
+  const closeShell = shellCatalog.dismiss;
+  const chamfer = useFusionChamferCatalog(workspace, editorMode);
+  const closeTrim = trimExtend.dismiss;
+  const resetUi = () => {
+    closeBox(); closeOffset(); closeTrim();
+    if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
+    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+  };
+  const hole = (kind: 'simple' | 'counterbore' | 'countersink') => {
+    closeParams(); closeShell(); closeTrim(); holeWizard.start(kind);
+  };
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   const closing = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
-    dismissTrimExtend();
-    dismissShell();
+    closeTrim();
+    closeShell();
     return fn(...args);
   };
   const toggleTrimExtend = (tool: 'trim' | 'extend') => {
     if (!workspace.activeSketchId || workspace.activeCommand) return;
-    dismissParameters();
-    dismissOffset();
-    dismissShell();
+    closeParams();
+    closeOffset();
+    closeShell();
     if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
     trimExtend.toggle(tool);
   };
   return useM2CadUiActions({
-    newDocument: async () => { dismissBox(); dismissParameters(); dismissShell(); dismissTrimExtend(); await newDocument(); },
-    open: async () => { dismissBox(); dismissParameters(); dismissShell(); dismissTrimExtend(); await open(); },
+    newDocument: async () => { closeBox(); closeParams(); closeShell(); closeTrim(); await newDocument(); },
+    open: async () => { closeBox(); closeParams(); closeShell(); closeTrim(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
     createSketch: closing(workspace.beginCreateSketch),
     line: closing(workspace.beginLine),
@@ -87,10 +97,10 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     trimSketch: () => toggleTrimExtend('trim'),
     extendSketch: () => toggleTrimExtend('extend'),
     offset: () => {
-      dismissTrimExtend();
-      dismissShell();
+      closeTrim();
+      closeShell();
       if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
-      dismissParameters();
+      closeParams();
       if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
       offsetCatalog.open();
     },
@@ -117,29 +127,14 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: closing(workspace.extrude.begin),
     cutExtrude: closing(workspace.beginCut),
     fillet: closing(workspace.beginFillet),
-    measure: () => { dismissParameters(); dismissOffset(); dismissShell(); dismissTrimExtend(); fusionMeasurePanel.toggle(); },
-    parameters: () => {
-      dismissBox();
-      dismissOffset();
-      dismissShell();
-      dismissTrimExtend();
-      if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
-      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
-      openFusionParameters(workspace.part ?? undefined);
-    },
-    box: () => { dismissShell(); dismissParameters(); dismissTrimExtend(); openFusionBox(workspace.part ?? undefined); },
-    shell: () => {
-      dismissBox();
-      dismissOffset();
-      dismissParameters();
-      dismissTrimExtend();
-      if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
-      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
-      shellCatalog.open();
-    },
-    holeSimple: () => { dismissParameters(); dismissShell(); dismissTrimExtend(); holeWizard.start('simple'); },
-    holeCounterbore: () => { dismissParameters(); dismissShell(); dismissTrimExtend(); holeWizard.start('counterbore'); },
-    holeCountersink: () => { dismissParameters(); dismissShell(); dismissTrimExtend(); holeWizard.start('countersink'); },
+    chamfer: chamfer.begin,
+    measure: () => { closeParams(); closeOffset(); closeShell(); closeTrim(); fusionMeasurePanel.toggle(); },
+    parameters: () => { closeShell(); resetUi(); openFusionParameters(workspace.part ?? undefined); },
+    box: () => { closeShell(); closeParams(); closeTrim(); openFusionBox(workspace.part ?? undefined); },
+    shell: () => { closeParams(); resetUi(); shellCatalog.open(); },
+    holeSimple: () => hole('simple'),
+    holeCounterbore: () => hole('counterbore'),
+    holeCountersink: () => hole('countersink'),
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -177,6 +172,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     canFillet: workspace.canFillet,
+    canChamfer: chamfer.canChamfer,
+    chamferDisabledReason: chamfer.chamferDisabledReason,
     canParameters: !parametersDisabledReason,
     parametersDisabledReason,
     canBox: !boxDisabledReason,

@@ -1,7 +1,7 @@
 import React,{useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {CadShellTopProps} from '../CadShellTop';
 import {LiveIcon} from './LiveIcon';
-import {ref,tr,bindActions,forNative,nativeLabel,reason,run,action,nativeMap} from './liveActions';
+import {ref,tr,bindActions,nativeLabel,reason,run,action,nativeMap} from './liveActions';
 import {holeWizard} from './HoleWizard';
 import {SketchRibbon} from './SketchRibbon';
 import {registerSketchWorkspaceExit} from './sketchView';
@@ -32,15 +32,19 @@ export function CadShellTop(p:CadShellTopProps){
  const invoke=(id:string)=>{setMenus([]);run(id);};
  const isHole=(id:string)=>id==='FusionHoleCommand';
  const holeEnabled=holeState.eligible&&p.documentKind==='part'&&p.activeWorkspace==='solid'&&holeState.stage==='idle';
- const nativeEnabled=(id:string)=>isHole(id)?holeEnabled:!!forNative(id)?.enabled;
- const nativeReason=(id:string)=>isHole(id)?holeState.disabledReason:reason(forNative(id));
+ const nativeAction=(id:string)=>{
+  if(id==='Extrude'){const a=p.getAction('part.extrude');if(!a.enabled){const c=p.getAction('part.cutExtrude');if(c.enabled)return c;}return a;}
+  const mapped=nativeMap[id];return mapped?p.getAction(mapped):null;
+ };
+ const nativeEnabled=(id:string)=>isHole(id)?holeEnabled:!!nativeAction(id)?.enabled;
+ const nativeReason=(id:string)=>isHole(id)?holeState.disabledReason:reason(nativeAction(id));
  const invokeNative=(id:string)=>{
   setMenus([]);
   if(isHole(id)){holeWizard.start();return;}
-  const a=forNative(id);if(a?.enabled)run(a.id);
+  const a=nativeAction(id);if(a?.enabled)run(a.id);
  };
  const group=(items:Item[],el:HTMLElement,level=0)=>{const r=el.getBoundingClientRect(),width=280;let left=level?r.right-1:r.left;if(left+width>innerWidth-5)left=level?Math.max(4,r.left-width):innerWidth-width-5;setMenus(prev=>[...prev.slice(0,level),{items,left:Math.max(4,left),top:Math.max(32,Math.min(level?r.top:r.bottom,innerHeight-120))}]);};
- const nativeButton=(id:string)=>{const a=forNative(id),name=nativeLabel(id),enabled=nativeEnabled(id);return <button key={id} type="button" className="live-tool" data-native-command={id} data-command-id={isHole(id)?'fusion.hole.guided':a?.id||nativeMap[id]} aria-label={name} disabled={!enabled} title={name+(isHole(id)?' · Простое отверстие, цековка или зенковка':'')+(!enabled?' — '+nativeReason(id):'')} onClick={()=>invokeNative(id)}><LiveIcon id={id} size={32}/></button>;};
+ const nativeButton=(id:string)=>{const a=nativeAction(id),name=nativeLabel(id),enabled=nativeEnabled(id);return <button key={id} type="button" className="live-tool" data-native-command={id} data-command-id={isHole(id)?'fusion.hole.guided':a?.id||nativeMap[id]} aria-label={name} disabled={!enabled} title={name+(isHole(id)?' · Простое отверстие, цековка или зенковка':'')+(!enabled?' — '+nativeReason(id):'')} onClick={()=>invokeNative(id)}><LiveIcon id={id} size={32}/></button>;};
  const panel=(ref.panels as unknown as Record<string,{name:string;menu:Item[];promoted:Item[]}>);
  const active=ref.tabs.find(t=>t.id===tab)||ref.tabs[0];
  const sketchResults=search&&sketchWorkspace?sketchSearchItems.filter(item=>item.label.toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru'))&&(!item.children||itemAction(item,p.getAction))).slice(0,15):[];
@@ -53,7 +57,7 @@ export function CadShellTop(p:CadShellTopProps){
    </div>
   </div></section>
   {menus.map((menu,level)=><div className="live-menu" key={level} role="menu" data-menu-level={level} style={{left:menu.left,top:menu.top,maxHeight:innerHeight-menu.top-8}} onKeyDown={e=>{const list=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')),i=list.indexOf(document.activeElement as HTMLButtonElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();list[(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length]?.focus();}if(e.key==='Escape'){e.stopPropagation();setMenus([]);}}}>
-   {menu.items.map(c=>{if(c.kind==='SeparatorControl')return <hr key={c.id}/>;const a=c.commandId?forNative(c.commandId):null;const name=c.commandId?nativeLabel(c.commandId):tr(c.name||c.id);const enabled=c.commandId?nativeEnabled(c.commandId):false;return <button key={c.id} type="button" role="menuitem" data-native-menu-command={c.commandId} disabled={!c.children&&!enabled} title={!c.children&&!enabled?nativeReason(c.commandId||''):name} onPointerEnter={e=>{if(c.children)group(c.children,e.currentTarget,level+1);else setMenus(prev=>prev.slice(0,level+1));}} onClick={e=>c.children?group(c.children,e.currentTarget,level+1):invokeNative(c.commandId!)}><LiveIcon id={c.commandId||c.id} size={20}/><span>{name}</span><small>{c.children?'›':!a?.enabled?'—':''}</small></button>;})}
+   {menu.items.map(c=>{if(c.kind==='SeparatorControl')return <hr key={c.id}/>;const a=c.commandId?nativeAction(c.commandId):null;const name=c.commandId?nativeLabel(c.commandId):tr(c.name||c.id);const enabled=c.commandId?nativeEnabled(c.commandId):false;return <button key={c.id} type="button" role="menuitem" data-native-menu-command={c.commandId} disabled={!c.children&&!enabled} title={!c.children&&!enabled?nativeReason(c.commandId||''):name} onPointerEnter={e=>{if(c.children)group(c.children,e.currentTarget,level+1);else setMenus(prev=>prev.slice(0,level+1));}} onClick={e=>c.children?group(c.children,e.currentTarget,level+1):invokeNative(c.commandId!)}><LiveIcon id={c.commandId||c.id} size={20}/><span>{name}</span><small>{c.children?'›':!a?.enabled?'—':''}</small></button>;})}
   </div>)}
   {search&&sketchWorkspace&&<div className="live-menu live-search-results" role="menu">{sketchResults.map(item=>{const a=itemAction(item,p.getAction);return <button key={item.id} type="button" role="menuitem" data-native-menu-command={item.nativeId} data-command-id={a?.id||item.actionId} disabled={!a?.enabled} title={item.label+(!a?.enabled?' — '+reason(a):'')} onClick={()=>{setSearch('');if(a?.enabled)invoke(a.id);}}><LiveIcon id={item.icon} size={20}/><span>{item.label}</span></button>;})}{!sketchResults.length&&<p>Команды не найдены</p>}</div>}
   {search&&!sketchWorkspace&&<div className="live-menu live-search-results" role="menu">{results.map(([id])=>{const enabled=nativeEnabled(id);return <button key={id} type="button" disabled={!enabled} title={!enabled?nativeReason(id):nativeLabel(id)} onClick={()=>{setSearch('');invokeNative(id);}}><LiveIcon id={id} size={20}/><span>{nativeLabel(id)}</span></button>;})}{!results.length&&<p>Команды не найдены</p>}</div>}

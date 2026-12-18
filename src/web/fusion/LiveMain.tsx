@@ -10,8 +10,7 @@ import {MarkingMenu} from './MarkingMenu';
 import {HoleWizardPanel} from './HoleWizardPanel';
 import {FusionMeasurePanel} from './FusionMeasurePanel';
 import {FusionBoxPanel} from './FusionBoxPanel';
-import {FusionShellPanel} from './FusionShellPanel';
-import {addFusionShellPick,getFusionShellStateFor,subscribeFusionShell} from './FusionShell';
+import {useFusionShellScene} from './useFusionShellScene';
 import {FusionOffsetPanel} from './FusionOffsetPanel';
 import {FusionParametersPanel} from './FusionParametersPanel';
 import {SketchPalette} from './SketchPalette';
@@ -19,7 +18,7 @@ import {SketchPlaneCube} from './SketchPlaneCube';
 import {useSketchView,toggleSketchDisplay,requestSketchView,setSketchPanMode,registerSketchDimensionEditor,requestSketchWorkspaceExit} from './sketchView';
 import {holeWizard} from './HoleWizard';
 import {navigation} from './navigation';
-import {action,run,repeat,lastAction,reason} from './liveActions';
+import {action,run,repeat,lastAction,reason,featureIconId} from './liveActions';
 import type {CadDimensionId} from '../../contracts/ids';
 import {acceptLiveLine,focusLineStage,handleLiveLineKey} from './LiveLineInput';
 import {liveLineInteraction} from './LiveLineInteraction';
@@ -48,27 +47,14 @@ export function CadShellMain(p:CadShellMainProps){
  const tree=React.isValidElement<DocumentTreeProps>(p.treeContent)?p.treeContent.props:null;
  const params=React.isValidElement<ParameterPanelProps>(p.parametersContent)?p.parametersContent.props:null;
  const part=tree?.document.kind==='part'?tree.document:null;
- // FUS/SCENE01 v2.2: re-arm the navigation scene state per document owner in the
- // render body, before any child viewport/driver mounts and attaches: a project
- // switch opens on its own fresh home pose, a same-document remount keeps v2.1 restore.
+ // FUS/SCENE01 v2.2: re-arm navigation scene state per document owner before children mount;
+ // project switch opens fresh home pose, same-document remount keeps v2.1 restore.
  navigation.beginScene(part?.documentId||null);
  const modelProps=React.isValidElement<PartModelStageProps>(p.modelContent)?p.modelContent.props:null;
  const renderModel=modelProps?.renderModel||null;
  const activeSketch=part?.sketches.find(s=>s.id===tree?.activeSketchId);
  const sketchMode=modelProps?.activeWorkspace==='sketch'&&!!activeSketch;
- const shellState=useSyncExternalStore(subscribeFusionShell,()=>getFusionShellStateFor(part),()=>getFusionShellStateFor(part));
- const shellMode=shellState.open&&!!part&&!sketchMode&&!p.activeCommand;
- let modelContent=p.modelContent;
- if(shellMode&&modelProps&&React.isValidElement<PartModelStageProps>(p.modelContent)){
-  const basePick=modelProps.onPick;
-  modelContent=React.cloneElement(p.modelContent as React.ReactElement<PartModelStageProps>,{
-   selectionMode:'face',
-   onPick:(pick)=>{
-    if(pick.kind==='face'&&pick.sourceFeatureId&&part)addFusionShellPick(part,{sourceFeatureId:pick.sourceFeatureId,point:pick.point});
-    basePick?.(pick);
-   },
-  });
- }
+ const {modelContent,shellPanel}=useFusionShellScene(part,p,modelProps,sketchMode);
  const selectedEntity=activeSketch?.entities.find(e=>e.id===p.selectedSketchEntityId);
  const editingDimension=part?.dimensions.find(d=>d.id===editingDimensionId);
  const dimensionEditUnit=editingDimension?(editingDimension.type==='angular'?'°':'мм'):'';
@@ -153,7 +139,7 @@ export function CadShellMain(p:CadShellMainProps){
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={p.activeCommand||null} cancelActive={p.cancelCommand} clearCutError={params?.extrude.clearCutError}/>}
   <FusionMeasurePanel document={part} activeSketch={activeSketch??null} selectedSketchEntityId={p.selectedSketchEntityId??null} workspace={modelProps?.activeWorkspace||'solid'}/>
   <FusionBoxPanel document={part} activeCommand={p.activeCommand||null} workspace={sketchMode?'sketch':'solid'}/>
-  <FusionShellPanel document={part} activeCommand={p.activeCommand||null} workspace={sketchMode?'sketch':'solid'}/>
+  {shellPanel}
   <FusionOffsetPanel document={part} activeSketch={activeSketch??null} selectedSketchEntityId={p.selectedSketchEntityId??null} activeCommand={p.activeCommand||null} workspace={sketchMode?'sketch':'solid'}/>
   <FusionParametersPanel document={part} activeCommand={p.activeCommand||null} workspace={sketchMode?'sketch':'solid'}/>
   {sketchMode?<SketchPalette settings={sketchView.settings}
@@ -170,7 +156,7 @@ export function CadShellMain(p:CadShellMainProps){
    <button type="button" aria-label="Приблизить" title="Приблизить" onClick={()=>sketchMode?requestSketchView('zoom-in'):navigation.zoom(.8)}><LiveNavIcon id="zoomIn"/></button><button type="button" aria-label="Отдалить" title="Отдалить" onClick={()=>sketchMode?requestSketchView('zoom-out'):navigation.zoom(1.25)}><LiveNavIcon id="zoomOut"/></button>
    <button type="button" aria-label="Показать всё" title="Показать всё" onClick={fit}><LiveNavIcon id="fit"/></button><i/><DisplaySettingsMenu/>
   </div>
-  <div className="live-timeline" aria-label="История построения"><div className="live-timeline-playback" role="group" aria-label="Прокрутка истории (пока не реализована)"><button type="button" disabled aria-label="В начало истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">|◀</button><button type="button" disabled aria-label="Предыдущий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">◀</button><button type="button" disabled aria-label="Воспроизвести историю — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="Следующий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="В конец истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶|</button></div>{part?.sketches.map(s=><button type="button" key={s.id} data-timeline-sketch={s.id} title={'Редактировать '+s.name} onClick={()=>tree?.onEditSketch(s.id)}><LiveIcon id="SketchCreate" size={22}/></button>)}{part?.features.map(f=><span key={f.id} data-timeline-feature={f.id} title={f.name}><LiveIcon id={f.type==='extrude'?'Extrude':f.type==='fillet'?'FusionFilletEdgesCommand':f.type==='shell'?'FusionShellBodyCommand':'part.cutExtrude'} size={23}/></span>)}<b className="live-timeline-cursor"/></div>
+  <div className="live-timeline" aria-label="История построения"><div className="live-timeline-playback" role="group" aria-label="Прокрутка истории (пока не реализована)"><button type="button" disabled aria-label="В начало истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">|◀</button><button type="button" disabled aria-label="Предыдущий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">◀</button><button type="button" disabled aria-label="Воспроизвести историю — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="Следующий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="В конец истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶|</button></div>{part?.sketches.map(s=><button type="button" key={s.id} data-timeline-sketch={s.id} title={'Редактировать '+s.name} onClick={()=>tree?.onEditSketch(s.id)}><LiveIcon id="SketchCreate" size={22}/></button>)}{part?.features.map(f=><span key={f.id} data-timeline-feature={f.id} title={f.name}><LiveIcon id={featureIconId(f.type)} size={23}/></span>)}<b className="live-timeline-cursor"/></div>
   {context&&<MarkingMenu x={context.x} y={context.y} selectionContext={context.selectionContext} workspace={sketchMode?'sketch':'solid'} activeCommand={p.activeCommand} commit={p.activeCommand==='sketch.line'?acceptLiveLine:p.commitActiveCommand} cancel={cancel} close={closeContext}/>}
 
  </main>;

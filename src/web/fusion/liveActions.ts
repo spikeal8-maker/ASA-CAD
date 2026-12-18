@@ -5,9 +5,10 @@ export const ref=reference;
 export const russian=russianLabels;
 export const tr=(name:string)=>russian[name]||name;
 export const nativeMap:Readonly<Record<string,string>>={
- SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',FusionFilletEdgesCommand:'part.fillet',FusionShellBodyCommand:'part.shell',FusionComputeAllCommand:'system.rebuild',
+ SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',FusionFilletEdgesCommand:'part.fillet',FusionChamferCommand:'part.chamfer',FusionShellBodyCommand:'part.shell',FusionComputeAllCommand:'system.rebuild',
  MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
 };
+export const featureIconId=(type:string)=>type==='extrude'?'Extrude':type==='fillet'?'FusionFilletEdgesCommand':type==='chamfer'?'FusionChamferCommand':type==='shell'?'FusionShellBodyCommand':'part.cutExtrude';
 let getAction:((id:string)=>CadUiAction)|null=null;
 let last:string|null=null;
 export function bindActions(get:(id:string)=>CadUiAction){getAction=get;return()=>{if(getAction===get)getAction=null;};}

@@ -13,7 +13,7 @@ import {lineMenuState} from './MarkingMenuLine';
 type Props={x:number;y:number;workspace?:'solid'|'sketch';selectionContext?:boolean;activeCommand?:string|null;commit:()=>void|Promise<unknown>;cancel:()=>void;close:()=>void};
 type Slot={label:string;id?:string;native?:string;callback?:()=>void;enabled?:boolean;icon:string;submenu?:boolean;contextGlyph?:ContextGlyphName};
 
-/** The radial and list delegate to the same product actions as the ribbon. */
+/** Radial and list menus share the ribbon product actions. */
 export function MarkingMenu(p:Props){
  const [sketch,setSketch]=useState(false),[commandsOpen,setCommandsOpen]=useState(false);
  const ref=useRef<HTMLDivElement>(null);
@@ -91,14 +91,7 @@ export function MarkingMenu(p:Props){
  const commandSection=<>
   <button type="button" role="menuitem" className="sketch-context-section" data-context-section="sketch-commands" aria-expanded={commandsOpen} aria-controls="sketch-context-commands" title="Дополнительные команды ASA-CAD" onClick={()=>setCommandsOpen(value=>!value)}><span className="marking-symbol" aria-hidden="true">{commandsOpen?'▾':'▸'}</span><span>Команды эскиза</span><small>ASA-CAD</small></button>
   {commandsOpen&&<div role="group" id="sketch-context-commands" aria-label="Команды эскиза" data-context-authored="true">
-   {normal('Удалить выбранный элемент','sketch.entity.delete')}
-   {normal('Вспомогательная геометрия','sketch.construction')}
-   {normal('Горизонтальность','constraint.horizontal')}
-   {normal('Вертикальность','constraint.vertical')}
-   {normal('Зафиксировать','constraint.fixed')}<hr/>
-   {normal('Линейный размер','dimension.linear')}
-   {normal('Диаметр','dimension.diameter')}
-   {normal('Радиус','dimension.radius')}<hr/>
+   {normal('Удалить выбранный элемент','sketch.entity.delete')}{normal('Вспомогательная геометрия','sketch.construction')}{normal('Горизонтальность','constraint.horizontal')}{normal('Вертикальность','constraint.vertical')}{normal('Зафиксировать','constraint.fixed')}<hr/>{normal('Линейный размер','dimension.linear')}{normal('Диаметр','dimension.diameter')}{normal('Радиус','dimension.radius')}<hr/>
    <button type="button" role="menuitem" onClick={()=>choose(()=>setSketchPanMode(true))}><span className="marking-symbol" aria-hidden="true">✥</span><span>Панорамирование</span></button>
    <button type="button" role="menuitem" onClick={()=>choose(()=>{requestSketchView('zoom-in');})}><span className="marking-symbol" aria-hidden="true">⌕+</span><span>Приблизить</span></button>
    <button type="button" role="menuitem" onClick={()=>choose(()=>{requestSketchView('zoom-out');})}><span className="marking-symbol" aria-hidden="true">⌕−</span><span>Отдалить</span></button>
@@ -149,7 +142,7 @@ export function MarkingMenu(p:Props){
     <button type="button" role="menuitem" onClick={()=>choose(()=>navigation.setMode('pan'))}><span className="marking-symbol" aria-hidden="true">✥</span><span>Панорамирование</span></button>
     <button type="button" role="menuitem" onClick={()=>choose(()=>navigation.setMode('zoom'))}><span className="marking-symbol" aria-hidden="true">⌕</span><span>Масштабирование</span></button>
     <button type="button" role="menuitem" title="Орбита" onClick={()=>choose(()=>navigation.setMode('orbit'))}><span className="marking-symbol" aria-hidden="true">⟳</span><span>Орбита</span></button>
-    {unsupported('Задать центр орбиты')}{unsupported('Сбросить центр орбиты')}<hr/>{unsupported('Переключить конфигурацию')}{unsupported('Удалить из модели')}{unsupported('Показать все объекты')}{unsupported('Отменить изоляцию')}<hr/>{normal('Создать эскиз','part.sketch.create')}{normal('Выдавливание','part.extrude')}{normal('Вырезать выдавливанием','part.cutExtrude')}{normal('Скругление','part.fillet')}{normal('Оболочка','part.shell')}{normal('Вписать модель','view.fit')}
+    {unsupported('Задать центр орбиты')}{unsupported('Сбросить центр орбиты')}<hr/>{unsupported('Переключить конфигурацию')}{unsupported('Удалить из модели')}{unsupported('Показать все объекты')}{unsupported('Отменить изоляцию')}<hr/>{normal('Создать эскиз','part.sketch.create')}{normal('Выдавливание','part.extrude')}{normal('Вырезать выдавливанием','part.cutExtrude')}{normal('Скругление','part.fillet')}{normal('Фаска','part.chamfer')}{normal('Оболочка','part.shell')}{normal('Вписать модель','view.fit')}
    </>}
   </div>}
  </div>;
