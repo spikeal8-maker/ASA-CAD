@@ -21,16 +21,16 @@ import { createCadId } from '../contracts/ids';
 import type { CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeRequest } from '../contracts/runtime';
 import { errorResult, recomputeOutcome, recomputeFailure, supersededResult } from './CadCommandOutcome';
 import {
-  applySketchGrowthCommand,
   getSketchGrowthCommandAvailability,
-  isSketchGrowthCommand,
   isSketchGrowthCommandId,
 } from './commands/SketchCommandHandlers';
 
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
-import {drawingChange,needsCore} from './commands/DrawingChange';
-import { applyDocumentEdit, editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
-import { applyFeature, featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
+import {needsCore} from './commands/DrawingChange';
+import { editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
+import { featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
+import { applyDocumentCommandTo } from './CadDocumentCommands';
+import { planRollbackDiscard, recordRollbackFrame, type CadLastRollback } from './CadHistoryFrames';
 
 function cloneDocument<T extends CadDocument>(document: T): T {
   return structuredClone(document);
@@ -45,14 +45,7 @@ export class CadApplicationImpl implements CadApplication {
   private disposed = false;
   private documentGeneration = 0;
   private rebuildRequest = 0;
-  private lastRollback: {
-    undoLength: number;
-    redoStack: CadDocument[];
-    dirty: boolean;
-    generation: number;
-    capture?: boolean;
-    captureRollback?: { redoStack: CadDocument[]; dirty: boolean };
-  } | null = null;
+  private lastRollback: CadLastRollback | null = null;
   private state: CadApplicationState;
 
   constructor(document: CadDocument, runtime: CadRuntimeAdapter, private readonly drawingSolver?:CadSketchSolverAdapter) {
@@ -132,21 +125,13 @@ export class CadApplicationImpl implements CadApplication {
 
     const redoBefore = this.redoStack;
     const dirtyBefore = this.state.dirty;
-    const prior = this.lastRollback;
-    const captureRollback = prior?.capture === true && prior.undoLength === this.undoStack.length
-      && prior.generation === this.documentGeneration
-      ? { redoStack: prior.redoStack, dirty: prior.dirty }
-      : undefined;
-    this.documentGeneration++;
     this.undoStack.push(before);
     this.redoStack = [];
-    this.lastRollback = {
-      undoLength: this.undoStack.length,
-      redoStack: redoBefore,
-      dirty: dirtyBefore,
-      generation: this.documentGeneration,
-      captureRollback,
-    };
+    const frame = recordRollbackFrame(
+      this.undoStack.length, redoBefore, dirtyBefore, this.documentGeneration + 1, this.lastRollback,
+    );
+    this.documentGeneration = frame.generation;
+    this.lastRollback = frame.rollback;
     this.state = {
       ...this.state,
       dirty: true,
@@ -188,16 +173,13 @@ export class CadApplicationImpl implements CadApplication {
     part.stableReferences.push(reference);
     const redoBefore = this.redoStack;
     const dirtyBefore = this.state.dirty;
-    this.documentGeneration++;
     this.undoStack.push(before);
     this.redoStack = [];
-    this.lastRollback = {
-      undoLength: this.undoStack.length,
-      redoStack: redoBefore,
-      dirty: dirtyBefore,
-      generation: this.documentGeneration,
-      capture: true,
-    };
+    const frame = recordRollbackFrame(
+      this.undoStack.length, redoBefore, dirtyBefore, this.documentGeneration + 1, this.lastRollback, true,
+    );
+    this.documentGeneration = frame.generation;
+    this.lastRollback = frame.rollback;
     this.state = {
       ...this.state,
       dirty: true,
@@ -218,28 +200,25 @@ export class CadApplicationImpl implements CadApplication {
 
   async discardLastChange(): Promise<CadCommandResult> {
     this.assertAlive();
-    const rollback = this.lastRollback;
-    if (!rollback || !this.undoStack.length || this.undoStack.length !== rollback.undoLength
-      || this.documentGeneration !== rollback.generation) {
+    const plan = planRollbackDiscard(this.lastRollback, this.undoStack.length, this.documentGeneration);
+    if (!plan) {
       return {
         ok: false,
         changed: false,
         error: { code: 'CAD_NO_LAST_CHANGE', message: 'Нет последнего изменения для отката' },
       };
     }
-    const capture = rollback.captureRollback;
-    const frameCount = capture ? 2 : 1;
-    const previous = this.undoStack[this.undoStack.length - frameCount];
+    const previous = this.undoStack[plan.previousIndex];
     this.lastRollback = null;
-    if (capture) this.undoStack.splice(-2, 2);
+    if (plan.removeCount === 2) this.undoStack.splice(-2, 2);
     else this.undoStack.pop();
     this.document = previous;
-    this.redoStack = capture ? capture.redoStack : rollback.redoStack;
+    this.redoStack = plan.redoStack;
     this.documentGeneration++;
     this.state = {
       ...this.state,
       documentKind: this.document.kind,
-      dirty: capture ? capture.dirty : rollback.dirty,
+      dirty: plan.dirty,
       mode: 'rebuilding',
       canUndo: this.undoStack.length > 0,
       canRedo: this.redoStack.length > 0,
@@ -310,29 +289,7 @@ export class CadApplicationImpl implements CadApplication {
   }
 
   private applyDocumentCommand(command: Exclude<CadCommand, { id: 'document.rebuild' }>): CadCommandResult {
-    if (isEdit(command)) {
-      // Validate before publishing. Failed commands must leave live references held by the editor intact.
-      const candidate = cloneDocument(this.document);
-      const result=(this.document.kind==='drawing'||this.document.kind==='fragment')&&
-        (candidate.kind==='drawing'||candidate.kind==='fragment')&&
-        (command.id==='draft.batch'||command.id==='draft.update'||command.id==='draft.create'||command.id==='draft.delete'||command.id==='draft.layers')
-        ?drawingChange(this.document,candidate,command,this.drawingSolver)
-        :applyDocumentEdit(candidate,command);
-      // A fragment owns the optional feature data at its root. Rewinding
-      // before the first feature removes keys that Object.assign would retain.
-      if(this.document.kind==='fragment'&&candidate.kind==='fragment'){
-        for(const key of ['equations','patterns','repeats','features'] as const)if(!(key in candidate))delete this.document[key];
-      }
-      Object.assign(this.document, candidate);
-      return result;
-    }
-    const part = this.requirePart();
-
-    if (isSketchGrowthCommand(command)) {
-      return applySketchGrowthCommand(part, command);
-    }
-
-    return applyFeature(part, command);
+    return applyDocumentCommandTo(this.document, command, this.drawingSolver);
   }
 
   private async recompute(): Promise<CadCommandResult> {

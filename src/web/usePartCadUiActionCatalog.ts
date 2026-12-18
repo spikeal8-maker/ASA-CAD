@@ -6,7 +6,7 @@ import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { closeFusionOffset, getFusionOffsetStateFor, openFusionOffset, subscribeFusionOffset } from './fusion/FusionOffset';
 import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
 import { holeWizard } from './fusion/HoleWizard';
-import { beginFusionChamfer } from './fusion/FusionChamferState';
+import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
@@ -77,12 +77,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   const dismissOffset = () => closeFusionOffset(workspace.part ?? null);
   const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
-  const chamferDisabledReason = editorMode !== 'fusion' ? 'Фаска доступна в оболочке Fusion'
-    : !workspace.part ? 'Фаска доступна только для детали'
-    : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
-    : !workspace.part.bodies.length ? 'Сначала постройте тело'
-    : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
-  const canChamfer = !chamferDisabledReason;
+  const chamfer = useFusionChamferCatalog(workspace, editorMode);
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
@@ -126,7 +121,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
-    chamfer: beginFusionChamfer,
+    chamfer: chamfer.begin,
     measure: () => { dismissParameters(); dismissOffset(); fusionMeasurePanel.toggle(); },
     parameters: () => {
       dismissBox();
@@ -176,8 +171,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     canFillet: workspace.canFillet,
-    canChamfer,
-    chamferDisabledReason,
+    canChamfer: chamfer.canChamfer,
+    chamferDisabledReason: chamfer.chamferDisabledReason,
     canParameters: !parametersDisabledReason,
     parametersDisabledReason,
     canBox: !boxDisabledReason,
