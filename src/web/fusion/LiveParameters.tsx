@@ -1,5 +1,6 @@
 import React,{useRef,useState,useSyncExternalStore} from 'react';
 import {holeWizard} from './HoleWizard';
+import {commitFusionChamfer,fusionChamferStore} from './FusionChamferState';
 import type {ParameterPanelProps} from '../ParameterPanel';
 import {action,run} from './liveActions';
 import {LiveIcon} from './LiveIcon';
@@ -15,6 +16,7 @@ function Numeric({name,value,onChange,unit='мм'}:{name:string;value:number;onC
 export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUnit=''}:Props){
  const [collapsed,setCollapsed]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null),[busy,setBusy]=useState(false);
  const holeState=useSyncExternalStore(holeWizard.subscribe,holeWizard.snapshot);
+ const chamferState=useSyncExternalStore(fusionChamferStore.subscribe,fusionChamferStore.snapshot);
  const box=useRef<HTMLElement>(null),drag=useRef<{dx:number;dy:number}|null>(null);
  const id=p.activeCommand||'',x=p.extrude;
  const circle=useFusionCirclePresentation(p.circleInput,p.onCancel,box);
@@ -41,6 +43,11 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
   const solid=solidFeatureParameters(p,id,holeState);
   content=solid.content;valid=solid.valid;
   submit=id==='part.extrude'?x.commit:id==='part.cutExtrude'?p.onCut:p.onFillet;
+ }else if(id==='part.chamfer'){
+  const distanceInvalid=!Number.isFinite(chamferState.distance)||chamferState.distance<=0;
+  content=<><Field name="Рёбра"><span>{p.selectedPick?.kind==='edge'?'Ребро выбрано':'Выберите ребро в модели'}</span></Field><Numeric name="Расстояние" value={chamferState.distance} onChange={v=>fusionChamferStore.setDistance(v)}/>{distanceInvalid&&<p role="alert" className="live-param-error">Расстояние фаски должно быть больше 0</p>}{!distanceInvalid&&chamferState.error&&<p role="alert" className="live-param-error">{chamferState.error}</p>}</>;
+  valid=p.selectedPick?.kind==='edge'&&!distanceInvalid&&!chamferState.busy;
+  submit=()=>commitFusionChamfer();
  }else if(p.dimensionCreation.mode){
   const d=p.dimensionCreation,angular=d.mode==='angular';
   content=<><Field name="Объект"><span>{d.targetKind==='line-pair'?(d.secondaryEntityId?'Выбраны два отрезка':'Выберите два отрезка'):d.targetKind==='circle'?'Окружность':d.targetKind==='arc'?'Дуга':'Отрезок'}</span></Field><Numeric name={angular?'Угол':'Размер'} value={d.value} onChange={d.setValue} unit={angular?'°':'мм'}/><p className="live-param-note">Изменение размера перестраивает геометрию эскиза.</p></>;

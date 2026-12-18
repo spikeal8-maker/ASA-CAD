@@ -36,6 +36,7 @@ export interface M2CadUiActionHandlers {
   extrude(): void | Promise<void>;
   cutExtrude(): void | Promise<void>;
   fillet(): void | Promise<void>;
+  chamfer(): void | Promise<void>;
   measure(): void | Promise<void>;
   parameters?(): void | Promise<void>;
   box(): void | Promise<void>;
@@ -77,14 +78,20 @@ export interface M2CadUiActionState {
   canCutExtrude: boolean;
   cutExtrudeDisabledReason?: string;
   canFillet: boolean;
+  canChamfer: boolean;
+  chamferDisabledReason?: string;
   canParameters?: boolean;
   parametersDisabledReason?: string;
   canBox: boolean;
   boxDisabledReason?: string;
-  canTrimSketch?: boolean; trimDisabledReason?: string;
-  canExtendSketch?: boolean; extendDisabledReason?: string;
-  trimActive?: boolean; extendActive?: boolean;
-  canOffsetSketch?: boolean; offsetDisabledReason?: string;
+  canTrimSketch?: boolean;
+  trimDisabledReason?: string;
+  canExtendSketch?: boolean;
+  extendDisabledReason?: string;
+  trimActive?: boolean;
+  extendActive?: boolean;
+  canOffsetSketch?: boolean;
+  offsetDisabledReason?: string;
   canHoleWizard?: boolean;
   holeWizardDisabledReason?: string;
 }

@@ -22,7 +22,7 @@ export function LiveIcon({id,size=36}:{id:string;size?:number}){
  // Sketch ribbon items carry a "sketch.native.<CommandId>" icon key; the
  // native registry is keyed by the bare Fusion command id.
  const bare=id.startsWith('sketch.native.')?id.slice('sketch.native.'.length):id;
- const native=bare==='part.sketch.create'?'SketchCreate':bare==='part.extrude'?'Extrude':bare==='part.fillet'?'FusionFilletEdgesCommand':bare;
+ const native=bare==='part.sketch.create'?'SketchCreate':bare==='part.extrude'?'Extrude':bare==='part.fillet'?'FusionFilletEdgesCommand':bare==='part.chamfer'?'FusionChamferCommand':bare;
  // Native Fusion 360 artwork extracted from the installed application wins
  // over redrawn placeholders; provenance: scripts/native-icons-manifest.json.
  const nativeUrl=nativeCommandIcons[bare]||nativeCommandIcons[id]||nativeCommandIcons[native];

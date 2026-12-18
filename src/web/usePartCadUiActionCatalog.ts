@@ -6,6 +6,7 @@ import { useFusionBoxHoleCatalog } from './fusion/useFusionBoxHoleCatalog';
 import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
 import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
 import { holeWizard } from './fusion/HoleWizard';
+import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
@@ -53,6 +54,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   const dismissOffset = offsetCatalog.dismiss;
   const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
+  const chamfer = useFusionChamferCatalog(workspace, editorMode);
   const dismissTrimExtend = trimExtend.dismiss;
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
@@ -110,6 +112,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: closing(workspace.extrude.begin),
     cutExtrude: closing(workspace.beginCut),
     fillet: closing(workspace.beginFillet),
+    chamfer: chamfer.begin,
     measure: () => { dismissParameters(); dismissOffset(); dismissTrimExtend(); fusionMeasurePanel.toggle(); },
     parameters: () => {
       dismissBox();
@@ -160,6 +163,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     canFillet: workspace.canFillet,
+    canChamfer: chamfer.canChamfer,
+    chamferDisabledReason: chamfer.chamferDisabledReason,
     canParameters: !parametersDisabledReason,
     parametersDisabledReason,
     canBox: !boxDisabledReason,
