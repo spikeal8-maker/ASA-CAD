@@ -46,10 +46,11 @@ async function main() {
     await p.locator(panelSel).waitFor();
     const z = (await M(p, { p: panelSel, t: '.live-toast', n: '.live-navigation', l: '.live-timeline' })).b;
     assert.ok(z.p && z.p.bottom <= 844, 'p panel');
-    assert.ok(z.t && z.t.h <= 30, 'p toast line');
+    const toastHidden = await p.locator('.live-toast').evaluate((n) => getComputedStyle(n).display === 'none' || n.getBoundingClientRect().height < 1);
+    assert.equal(toastHidden, true, 'p toast hidden during create');
     S(z.p, z.t, 'p panel/toast'); S(z.p, z.n, 'p panel/nav'); S(z.p, z.l, 'p panel/tl');
     assert.deepEqual(await small(p, T), [], 'p panel small');
-    await p.locator(panelSel + ' > header button[aria-label="Отменить команду"]').click();
+    await p.keyboard.press('Escape');
     await p.locator(panelSel).waitFor({ state: 'detached' });
     const pf = await M(p, P), b = pf.b;
     assert.equal(pf.scroll, 0, 'p scroll');
