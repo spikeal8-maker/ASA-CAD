@@ -41,6 +41,8 @@ export interface M2CadUiActionHandlers {
   fillet(): void | Promise<void>;
   chamfer(): void | Promise<void>;
   measure(): void | Promise<void>;
+  measureEdge?(): void | Promise<void>;
+  measureArea?(): void | Promise<void>;
   parameters?(): void | Promise<void>;
   box(): void | Promise<void>;
   shell?(): void | Promise<void>;
@@ -88,6 +90,10 @@ export interface M2CadUiActionState {
   canFillet: boolean;
   canChamfer: boolean;
   chamferDisabledReason?: string;
+  canMeasureEdge?: boolean;
+  measureEdgeDisabledReason?: string;
+  canMeasureArea?: boolean;
+  measureAreaDisabledReason?: string;
   canParameters?: boolean;
   parametersDisabledReason?: string;
   canBox: boolean;

@@ -140,6 +140,13 @@ export function subscribeFusionMeasureHost(listener: () => void) {
   return () => { hostListeners.delete(listener); };
 }
 
-export function useFusionMeasureHost(): FusionMeasureHostSnapshot | null {
-  return useSyncExternalStore(subscribeFusionMeasureHost, getFusionMeasureHost, getFusionMeasureHost);
+function noopSubscribe(): () => void { return () => {}; }
+function noHost(): FusionMeasureHostSnapshot | null { return null; }
+
+export function useFusionMeasureHost(enabled = true): FusionMeasureHostSnapshot | null {
+  return useSyncExternalStore(
+    enabled ? subscribeFusionMeasureHost : noopSubscribe,
+    enabled ? getFusionMeasureHost : noHost,
+    enabled ? getFusionMeasureHost : noHost,
+  );
 }

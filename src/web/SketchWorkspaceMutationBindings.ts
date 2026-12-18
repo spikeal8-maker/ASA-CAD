@@ -1,10 +1,9 @@
-// A05 v2: one readiness predicate for all shared sketch mutation callbacks.
-// Fusion Sketch requires a current matching camera registration (fail closed);
-// non-Fusion (KOMPAS) passes through unchanged. Rejection is notice-only: no
-// draft loss, no history, no document revision change.
+// A05 v2: one readiness predicate for shared sketch mutations (Fusion fails closed
+// without a matching camera; rejection is notice-only, no draft/history loss).
 import { isSketchMutationReady } from './SketchMutationReadiness';
 import { commitRegisteredFusionRectangle } from './fusion/fusionRectangleCommit';
 import { commitFusionChamfer, resetFusionChamferCommand } from './fusion/FusionChamferState';
+import { resetFusionMeasureCommand } from './fusion/FusionMeasureEdgeArea';
 import type { CadDocumentKind } from '../contracts/document';
 import type { CadWorkspacePanel, Workspace } from './PartSketchWorkspaceTypes';
 
@@ -51,8 +50,7 @@ function gateKeys(gate: SketchMutationGate, source: Record<string, unknown>, key
 
 type CommandResult = boolean | void | Promise<boolean | void>;
 
-// An existing tree dimension is addressed by ID. In solid mode its numeric
-// value needs no pointer mapping. Sketch input and creation still need a camera.
+// Tree dimensions are addressed by ID; solid value edits need no camera mapping.
 function editDimension<R>(gate: SketchMutationGate, commit: () => R): R | void {
   if (!gate.solidDimensionEdit && !gate.isReady()) return gate.reject();
   return commit();
@@ -160,6 +158,7 @@ export function cancelCmd(ctx: CancelCommandContext): void {
   ctx.resetActiveTool(ctx.activeCommand);
   if (ctx.activeCommand === 'part.extrude') ctx.resetExtrude();
   if (ctx.activeCommand === 'part.chamfer') { ctx.resetChamfer?.(); resetFusionChamferCommand(); }
+  if (ctx.activeCommand === 'part.measureEdge' || ctx.activeCommand === 'part.measureArea') resetFusionMeasureCommand();
   const stayInSketch = ctx.activeCommand === 'constraint.coincident' || /^(sketch|constraint)\./.test(ctx.activeCommand ?? '');
   ctx.setActiveCommand(null);
   ctx.clearDimensionEdit();

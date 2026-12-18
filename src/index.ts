@@ -4,6 +4,7 @@ export * from './application/SketchSolveSession';
 export * from './runtime/OpenCascadePartRuntime';
 export * from './runtime/SolvedSketchPartRuntimeAdapter';
 export * from './runtime/OpenCascadeMeasurementAdapter';
+export { CadSolidMeasurementError } from './runtime/OpenCascadeMeasure';
 export * from './runtime/PlaneGCSSketchSolverRuntime';
 export * from './browser/capabilities';
 export * from './browser/LazyCadRuntimeLoader';

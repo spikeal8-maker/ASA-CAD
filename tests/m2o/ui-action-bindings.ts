@@ -53,6 +53,8 @@ const handlers: M2CadUiActionHandlers = {
   fillet: call('fillet'),
   chamfer: call('chamfer'),
   measure: call('measure'),
+  measureEdge: call('measureEdge'),
+  measureArea: call('measureArea'),
   box: call('box'),
   shell: call('shell'),
   fit: call('fit'),
@@ -92,6 +94,8 @@ const bindings = createM2CadUiActionBindings(handlers, {
   canCutRevolve: true,
   canFillet: false,
   canChamfer: true,
+  canMeasureEdge: true,
+  canMeasureArea: true,
   canBox: true,
   canShell: true,
 });
@@ -127,6 +131,8 @@ assert.equal(actions.get('part.cutRevolve')?.enabled, true);
 assert.equal(actions.get('part.fillet')?.enabled, false);
 assert.equal(actions.get('part.chamfer')?.enabled, true);
 assert.equal(actions.get('part.measure')?.enabled, true);
+assert.equal(actions.get('part.measureEdge')?.enabled, true);
+assert.equal(actions.get('part.measureArea')?.enabled, true);
 assert.equal(actions.get('part.box')?.enabled, true);
 assert.equal(actions.get('part.shell')?.enabled, true);
 
@@ -155,10 +161,12 @@ assert.equal(await executeCadUiAction(actions.get('part.revolve')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.cutRevolve')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.chamfer')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.measure')!), true);
+assert.equal(await executeCadUiAction(actions.get('part.measureEdge')!), true);
+assert.equal(await executeCadUiAction(actions.get('part.measureArea')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.box')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.shell')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.extrude')!), false);
-assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude', 'revolve', 'cutRevolve', 'chamfer', 'measure', 'box', 'shell']);
+assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude', 'revolve', 'cutRevolve', 'chamfer', 'measure', 'measureEdge', 'measureArea', 'box', 'shell']);
 
 const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, createM2CadUiActionBindings(handlers, {
   canUndo: false,
@@ -189,6 +197,10 @@ const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, cr
   canFillet: false,
   canChamfer: false,
   chamferDisabledReason: 'Сначала постройте тело',
+  canMeasureEdge: false,
+  measureEdgeDisabledReason: 'Сначала постройте тело',
+  canMeasureArea: false,
+  measureAreaDisabledReason: 'Завершите текущую операцию',
   canBox: false,
   boxDisabledReason: 'Завершите текущую операцию',
   canShell: false,
@@ -201,6 +213,10 @@ assert.equal(disabledConstraints.get('part.cutRevolve')?.enabled, false);
 assert.equal(disabledConstraints.get('part.cutRevolve')?.disabledReason, 'cut revolve disabled');
 assert.equal(disabledConstraints.get('part.chamfer')?.enabled, false);
 assert.equal(disabledConstraints.get('part.chamfer')?.disabledReason, 'Сначала постройте тело');
+assert.equal(disabledConstraints.get('part.measureEdge')?.enabled, false);
+assert.equal(disabledConstraints.get('part.measureEdge')?.disabledReason, 'Сначала постройте тело');
+assert.equal(disabledConstraints.get('part.measureArea')?.enabled, false);
+assert.equal(disabledConstraints.get('part.measureArea')?.disabledReason, 'Завершите текущую операцию');
 assert.equal(disabledConstraints.get('part.box')?.enabled, false);
 assert.equal(disabledConstraints.get('part.box')?.disabledReason, 'Завершите текущую операцию');
 assert.equal(disabledConstraints.get('part.shell')?.enabled, false);

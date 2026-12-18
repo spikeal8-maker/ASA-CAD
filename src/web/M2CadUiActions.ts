@@ -1,19 +1,10 @@
-import type { CadUiActionBinding, CadUiActionBindings } from './CadUiAction';
+import type { CadUiActionBindings } from './CadUiAction';
 import type { ShortcutActionId } from './ShortcutRegistry';
 import type { M2CadUiActionHandlers, M2CadUiActionState } from './M2CadUiActionTypes';
+import { cadUiBinding as binding } from './CadUiBinding';
+import { measureEdgeAreaActionBindings } from './fusion/FusionMeasureActions';
 
 export type { M2CadUiActionHandlers, M2CadUiActionState } from './M2CadUiActionTypes';
-
-function binding(
-  execute: () => void | Promise<void>,
-  enabled = true,
-  disabledReason?: string,
-  checked?: boolean,
-): CadUiActionBinding {
-  return checked === undefined
-    ? { execute, enabled, disabledReason }
-    : { execute, enabled, disabledReason, checked };
-}
 
 /** Permanent execution/enablement bindings shared by desktop, mobile and search. */
 export function createM2CadUiActionBindings(
@@ -84,6 +75,7 @@ export function createM2CadUiActionBindings(
     'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
     'part.chamfer': binding(handlers.chamfer, state.canChamfer, state.chamferDisabledReason ?? 'Фаска недоступна'),
     'part.measure': binding(handlers.measure),
+    ...measureEdgeAreaActionBindings(handlers, state),
     'part.parameters': handlers.parameters
       ? binding(handlers.parameters, state.canParameters ?? true, state.parametersDisabledReason ?? 'Параметры недоступны')
       : undefined,
