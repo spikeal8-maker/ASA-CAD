@@ -337,6 +337,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Exercise Fusion sketch Trim and Extend tools
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+          ASA_FUSION_SKETCH_TRIM_DIR: ${{ runner.temp }}/fusion-sketch-trim
+        run: |
+          node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/sketch-trim-extend.ts
+          node tests/m3/fusion-sketch-trim-extend-browser.mjs
+          node tests/m3/fusion-sketch-trim-extend-mobile-browser.mjs
+
+      - name: Upload Fusion sketch Trim and Extend evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asa-cad-fusion-sketch-trim
+          path: ${{ runner.temp }}/fusion-sketch-trim
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Exercise Fusion Solid Extrude, Cut, Fillet and Hole real flows
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
