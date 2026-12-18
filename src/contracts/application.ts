@@ -26,6 +26,26 @@ export interface CadApplicationState {
 
 export type CadApplicationListener = (state: Readonly<CadApplicationState>) => void;
 
+/** Rollback metadata for the newest document/history frame. */
+export interface CadHistoryRollback {
+  undoLength: number;
+  redoStack: CadDocument[];
+  dirty: boolean;
+  generation: number;
+  capture?: boolean;
+  captureRollback?: { redoStack: CadDocument[]; dirty: boolean };
+}
+
+/** Complete application snapshot for atomic rollback of a compound UI operation. */
+export interface CadApplicationCheckpoint {
+  document: CadDocument;
+  undoStack: CadDocument[];
+  redoStack: CadDocument[];
+  lastRollback: CadHistoryRollback | null;
+  documentGeneration: number;
+  state: CadApplicationState;
+}
+
 /**
  * The permanent ASA UI talks only to this application-level boundary.
  * Implementations may use imported Toubkal/OpenCascade services behind adapters,
@@ -39,6 +59,14 @@ export interface CadApplication {
   captureReference(request: CadReferenceCaptureRequest): Promise<CadStableReferenceId>;
   undo(): Promise<CadCommandResult>;
   redo(): Promise<CadCommandResult>;
+  /** Roll back the newest committed frame without leaving redo history; restores the prior redo stack. */
+  discardLastChange?(): Promise<CadCommandResult>;
+  /** Capture document, history and state for exact multi-step rollback. */
+  createCheckpoint?(): CadApplicationCheckpoint;
+  /** Restore a checkpoint exactly and rebuild it; true only when the rebuilt model is valid. */
+  restoreCheckpoint?(checkpoint: CadApplicationCheckpoint): Promise<boolean>;
+  /** Accepted model volume from the runtime when available; null when no analysis exists. */
+  getModelVolume?(): number | null;
   replaceDocument(document: CadDocument): Promise<void>;
   subscribe(listener: CadApplicationListener): () => void;
   dispose(): void;

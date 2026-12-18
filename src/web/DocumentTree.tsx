@@ -78,6 +78,7 @@ export function DocumentTree({
                   icon="origin"
                   label="Начало координат"
                   expanded={originExpanded}
+                  eyeClosed
                   onToggle={() => setOriginExpanded((value) => !value)}
                 />
                 {originExpanded && document.origin.planes.map((plane) => (
@@ -89,6 +90,7 @@ export function DocumentTree({
                     nodeId={`plane-${plane.toLowerCase()}`}
                     planeId={plane}
                     selected={plane === selectedPlane}
+                    eye={plane === selectedPlane ? 'open' : 'closed'}
                     onClick={onSelectPlane ? () => onSelectPlane(plane) : undefined}
                   />
                 ))}
@@ -116,6 +118,7 @@ export function DocumentTree({
                       icon="info"
                       label={`${ownerCount === 0 ? 'Несвязанный размер' : 'Конфликт владельца размера'}: ${dimensionLabel(dimension.name, dimension.type)}: ${dimension.value} ${dimensionUnit(dimension.type)}`}
                       nodeId={`dimension-ownership-${dimension.id}`}
+                      eye="none"
                     />
                   );
                 })}
@@ -168,6 +171,7 @@ function TreeBranchRow(props: {
   label: string;
   bold?: boolean;
   expanded: boolean;
+  eyeClosed?: boolean;
   onToggle(): void;
 }) {
   return (
@@ -186,6 +190,7 @@ function TreeBranchRow(props: {
       >
         <CadIcon name="chevron" size={11} />
       </button>
+      <TreeEye closed={props.eyeClosed} />
       <span className="tree-icon"><CadIcon name={props.icon} size={15} /></span>
       <span className="tree-label">{props.label}</span>
     </div>
@@ -202,6 +207,7 @@ function TreeRow(props: {
   bodyId?: CadBodyId;
   planeId?: CadPlaneName;
   nodeId?: string;
+  eye?: 'open' | 'closed' | 'none';
   onClick?: () => void;
 }) {
   return (
@@ -216,10 +222,22 @@ function TreeRow(props: {
       aria-pressed={props.bodyId || props.planeId ? Boolean(props.selected) : undefined}
     >
       <span className="tree-chevron" aria-hidden="true" />
+      {props.eye !== 'none' && <TreeEye closed={props.eye === 'closed'} />}
       <span className="tree-icon"><CadIcon name={props.icon} size={15} /></span>
       <span className="tree-label">{props.label}</span>
     </button>
   );
+}
+
+/** Visibility-state glyph of the Fusion browser; presentation only, real geometry stays in the document. */
+function TreeEye({ closed = false }: { closed?: boolean }) {
+  return <span className="tree-eye" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="2.6" />
+      {closed && <path d="m4 4 16 16" />}
+    </svg>
+  </span>;
 }
 
 function kindIcon(kind: CadDocument['kind']): CadIconName {

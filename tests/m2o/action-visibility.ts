@@ -12,18 +12,22 @@ import {
 const definitions = commandRegistryJson.commands as CadUiCommandDefinition[];
 const byId = indexCadUiActions(createCadUiActions(definitions, {
   'part.extrude': { execute: () => undefined },
-  'part.revolve': { execute: () => { throw new Error('planned command must never execute'); } },
+  'part.revolve': { execute: () => undefined },
+  'part.sweep': { execute: () => { throw new Error('planned command must never execute'); } },
   'part.collection': { execute: () => { throw new Error('deferred command must never execute'); } },
 }));
 const implemented = byId.get('part.extrude');
-const planned = byId.get('part.revolve');
+const revolve = byId.get('part.revolve');
+const planned = byId.get('part.sweep');
 const deferred = byId.get('part.collection');
-assert.ok(implemented && planned && deferred);
+assert.ok(implemented && revolve && planned && deferred);
 assert.equal(implemented.status, 'implemented');
+assert.equal(revolve.status, 'implemented');
 assert.equal(planned.status, 'planned');
 assert.equal(deferred.status, 'deferred');
 
 assert.equal(isCadUiActionVisible(implemented, false), true, 'optional action filter retains implemented commands');
+assert.equal(isCadUiActionVisible(revolve, false), true, 'implemented revolve is visible in production');
 assert.equal(isCadUiActionVisible(planned, false), false, 'optional action filter omits planned commands');
 assert.equal(isCadUiActionVisible(deferred, false), false, 'optional action filter omits deferred commands');
 assert.equal(isCadUiActionVisible(planned, true), true, 'planned command may be visible in explicit dev reference mode');

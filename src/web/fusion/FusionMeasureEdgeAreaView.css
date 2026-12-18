@@ -1,0 +1,10 @@
+/* Fusion Measure edge length / face area result view, scoped to the Fusion editor. */
+.asa-editor-root[data-mode="fusion"] .live-measure-edge-area{display:flex;flex-direction:column;gap:4px;min-width:0}
+.asa-editor-root[data-mode="fusion"] .live-measure-edge-area .live-measure-solid-row{min-height:30px}
+.asa-editor-root[data-mode="fusion"] .live-measure-edge-area [data-measure-prompt]{margin:0;padding:8px;background:#eaf3f8;border:1px solid #b9d4e3;border-radius:2px;color:#31566b}
+.asa-editor-root[data-mode="fusion"] .live-measure-edge-area [data-measure-error]{word-break:break-word}
+@media(max-width:899px){
+.asa-editor-root[data-mode="fusion"] .live-measure-edge-area .live-measure-solid-row{min-height:44px;grid-template-columns:minmax(0,1fr) auto;font-size:16px}
+.asa-editor-root[data-mode="fusion"] .live-measure-edge-area .live-measure-row>strong{font-size:16px}
+.asa-editor-root[data-mode="fusion"] .live-measure-edge-area [data-measure-prompt]{font-size:16px;line-height:1.4}
+}

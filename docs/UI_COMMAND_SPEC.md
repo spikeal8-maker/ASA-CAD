@@ -189,13 +189,13 @@ Initial Part desktop tabs:
 
 ## 6.1 Part — primary modeling group
 
-| ID | Label | Control | Group | Parameter panel / action | Milestone |
+| ID | Label | Control | Group | Panel / action | Milestone |
 |---|---|---|---|---|---|
 | `part.sketch.create` | Создать эскиз | button | Эскиз | Choose XY/XZ/YZ plane or planar face; enter sketch mode. | M2/M3 |
 | `part.extrude` | Элемент выдавливания | button | Элементы тела | Profile, direction, distance, symmetric/two-side, draft where supported, target body/scope. | M1/M2 |
 | `part.cutExtrude` | Вырезать выдавливанием | button | Элементы тела | Profile, direction, depth/through-all, scope. | M1/M2 |
-| `part.revolve` | Элемент вращения | button | Элементы тела | Profile, axis, angle, direction. | M4 |
-| `part.cutRevolve` | Вырезать вращением | button | Элементы тела | Profile, axis, angle, scope. | M4 |
+| `part.revolve` | Элемент вращения | button | Элементы тела | Profile, axis, angle; Fusion panel. | M4 |
+| `part.cutRevolve` | Вырезать вращением | button | Элементы тела | Profile, axis, angle; Fusion panel. | M4 |
 | `part.hole` | Отверстие | split-button | Элементы тела | Primary = simple hole; dropdown contains hole forms. | M4 |
 | `part.fillet` | Скругление | button | Элементы тела | Select edges/faces, radius, propagation where reliable. | M1/M2/M4 |
 | `part.chamfer` | Фаска | button | Элементы тела | Edge selection; distance/distance or distance/angle. | M4 |

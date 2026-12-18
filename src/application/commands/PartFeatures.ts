@@ -1,16 +1,21 @@
 import { tipLength } from '../../contracts/boreBottom';
+import { validateHoleModifier } from '../../contracts/holeModifier';
+import { analyzeSketchProfile } from '../SketchProfile';
 import type { CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
-import { boxAvailability, boxExtrusion } from './BoxFeature';
+import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFeature';
+import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.fillet';
+type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer' | 'feature.shell';
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
   if (id === 'feature.box') return boxAvailability(part);
   switch (id) {
     case 'feature.extrude':
     case 'feature.cutExtrude':
+    case 'feature.revolve':
+    case 'feature.cutRevolve':
       return part.sketches.length > 0
         ? { enabled: true }
         : { enabled: false, reason: 'A sketch/profile is required' };
@@ -18,7 +23,24 @@ export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCo
       return part.stableReferences.length > 0
         ? { enabled: true }
         : { enabled: false, reason: 'A stable edge/face reference is required' };
+    case 'feature.chamfer':
+      return part.stableReferences.length > 0
+        ? { enabled: true }
+        : { enabled: false, reason: 'A stable edge/face reference is required' };
+    case 'feature.shell':
+      return part.bodies.length > 0
+        ? { enabled: true }
+        : { enabled: false, reason: 'A solid body is required' };
   }
+}
+
+/** Payload-aware admission: additive Box extends non-empty mm Parts with the same template command. */
+export function featureExecutionAvailability(
+  part: CadPartDocument,
+  command: CadCommand<FeatureId>,
+): CadCommandAvailability {
+  if (command.id === 'feature.box' && command.payload.additive === true) return boxAdditiveAvailability(part);
+  return featureAvailability(part, command.id);
 }
 
 export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {
@@ -58,15 +80,30 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
       }
-      const {entrySide,end,bottom,coneAngle}=command.payload;
+      const {entrySide,end,bottom,coneAngle,anchor,hole}=command.payload;
+      if(hole!==undefined&&(entrySide!==undefined||bottom!==undefined||coneAngle!==undefined
+        ||(anchor!=='profile'&&anchor!=='support')))
+        throw Error('Проверьте параметры фасонного отверстия.');
       if(bottom!==undefined||coneAngle!==undefined){
         if(!entrySide||end!=='blind'||(bottom!=='cone'&&coneAngle!==undefined))throw Error('Проверьте параметры дна отверстия.');
         tipLength(1,bottom,coneAngle);
       }
       if(entrySide!==undefined&&(end!=='blind'||(entrySide!=='min'&&entrySide!=='max')))
         throw Error('Проверьте сторону глухого выреза.');
+      if(anchor!==undefined&&((anchor!=='profile'&&anchor!=='support')||entrySide!==undefined
+        ||(end!=='blind'&&hole===undefined)))
+        throw Error('Проверьте привязку глухого выреза.');
       if (end === 'blind' && (!Number.isFinite(command.payload.distance) || !command.payload.distance || command.payload.distance <= 0)) {
         throw new Error('Blind cut requires a positive distance');
+      }
+      let normalizedHole=hole;
+      if(hole!==undefined){
+        const sketch=part.sketches.find((item)=>item.id===command.payload.sketchId);
+        const analysis=sketch?analyzeSketchProfile(sketch):null;
+        const circle=analysis?.ok?analysis.profile.outer.circle:null;
+        if(!analysis?.ok||!circle||analysis.profile.holes.length>0)
+          throw Error('Отверстие с цековкой или зенковкой поддерживается только для одного круглого контура.');
+        normalizedHole=validateHoleModifier(hole,circle.radius*2,end==='blind'?command.payload.distance:undefined);
       }
       const id = createCadId<CadFeatureId>('feature');
       part.features.push({
@@ -74,11 +111,17 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
         type: 'cut-extrude',
         name: `Вырезать выдавливанием ${part.features.filter((item) => item.type === 'cut-extrude').length + 1}`,
         suppressed: false,
-        parameters: { ...command.payload },
+        parameters: normalizedHole!==undefined
+          ? {...command.payload, hole:normalizedHole}
+          : { ...command.payload },
         inputReferences: [],
       });
       return { ok: true, changed: true, createdIds: [id] };
     }
+
+    case 'feature.revolve':
+    case 'feature.cutRevolve':
+      return applyRevolveFeature(part, command);
 
     case 'feature.fillet': {
       if (command.payload.radius <= 0) throw new Error('Fillet radius must be positive');
@@ -95,6 +138,54 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
         suppressed: false,
         parameters: { radius: command.payload.radius },
         inputReferences: [...command.payload.references],
+      });
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+
+    case 'feature.chamfer': {
+      const distance = command.payload.distance;
+      if (typeof distance !== 'number' || !Number.isFinite(distance) || distance <= 0) {
+        throw new Error('Chamfer distance must be positive');
+      }
+      if (command.payload.references.length === 0) {
+        throw new Error('Chamfer requires at least one stable edge reference');
+      }
+      for (const referenceId of command.payload.references) {
+        const reference = part.stableReferences.find((item) => item.id === referenceId);
+        if (!reference) throw new Error(`Unknown stable reference: ${referenceId}`);
+        if (reference.locator.kind !== 'edge') throw new Error(`Reference ${referenceId} is not an edge`);
+      }
+      const id = createCadId<CadFeatureId>('feature');
+      part.features.push({
+        id,
+        type: 'chamfer',
+        name: `Фаска ${part.features.filter((item) => item.type === 'chamfer').length + 1}`,
+        suppressed: false,
+        parameters: { distance },
+        inputReferences: [...command.payload.references],
+      });
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+
+    case 'feature.shell': {
+      const thickness = command.payload.thickness;
+      if (!Number.isFinite(thickness) || thickness <= 0) {
+        throw new Error('Shell thickness must be positive');
+      }
+      const references = command.payload.references ?? [];
+      for (const referenceId of references) {
+        const reference = part.stableReferences.find((item) => item.id === referenceId);
+        if (!reference) throw new Error(`Unknown stable reference: ${referenceId}`);
+        if (reference.locator.kind !== 'face') throw new Error(`Reference ${referenceId} is not a face`);
+      }
+      const id = createCadId<CadFeatureId>('feature');
+      part.features.push({
+        id,
+        type: 'shell',
+        name: `Оболочка ${part.features.filter((item) => item.type === 'shell').length + 1}`,
+        suppressed: false,
+        parameters: { thickness },
+        inputReferences: [...references],
       });
       return { ok: true, changed: true, createdIds: [id] };
     }

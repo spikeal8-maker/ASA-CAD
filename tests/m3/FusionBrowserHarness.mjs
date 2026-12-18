@@ -78,6 +78,24 @@ export async function cancelFusionCircle(page) {
   await page.locator('.live-workarea[data-active-command=""]').waitFor();
 }
 
+export async function activateFusionArc(page) {
+  await page.locator('.live-sketch-ribbon [data-sketch-group="SketchCreatePanel"]').click();
+  await page.locator('.live-sketch-menu [data-native-dropdown="ArcDropDown"]').click();
+  const item = page.locator('.live-sketch-menu [data-native-menu-command="ArcCenterTwoPoint"]');
+  assert.equal(await item.isEnabled(), true, 'ArcCenterTwoPoint must be enabled in an active Fusion sketch');
+  await item.click();
+  await page.locator('.live-parameters[data-command="sketch.arc"]').waitFor();
+  await page.locator('.live-workarea[data-active-command="sketch.arc"]').waitFor();
+  await page.locator('[data-testid="cad-sketch-interaction"][data-tool="arc"]').waitFor();
+}
+
+export async function cancelFusionArc(page) {
+  await page.locator('.live-parameters[data-command="sketch.arc"]')
+    .getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.waitForFunction(() => !document.querySelector('.live-parameters[data-command="sketch.arc"]'));
+  await page.locator('.live-workarea[data-active-command=""]').waitFor();
+}
+
 export async function savedFusionProject(page, projectId) {
   return page.evaluate((id) => {
     const raw = localStorage.getItem(`asa-cad-local-project:${id}:state`);

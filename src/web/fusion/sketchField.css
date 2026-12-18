@@ -1,3 +1,5 @@
+@import "./sketchVisuals.css";
+
 /* Measured from the native empty Sketch reference; scoped to the Fusion 2D editor. */
 .asa-editor-root[data-mode="fusion"].cad-app:has(main.live-workarea[data-workspace="sketch"]),.asa-editor-root[data-mode="fusion"] .cad-app:has(main.live-workarea[data-workspace="sketch"]){
   grid-template-rows: 37px 97px minmax(0, 1fr) 0 !important;

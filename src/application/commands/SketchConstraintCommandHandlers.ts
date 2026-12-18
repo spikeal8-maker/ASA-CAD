@@ -44,9 +44,16 @@ export function constrainRectangle(
   }
 }
 
-function addLineOrientationConstraint(
+export function validateLineOrientation(type: unknown): asserts type is 'horizontal' | 'vertical' {
+  if (type !== 'horizontal' && type !== 'vertical') {
+    throw new Error('Line orientation must be horizontal or vertical');
+  }
+}
+
+export function addLineOrientationConstraint(
   part: CadPartDocument, sketchId: CadSketchId, type: 'horizontal' | 'vertical', entityId: CadSketchEntityId,
 ): CadCommandResult {
+  validateLineOrientation(type);
   const sketch = requireSketch(part, sketchId);
   const entity = requireSketchEntity(sketch, entityId);
   if (entity.type !== 'line') throw new Error(`${type === 'horizontal' ? 'Horizontal' : 'Vertical'} constraint requires a Line entity`);

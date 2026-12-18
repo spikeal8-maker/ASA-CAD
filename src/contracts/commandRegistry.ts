@@ -19,6 +19,10 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'sketch.line',
   'sketch.rectangle',
   'sketch.circle',
+  'sketch.offset',
+  'sketch.trim',
+  'sketch.extend',
+  'sketch.fillet',
   'sketch.construction',
   'sketch.finish',
   'constraint.coincident',
@@ -30,7 +34,11 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'feature.box',
   'feature.extrude',
   'feature.cutExtrude',
+  'feature.revolve',
+  'feature.cutRevolve',
   'feature.fillet',
+  'feature.chamfer',
+  'feature.shell',
   'part.dimension.setValue',
 ] as const satisfies readonly CadCommandId[];
 
@@ -43,9 +51,14 @@ const implemented = new Set<string>(CAD_IMPLEMENTED_COMMAND_IDS);
 export const CAD_BACKEND_COMMAND_ALIASES = {
   'system.rebuild': 'document.rebuild',
   'part.sketch.create': 'sketch.create',
+  'part.box': 'feature.box',
   'part.extrude': 'feature.extrude',
   'part.cutExtrude': 'feature.cutExtrude',
+  'part.revolve': 'feature.revolve',
+  'part.cutRevolve': 'feature.cutRevolve',
   'part.fillet': 'feature.fillet',
+  'part.chamfer': 'feature.chamfer',
+  'part.shell': 'feature.shell',
 } as const satisfies Record<string, CadCommandId>;
 
 export function resolveCadBackendCommandId(value: string): CadCommandId | null {

@@ -18,7 +18,9 @@ import { CadNavigationContext, useCadNavigation } from './CadNavigation';
 import { downloadLocalCadBackup } from './backup';
 import './editor-navigation.css';
 
-const Editor = lazy(() => import('../App').then(module => ({ default: module.App })));
+// Name the lazy entry: an anonymous async chunk can receive id 0, which the
+// Rspack CSS runtime treats as an already-loaded runtime chunk and skips.
+const Editor = lazy(() => import(/* webpackChunkName: "app" */ '../App').then(module => ({ default: module.App })));
 
 export function LauncherApp() {
   const navigation = useCadNavigation(), settings = useUiScaleSettingsOpen();

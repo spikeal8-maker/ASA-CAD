@@ -57,7 +57,7 @@ export function sketchPointMarks(entities: readonly CadSketchEntity[]): SketchPo
   });
 }
 
-/** Native reference minor pitch is about 26.7 CSS px; ticks retain real sketch units. */
+/** Target minor grid pitch is about 26.7 CSS px; ticks retain real sketch units. */
 export function sketchGridStep(span: number, shortEdge = 700): number {
   const validSpan = Number.isFinite(span) && span > 0 ? span : 100;
   const validEdge = Number.isFinite(shortEdge) && shortEdge > 0 ? shortEdge : 700;

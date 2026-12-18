@@ -25,7 +25,7 @@ export function addCoincidentConstraint(
   return { ok: true, changed: true, createdIds: [id] };
 }
 
-function requireLineEndpointReference(
+export function requireLineEndpointReference(
   sketch: CadSketch,
   ref: CadSketchCommandReference,
   label: string,

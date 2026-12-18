@@ -6,6 +6,12 @@ import type { CadWorkspacePanel, SetWorkspace } from './PartSketchWorkspaceTypes
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
 import { extrudeAvailability } from './PartFeatureAvailability';
 import type { PartFeatureProfile } from './PartFeatureProfile';
+import {
+  cutExtrudeOptionStore, cutExtrudeValidation, useCutExtrudeOptions,
+  type CutExtrudeEnd,
+} from './CutExtrudeOptions';
+
+export type ExtrudeDirection = 'forward' | 'reverse' | 'symmetric';
 
 export interface ExtrudeOperationController {
   profileId: CadSketchId | null;
@@ -17,6 +23,14 @@ export interface ExtrudeOperationController {
   toggleReverse(): void;
   symmetric: boolean;
   setSymmetric(value: boolean): void;
+  direction: ExtrudeDirection;
+  setDirection(direction: ExtrudeDirection): void;
+  cutEnd: CutExtrudeEnd;
+  cutDistance: number;
+  setCutEnd(end: CutExtrudeEnd): void;
+  setCutDistance(value: number): void;
+  clearCutError(): void;
+  cutValidationError: string | null;
   validationError: string | null;
   canStart: boolean;
   disabledReason?: string;
@@ -47,6 +61,7 @@ export function useExtrudeOperationController(
   const [reverse, setReverse] = useState(false);
   const [symmetric, setSymmetricState] = useState(false);
   const [executionError, setExecutionError] = useState<string | null>(null);
+  const cutOptions = useCutExtrudeOptions(options.profile);
   const currentAvailability = inspect().availability;
   const validationError = !currentAvailability.enabled
     ? currentAvailability.reason ?? 'Выдавливание недоступно'
@@ -78,6 +93,20 @@ export function useExtrudeOperationController(
     if (symmetric) return;
     setReverse((value) => !value);
     setExecutionError(null);
+  }
+
+  function setDirection(direction: ExtrudeDirection) {
+    setSymmetricState(direction === 'symmetric');
+    setReverse(direction === 'reverse');
+    setExecutionError(null);
+  }
+
+  function setCutEnd(end: CutExtrudeEnd) {
+    cutExtrudeOptionStore(options.profile).set({ end, error: null });
+  }
+
+  function setCutDistance(value: number) {
+    cutExtrudeOptionStore(options.profile).set({ distance: value, error: null });
   }
 
   function begin() {
@@ -149,6 +178,14 @@ export function useExtrudeOperationController(
     toggleReverse,
     symmetric,
     setSymmetric,
+    direction: symmetric ? 'symmetric' : reverse ? 'reverse' : 'forward',
+    setDirection,
+    cutEnd: cutOptions.end,
+    cutDistance: cutOptions.distance,
+    setCutEnd,
+    setCutDistance,
+    clearCutError: () => cutExtrudeOptionStore(options.profile).set({ error: null }),
+    cutValidationError: cutExtrudeValidation(cutOptions.end, cutOptions.distance) ?? cutOptions.error,
     validationError,
     canStart: currentAvailability.enabled,
     disabledReason: currentAvailability.reason,
