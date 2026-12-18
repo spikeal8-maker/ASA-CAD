@@ -4,6 +4,7 @@ import type { CadDocument, CadSketch } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
 import type { CadWorkspacePanel, SetWorkspace } from './PartSketchWorkspaceTypes';
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
+import { resolveEffectivePartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 import { extrudeAvailability } from './PartFeatureAvailability';
 import type { PartFeatureProfile } from './PartFeatureProfile';
 import {
@@ -62,6 +63,9 @@ export function useExtrudeOperationController(
   const [symmetric, setSymmetricState] = useState(false);
   const [executionError, setExecutionError] = useState<string | null>(null);
   const cutOptions = useCutExtrudeOptions(options.profile);
+  useSelectedPartSketchId(options.document);
+  const fallbackSketch = findSketch(partDocument(options.document), options.sketch?.id ?? null);
+  const effectiveSketch = resolveEffectivePartSketch(options.document, options.activeSketchId, fallbackSketch);
   const currentAvailability = inspect().availability;
   const validationError = !currentAvailability.enabled
     ? currentAvailability.reason ?? 'Выдавливание недоступно'
@@ -69,7 +73,8 @@ export function useExtrudeOperationController(
 
   function inspect() {
     const document = options.app.getDocument();
-    const sketch = findSketch(partDocument(document), options.sketch?.id ?? null);
+    const fallback = findSketch(partDocument(document), options.sketch?.id ?? null);
+    const sketch = resolveEffectivePartSketch(document, options.activeSketchId, fallback);
     return {
       sketch,
       availability: availability(document, sketch, options.activeSketchId, options.profile.getSnapshot()),
@@ -169,9 +174,9 @@ export function useExtrudeOperationController(
   }
 
   return {
-    profileId: options.sketch?.id ?? null,
-    profileName: options.sketch?.name ?? null,
-    profileSupport: options.sketch ? String(options.sketch.support) : null,
+    profileId: effectiveSketch?.id ?? null,
+    profileName: effectiveSketch?.name ?? null,
+    profileSupport: effectiveSketch ? String(effectiveSketch.support) : null,
     distance,
     setDistance: (value) => { setDistance(value); setExecutionError(null); },
     reverse,

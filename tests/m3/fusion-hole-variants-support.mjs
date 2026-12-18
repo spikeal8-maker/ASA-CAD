@@ -75,8 +75,7 @@ export async function drawWizardHole(page, hole, diameter = 12) {
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
   await page.waitForTimeout(250);
   await clickWorld(page, [0, 0, 10]);
-  await page.locator('.cad-app[data-selected-kind="face"]').waitFor();
-  await page.locator('.live-parameters[data-command="part.sketch.create"] .live-commit').click();
+  await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
   await page.locator('.cad-app[data-sketch-count="2"]').waitFor();
   await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
   const sketchId = await page.locator('.cad-app').getAttribute('data-active-sketch-id');

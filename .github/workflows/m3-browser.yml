@@ -534,6 +534,11 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-panels-parity-browser.mjs
 
+      - name: Exercise Fusion immediate sketch creation and persistent sketch selection
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-create-sketch-ux-browser.mjs
+
       - name: Upload Fusion Solid Fit evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -6,6 +6,7 @@ import type { CadSketch } from '../contracts/sketch';
 import { CadIcon, type CadIconName } from './CadIcon';
 import { dimensionLabel, dimensionUnit } from './SketchDimensionPresentation';
 import { SketchTreeBranch } from './SketchTreeBranch';
+import { selectPartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 
 export interface DocumentTreeProps {
   document: CadDocument;
@@ -29,21 +30,14 @@ export function DocumentTree({
   selectedPlane = null,
   onSelectPlane,
 }: DocumentTreeProps) {
-  const [selectedSketchId, setSelectedSketchId] = useState<CadSketchId | null>(null);
+  const selectedSketch = useSelectedPartSketchId(document);
   const [partExpanded, setPartExpanded] = useState(true);
   const [originExpanded, setOriginExpanded] = useState(true);
 
-  useEffect(() => setSelectedSketchId(null), [document]);
   useEffect(() => {
     setPartExpanded(true);
     setOriginExpanded(true);
   }, [document.documentId]);
-
-  const selectedSketch = document.kind === 'part'
-    && selectedSketchId
-    && document.sketches.some((item) => item.id === selectedSketchId)
-      ? selectedSketchId
-      : null;
   const dimensionOwnerCounts = document.kind === 'part'
     ? countDimensionOwners(document.sketches)
     : new Map<CadDimensionId, number>();
@@ -104,7 +98,7 @@ export function DocumentTree({
                     )}
                     selected={sketch.id === activeSketchId || sketch.id === selectedSketch}
                     showEdit={sketch.id === selectedSketch}
-                    onSelect={() => setSelectedSketchId(sketch.id)}
+                    onSelect={() => selectPartSketch(document, sketch.id)}
                     onEdit={() => onEditSketch(sketch.id)}
                     onEditDimension={onEditDimension}
                   />

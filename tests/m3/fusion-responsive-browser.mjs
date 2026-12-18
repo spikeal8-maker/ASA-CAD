@@ -49,7 +49,7 @@ async function main() {
     assert.ok(z.t && z.t.h <= 30, 'p toast line');
     S(z.p, z.t, 'p panel/toast'); S(z.p, z.n, 'p panel/nav'); S(z.p, z.l, 'p panel/tl');
     assert.deepEqual(await small(p, T), [], 'p panel small');
-    await p.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await p.locator(panelSel + ' > header button[aria-label="Отменить команду"]').click();
     await p.locator(panelSel).waitFor({ state: 'detached' });
     const pf = await M(p, P), b = pf.b;
     assert.equal(pf.scroll, 0, 'p scroll');

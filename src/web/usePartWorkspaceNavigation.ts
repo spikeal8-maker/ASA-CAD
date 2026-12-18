@@ -3,6 +3,7 @@ import type { CadApplication } from '../contracts/application';
 import type { CadDocumentKind } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
+import { clearPartSketchSelection } from './PartSketchSelection';
 import type { CadWorkspacePanel, Workspace, SetWorkspace } from './PartSketchWorkspaceTypes';
 
 interface PartWorkspaceNavigationOptions {
@@ -37,11 +38,13 @@ export function usePartWorkspaceNavigation(options: PartWorkspaceNavigationOptio
   }, [clearDimensionEdit, clearTransientSelection, setActiveCommand, setActiveWorkspace]);
 
   const resetForDocument = useCallback((kind: CadDocumentKind) => {
+    clearPartSketchSelection(app.getDocument());
     clearActiveSketch();
     resetToWorkspace(kind === 'part' ? 'solid' : kind);
-  }, [clearActiveSketch, resetToWorkspace]);
+  }, [app, clearActiveSketch, resetToWorkspace]);
 
   const enterSketch = useCallback((sketchId: CadSketchId) => {
+    clearPartSketchSelection(app.getDocument());
     const target = findSketch(partDocument(app.getDocument()), sketchId);
     if (!target) {
       setNotice('Эскиз больше не существует');

@@ -3,6 +3,7 @@ import type { CadPartDocument, CadSketch } from '../../contracts/document';
 import type { CadSketchId } from '../../contracts/ids';
 import { analyzeSketchProfile } from '../../application/SketchProfile';
 import { featureProfileSketch, type FeatureAvailability } from '../PartFeatureAvailability';
+import { resolveSelectedPartSketch } from '../PartSketchSelection';
 
 export type FusionRevolveOperation = 'add' | 'cut';
 export type FusionRevolveWorkspace = 'solid' | 'sketch';
@@ -43,7 +44,7 @@ export function revolveAvailability(
   }
   if (activeSketchId || activeSketch) return { enabled: false, reason: 'Завершите редактирование эскиза' };
   if (cut && part.bodies.length === 0) return { enabled: false, reason: 'Сначала постройте тело' };
-  const sketch = featureProfileSketch(part, activeSketch ?? null);
+  const sketch = resolveSelectedPartSketch(part) ?? featureProfileSketch(part, activeSketch ?? null);
   if (!sketch) return { enabled: false, reason: 'Создайте и завершите эскиз с замкнутым контуром' };
   const analysis = analyzeSketchProfile(sketch);
   if (!analysis.ok) return { enabled: false, reason: analysis.reason };
