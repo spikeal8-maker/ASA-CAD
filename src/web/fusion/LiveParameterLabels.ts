@@ -9,6 +9,7 @@ export const names: Readonly<Record<string, string>> = {
  'part.extrude': 'Выдавливание',
  'part.cutExtrude': 'Выдавливание — вырез',
  'part.fillet': 'Скругление',
+ 'part.chamfer': 'Фаска',
  'dimension.edit': 'Изменить размер',
 };
 

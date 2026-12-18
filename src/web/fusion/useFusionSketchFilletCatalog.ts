@@ -8,7 +8,11 @@ import {
 type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
 
 /** Shared Sketch Fillet availability, honest disabled reasons and document-bound toggle. */
-export function useFusionSketchFilletCatalog(workspace: PartSketchWorkspace, editorMode: string) {
+export function useFusionSketchFilletCatalog(
+  workspace: PartSketchWorkspace,
+  editorMode: string,
+  closeOthers: () => void,
+) {
   const state = useSyncExternalStore(
     subscribeFusionSketchFillet,
     () => getFusionSketchFilletStateFor(workspace.part ?? null),
@@ -32,5 +36,15 @@ export function useFusionSketchFilletCatalog(workspace: PartSketchWorkspace, edi
     if (!workspace.activeSketchId || workspace.activeCommand) return;
     toggleFusionSketchFillet(workspace.activeSketchId, selectedLine?.id ?? null);
   };
-  return { state, filletDisabledReason, dismiss, toggle };
+  const activate = () => {
+    dismiss();
+    closeOthers();
+    toggle();
+  };
+  const props = {
+    canFilletSketch: !filletDisabledReason,
+    filletDisabledReason,
+    filletActive: state.open && state.sketchId === workspace.activeSketchId,
+  };
+  return { state, filletDisabledReason, dismiss, toggle, activate, props };
 }

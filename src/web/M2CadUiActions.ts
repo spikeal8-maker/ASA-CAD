@@ -76,6 +76,7 @@ export function createM2CadUiActionBindings(
     'part.extrude': binding(handlers.extrude, state.canExtrude, state.extrudeDisabledReason ?? 'Завершите эскиз с замкнутым контуром'),
     'part.cutExtrude': binding(handlers.cutExtrude, state.canCutExtrude, state.cutExtrudeDisabledReason ?? 'Создайте и завершите эскиз выреза'),
     'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
+    'part.chamfer': binding(handlers.chamfer, state.canChamfer, state.chamferDisabledReason ?? 'Фаска недоступна'),
     'part.measure': binding(handlers.measure),
     'part.parameters': handlers.parameters
       ? binding(handlers.parameters, state.canParameters ?? true, state.parametersDisabledReason ?? 'Параметры недоступны')

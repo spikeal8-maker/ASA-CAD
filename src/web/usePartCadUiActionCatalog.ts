@@ -7,6 +7,7 @@ import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
 import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
 import { useFusionSketchFilletCatalog } from './fusion/useFusionSketchFilletCatalog';
 import { holeWizard } from './fusion/HoleWizard';
+import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
@@ -51,11 +52,15 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     useFusionBoxHoleCatalog(workspace, editorMode);
   const offsetCatalog = useFusionOffsetCatalog(workspace, editorMode);
   const trimExtend = useFusionTrimExtendCatalog(workspace, editorMode);
-  const sketchFillet = useFusionSketchFilletCatalog(workspace, editorMode);
-  const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   const dismissOffset = offsetCatalog.dismiss;
   const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
   const dismissTrimExtend = trimExtend.dismiss;
+  const sketchFillet = useFusionSketchFilletCatalog(workspace, editorMode, () => {
+    dismissTrimExtend(); dismissParameters(); dismissOffset();
+    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+  });
+  const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
+  const chamfer = useFusionChamferCatalog(workspace, editorMode);
   const dismissFillet = sketchFillet.dismiss;
   const dismissTools = () => { dismissTrimExtend(); dismissFillet(); };
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
@@ -68,7 +73,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   };
   const toggleTrimExtend = (tool: 'trim' | 'extend') => {
     if (!workspace.activeSketchId || workspace.activeCommand) return;
-    dismissParameters();
+    dismissFillet(); dismissParameters();
     dismissOffset();
     if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
     trimExtend.toggle(tool);
@@ -91,14 +96,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
       if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
       offsetCatalog.open();
     },
-    filletSketch: () => {
-      dismissTools();
-      if (!workspace.activeSketchId || workspace.activeCommand) return;
-      dismissParameters();
-      dismissOffset();
-      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
-      sketchFillet.toggle();
-    },
+    filletSketch: sketchFillet.activate,
     deleteSketchEntity: ignoreResult(closing(workspace.deleteSelectedSketchEntity)),
     constructionToggle: ignoreResult(closing(workspace.toggleSelectedConstruction)),
     horizontalConstraint: ignoreResult(closing(horizontalConstraint)),
@@ -122,6 +120,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: closing(workspace.extrude.begin),
     cutExtrude: closing(workspace.beginCut),
     fillet: closing(workspace.beginFillet),
+    chamfer: chamfer.begin,
     measure: () => { dismissParameters(); dismissOffset(); dismissTools(); fusionMeasurePanel.toggle(); },
     parameters: () => {
       dismissBox();
@@ -172,6 +171,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     canFillet: workspace.canFillet,
+    canChamfer: chamfer.canChamfer,
+    chamferDisabledReason: chamfer.chamferDisabledReason,
     canParameters: !parametersDisabledReason,
     parametersDisabledReason,
     canBox: !boxDisabledReason,
@@ -184,9 +185,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extendActive: trimExtend.state.tool === 'extend' && trimExtend.state.sketchId === workspace.activeSketchId,
     canOffsetSketch: !offsetCatalog.offsetDisabledReason,
     offsetDisabledReason: offsetCatalog.offsetDisabledReason,
-    canFilletSketch: !sketchFillet.filletDisabledReason,
-    filletDisabledReason: sketchFillet.filletDisabledReason,
-    filletActive: sketchFillet.state.open && sketchFillet.state.sketchId === workspace.activeSketchId,
+    ...sketchFillet.props,
     canHoleWizard,
     holeWizardDisabledReason,
   });

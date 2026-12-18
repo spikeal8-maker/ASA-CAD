@@ -8,7 +8,8 @@ import type {
 import type { CadFeatureId, CadSketchId } from '../contracts/ids';
 import { buildSketchProfile, CadSketchProfileError, type CadSketchProfile } from '../application/SketchProfile';
 import { profilePrism } from './OpenCascadeProfileSolid';
-import { resolveFilletReferenceEdge, resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
+import { evaluateEdgeBlend } from './OpenCascadeEdgeBlend';
+import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
 import type {
   CadReferenceCaptureRequest,
   CadRuntimeAdapter,
@@ -172,8 +173,9 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
         if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
         return this.evaluateCutExtrude(part, feature, currentShape);
       case 'fillet':
-        if (!currentShape) throw new Error(`${feature.name}: fillet has no target body`);
-        return this.evaluateFillet(part, feature, currentShape);
+      case 'chamfer':
+        if (!currentShape) throw new Error(`${feature.name}: ${feature.type} has no target body`);
+        return evaluateEdgeBlend(this.oc, currentShape, feature, part, this.featureShapes);
       default:
         throw new Error(`M1 runtime does not implement feature type ${feature.type}`);
     }
@@ -207,27 +209,6 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     return cutProfile(this.oc,target,feature,frame,profile,{
       bounds:shape=>this.bounds(shape),volume:shape=>this.volume(shape),
     });
-  }
-
-  private evaluateFillet(part: CadPartDocument, feature: CadFeature, target: any): any {
-    const radius = finiteNumber(feature.parameters.radius, `${feature.name}.radius`);
-    if (radius <= 0) throw new Error(`${feature.name}: radius must be positive`);
-    if (feature.inputReferences.length === 0) throw new Error(`${feature.name}: no stable edge references`);
-
-    const filletShape = this.oc.ChFi3d_FilletShape?.ChFi3d_Rational ?? 0;
-    const operation = new this.oc.BRepFilletAPI_MakeFillet(target, filletShape);
-
-    for (const referenceId of feature.inputReferences) {
-      const reference = part.stableReferences.find((item) => item.id === referenceId);
-      if (!reference) throw new Error(`${feature.name}: missing stable reference ${referenceId}`);
-      const edge = resolveFilletReferenceEdge(this.oc, target, reference, feature.name, this.featureShapes);
-      operation.Add_2(radius, edge);
-      edge.delete?.();
-    }
-
-    operation.Build(new this.oc.Message_ProgressRange_1());
-    if (!operation.IsDone()) throw new Error(`${feature.name}: OpenCascade fillet failed`);
-    return operation.Shape();
   }
 
   /** Profile from solved Sketch geometry (SolvedSketchPartRuntimeAdapter runs the solver first). */

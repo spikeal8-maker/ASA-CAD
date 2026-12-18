@@ -180,9 +180,8 @@ export function buildSketchFillet(
       !Number.isFinite(arc.endAngle) || !Number.isFinite(arc.radius)) {
     return fail('NONFINITE');
   }
-  const forwardMatch = distance(arcStart, rawT1) <= distance(arcStart, rawT2);
-  const tangentA = forwardMatch ? arcStart : arcEnd;
-  const tangentB = forwardMatch ? arcEnd : arcStart;
+  const tangentA = useForward ? arcStart : arcEnd;
+  const tangentB = useForward ? arcEnd : arcStart;
   if (!finitePoint(tangentA) || !finitePoint(tangentB)) return fail('NONFINITE');
 
   const newAFrom: CadPoint2 = nearA === 'a' ? tangentA : farPointA;
