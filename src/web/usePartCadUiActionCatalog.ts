@@ -53,17 +53,12 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     useFusionBoxHoleCatalog(workspace, editorMode);
   const offsetCatalog = useFusionOffsetCatalog(workspace, editorMode);
   const trimExtend = useFusionTrimExtendCatalog(workspace, editorMode);
-  const dismissOffset = offsetCatalog.dismiss;
-  const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
-  const dismissTrimExtend = trimExtend.dismiss;
-  const sketchFillet = useFusionSketchFilletCatalog(workspace, editorMode, () => {
-    dismissTrimExtend(); dismissParameters(); dismissOffset();
-    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
-  });
+  const sketchFillet = useFusionSketchFilletCatalog(workspace, editorMode);
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   const chamfer = useFusionChamferCatalog(workspace, editorMode);
-  const dismissFillet = sketchFillet.dismiss;
-  const dismissTools = () => { dismissTrimExtend(); dismissFillet(); };
+  const dismissOffset = offsetCatalog.dismiss;
+  const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
+  const dismissTools = sketchFillet.dismissTools;
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
@@ -75,9 +70,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   };
   const toggleTrimExtend = (tool: 'trim' | 'extend') => {
     if (!workspace.activeSketchId || workspace.activeCommand) return;
-    dismissFillet(); dismissParameters();
-    dismissOffset();
-    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+    sketchFillet.closeForTrimExtend();
     trimExtend.toggle(tool);
   };
   return useM2CadUiActions({
@@ -91,13 +84,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     arc: closing(workspace.beginArc),
     trimSketch: () => toggleTrimExtend('trim'),
     extendSketch: () => toggleTrimExtend('extend'),
-    offset: () => {
-      dismissTools();
-      if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
-      dismissParameters();
-      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
-      offsetCatalog.open();
-    },
+    offset: () => { dismissTools(); offsetCatalog.open(); },
     filletSketch: sketchFillet.activate,
     deleteSketchEntity: ignoreResult(closing(workspace.deleteSelectedSketchEntity)),
     constructionToggle: ignoreResult(closing(workspace.toggleSelectedConstruction)),
