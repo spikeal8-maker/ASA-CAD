@@ -7,6 +7,8 @@ export type FusionShellWorkspace = 'solid' | 'sketch';
 export interface FusionShellPick {
   sourceFeatureId: CadFeatureId;
   point: readonly [number, number, number];
+  meshId?: string;
+  faceIndex?: number;
 }
 
 export interface FusionShellState {
@@ -218,11 +220,20 @@ export function addFusionShellPick(document: Readonly<CadDocument> | null, pick:
   if (!session || session.state.busy || !session.state.open) return;
   const [x, y, z] = pick.point;
   if (![x, y, z].every(Number.isFinite)) return;
-  const duplicate = session.state.picks.some((item) => item.sourceFeatureId === pick.sourceFeatureId &&
-    Math.hypot(item.point[0] - x, item.point[1] - y, item.point[2] - z) < 1e-3);
+  const identity = typeof pick.meshId === 'string' && typeof pick.faceIndex === 'number' &&
+    Number.isFinite(pick.faceIndex) ? { meshId: pick.meshId, faceIndex: pick.faceIndex } : null;
+  const duplicate = session.state.picks.some((item) => {
+    if (item.sourceFeatureId !== pick.sourceFeatureId) return false;
+    if (identity && typeof item.meshId === 'string' && typeof item.faceIndex === 'number') {
+      return item.meshId === identity.meshId && item.faceIndex === identity.faceIndex;
+    }
+    return Math.hypot(item.point[0] - x, item.point[1] - y, item.point[2] - z) < 1e-3;
+  });
   if (duplicate) return;
   updateSession(session, {
-    picks: [...session.state.picks, { sourceFeatureId: pick.sourceFeatureId, point: [x, y, z] }],
+    picks: [...session.state.picks, {
+      sourceFeatureId: pick.sourceFeatureId, point: [x, y, z], ...(identity ?? {}),
+    }],
     error: null,
   });
 }

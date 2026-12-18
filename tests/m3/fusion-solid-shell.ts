@@ -230,6 +230,97 @@ async function closedShell() {
   }
 }
 
+async function invalidShellResults() {
+  {
+    const { core, app } = createApp();
+    try {
+      const { extrudeId } = await plate(app);
+      await rebuild(core, app);
+      const top = await app.captureReference({
+        kind: 'face', sourceFeatureId: extrudeId, point: [0, 0, 10], semanticRole: 'shell-remove-face',
+      });
+      const bottom = await app.captureReference({
+        kind: 'face', sourceFeatureId: extrudeId, point: [0, 0, 0], semanticRole: 'shell-remove-face',
+      });
+      const created = await app.execute({
+        id: 'feature.shell', payload: { thickness: 20, references: [top, bottom] },
+      });
+      assert.equal(created.ok, true, created.error?.message);
+      const failed = await app.execute({ id: 'document.rebuild', payload: {} });
+      assert.equal(failed.ok, false, 'zero-volume open shell must fail');
+      assert.match(failed.error?.message ?? '', /Оболочка не построена/, `unexpected zero-volume error: ${failed.error?.message}`);
+      assert.match(failed.error?.message ?? '', /нулевой объём/, `unexpected zero-volume detail: ${failed.error?.message}`);
+      assert.equal(core.getLastAnalysis(), null, 'failed zero-volume shell must not publish analysis');
+    } finally {
+      app.dispose();
+    }
+  }
+  {
+    const { core, app } = createApp();
+    try {
+      await plate(app);
+      await rebuild(core, app);
+      const created = await app.execute({ id: 'feature.shell', payload: { thickness: 5 } });
+      assert.equal(created.ok, true, created.error?.message);
+      const failed = await app.execute({ id: 'document.rebuild', payload: {} });
+      assert.equal(failed.ok, false, 'unchanged closed shell must fail');
+      assert.match(failed.error?.message ?? '', /Оболочка не построена/, `unexpected closed-shell error: ${failed.error?.message}`);
+      assert.match(failed.error?.message ?? '', /объём тела не уменьшился/, `unexpected closed-shell detail: ${failed.error?.message}`);
+      assert.equal(core.getLastAnalysis(), null, 'failed unchanged shell must not publish analysis');
+    } finally {
+      app.dispose();
+    }
+  }
+}
+
+async function multiPickRollbackPreservesRedo() {
+  const { core, app } = createApp();
+  const unregister = registerFusionShellApplication(app);
+  try {
+    const { extrudeId } = await plate(app);
+    await rebuild(core, app);
+    await run(app, { id: 'sketch.create', payload: { support: 'XY' } });
+    const redoSnapshot = serializeCadDocument(app.getDocument());
+    const undone = await app.undo();
+    assert.equal(undone.ok, true, undone.error?.message);
+    const before = serializeCadDocument(app.getDocument());
+    assert.equal(app.getState().canRedo, true, 'pre-existing redo must exist');
+    const checkpointBefore = app.createCheckpoint();
+
+    openFusionShell(app.getDocument());
+    setFusionShellThickness(app.getDocument(), 20);
+    const doc = app.getDocument();
+    addFusionShellPick(doc, { sourceFeatureId: extrudeId, point: [0, 0, 10], meshId: 'body', faceIndex: 0 });
+    addFusionShellPick(doc, { sourceFeatureId: extrudeId, point: [8, 8, 10], meshId: 'body', faceIndex: 0 });
+    assert.equal(getFusionShellStateFor(doc).picks.length, 1, 'duplicate face identity must dedupe');
+    addFusionShellPick(doc, { sourceFeatureId: extrudeId, point: [0, 0, 0], meshId: 'body', faceIndex: 1 });
+    assert.equal(getFusionShellStateFor(doc).picks.length, 2, 'distinct face identity must remain');
+    await commitFusionShell(doc);
+
+    const state = getFusionShellStateFor(app.getDocument());
+    assert.equal(state.open, true, 'failed multi-pick shell must keep dialog open');
+    assert.equal(state.busy, false, 'failed multi-pick shell must clear busy state');
+    assert.equal(state.picks.length, 2, 'failed multi-pick shell must keep picks');
+    assert.match(state.error ?? '', /Оболочка не построена/, `unexpected multi-pick error: ${state.error}`);
+    assert.match(state.error ?? '', /нулевой объём/, `unexpected multi-pick detail: ${state.error}`);
+    assert.equal(serializeCadDocument(app.getDocument()), before, 'failed multi-pick commit must restore document');
+    assert.deepEqual(app.createCheckpoint(), checkpointBefore, 'failed multi-pick commit must restore history and state');
+    assert.equal(app.getState().canRedo, true, 'pre-existing redo must be preserved');
+    const redo = await app.redo();
+    assert.equal(redo.ok, true, redo.error?.message);
+    assert.equal(serializeCadDocument(app.getDocument()), redoSnapshot, 'redo must replay pre-existing frame only');
+    const redone = app.getDocument();
+    if (redone.kind !== 'part') throw new Error('expected part');
+    assert.equal(redone.features.length, 1, 'redo must not resurrect shell feature');
+    assert.equal(redone.stableReferences.length, 0, 'redo must not resurrect orphan shell refs');
+    const analysis = await rebuild(core, app);
+    near(analysis.volume, 24000, 'redone plate volume', 1e-3);
+  } finally {
+    unregister();
+    app.dispose();
+  }
+}
+
 async function failureRollback() {
   for (const withFace of [false, true]) {
     const { core, app } = createApp();
@@ -245,7 +336,7 @@ async function failureRollback() {
       const state = getFusionShellStateFor(app.getDocument());
       assert.equal(state.open, true, 'failed shell must keep dialog open');
       assert.equal(state.busy, false, 'failed shell must clear busy state');
-      assert.match(state.error ?? '', /OpenCascade (closed )?shell failed/, `unexpected shell error: ${state.error}`);
+      assert.match(state.error ?? '', /Оболочка не построена/, `unexpected shell error: ${state.error}`);
       assert.equal(serializeCadDocument(app.getDocument()), before, 'failed shell did not restore document');
       const restored = await rebuild(core, app);
       assert.equal(restored.featureCount, 1, 'failed shell left feature behind');
@@ -292,6 +383,8 @@ async function openShellThicknessSix() {
 await validation();
 await openShell();
 await closedShell();
+await invalidShellResults();
+await multiPickRollbackPreservesRedo();
 await failureRollback();
 await openShellThicknessSix();
 console.log('Fusion solid shell oracle PASS');

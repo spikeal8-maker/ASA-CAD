@@ -1,4 +1,4 @@
-import type { CadApplication } from '../../contracts/application';
+import type { CadApplication, CadApplicationCheckpoint } from '../../contracts/application';
 import type { CadCommandMap } from '../../contracts/commands';
 import { serializeCadDocument, type CadDocument } from '../../contracts/document';
 import type { CadStableReferenceId } from '../../contracts/ids';
@@ -28,6 +28,16 @@ async function restoreBefore(app: CadApplication, beforeSnapshot: string): Promi
     }
   }
   return serializeCadDocument(app.getDocument()) === beforeSnapshot;
+}
+
+function volumeFailure(beforeVolume: number | null, afterVolume: number | null): string | null {
+  if (afterVolume === null) return beforeVolume === null ? null : 'Оболочка не построена — не удалось проверить объём результата';
+  if (!Number.isFinite(afterVolume) || afterVolume <= 0) return 'Оболочка не построена — нулевой объём результата';
+  if (beforeVolume !== null) {
+    const tolerance = Math.max(1e-6, Math.abs(beforeVolume) * 1e-7);
+    if (beforeVolume - afterVolume <= tolerance) return 'Оболочка не построена — объём тела не уменьшился';
+  }
+  return null;
 }
 
 export async function commitFusionShell(document?: Readonly<CadDocument> | null): Promise<void> {
@@ -60,6 +70,8 @@ export async function commitFusionShell(document?: Readonly<CadDocument> | null)
   if (invalid) { updateSession(session, { error: invalid }); return; }
   const beforeDocument = current;
   const beforeSnapshot = serializeCadDocument(beforeDocument);
+  const beforeVolume = app.getModelVolume?.() ?? null;
+  const checkpoint: CadApplicationCheckpoint | null = app.createCheckpoint?.() ?? null;
   const thickness = session.state.thickness;
   const picks = session.state.picks.map((pick) => ({
     sourceFeatureId: pick.sourceFeatureId,
@@ -72,14 +84,26 @@ export async function commitFusionShell(document?: Readonly<CadDocument> | null)
   const rollback = async (): Promise<boolean> => {
     session.rollingBack = true;
     try {
-      const restored = await restoreBefore(app, beforeSnapshot);
-      if (restored && session.opened && app.getDocument().kind === 'part' &&
-          app.getDocument().documentId === session.opened.documentId) {
+      let restored = false;
+      if (checkpoint && app.restoreCheckpoint) {
+        try {
+          restored = await app.restoreCheckpoint(checkpoint);
+        } catch {
+          restored = false;
+        }
+        if (serializeCadDocument(app.getDocument()) !== beforeSnapshot) {
+          restored = await restoreBefore(app, beforeSnapshot);
+        }
+      } else {
+        restored = await restoreBefore(app, beforeSnapshot);
+      }
+      if (serializeCadDocument(app.getDocument()) === beforeSnapshot && session.opened &&
+          app.getDocument().kind === 'part' && app.getDocument().documentId === session.opened.documentId) {
         const restoredDocument = app.getDocument();
         session.lastDocument = restoredDocument;
         session.opened = { app, document: restoredDocument, documentId: restoredDocument.documentId };
       }
-      return restored;
+      return restored && serializeCadDocument(app.getDocument()) === beforeSnapshot;
     } finally {
       session.rollingBack = false;
     }
@@ -112,6 +136,12 @@ export async function commitFusionShell(document?: Readonly<CadDocument> | null)
       const restored = await rollback();
       finishError(op, (rebuilt.error?.message ?? 'Не удалось построить оболочку') +
         (restored ? '' : ' · откат не подтверждён'), beforeDocument);
+      return;
+    }
+    const invalidVolume = volumeFailure(beforeVolume, app.getModelVolume?.() ?? null);
+    if (invalidVolume) {
+      const restored = await rollback();
+      finishError(op, invalidVolume + (restored ? '' : ' · откат не подтверждён'), beforeDocument);
       return;
     }
     if (session.pending === op) {

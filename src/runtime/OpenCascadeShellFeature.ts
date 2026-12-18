@@ -9,6 +9,41 @@ function shellThickness(value: unknown, featureName: string): number {
   return value;
 }
 
+function shapeVolume(oc: any, shape: any): number {
+  const properties = new oc.GProp_GProps_1();
+  try {
+    oc.BRepGProp.VolumeProperties_1(shape, properties, true, false, false);
+    return properties.Mass();
+  } finally {
+    properties.delete?.();
+  }
+}
+
+function shapeIsValid(oc: any, shape: any): boolean {
+  const analyzer = new oc.BRepCheck_Analyzer(shape, true, false);
+  try {
+    return analyzer.IsValid_2();
+  } finally {
+    analyzer.delete?.();
+  }
+}
+
+function validatedShell(oc: any, featureName: string, shape: any, targetVolume: number): any {
+  if (!shape) throw new Error(`${featureName}: Оболочка не построена — операция OpenCascade не вернула тело`);
+  const volume = shapeVolume(oc, shape);
+  if (!Number.isFinite(volume) || volume <= 0) {
+    throw new Error(`${featureName}: Оболочка не построена — нулевой объём результата`);
+  }
+  const tolerance = Math.max(1e-6, Math.abs(targetVolume) * 1e-7);
+  if (targetVolume - volume <= tolerance) {
+    throw new Error(`${featureName}: Оболочка не построена — объём тела не уменьшился`);
+  }
+  if (!shapeIsValid(oc, shape)) {
+    throw new Error(`${featureName}: Оболочка не построена — некорректная геометрия результата`);
+  }
+  return shape;
+}
+
 /** Inward thick-solid shell; optional closing faces produce an open shell. */
 export function evaluateShellFeature(
   oc: any,
@@ -18,6 +53,7 @@ export function evaluateShellFeature(
   featureShapes: ReadonlyMap<string, any>,
 ): any {
   const thickness = shellThickness(feature.parameters.thickness, feature.name);
+  const targetVolume = shapeVolume(oc, target);
   const faces = new oc.TopTools_ListOfShape_1();
   const operation = new oc.BRepOffsetAPI_MakeThickSolid();
   const progress = new oc.Message_ProgressRange_1();
@@ -37,11 +73,13 @@ export function evaluateShellFeature(
       oc.GeomAbs_JoinType.GeomAbs_Arc, false, progress,
     );
     operation.Build(progress);
-    if (!operation.IsDone()) throw new Error(`${feature.name}: OpenCascade shell failed`);
+    if (!operation.IsDone()) {
+      throw new Error(`${feature.name}: Оболочка не построена — операция OpenCascade не завершена`);
+    }
     offsetShape = operation.Shape();
-    if (!offsetShape) throw new Error(`${feature.name}: OpenCascade shell produced no shape`);
+    if (!offsetShape) throw new Error(`${feature.name}: Оболочка не построена — операция OpenCascade не вернула тело`);
     if (open) {
-      const result = offsetShape;
+      const result = validatedShell(oc, feature.name, offsetShape, targetVolume);
       offsetShape = null;
       return result;
     }
@@ -54,13 +92,14 @@ export function evaluateShellFeature(
     } finally {
       cutProgress.delete?.();
     }
-    if (!cut.IsDone()) throw new Error(`${feature.name}: OpenCascade closed shell failed`);
+    if (!cut.IsDone()) {
+      throw new Error(`${feature.name}: Оболочка не построена — операция OpenCascade не завершена`);
+    }
     const result = cut.Shape();
-    if (!result) throw new Error(`${feature.name}: OpenCascade closed shell produced no shape`);
-    return result;
+    return validatedShell(oc, feature.name, result, targetVolume);
   } catch (error) {
     if (error instanceof Error) throw error;
-    throw new Error(`${feature.name}: OpenCascade shell failed`);
+    throw new Error(`${feature.name}: Оболочка не построена — операция OpenCascade не завершена`);
   } finally {
     cut?.delete?.();
     offsetShape?.delete?.();

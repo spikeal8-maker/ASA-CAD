@@ -25,7 +25,12 @@ export function useFusionShellScene(
       selectionMode: 'face',
       onPick: (pick) => {
         if (pick.kind === 'face' && pick.sourceFeatureId && part) {
-          addFusionShellPick(part, { sourceFeatureId: pick.sourceFeatureId, point: pick.point });
+          addFusionShellPick(part, {
+            sourceFeatureId: pick.sourceFeatureId,
+            point: pick.point,
+            meshId: pick.meshId,
+            faceIndex: pick.faceIndex,
+          });
         }
         basePick?.(pick);
       },
