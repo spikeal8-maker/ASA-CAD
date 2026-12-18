@@ -10,6 +10,8 @@ export interface M2CadUiActionHandlers {
   rectangle(): void | Promise<void>;
   circle(): void | Promise<void>;
   arc(): void | Promise<void>;
+  trimSketch?(): void | Promise<void>;
+  extendSketch?(): void | Promise<void>;
   offset?(): void | Promise<void>;
   deleteSketchEntity(): void | Promise<void>;
   constructionToggle(): void | Promise<void>;
@@ -82,6 +84,12 @@ export interface M2CadUiActionState {
   parametersDisabledReason?: string;
   canBox: boolean;
   boxDisabledReason?: string;
+  canTrimSketch?: boolean;
+  trimDisabledReason?: string;
+  canExtendSketch?: boolean;
+  extendDisabledReason?: string;
+  trimActive?: boolean;
+  extendActive?: boolean;
   canOffsetSketch?: boolean;
   offsetDisabledReason?: string;
   canHoleWizard?: boolean;

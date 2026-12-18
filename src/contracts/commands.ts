@@ -42,6 +42,8 @@ export type CadCommandId =
   | 'sketch.offset'
   | 'sketch.entity.delete'
   | 'sketch.entity.translate'
+  | 'sketch.trim'
+  | 'sketch.extend'
   | 'sketch.construction'
   | 'sketch.finish'
   | 'constraint.coincident'
@@ -130,6 +132,8 @@ export interface CadCommandMap {
     entityId: CadSketchEntityId;
     delta: readonly [number, number];
   };
+  'sketch.trim': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
+  'sketch.extend': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
   'sketch.construction': { sketchId: CadSketchId; entityId: CadSketchEntityId };
   'sketch.finish': {
     sketchId: CadSketchId;

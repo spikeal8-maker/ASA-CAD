@@ -4,8 +4,15 @@ import type { M2CadUiActionHandlers, M2CadUiActionState } from './M2CadUiActionT
 
 export type { M2CadUiActionHandlers, M2CadUiActionState } from './M2CadUiActionTypes';
 
-function binding(execute: () => void | Promise<void>, enabled = true, disabledReason?: string): CadUiActionBinding {
-  return { execute, enabled, disabledReason };
+function binding(
+  execute: () => void | Promise<void>,
+  enabled = true,
+  disabledReason?: string,
+  checked?: boolean,
+): CadUiActionBinding {
+  return checked === undefined
+    ? { execute, enabled, disabledReason }
+    : { execute, enabled, disabledReason, checked };
 }
 
 /** Permanent execution/enablement bindings shared by desktop, mobile and search. */
@@ -34,6 +41,12 @@ export function createM2CadUiActionBindings(
     'sketch.rectangle': binding(handlers.rectangle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.circle': binding(handlers.circle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.arc': binding(handlers.arc, state.hasSketch, 'Сначала создайте эскиз'),
+    'sketch.trim': handlers.trimSketch
+      ? binding(handlers.trimSketch, !!state.canTrimSketch, state.trimDisabledReason ?? 'Обрезка недоступна', !!state.trimActive)
+      : binding(() => {}, false, state.trimDisabledReason ?? 'Обрезка недоступна'),
+    'sketch.extend': handlers.extendSketch
+      ? binding(handlers.extendSketch, !!state.canExtendSketch, state.extendDisabledReason ?? 'Продление недоступно', !!state.extendActive)
+      : binding(() => {}, false, state.extendDisabledReason ?? 'Продление недоступно'),
     'sketch.offset': handlers.offset
       ? binding(handlers.offset, !!state.canOffsetSketch, state.offsetDisabledReason)
       : binding(() => {}, false, state.offsetDisabledReason ?? 'Смещение недоступно'),
