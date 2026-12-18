@@ -45,7 +45,14 @@ export class CadApplicationImpl implements CadApplication {
   private disposed = false;
   private documentGeneration = 0;
   private rebuildRequest = 0;
-  private lastRollback: { undoLength: number; redoStack: CadDocument[]; dirty: boolean; generation: number } | null = null;
+  private lastRollback: {
+    undoLength: number;
+    redoStack: CadDocument[];
+    dirty: boolean;
+    generation: number;
+    capture?: boolean;
+    captureRollback?: { redoStack: CadDocument[]; dirty: boolean };
+  } | null = null;
   private state: CadApplicationState;
 
   constructor(document: CadDocument, runtime: CadRuntimeAdapter, private readonly drawingSolver?:CadSketchSolverAdapter) {
@@ -125,6 +132,11 @@ export class CadApplicationImpl implements CadApplication {
 
     const redoBefore = this.redoStack;
     const dirtyBefore = this.state.dirty;
+    const prior = this.lastRollback;
+    const captureRollback = prior?.capture === true && prior.undoLength === this.undoStack.length
+      && prior.generation === this.documentGeneration
+      ? { redoStack: prior.redoStack, dirty: prior.dirty }
+      : undefined;
     this.documentGeneration++;
     this.undoStack.push(before);
     this.redoStack = [];
@@ -133,6 +145,7 @@ export class CadApplicationImpl implements CadApplication {
       redoStack: redoBefore,
       dirty: dirtyBefore,
       generation: this.documentGeneration,
+      captureRollback,
     };
     this.state = {
       ...this.state,
@@ -173,10 +186,18 @@ export class CadApplicationImpl implements CadApplication {
       locator: structuredClone(captured.locator),
     };
     part.stableReferences.push(reference);
-    this.lastRollback = null;
+    const redoBefore = this.redoStack;
+    const dirtyBefore = this.state.dirty;
     this.documentGeneration++;
     this.undoStack.push(before);
     this.redoStack = [];
+    this.lastRollback = {
+      undoLength: this.undoStack.length,
+      redoStack: redoBefore,
+      dirty: dirtyBefore,
+      generation: this.documentGeneration,
+      capture: true,
+    };
     this.state = {
       ...this.state,
       dirty: true,
@@ -206,15 +227,19 @@ export class CadApplicationImpl implements CadApplication {
         error: { code: 'CAD_NO_LAST_CHANGE', message: 'Нет последнего изменения для отката' },
       };
     }
-    const previous = this.undoStack.pop()!;
+    const capture = rollback.captureRollback;
+    const frameCount = capture ? 2 : 1;
+    const previous = this.undoStack[this.undoStack.length - frameCount];
     this.lastRollback = null;
+    if (capture) this.undoStack.splice(-2, 2);
+    else this.undoStack.pop();
     this.document = previous;
-    this.redoStack = rollback.redoStack;
+    this.redoStack = capture ? capture.redoStack : rollback.redoStack;
     this.documentGeneration++;
     this.state = {
       ...this.state,
       documentKind: this.document.kind,
-      dirty: rollback.dirty,
+      dirty: capture ? capture.dirty : rollback.dirty,
       mode: 'rebuilding',
       canUndo: this.undoStack.length > 0,
       canRedo: this.redoStack.length > 0,

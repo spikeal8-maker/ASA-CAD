@@ -1,16 +1,23 @@
 import type { CadCommandMap } from '../contracts/commands';
+import type { CadViewportPick } from '../contracts/render';
 import { cutAvailability } from './PartFeatureAvailability';
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
 import { cutExtrudeOptionStore, cutExtrudeValidation, useCutExtrudeOptions } from './CutExtrudeOptions';
 import { holeWizard } from './fusion/HoleWizard';
 import type { ExtrudeOperationControllerOptions } from './useExtrudeOperationController';
+import type { PartSketchSelectionMode } from './PartSketchWorkspaceTypes';
+import { usePartChamferController } from './usePartChamferController';
 
 interface CutOperationOptions extends ExtrudeOperationControllerOptions {
   rebuild(progress: string, failure: string, done: string): Promise<void>;
+  selectedPick: CadViewportPick | null;
+  renderModelAvailable: boolean;
+  beginPartSelection(mode: PartSketchSelectionMode): void;
 }
 
 /** Cut shares the same current solved-profile admission at render, begin and commit. */
 export function useCutOperationController(options: CutOperationOptions) {
+  usePartChamferController(options);
   const cutOptions = useCutExtrudeOptions(options.profile);
   function inspect() {
     const part = partDocument(options.app.getDocument());

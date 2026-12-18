@@ -4,6 +4,7 @@ import { fusionMeasurePanel } from './fusion/FusionMeasureState';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { holeWizard } from './fusion/HoleWizard';
+import { beginFusionChamfer } from './fusion/FusionChamferState';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
@@ -55,6 +56,12 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
+  const chamferDisabledReason = editorMode !== 'fusion' ? 'Фаска доступна в оболочке Fusion'
+    : !workspace.part ? 'Фаска доступна только для детали'
+    : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
+    : !workspace.part.bodies.length ? 'Сначала постройте тело'
+    : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
+  const canChamfer = !chamferDisabledReason;
   return useM2CadUiActions({
     newDocument: async () => { dismissBox(); await newDocument(); },
     open: async () => { dismissBox(); await open(); },
@@ -87,6 +94,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
+    chamfer: beginFusionChamfer,
     measure: () => fusionMeasurePanel.toggle(),
     box: () => openFusionBox(workspace.part ?? undefined),
     holeSimple: () => { holeWizard.start('simple'); },
@@ -129,6 +137,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     canFillet: workspace.canFillet,
+    canChamfer,
+    chamferDisabledReason,
     canBox: !boxDisabledReason,
     boxDisabledReason,
     canHoleWizard,
