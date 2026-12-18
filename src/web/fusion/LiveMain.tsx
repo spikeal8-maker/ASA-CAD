@@ -10,6 +10,7 @@ import {MarkingMenu} from './MarkingMenu';
 import {HoleWizardPanel} from './HoleWizardPanel';
 import {FusionMeasurePanel} from './FusionMeasurePanel';
 import {FusionBoxPanel} from './FusionBoxPanel';
+import {FusionParametersPanel} from './FusionParametersPanel';
 import {SketchPalette} from './SketchPalette';
 import {SketchPlaneCube} from './SketchPlaneCube';
 import {useSketchView,toggleSketchDisplay,requestSketchView,setSketchPanMode,registerSketchDimensionEditor,requestSketchWorkspaceExit} from './sketchView';
@@ -136,6 +137,7 @@ export function CadShellMain(p:CadShellMainProps){
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={p.activeCommand||null} cancelActive={p.cancelCommand} clearCutError={params?.extrude.clearCutError}/>}
   <FusionMeasurePanel document={part} activeSketch={activeSketch??null} selectedSketchEntityId={p.selectedSketchEntityId??null} workspace={modelProps?.activeWorkspace||'solid'}/>
   <FusionBoxPanel document={part} activeCommand={p.activeCommand||null} workspace={sketchMode?'sketch':'solid'}/>
+  <FusionParametersPanel document={part} activeCommand={p.activeCommand||null} workspace={sketchMode?'sketch':'solid'}/>
   {sketchMode?<SketchPalette settings={sketchView.settings}
     onToggle={toggleSketchDisplay} supportLabel={sketchView.active?.supportLabel||activeSketch?.support||'Эскиз'}
     onLookAt={()=>requestSketchView('look-at')} construction={action('sketch.construction')}

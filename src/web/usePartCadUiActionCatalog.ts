@@ -3,6 +3,7 @@ import type { CadUiActionExecutor } from './CadUiAction';
 import { fusionMeasurePanel } from './fusion/FusionMeasureState';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
+import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
 import { holeWizard } from './fusion/HoleWizard';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
@@ -55,9 +56,13 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
+  const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
+  const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
+    : !workspace.part ? 'Параметры доступны только для детали'
+    : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   return useM2CadUiActions({
-    newDocument: async () => { dismissBox(); await newDocument(); },
-    open: async () => { dismissBox(); await open(); },
+    newDocument: async () => { dismissBox(); dismissParameters(); await newDocument(); },
+    open: async () => { dismissBox(); dismissParameters(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
     createSketch: workspace.beginCreateSketch,
     line: workspace.beginLine,
@@ -87,11 +92,16 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
     fillet: workspace.beginFillet,
-    measure: () => fusionMeasurePanel.toggle(),
-    box: () => openFusionBox(workspace.part ?? undefined),
-    holeSimple: () => { holeWizard.start('simple'); },
-    holeCounterbore: () => { holeWizard.start('counterbore'); },
-    holeCountersink: () => { holeWizard.start('countersink'); },
+    measure: () => { dismissParameters(); fusionMeasurePanel.toggle(); },
+    parameters: () => {
+      dismissBox();
+      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+      openFusionParameters(workspace.part ?? undefined);
+    },
+    box: () => { dismissParameters(); openFusionBox(workspace.part ?? undefined); },
+    holeSimple: () => { dismissParameters(); holeWizard.start('simple'); },
+    holeCounterbore: () => { dismissParameters(); holeWizard.start('counterbore'); },
+    holeCountersink: () => { dismissParameters(); holeWizard.start('countersink'); },
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -129,6 +139,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     canFillet: workspace.canFillet,
+    canParameters: !parametersDisabledReason,
+    parametersDisabledReason,
     canBox: !boxDisabledReason,
     boxDisabledReason,
     canHoleWizard,
