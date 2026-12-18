@@ -75,6 +75,12 @@ export function createM2CadUiActionBindings(
     'sketch.finish': binding(handlers.finishSketch, state.hasSketch, 'Сначала создайте эскиз'),
     'part.extrude': binding(handlers.extrude, state.canExtrude, state.extrudeDisabledReason ?? 'Завершите эскиз с замкнутым контуром'),
     'part.cutExtrude': binding(handlers.cutExtrude, state.canCutExtrude, state.cutExtrudeDisabledReason ?? 'Создайте и завершите эскиз выреза'),
+    'part.revolve': handlers.revolve
+      ? binding(handlers.revolve, state.canRevolve ?? false, state.revolveDisabledReason ?? 'Элемент вращения недоступен')
+      : undefined,
+    'part.cutRevolve': handlers.cutRevolve
+      ? binding(handlers.cutRevolve, state.canCutRevolve ?? false, state.cutRevolveDisabledReason ?? 'Вырезание вращением недоступно')
+      : undefined,
     'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
     'part.chamfer': binding(handlers.chamfer, state.canChamfer, state.chamferDisabledReason ?? 'Фаска недоступна'),
     'part.measure': binding(handlers.measure),

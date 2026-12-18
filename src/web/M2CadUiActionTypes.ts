@@ -36,6 +36,8 @@ export interface M2CadUiActionHandlers {
   finishSketch(): void | Promise<void>;
   extrude(): void | Promise<void>;
   cutExtrude(): void | Promise<void>;
+  revolve?(): void | Promise<void>;
+  cutRevolve?(): void | Promise<void>;
   fillet(): void | Promise<void>;
   chamfer(): void | Promise<void>;
   measure(): void | Promise<void>;
@@ -78,6 +80,10 @@ export interface M2CadUiActionState {
   extrudeDisabledReason?: string;
   canCutExtrude: boolean;
   cutExtrudeDisabledReason?: string;
+  canRevolve?: boolean;
+  revolveDisabledReason?: string;
+  canCutRevolve?: boolean;
+  cutRevolveDisabledReason?: string;
   canFillet: boolean;
   canChamfer: boolean;
   chamferDisabledReason?: string;

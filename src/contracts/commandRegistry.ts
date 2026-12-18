@@ -34,6 +34,8 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'feature.box',
   'feature.extrude',
   'feature.cutExtrude',
+  'feature.revolve',
+  'feature.cutRevolve',
   'feature.fillet',
   'feature.chamfer',
   'part.dimension.setValue',
@@ -51,6 +53,8 @@ export const CAD_BACKEND_COMMAND_ALIASES = {
   'part.box': 'feature.box',
   'part.extrude': 'feature.extrude',
   'part.cutExtrude': 'feature.cutExtrude',
+  'part.revolve': 'feature.revolve',
+  'part.cutRevolve': 'feature.cutRevolve',
   'part.fillet': 'feature.fillet',
   'part.chamfer': 'feature.chamfer',
 } as const satisfies Record<string, CadCommandId>;

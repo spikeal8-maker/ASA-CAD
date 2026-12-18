@@ -3,15 +3,14 @@ import reference from './native-reference.v5.json';
 import {russianLabels} from './nativeLabels';
 export const ref=reference;
 export const russian=russianLabels;
-export const tr=(name:string)=>russian[name]||name;
+export const tr=(n:string)=>russian[n]||n;
 export const nativeMap:Readonly<Record<string,string>>={
- SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',FusionFilletEdgesCommand:'part.fillet',FusionChamferCommand:'part.chamfer',FusionComputeAllCommand:'system.rebuild',
+ SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',Revolve:'part.revolve',FusionFilletEdgesCommand:'part.fillet',FusionChamferCommand:'part.chamfer',FusionComputeAllCommand:'system.rebuild',
  MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
 };
-let getAction:((id:string)=>CadUiAction)|null=null;
-let last:string|null=null;
-export function bindActions(get:(id:string)=>CadUiAction){getAction=get;return()=>{if(getAction===get)getAction=null;};}
-export function action(id:string):CadUiAction|null{try{return getAction?.(id)||null;}catch{return null;}}
+let bound:((id:string)=>CadUiAction)|null=null,last:string|null=null;
+export function bindActions(get:(id:string)=>CadUiAction){bound=get;return()=>{if(bound===get)bound=null;};}
+export function action(id:string):CadUiAction|null{try{return bound?.(id)||null;}catch{return null;}}
 export function forNative(id:string){const a=nativeMap[id]?action(nativeMap[id]):null;if(id==='Extrude'&&!a?.enabled&&action('part.cutExtrude')?.enabled)return action('part.cutExtrude');return a;}
 export function run(id:string){const a=action(id);if(!a?.enabled)return;if(!id.startsWith('system.')&&!id.startsWith('view.'))last=id;void Promise.resolve().then(()=>a.execute()).catch(err=>window.dispatchEvent(new CustomEvent('asa-live-error',{detail:err instanceof Error?err.message:String(err)})));}
 export function repeat(){if(last)run(last);}

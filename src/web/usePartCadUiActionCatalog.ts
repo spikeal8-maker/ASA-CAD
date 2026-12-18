@@ -10,6 +10,7 @@ import { holeWizard } from './fusion/HoleWizard';
 import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
+import { useRevolveUiCatalog } from './RevolveUiActions';
 import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
 
 type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
@@ -67,6 +68,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
+  const rv = useRevolveUiCatalog(workspace, editorMode);
   const closing = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
     dismissTools();
     return fn(...args);
@@ -119,6 +121,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     finishSketch: closing(workspace.finishSketch),
     extrude: closing(workspace.extrude.begin),
     cutExtrude: closing(workspace.beginCut),
+    revolve: closing(rv.revolve),
+    cutRevolve: closing(rv.cutRevolve),
     fillet: closing(workspace.beginFillet),
     chamfer: chamfer.begin,
     measure: () => { dismissParameters(); dismissOffset(); dismissTools(); fusionMeasurePanel.toggle(); },
@@ -170,6 +174,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrudeDisabledReason: workspace.extrude.disabledReason,
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
+    ...rv.state,
     canFillet: workspace.canFillet,
     canChamfer: chamfer.canChamfer,
     chamferDisabledReason: chamfer.chamferDisabledReason,

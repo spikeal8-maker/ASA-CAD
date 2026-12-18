@@ -9,6 +9,7 @@ import type { CadFeatureId, CadSketchId } from '../contracts/ids';
 import { buildSketchProfile, CadSketchProfileError, type CadSketchProfile } from '../application/SketchProfile';
 import { profilePrism } from './OpenCascadeProfileSolid';
 import { evaluateEdgeBlend } from './OpenCascadeEdgeBlend';
+import { evaluateRevolveFeature } from './OpenCascadeRevolve';
 import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
 import type {
   CadReferenceCaptureRequest,
@@ -39,20 +40,14 @@ export interface OpenCascadePartAnalysis {
   runtimeRevision: number;
 }
 
-
 function finiteNumber(value: unknown, label: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label} must be a finite number`);
   return value;
 }
-
 function distance3(a: readonly number[], b: readonly number[]): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-/**
- * First ASA-owned concrete runtime adapter. It intentionally implements only the
- * protected M1 Part slice. OCC objects remain private to this class.
- */
 export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   private readonly oc: any;
   private featureShapes = new Map<string, any>();
@@ -172,6 +167,11 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       case 'cut-extrude':
         if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
         return this.evaluateCutExtrude(part, feature, currentShape);
+      case 'revolve':
+        return evaluateRevolveFeature(this.oc, part, feature, currentShape, this.featureShapes, false);
+      case 'cut-revolve':
+        if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
+        return evaluateRevolveFeature(this.oc, part, feature, currentShape, this.featureShapes, true);
       case 'fillet':
       case 'chamfer':
         if (!currentShape) throw new Error(`${feature.name}: ${feature.type} has no target body`);
@@ -191,8 +191,6 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const reverse = Boolean(feature.parameters.reverse);
     const start = symmetric ? -distance / 2 : reverse ? -distance : 0;
     const prism = profilePrism(this.oc, profile, frame, start, distance);
-    // A subsequent extrude is an additive feature: it unions with the existing
-    // body instead of replacing it (KOMPAS «Элемент выдавливания» = add).
     if (!currentShape) return prism;
     const operation = new this.oc.BRepAlgoAPI_Fuse_3(currentShape, prism, new this.oc.Message_ProgressRange_1());
     operation.Build(new this.oc.Message_ProgressRange_1());
@@ -211,7 +209,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     });
   }
 
-  /** Profile from solved Sketch geometry (SolvedSketchPartRuntimeAdapter runs the solver first). */
+  /** Solved Sketch profile (SolvedSketchPartRuntimeAdapter runs the solver first). */
   private sketchProfile(sketch: CadSketch): CadSketchProfile {
     try {
       return buildSketchProfile(sketch);
@@ -221,7 +219,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     }
   }
 
-  /** Exact analytic bounds (arcs/cylinders included), not just vertex positions. */
+  /** Exact analytic bounds. */
   private bounds(shape: any): RuntimeBounds {
     const box = new this.oc.Bnd_Box_1();
     this.oc.BRepBndLib.AddOptimal(shape, box, false, false);

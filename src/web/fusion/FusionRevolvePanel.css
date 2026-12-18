@@ -1,0 +1,17 @@
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters select{width:100%;min-width:0}
+.asa-editor-root[data-mode="fusion"] .live-revolve-profile{display:inline-block;min-width:0;max-width:100%;padding:3px 5px;background:#e3f0f7;border:1px solid #9ac5de;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asa-editor-root[data-mode="fusion"] .live-revolve-direction{display:flex;gap:4px;width:100%}
+.asa-editor-root[data-mode="fusion"] .live-revolve-direction button{flex:1;min-width:0;height:27px;padding:0 4px;border:1px solid #c8ced2;border-radius:2px;background:#fff;color:#333;font-size:12px}
+.asa-editor-root[data-mode="fusion"] .live-revolve-direction button[aria-pressed="true"]{border-color:#4a9cc4;background:#dceef8;color:#1e5f84}
+.asa-editor-root[data-mode="fusion"] .live-revolve-direction button:disabled{opacity:.5}
+@media(pointer:coarse){
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters>header{min-height:44px}
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters>header button{width:44px;height:44px}
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters .live-param-row{min-height:44px}
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters .live-param-row input,.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters .live-param-row select{height:44px;font-size:16px}
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters .live-revolve-direction button{height:44px;font-size:14px}
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-revolve-parameters>footer button{height:44px;min-width:80px}
+}
+@media(max-width:599px) and (orientation:portrait),(max-width:899px) and (orientation:landscape){
+.asa-editor-root[data-mode=fusion] .live-revolve-direction button{height:44px;font-size:14px}
+}
