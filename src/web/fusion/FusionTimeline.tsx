@@ -39,7 +39,7 @@ export function FusionTimeline(props: {
             aria-label={`${control.label} — прокрутка истории пока не реализована`}
             title={HISTORY_TITLE}
           >
-            <svg className="live-timeline-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <svg className="live-timeline-icon" viewBox="0 0 16 16" width="19" height="19" aria-hidden="true" focusable="false">
               <path d={control.path} fill="currentColor" />
             </svg>
           </button>

@@ -80,6 +80,8 @@ try {
       notes: notes.map((n) => [n.textContent, getComputedStyle(n).display, n.getBoundingClientRect().width]),
       toast: !toast || getComputedStyle(toast).display === 'none' || toast.getBoundingClientRect().height < 1,
       pick: document.querySelector('.live-workarea').getAttribute('data-plane-pick'),
+      notePe: notes[0] ? getComputedStyle(notes[0]).pointerEvents : null,
+      hit: (() => { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h ? { tag: h.tagName, inHint: !!h.closest('.live-create-sketch-hint') } : null; })(),
       overflow: document.documentElement.scrollWidth - innerWidth,
     };
   });
@@ -100,6 +102,8 @@ try {
   assert.ok(prompt.notes[0][2] > 120, 'visible hint note measured');
   assert.equal(prompt.toast, true, 'toast suppressed while picking a plane');
   assert.equal(prompt.pick, 'active', 'origin planes are pickable');
+  assert.equal(prompt.notePe, 'none', 'hint note ignores pointer input');
+  assert.ok(prompt.hit && !prompt.hit.inHint, `hint passes clicks to canvas ${JSON.stringify(prompt.hit)}`);
   assert.equal(prompt.overflow, 0, 'desktop overflow');
   const planeEyes = () => page.evaluate(() => [...document.querySelectorAll('.live-tree [data-plane-id] .tree-eye svg')]
     .map(svg => {

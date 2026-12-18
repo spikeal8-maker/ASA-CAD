@@ -18,7 +18,7 @@
 }
 .asa-editor-root[data-mode="fusion"] .live-create-sketch-hint .live-param-note{
   display:block;margin:0!important;padding:0!important;font-size:12px!important;line-height:16px!important;
-  color:#1f1f1f!important;white-space:nowrap;pointer-events:auto;
+  color:#1f1f1f!important;white-space:nowrap;pointer-events:none;
 }
 .asa-editor-root[data-mode="fusion"] .live-create-sketch-hint .live-param-note-secondary{display:none!important}
 /* Create Sketch is a canvas prompt; the command-start toast would duplicate it. */
@@ -45,6 +45,10 @@
   transform:none!important;max-width:calc(100vw - 240px)!important;border-radius:4px!important;z-index:32!important;
 }
 }
+
+/* Playback icons are sized on every viewport so the 44px mobile buttons
+   contain their SVGs instead of clipping/overlapping at intrinsic size. */
+.asa-editor-root[data-mode="fusion"] .live-timeline-playback button svg{display:block;width:19px;height:19px;fill:currentColor}
 
 @media(min-width:900px){
 /* Browser panel: light Fusion browser with gray header and white tree body. */
@@ -78,7 +82,6 @@
 .asa-editor-root[data-mode="fusion"] .live-timeline{background:#f5f5f5;border-top:1px solid #d2d2d2;padding:0 7px;gap:5px}
 .asa-editor-root[data-mode="fusion"] .live-timeline-playback{gap:0;padding-right:3px;margin-right:4px;border-right:0}
 .asa-editor-root[data-mode="fusion"] .live-timeline-playback button{display:grid;place-items:center;width:27px;height:32px;padding:0;border:1px solid transparent;border-radius:2px;background:transparent;color:#787878}
-.asa-editor-root[data-mode="fusion"] .live-timeline-playback button svg{display:block;width:19px;height:19px;fill:currentColor}
 .asa-editor-root[data-mode="fusion"] .live-timeline-playback button:disabled{opacity:.82}
 .asa-editor-root[data-mode="fusion"] .live-timeline-playback button:disabled:hover{background:transparent;border-color:transparent}
 .asa-editor-root[data-mode="fusion"] .live-timeline button.live-timeline-sketch,.asa-editor-root[data-mode="fusion"] .live-timeline>span.live-timeline-feature{width:30px;height:32px;border:1px solid transparent;border-radius:2px;background:transparent}

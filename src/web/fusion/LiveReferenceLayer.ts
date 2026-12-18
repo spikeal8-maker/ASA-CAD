@@ -30,7 +30,10 @@ const PLANE_QUADRANT:Readonly<Record<string,readonly [number,number]>>={XY:[1,-1
 /** Label position fractions along each sheet's signed (u, v) axes. */
 const LABEL_AT:Readonly<Record<string,readonly [number,number]>>={XY:[.81,.14],XZ:[.18,.90],YZ:[.86,.18]};
 /** Reference Fusion (Y-up) labels painted on the matching visual sheet, with
- * in-plane reading axes that keep each label skewed like the reference. */
+ * in-plane reading axes that keep each label skewed like the reference.
+ * Ground sheet in the source CAD XY plane reads "ZX" in the Y-up reference
+ * (sample-1 floor label ZX; upper-right wing XY; left wing YZ), so the
+ * source->reference text map is intentional: XY->ZX, XZ->XY, YZ->YZ. */
 const LABEL_TEXT:Readonly<Record<string,string>>={XY:'ZX',XZ:'XY',YZ:'YZ'};
 const LABEL_AXES:Readonly<Record<string,{x:readonly [number,number,number];y:readonly [number,number,number]}>>={
  XY:{x:[0,1,0],y:[-1,0,0]},XZ:{x:[1,0,0],y:[0,0,1]},YZ:{x:[0,0,1],y:[0,1,0]},

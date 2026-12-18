@@ -27,7 +27,7 @@ n: '.live-parameters .live-param-note' });
 all([d.p.bg, d.p.bd, d.p.rd, d.p.sh], ['rgb(255, 255, 255)', 'rgb(166, 166, 166)', '1px', 'none']);
 assert.ok(d.p.w < 300, `compact blueprint prompt width ${d.p.w}`);
 near(d.p.h, 20, 1.5); assert.equal(d.hd, null, 'no modal header on create sketch prompt');
-all([d.n.fs, d.n.fg, d.n.pe], ['12px', 'rgb(31, 31, 31)', 'auto']);
+all([d.n.fs, d.n.fg, d.n.pe], ['12px', 'rgb(31, 31, 31)', 'none']);
 const hint = await dialog.evaluate((el) => ({
   cls: el.className,
   role: el.getAttribute('role'),

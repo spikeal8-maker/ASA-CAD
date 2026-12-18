@@ -27,9 +27,11 @@ const fb = [...e.querySelectorAll('footer button')].filter((x) => { const r = R(
 if (!fb.length && !e.matches('.live-parameters[data-command="part.sketch.create"]')) bad.push(ps + ':nofoot');
 for (const x of fb) { const r = R(x); if (r.width < 43.5 || r.height < 43.5 || r.top < q.top - 1 || r.bottom > q.bottom + 1 || r.left < q.left - 1 || r.right > q.right + 1) bad.push(ps + ':foot'); }
 }
-return { vw: innerWidth, vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth, b, bad };
+const icons = [...document.querySelectorAll('.live-timeline-playback button')].map((btn) => { const br = R(btn), sr = btn.querySelector('svg')?.getBoundingClientRect(); return sr ? [sr.width, sr.height, sr.left >= br.left - 1, sr.right <= br.right + 1, sr.top >= br.top - 1, sr.bottom <= br.bottom + 1] : null; });
+return { vw: innerWidth, vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth, b, bad, icons };
 }, { ts: TS, phone });
 A.equal(r.over, 0, m + ' overflow'); A.deepEqual(r.bad, [], m + ' controls');
+A.ok(r.icons.length === 5 && r.icons.every((i) => i && i[0] >= 12 && i[1] >= 12 && i[0] <= 30 && i[1] <= 30 && i[2] && i[3] && i[4] && i[5]), m + ' timeline playback icons contained ' + JSON.stringify(r.icons));
 if (phone) { const q = w > h ? [48, 48] : [92, 56]; A.equal(Math.round(r.b['.live-quickbar'].h), q[0], m); A.equal(Math.round(r.b['.live-ribbon'].h), q[1], m); }
 const x = r.b; inV(x['.live-navigation'], r.vw, r.vh, m); inV(x['.live-timeline'], r.vw, r.vh, m);
 for (const s of ['.live-viewcube', '.live-tree']) if (x[s]) inV(x[s], r.vw, r.vh, m);
