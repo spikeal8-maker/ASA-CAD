@@ -1,6 +1,7 @@
 import type { CadSketch } from '../../contracts/document';
 import { validateHoleModifier, type CadHoleModifier } from '../../contracts/holeModifier';
 import { action,run } from './liveActions';
+import { closeFusionParameters } from './FusionParametersStore';
 import {
   HOLE_VARIANT_DEFAULTS, circleDiameterFromEntities, holeCompleteMessage, holeStageError, holeVariantModifier,
   idleHoleState, singleCircleDiameter, variantForKind,
@@ -179,6 +180,7 @@ export const holeWizard={
    update({...ready,message:ready.disabledReason});
    return false;
   }
+  closeFusionParameters();
   update({
    ...ready,stage:'support',documentId:editor.documentId,
    startSketchIds:editor.sketches.map(s=>s.id),startFeatureIds:editor.features.map(f=>f.id),

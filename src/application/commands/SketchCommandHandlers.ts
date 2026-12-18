@@ -10,6 +10,10 @@ import {
   sketchGeometryCommandHandlers,
 } from './SketchGeometryCommandHandlers';
 import {
+  SKETCH_OFFSET_COMMAND_IDS,
+  sketchOffsetCommandHandlers,
+} from './SketchOffsetCommand';
+import {
   SKETCH_EDIT_COMMAND_IDS,
   sketchEditCommandHandlers,
 } from './SketchEditCommandHandlers';
@@ -28,6 +32,7 @@ import {
 
 export const SKETCH_GROWTH_COMMAND_IDS = [
   ...SKETCH_GEOMETRY_COMMAND_IDS,
+  ...SKETCH_OFFSET_COMMAND_IDS,
   ...SKETCH_EDIT_COMMAND_IDS,
   ...SKETCH_TRIM_EXTEND_COMMAND_IDS,
   ...SKETCH_CONSTRAINT_COMMAND_IDS,
@@ -58,6 +63,9 @@ export function getSketchGrowthCommandAvailability(
     case 'sketch.circle':
     case 'sketch.arc':
       return sketchGeometryCommandHandlers[id].availability(part);
+
+    case 'sketch.offset':
+      return sketchOffsetCommandHandlers[id].availability(part);
 
     case 'sketch.entity.delete':
     case 'sketch.entity.translate':
@@ -108,6 +116,9 @@ export function applySketchGrowthCommand(
       return sketchGeometryCommandHandlers['sketch.circle'].execute(part, command);
     case 'sketch.arc':
       return sketchGeometryCommandHandlers['sketch.arc'].execute(part, command);
+
+    case 'sketch.offset':
+      return sketchOffsetCommandHandlers['sketch.offset'].execute(part, command);
 
     case 'sketch.entity.delete':
       return sketchEditCommandHandlers['sketch.entity.delete'].execute(part, command);

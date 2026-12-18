@@ -11,7 +11,7 @@ export type SketchPanel = {id:string; key:string; label:string; items:SketchItem
 type NativeControl = {id:string;type:string;commandDefinition?:{id:string;name:string|null}|null;controls?:NativeControl[]};
 
 export const sketchNativeActions:Readonly<Record<string,string>> = {
- DrawPolyline:'sketch.line',ShapeRectangleTwoPoint:'sketch.rectangle',CircleCenterRadius:'sketch.circle',ArcCenterTwoPoint:'sketch.arc',SketchStop:'sketch.finish',MeasureCommand:'part.measure',
+ DrawPolyline:'sketch.line',ShapeRectangleTwoPoint:'sketch.rectangle',CircleCenterRadius:'sketch.circle',ArcCenterTwoPoint:'sketch.arc',Offset:'sketch.offset',SketchStop:'sketch.finish',MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
  ConstraintCoincident:'constraint.coincident',ConstraintTangent:'constraint.tangent',ConstraintEqual:'constraint.equal',ConstraintParallel:'constraint.parallel',ConstraintPerpendicular:'constraint.perpendicular',ConstraintFix:'constraint.fixed',ConstraintConcentric:'constraint.concentric',ConstraintSymmetry:'constraint.symmetric',
  TrimSketchCmd:'sketch.trim',ExtendSketchCmd:'sketch.extend',
 };
@@ -35,7 +35,7 @@ export const sketchLabels:Readonly<Record<string,string>> = {
 
 const actionLabels:Readonly<Record<string,string>>={
  'dimension.linear':'Линейный размер','dimension.horizontal':'Горизонтальный размер','dimension.vertical':'Вертикальный размер','dimension.diameter':'Диаметр','dimension.radius':'Радиус','dimension.angular':'Угловой размер',
- 'constraint.horizontal':'Горизонтальность','constraint.vertical':'Вертикальность','constraint.pointOnCurve':'Точка на кривой','sketch.entity.delete':'Удалить выбранное','sketch.construction':'Вспомогательная геометрия',
+ 'constraint.horizontal':'Горизонтальность','constraint.vertical':'Вертикальность','constraint.pointOnCurve':'Точка на кривой','sketch.offset':'Смещение','sketch.entity.delete':'Удалить выбранное','sketch.construction':'Вспомогательная геометрия',
 };
 export const dimensionActionIds=['dimension.linear','dimension.horizontal','dimension.vertical','dimension.diameter','dimension.radius','dimension.angular'] as const;
 const authoredAction=(id:string,nativeId?:string):SketchItem=>({id:`asa:${id}`,nativeId,label:actionLabels[id],icon:id,actionId:id,authored:true});

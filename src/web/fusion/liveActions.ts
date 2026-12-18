@@ -6,7 +6,7 @@ export const russian=russianLabels;
 export const tr=(name:string)=>russian[name]||name;
 export const nativeMap:Readonly<Record<string,string>>={
  SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',FusionFilletEdgesCommand:'part.fillet',FusionComputeAllCommand:'system.rebuild',
- MeasureCommand:'part.measure',
+ MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
 };
 let getAction:((id:string)=>CadUiAction)|null=null;
 let last:string|null=null;
