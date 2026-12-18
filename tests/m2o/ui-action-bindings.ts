@@ -54,6 +54,7 @@ const handlers: M2CadUiActionHandlers = {
   chamfer: call('chamfer'),
   measure: call('measure'),
   box: call('box'),
+  shell: call('shell'),
   fit: call('fit'),
   front: call('front'),
   back: call('back'),
@@ -92,6 +93,7 @@ const bindings = createM2CadUiActionBindings(handlers, {
   canFillet: false,
   canChamfer: true,
   canBox: true,
+  canShell: true,
 });
 const actions = indexCadUiActions(createCadUiActions(definitions, bindings));
 
@@ -126,6 +128,7 @@ assert.equal(actions.get('part.fillet')?.enabled, false);
 assert.equal(actions.get('part.chamfer')?.enabled, true);
 assert.equal(actions.get('part.measure')?.enabled, true);
 assert.equal(actions.get('part.box')?.enabled, true);
+assert.equal(actions.get('part.shell')?.enabled, true);
 
 assert.equal(await executeCadUiAction(actions.get('system.new')!), true);
 assert.equal(await executeCadUiAction(actions.get('system.redo')!), true);
@@ -153,8 +156,9 @@ assert.equal(await executeCadUiAction(actions.get('part.cutRevolve')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.chamfer')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.measure')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.box')!), true);
+assert.equal(await executeCadUiAction(actions.get('part.shell')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.extrude')!), false);
-assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude', 'revolve', 'cutRevolve', 'chamfer', 'measure', 'box']);
+assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude', 'revolve', 'cutRevolve', 'chamfer', 'measure', 'box', 'shell']);
 
 const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, createM2CadUiActionBindings(handlers, {
   canUndo: false,
@@ -187,6 +191,8 @@ const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, cr
   chamferDisabledReason: 'Сначала постройте тело',
   canBox: false,
   boxDisabledReason: 'Завершите текущую операцию',
+  canShell: false,
+  shellDisabledReason: 'Завершите текущую операцию',
 })));
 assert.equal(disabledConstraints.get('part.measure')?.enabled, true);
 assert.equal(disabledConstraints.get('part.revolve')?.enabled, false);
@@ -197,6 +203,8 @@ assert.equal(disabledConstraints.get('part.chamfer')?.enabled, false);
 assert.equal(disabledConstraints.get('part.chamfer')?.disabledReason, 'Сначала постройте тело');
 assert.equal(disabledConstraints.get('part.box')?.enabled, false);
 assert.equal(disabledConstraints.get('part.box')?.disabledReason, 'Завершите текущую операцию');
+assert.equal(disabledConstraints.get('part.shell')?.enabled, false);
+assert.equal(disabledConstraints.get('part.shell')?.disabledReason, 'Завершите текущую операцию');
 assert.equal(disabledConstraints.get('sketch.construction')?.enabled, false);
 assert.equal(disabledConstraints.get('constraint.horizontal')?.enabled, false);
 assert.equal(disabledConstraints.get('constraint.horizontal')?.disabledReason, 'Выберите отрезок эскиза');

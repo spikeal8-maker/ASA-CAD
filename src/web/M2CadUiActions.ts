@@ -88,6 +88,9 @@ export function createM2CadUiActionBindings(
       ? binding(handlers.parameters, state.canParameters ?? true, state.parametersDisabledReason ?? 'Параметры недоступны')
       : undefined,
     'part.box': binding(handlers.box, state.canBox, state.boxDisabledReason ?? 'Брусок недоступен'),
+    'part.shell': handlers.shell
+      ? binding(handlers.shell, !!state.canShell, state.shellDisabledReason ?? 'Оболочка недоступна')
+      : undefined,
     'part.hole.simple': handlers.holeSimple
       ? binding(handlers.holeSimple, state.canHoleWizard ?? false, state.holeWizardDisabledReason ?? 'Мастер отверстий недоступен')
       : undefined,

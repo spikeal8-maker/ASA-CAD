@@ -85,6 +85,11 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     return this.loader.getState();
   }
 
+  /** Accepted analysis for the last valid recompute/capture; used by compound feature guards. */
+  getLastAnalysis(): OpenCascadePartAnalysis | null {
+    return copyAnalysis(this.accepted?.analysis ?? null);
+  }
+
   async recompute(document: Readonly<CadDocument>, parent?: CadRuntimeRequest): Promise<CadRuntimeRecomputeResult> {
     const ownership = this.beginRequest(parent);
     this.beginAppOperation();

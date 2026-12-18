@@ -11,6 +11,7 @@ import {HoleWizardPanel} from './HoleWizardPanel';
 import {FusionMeasurePanel} from './FusionMeasurePanel';
 import {FusionBoxPanel} from './FusionBoxPanel';
 import {FusionRevolvePanel} from './FusionRevolvePanel';
+import {useShellScene} from './useFusionShellScene';
 import {FusionOffsetPanel} from './FusionOffsetPanel';
 import {FusionSketchFilletPanel} from './FusionSketchFilletPanel';
 import {FusionParametersPanel} from './FusionParametersPanel';
@@ -19,7 +20,7 @@ import {SketchPlaneCube} from './SketchPlaneCube';
 import {useSketchView,toggleSketchDisplay,requestSketchView,setSketchPanMode,registerSketchDimensionEditor,requestSketchWorkspaceExit} from './sketchView';
 import {holeWizard} from './HoleWizard';
 import {navigation} from './navigation';
-import {action,run,repeat,lastAction,reason} from './liveActions';
+import {action,run,repeat,lastAction,reason,featureIconId} from './liveActions';
 import type {CadDimensionId} from '../../contracts/ids';
 import {acceptLiveLine,focusLineStage,handleLiveLineKey} from './LiveLineInput';
 import {liveLineInteraction} from './LiveLineInteraction';
@@ -54,6 +55,7 @@ export function CadShellMain(p:CadShellMainProps){
  const activeSketch=part?.sketches.find(s=>s.id===tree?.activeSketchId);
  const sketchMode=modelProps?.activeWorkspace==='sketch'&&!!activeSketch;
  const ws=sketchMode?'sketch':'solid',ac=p.activeCommand||null,sk=activeSketch??null;
+ const {modelContent:m,shellPanel:s}=useShellScene(part,p,sketchMode);
  const selectedEntity=activeSketch?.entities.find(e=>e.id===p.selectedSketchEntityId);
  const editingDimension=part?.dimensions.find(d=>d.id===editingDimensionId);
  const dimensionEditUnit=editingDimension?(editingDimension.type==='angular'?'°':'мм'):'';
@@ -131,12 +133,13 @@ export function CadShellMain(p:CadShellMainProps){
   const display=useSyncExternalStore(subscribeFusionDisplay,getFusionDisplay,getFusionDisplay);
  return <main className="live-workarea" data-workspace={ws} data-active-command={p.activeCommand||''} data-grid-visible={display.gridVisible?'on':'off'} data-grid-mode={display.gridMode} data-plane-pick={display.planePickActive?'active':'off'}
   onKeyDown={sketchKeys} onKeyDownCapture={event=>{if(sketchMode&&p.activeCommand==='sketch.line')handleLiveLineKey(event);}}>
-  <section className="live-scene" aria-label="Область моделирования" onPointerDown={rightDrag.onPointerDown} onPointerMove={rightDrag.onPointerMove} onPointerUp={e=>{if(e.button!==2)return;const pending=rightDrag.finishGesture();if(pending)showContext(pending);}} onContextMenu={openContext}>{p.modelContent}</section>
+  <section className="live-scene" aria-label="Область моделирования" onPointerDown={rightDrag.onPointerDown} onPointerMove={rightDrag.onPointerMove} onPointerUp={e=>{if(e.button!==2)return;const pending=rightDrag.finishGesture();if(pending)showContext(pending);}} onContextMenu={openContext}>{m}</section>
   <aside className={'live-tree '+(!treeOpen?'collapsed':'')}><header><button type="button" aria-label={treeOpen?'Свернуть обозреватель':'Развернуть обозреватель'} onClick={()=>setTreeOpen(v=>!v)}>{treeOpen?'«':'»'}</button><span>ОБОЗРЕВАТЕЛЬ</span><button type="button" aria-label="Скрыть дерево" onClick={()=>setTreeOpen(false)}>−</button></header>{treeOpen&&<div className="live-tree-body">{treeContent}</div>}</aside>
   {sketchMode?<SketchPlaneCube view={sketchView}/>:<ViewCube/>}
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={ac} cancelActive={p.cancelCommand} clearCutError={params?.extrude.clearCutError}/>}
   <FusionMeasurePanel document={part} activeSketch={sk} selectedSketchEntityId={p.selectedSketchEntityId??null} workspace={modelProps?.activeWorkspace||'solid'}/>
   <FusionBoxPanel document={part} activeCommand={ac} workspace={ws}/>
+  {s}
   <FusionRevolvePanel document={part} activeSketch={sk} activeCommand={ac} workspace={ws}/>
   <FusionOffsetPanel document={part} activeSketch={sk} selectedSketchEntityId={p.selectedSketchEntityId??null} activeCommand={ac} workspace={ws}/>
   <FusionSketchFilletPanel document={part} activeSketch={sk} activeCommand={ac} workspace={ws}/>
@@ -155,7 +158,7 @@ export function CadShellMain(p:CadShellMainProps){
    <button type="button" aria-label="Приблизить" title="Приблизить" onClick={()=>sketchMode?requestSketchView('zoom-in'):navigation.zoom(.8)}><LiveNavIcon id="zoomIn"/></button><button type="button" aria-label="Отдалить" title="Отдалить" onClick={()=>sketchMode?requestSketchView('zoom-out'):navigation.zoom(1.25)}><LiveNavIcon id="zoomOut"/></button>
    <button type="button" aria-label="Показать всё" title="Показать всё" onClick={fit}><LiveNavIcon id="fit"/></button><i/><DisplaySettingsMenu/>
   </div>
-  <div className="live-timeline" aria-label="История построения"><div className="live-timeline-playback" role="group" aria-label="Прокрутка истории (пока не реализована)"><button type="button" disabled aria-label="В начало истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">|◀</button><button type="button" disabled aria-label="Предыдущий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">◀</button><button type="button" disabled aria-label="Воспроизвести историю — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="Следующий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="В конец истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶|</button></div>{part?.sketches.map(s=><button type="button" key={s.id} data-timeline-sketch={s.id} title={'Редактировать '+s.name} onClick={()=>tree?.onEditSketch(s.id)}><LiveIcon id="SketchCreate" size={22}/></button>)}{part?.features.map(f=><span key={f.id} data-timeline-feature={f.id} title={f.name}><LiveIcon id={f.type.endsWith('revolve')?'Revolve':f.type==='extrude'?'Extrude':f.type==='fillet'?'FusionFilletEdgesCommand':f.type==='chamfer'?'FusionChamferCommand':'part.cutExtrude'} size={23}/></span>)}<b className="live-timeline-cursor"/></div>
+  <div className="live-timeline" aria-label="История построения"><div className="live-timeline-playback" role="group" aria-label="Прокрутка истории (пока не реализована)"><button type="button" disabled aria-label="В начало истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">|◀</button><button type="button" disabled aria-label="Предыдущий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">◀</button><button type="button" disabled aria-label="Воспроизвести историю — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="Следующий элемент — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶</button><button type="button" disabled aria-label="В конец истории — прокрутка истории пока не реализована" title="Прокрутка истории пока не реализована">▶|</button></div>{part?.sketches.map(s=><button type="button" key={s.id} data-timeline-sketch={s.id} title={'Редактировать '+s.name} onClick={()=>tree?.onEditSketch(s.id)}><LiveIcon id="SketchCreate" size={22}/></button>)}{part?.features.map(f=><span key={f.id} data-timeline-feature={f.id} title={f.name}><LiveIcon id={featureIconId(f.type)} size={23}/></span>)}<b className="live-timeline-cursor"/></div>
   {context&&<MarkingMenu x={context.x} y={context.y} selectionContext={context.selectionContext} workspace={ws} activeCommand={p.activeCommand} commit={p.activeCommand==='sketch.line'?acceptLiveLine:p.commitActiveCommand} cancel={cancel} close={closeContext}/>}
 
  </main>;

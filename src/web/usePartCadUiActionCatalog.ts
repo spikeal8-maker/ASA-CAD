@@ -4,6 +4,7 @@ import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
 import { useFusionBoxHoleCatalog } from './fusion/useFusionBoxHoleCatalog';
 import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
+import { useFusionShellCatalog } from './fusion/useFusionShellCatalog';
 import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
 import { useFusionSketchFilletCatalog } from './fusion/useFusionSketchFilletCatalog';
 import { holeWizard } from './fusion/HoleWizard';
@@ -51,31 +52,44 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   const editorMode = useEditorMode();
   const { holeState, canHoleWizard, holeWizardDisabledReason, boxDisabledReason } =
     useFusionBoxHoleCatalog(workspace, editorMode);
-  const offsetCatalog = useFusionOffsetCatalog(workspace, editorMode);
-  const trimExtend = useFusionTrimExtendCatalog(workspace, editorMode);
-  const sketchFillet = useFusionSketchFilletCatalog(workspace, editorMode);
-  const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
+  const oc = useFusionOffsetCatalog(workspace, editorMode);
+  const te = useFusionTrimExtendCatalog(workspace, editorMode);
+  const shl = useFusionShellCatalog(workspace, editorMode,
+    holeState.stage !== 'idle' ? 'Завершите мастер отверстий' : undefined);
+  const sf = useFusionSketchFilletCatalog(workspace, editorMode);
+  const closeBox = () => closeFusionBox(workspace.part ?? undefined);
+  const of = oc.dismiss;
+  const pr = () => closeFusionParameters(workspace.part ?? undefined);
+  const shut = shl.dismiss;
   const chamfer = useFusionChamferCatalog(workspace, editorMode);
-  const dismissOffset = offsetCatalog.dismiss;
-  const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
-  const dismissTools = sketchFillet.dismissTools;
+  const dt = sf.dismissTools;
+  const resetUi = () => {
+    closeBox(); of(); dt();
+    if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
+    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+  };
+  const hole = (kind: 'simple' | 'counterbore' | 'countersink') => {
+    pr(); shut(); dt(); holeWizard.start(kind);
+  };
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   const rv = useRevolveUiCatalog(workspace, editorMode);
   const closing = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
-    dismissTools();
+    dt();
+    shut();
     return fn(...args);
   };
   const toggleTrimExtend = (tool: 'trim' | 'extend') => {
     if (!workspace.activeSketchId || workspace.activeCommand) return;
-    sketchFillet.closeForTrimExtend();
-    trimExtend.toggle(tool);
+    sf.closeForTrimExtend();
+    shut();
+    te.toggle(tool);
   };
   return useM2CadUiActions({
-    newDocument: async () => { dismissBox(); dismissParameters(); dismissTools(); await newDocument(); },
-    open: async () => { dismissBox(); dismissParameters(); dismissTools(); await open(); },
+    newDocument: async () => { closeBox(); pr(); shut(); dt(); await newDocument(); },
+    open: async () => { closeBox(); pr(); shut(); dt(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
     createSketch: closing(workspace.beginCreateSketch),
     line: closing(workspace.beginLine),
@@ -84,8 +98,15 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     arc: closing(workspace.beginArc),
     trimSketch: () => toggleTrimExtend('trim'),
     extendSketch: () => toggleTrimExtend('extend'),
-    offset: () => { dismissTools(); offsetCatalog.open(); },
-    filletSketch: sketchFillet.activate,
+    offset: () => {
+      dt();
+      shut();
+      if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
+      pr();
+      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+      oc.open();
+    },
+    filletSketch: closing(sf.activate),
     deleteSketchEntity: ignoreResult(closing(workspace.deleteSelectedSketchEntity)),
     constructionToggle: ignoreResult(closing(workspace.toggleSelectedConstruction)),
     horizontalConstraint: ignoreResult(closing(horizontalConstraint)),
@@ -112,19 +133,13 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     cutRevolve: closing(rv.cutRevolve),
     fillet: closing(workspace.beginFillet),
     chamfer: chamfer.begin,
-    measure: () => { dismissParameters(); dismissOffset(); dismissTools(); fusionMeasurePanel.toggle(); },
-    parameters: () => {
-      dismissBox();
-      dismissOffset();
-      dismissTools();
-      if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
-      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
-      openFusionParameters(workspace.part ?? undefined);
-    },
-    box: () => { dismissParameters(); dismissTools(); openFusionBox(workspace.part ?? undefined); },
-    holeSimple: () => { dismissParameters(); dismissTools(); holeWizard.start('simple'); },
-    holeCounterbore: () => { dismissParameters(); dismissTools(); holeWizard.start('counterbore'); },
-    holeCountersink: () => { dismissParameters(); dismissTools(); holeWizard.start('countersink'); },
+    measure: () => { pr(); of(); shut(); dt(); fusionMeasurePanel.toggle(); },
+    parameters: () => { shut(); resetUi(); openFusionParameters(workspace.part ?? undefined); },
+    box: () => { shut(); pr(); dt(); openFusionBox(workspace.part ?? undefined); },
+    shell: () => { pr(); resetUi(); shl.open(); },
+    holeSimple: () => hole('simple'),
+    holeCounterbore: () => hole('counterbore'),
+    holeCountersink: () => hole('countersink'),
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -169,15 +184,17 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     parametersDisabledReason,
     canBox: !boxDisabledReason,
     boxDisabledReason,
-    canTrimSketch: !trimExtend.trimDisabledReason,
-    trimDisabledReason: trimExtend.trimDisabledReason,
-    trimActive: trimExtend.state.tool === 'trim' && trimExtend.state.sketchId === workspace.activeSketchId,
-    canExtendSketch: !trimExtend.extendDisabledReason,
-    extendDisabledReason: trimExtend.extendDisabledReason,
-    extendActive: trimExtend.state.tool === 'extend' && trimExtend.state.sketchId === workspace.activeSketchId,
-    canOffsetSketch: !offsetCatalog.offsetDisabledReason,
-    offsetDisabledReason: offsetCatalog.offsetDisabledReason,
-    ...sketchFillet.props,
+    canShell: !shl.shellDisabledReason,
+    shellDisabledReason: shl.shellDisabledReason,
+    canTrimSketch: !te.trimDisabledReason,
+    trimDisabledReason: te.trimDisabledReason,
+    trimActive: te.state.tool === 'trim' && te.state.sketchId === workspace.activeSketchId,
+    canExtendSketch: !te.extendDisabledReason,
+    extendDisabledReason: te.extendDisabledReason,
+    extendActive: te.state.tool === 'extend' && te.state.sketchId === workspace.activeSketchId,
+    canOffsetSketch: !oc.offsetDisabledReason,
+    offsetDisabledReason: oc.offsetDisabledReason,
+    ...sf.props,
     canHoleWizard,
     holeWizardDisabledReason,
   });

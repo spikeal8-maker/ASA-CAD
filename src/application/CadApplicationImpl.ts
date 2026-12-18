@@ -1,30 +1,11 @@
-import type {
-  CadApplication,
-  CadApplicationListener,
-  CadApplicationState,
-} from '../contracts/application';
-import type {
-  CadCommand,
-  CadCommandAvailability,
-  CadCommandId,
-  CadCommandResult,
-} from '../contracts/commands';
-import type {
-  CadDocument,
-  CadPartDocument,
-  CadStableReference,
-} from '../contracts/document';
-import type {
-  CadStableReferenceId,
-} from '../contracts/ids';
-import { createCadId } from '../contracts/ids';
+import type { CadApplication, CadApplicationCheckpoint, CadApplicationListener, CadApplicationState } from '../contracts/application';
+import type { CadCommand, CadCommandAvailability, CadCommandId, CadCommandResult } from '../contracts/commands';
+import type { CadDocument, CadPartDocument, CadStableReference } from '../contracts/document';
+import { createCadId, type CadStableReferenceId } from '../contracts/ids';
 import type { CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeRequest } from '../contracts/runtime';
 import { errorResult, recomputeOutcome, recomputeFailure, supersededResult } from './CadCommandOutcome';
 import {
-  applySketchGrowthCommand,
-  getSketchGrowthCommandAvailability,
-  isSketchGrowthCommand,
-  isSketchGrowthCommandId,
+  applySketchGrowthCommand, getSketchGrowthCommandAvailability, isSketchGrowthCommand, isSketchGrowthCommandId,
 } from './commands/SketchCommandHandlers';
 
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
@@ -32,7 +13,7 @@ import {needsCore} from './commands/DrawingChange';
 import { editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
 import { applyFeature, featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
 import { applyDocumentEditCommandTo } from './CadDocumentEditApply';
-import { planRollbackDiscard, recordRollbackFrame, type CadLastRollback } from './CadHistoryFrames';
+import { applyCheckpoint, captureCheckpoint, planRollbackDiscard, pushRollbackFrame, runtimeVolume, type CadCheckpointHost, type CadLastRollback } from './CadHistoryFrames';
 
 function cloneDocument<T extends CadDocument>(document: T): T {
   return structuredClone(document);
@@ -46,6 +27,7 @@ export class CadApplicationImpl implements CadApplication {
   private redoStack: CadDocument[] = [];
   private disposed = false;
   private documentGeneration = 0;
+  private requestEpoch = 0;
   private rebuildRequest = 0;
   private lastRollback: CadLastRollback | null = null;
   private state: CadApplicationState;
@@ -125,23 +107,7 @@ export class CadApplicationImpl implements CadApplication {
     }
     if (!result.changed) return result;
 
-    const redoBefore = this.redoStack;
-    const dirtyBefore = this.state.dirty;
-    this.undoStack.push(before);
-    this.redoStack = [];
-    const frame = recordRollbackFrame(
-      this.undoStack.length, redoBefore, dirtyBefore, this.documentGeneration + 1, this.lastRollback,
-    );
-    this.documentGeneration = frame.generation;
-    this.lastRollback = frame.rollback;
-    this.state = {
-      ...this.state,
-      dirty: true,
-      mode: 'idle',
-      recompute: { status: 'dirty' },
-      canUndo: true,
-      canRedo: false,
-    };
+    pushRollbackFrame(this as unknown as CadCheckpointHost, before);
     this.emit();
     return result;
   }
@@ -173,21 +139,7 @@ export class CadApplicationImpl implements CadApplication {
       locator: structuredClone(captured.locator),
     };
     part.stableReferences.push(reference);
-    const redoBefore = this.redoStack;
-    const dirtyBefore = this.state.dirty;
-    this.undoStack.push(before);
-    this.redoStack = [];
-    const frame = recordRollbackFrame(
-      this.undoStack.length, redoBefore, dirtyBefore, this.documentGeneration + 1, this.lastRollback, true,
-    );
-    this.documentGeneration = frame.generation;
-    this.lastRollback = frame.rollback;
-    this.state = {
-      ...this.state,
-      dirty: true,
-      canUndo: true,
-      canRedo: false,
-    };
+    pushRollbackFrame(this as unknown as CadCheckpointHost, before, true);
     this.emit();
     return id;
   }
@@ -229,6 +181,22 @@ export class CadApplicationImpl implements CadApplication {
     this.emit();
     const rebuild = await this.recompute();
     return rebuild.ok ? { ...rebuild, changed: true } : rebuild;
+  }
+
+  createCheckpoint(): CadApplicationCheckpoint {
+    this.assertAlive();
+    return captureCheckpoint(this as unknown as CadCheckpointHost);
+  }
+
+  async restoreCheckpoint(checkpoint: CadApplicationCheckpoint): Promise<boolean> {
+    this.assertAlive();
+    applyCheckpoint(this as unknown as CadCheckpointHost, checkpoint);
+    this.emit();
+    return (await this.recompute()).ok;
+  }
+
+  getModelVolume(): number | null {
+    return runtimeVolume(this.runtime);
   }
 
   private async restoreHistory(from: CadDocument[], to: CadDocument[]): Promise<CadCommandResult> {
@@ -323,9 +291,10 @@ export class CadApplicationImpl implements CadApplication {
 
   private documentRequest(): CadRuntimeRequest {
     const generation = this.documentGeneration;
+    const epoch = this.requestEpoch;
     const documentId = this.document.documentId;
     return {
-      isCurrent: () => !this.disposed && generation === this.documentGeneration
+      isCurrent: () => !this.disposed && epoch === this.requestEpoch && generation === this.documentGeneration
         && documentId === this.document.documentId,
     };
   }

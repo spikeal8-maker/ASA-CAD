@@ -1,0 +1,24 @@
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-shell-parameters{right:8px;top:128px;width:306px;min-width:260px}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters .live-param-body{min-height:0}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters .live-param-note{margin:8px 0 4px}
+.asa-editor-root[data-mode="fusion"] .live-shell-clear{display:block;margin:4px 0 2px;min-height:27px;padding:0 9px;border:1px solid #b4bbc0;border-radius:2px;background:#fff;color:#2e3437;font-size:12px;cursor:pointer}
+.asa-editor-root[data-mode="fusion"] .live-shell-clear:hover:not(:disabled){background:#edf5f9;border-color:#86b5cf}
+@media(pointer:coarse),(max-width:1100px){
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>header button{min-width:44px!important;min-height:44px!important}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters .live-param-row input{height:44px!important;font-size:16px!important}
+.asa-editor-root[data-mode="fusion"] .live-shell-clear{min-height:44px!important;font-size:14px!important}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>footer button{min-height:44px!important;min-width:72px!important}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>footer button.live-commit{min-height:48px!important}
+}
+@media(max-width:899px){
+.asa-editor-root[data-mode="fusion"] .live-parameters.live-shell-parameters{left:8px;right:8px!important;top:auto!important;bottom:140px!important;width:auto!important;max-width:420px!important;margin-inline:auto;max-height:min(58dvh,calc(100dvh - 294px));border-radius:6px;box-shadow:0 -2px 10px #0002}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>header{min-height:44px}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters .live-param-header{padding:6px 8px}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters .live-param-body{padding:10px 12px}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters .live-param-row{grid-template-columns:minmax(0,1fr) 140px;min-height:54px}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters .live-param-row input{height:44px;font-size:16px}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>footer{flex-wrap:wrap;gap:7px;padding:8px 10px}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>footer small{flex-basis:100%;margin-right:0}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>footer button{flex:1;min-height:44px;min-width:0}
+.asa-editor-root[data-mode="fusion"] .live-shell-parameters>footer button.live-commit{min-height:48px}
+}

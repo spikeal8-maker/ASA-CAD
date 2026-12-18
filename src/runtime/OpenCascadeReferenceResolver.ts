@@ -38,6 +38,38 @@ export function resolveFilletReferenceEdge(
   }
 }
 
+export function resolveShellReferenceFace(
+  oc: any, target: any, reference: CadStableReference, featureName: string,
+  featureShapes: ReadonlyMap<string, any>,
+): any {
+  const ownerId = reference.ownerFeatureId;
+  if (ownerId !== undefined && !featureShapes.has(ownerId)) {
+    throw new Error(featureName + ': source feature ' + ownerId + ' is not built yet');
+  }
+  if (reference.locator.kind !== 'face') throw new Error('Reference ' + reference.id + ' is not a face');
+  const resolved = resolveFace(oc, target, reference.locator as unknown as FaceSig);
+  if (resolved.rejected) {
+    throw new Error(featureName + ': stable face reference unresolved (' + (resolved.reason ?? 'ambiguous') + ')');
+  }
+  const map = new oc.TopTools_IndexedMapOfShape_1();
+  const explorer = new oc.TopExp_Explorer_2(target, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+  try {
+    while (explorer.More()) {
+      const current = explorer.Current();
+      try { map.Add(current); } finally { current.delete(); }
+      explorer.Next();
+    }
+    if (resolved.index < 0 || resolved.index >= map.Extent()) {
+      throw new Error(featureName + ': resolved face ' + resolved.index + ' is unavailable');
+    }
+    const key = map.FindKey(resolved.index + 1);
+    try { return oc.TopoDS.Face_1(key); } finally { key.delete(); }
+  } finally {
+    explorer.delete();
+    map.delete();
+  }
+}
+
 export function resolveSketchReferenceFrame(
   oc: any, part: Readonly<CadPartDocument>, sketch: CadSketch, featureShapes: ReadonlyMap<string, any>,
 ): CadSketchPlaneFrame {

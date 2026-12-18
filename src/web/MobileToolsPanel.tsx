@@ -12,6 +12,7 @@ const SOLID_TOOLS: readonly MobileToolSpec[] = [
   { id: 'part.cutExtrude', symbol: '▣' },
   { id: 'part.fillet', symbol: '◜' },
   { id: 'part.chamfer', symbol: '◺' },
+  { id: 'part.shell', symbol: '▢' },
   { id: 'system.rebuild', symbol: '↻' },
 ];
 

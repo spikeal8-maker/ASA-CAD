@@ -25,6 +25,7 @@ const requiredFirstSlice = new Map<string, string>([
   ['part.cutExtrude', 'Вырезать выдавливанием'],
   ['part.fillet', 'Скругление'],
   ['part.chamfer', 'Фаска'],
+  ['part.shell', 'Оболочка'],
 ]);
 
 for (const [uiId, expectedLabel] of requiredFirstSlice) {

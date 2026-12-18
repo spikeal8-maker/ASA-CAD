@@ -1,12 +1,19 @@
+import type {
+  CadApplicationCheckpoint, CadApplicationState, CadHistoryRollback,
+} from '../contracts/application';
 import type { CadDocument } from '../contracts/document';
+import type { CadRuntimeAdapter } from '../contracts/runtime';
 
-export interface CadLastRollback {
-  undoLength: number;
+export type CadLastRollback = CadHistoryRollback;
+
+export interface CadCheckpointHost {
+  document: CadDocument;
+  undoStack: CadDocument[];
   redoStack: CadDocument[];
-  dirty: boolean;
-  generation: number;
-  capture?: boolean;
-  captureRollback?: { redoStack: CadDocument[]; dirty: boolean };
+  lastRollback: CadLastRollback | null;
+  documentGeneration: number;
+  requestEpoch: number;
+  state: CadApplicationState;
 }
 
 export interface CadDiscardPlan {
@@ -14,6 +21,57 @@ export interface CadDiscardPlan {
   previousIndex: number;
   redoStack: CadDocument[];
   dirty: boolean;
+}
+
+/** Deep snapshot so later mutations cannot alter a captured checkpoint. */
+export function captureCheckpoint(host: CadCheckpointHost): CadApplicationCheckpoint {
+  return structuredClone({
+    document: host.document,
+    undoStack: host.undoStack,
+    redoStack: host.redoStack,
+    lastRollback: host.lastRollback,
+    documentGeneration: host.documentGeneration,
+    state: host.state,
+  });
+}
+
+/** Restores document, history and state exactly; callers rebuild and publish afterward. */
+export function applyCheckpoint(host: CadCheckpointHost, checkpoint: CadApplicationCheckpoint): void {
+  const restored = structuredClone(checkpoint);
+  host.requestEpoch++;
+  host.document = restored.document;
+  host.undoStack = restored.undoStack;
+  host.redoStack = restored.redoStack;
+  host.lastRollback = restored.lastRollback;
+  host.documentGeneration = restored.documentGeneration;
+  host.state = restored.state;
+}
+
+/** Reads accepted analysis volume from a runtime without leaking kernel types. */
+export function runtimeVolume(runtime: CadRuntimeAdapter): number | null {
+  const reader = runtime as CadRuntimeAdapter & { getLastAnalysis?: () => { volume?: number } | null };
+  const volume = typeof reader.getLastAnalysis === 'function' ? reader.getLastAnalysis()?.volume : undefined;
+  return typeof volume === 'number' && Number.isFinite(volume) ? volume : null;
+}
+
+/** Pushes one undo frame and its rollback metadata; capture frames keep the prior command mode. */
+export function pushRollbackFrame(host: CadCheckpointHost, before: CadDocument, capture = false): void {
+  const redoBefore = host.redoStack;
+  const dirtyBefore = host.state.dirty;
+  host.undoStack.push(before);
+  host.redoStack = [];
+  const frame = recordRollbackFrame(
+    host.undoStack.length, redoBefore, dirtyBefore, host.documentGeneration + 1, host.lastRollback, capture,
+  );
+  host.documentGeneration = frame.generation;
+  host.lastRollback = frame.rollback;
+  host.state = {
+    ...host.state,
+    dirty: true,
+    canUndo: true,
+    canRedo: false,
+    ...(capture ? {} : { mode: 'idle' as const, recompute: { status: 'dirty' as const } }),
+  };
 }
 
 /** Builds the rollback metadata for an already-pushed undo frame; links capture+command for atomic discard. */

@@ -72,6 +72,7 @@ export type CadCommandId =
   | 'feature.cutRevolve'
   | 'feature.fillet'
   | 'feature.chamfer'
+  | 'feature.shell'
   | 'part.dimension.setValue';
 
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
@@ -284,6 +285,10 @@ export interface CadCommandMap {
   'feature.chamfer': {
     references: CadStableReferenceId[];
     distance: number;
+  };
+  'feature.shell': {
+    thickness: number;
+    references?: CadStableReferenceId[];
   };
   'part.dimension.setValue': {
     dimensionId: CadDimensionId;

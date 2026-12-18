@@ -1,45 +1,28 @@
 import { cutProfile } from './OpenCascadeCut';
-import type {
-  CadDocument,
-  CadFeature,
-  CadPartDocument,
-  CadSketch,
-} from '../contracts/document';
+import type { CadDocument, CadFeature, CadPartDocument, CadSketch } from '../contracts/document';
 import type { CadFeatureId, CadSketchId } from '../contracts/ids';
-import { buildSketchProfile, CadSketchProfileError, type CadSketchProfile } from '../application/SketchProfile';
 import { profilePrism } from './OpenCascadeProfileSolid';
+import { buildSketchProfile, CadSketchProfileError, type CadSketchProfile } from '../application/SketchProfile';
 import { evaluateEdgeBlend } from './OpenCascadeEdgeBlend';
 import { evaluateRevolveFeature } from './OpenCascadeRevolve';
 import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
+import { evaluateShellFeature } from './OpenCascadeShellFeature';
 import type {
-  CadReferenceCaptureRequest,
-  CadRuntimeAdapter,
-  CadRuntimeDiagnostic,
-  CadRuntimeRecomputeResult,
-  CadRuntimeReferenceCaptureResult,
+  CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeDiagnostic,
+  CadRuntimeRecomputeResult, CadRuntimeReferenceCaptureResult,
 } from '../contracts/runtime';
-import {
-  captureEdge,
-  captureFaceAtPoint,
-  captureVertex,
-} from '../../vendor/toubkal/src/services/StableRef';
+import { captureEdge, captureFaceAtPoint, captureVertex } from '../../vendor/toubkal/src/services/StableRef';
 
-interface RuntimeBounds {
-  minX: number;
-  minY: number;
-  minZ: number;
-  maxX: number;
-  maxY: number;
-  maxZ: number;
+function solvedSketchProfile(sketch: CadSketch): CadSketchProfile {
+  try { return buildSketchProfile(sketch); } catch (error) {
+    if (error instanceof CadSketchProfileError) throw new Error(`${sketch.name}: ${error.message}`);
+    throw error;
+  }
 }
-
+interface RuntimeBounds { minX: number; minY: number; minZ: number; maxX: number; maxY: number; maxZ: number; }
 export interface OpenCascadePartAnalysis {
-  bounds: RuntimeBounds;
-  volume: number;
-  featureCount: number;
-  runtimeRevision: number;
+  bounds: RuntimeBounds; volume: number; featureCount: number; runtimeRevision: number;
 }
-
 function finiteNumber(value: unknown, label: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label} must be a finite number`);
   return value;
@@ -68,18 +51,12 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   async recompute(document: Readonly<CadDocument>): Promise<CadRuntimeRecomputeResult> {
     this.assertAlive();
     this.clearShapes();
-
     if (document.kind !== 'part') {
-      return {
-        ok: false,
-        diagnostics: [{
-          severity: 'error',
-          code: 'M1_RUNTIME_PART_ONLY',
-          message: `M1 OpenCascade runtime currently supports Part only, got ${document.kind}`,
-        }],
-      };
+      return { ok: false, diagnostics: [{
+        severity: 'error', code: 'M1_RUNTIME_PART_ONLY',
+        message: `M1 OpenCascade runtime currently supports Part only, got ${document.kind}`,
+      }] };
     }
-
     const diagnostics: CadRuntimeDiagnostic[] = [];
     try {
       let currentShape: any | null = null;
@@ -88,25 +65,14 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
         currentShape = this.evaluateFeature(document, feature, currentShape);
         this.featureShapes.set(feature.id, currentShape);
       }
-
       this.finalShape = currentShape;
       this.runtimeRevision++;
-      if (currentShape) {
-        this.lastAnalysis = {
-          bounds: this.bounds(currentShape),
-          volume: this.volume(currentShape),
-          featureCount: document.features.filter((feature) => !feature.suppressed).length,
-          runtimeRevision: this.runtimeRevision,
-        };
-      } else {
-        this.lastAnalysis = null;
-      }
-
-      return {
-        ok: true,
-        diagnostics,
-        runtimeRevision: `occ-${this.runtimeRevision}`,
-      };
+      this.lastAnalysis = currentShape ? {
+        bounds: this.bounds(currentShape), volume: this.volume(currentShape),
+        featureCount: document.features.filter((feature) => !feature.suppressed).length,
+        runtimeRevision: this.runtimeRevision,
+      } : null;
+      return { ok: true, diagnostics, runtimeRevision: `occ-${this.runtimeRevision}` };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       diagnostics.push({ severity: 'error', code: 'M1_RECOMPUTE_FAILED', message });
@@ -116,13 +82,10 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     }
   }
 
-  async captureReference(
-    document: Readonly<CadDocument>,
-    request: CadReferenceCaptureRequest,
-  ): Promise<CadRuntimeReferenceCaptureResult> {
+  async captureReference(document: Readonly<CadDocument>,
+    request: CadReferenceCaptureRequest): Promise<CadRuntimeReferenceCaptureResult> {
     this.assertAlive();
     if (document.kind !== 'part') throw new Error('M1 reference capture currently supports Part only');
-
     let shape = this.featureShapes.get(request.sourceFeatureId);
     if (!shape) {
       const rebuilt = await this.recompute(document);
@@ -130,28 +93,21 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       shape = this.featureShapes.get(request.sourceFeatureId);
     }
     if (!shape) throw new Error(`No runtime shape for feature ${request.sourceFeatureId}`);
-
     let locator: Record<string, unknown> | null = null;
     if (request.kind === 'face') {
       const signature = captureFaceAtPoint(this.oc, shape, [...request.point] as [number, number, number]);
       if (signature) locator = { ...signature };
     } else if (request.kind === 'edge') {
-      const index = this.nearestEdgeIndex(shape, request.point);
+      const index = this.nearestIndex(shape, request.point, 2048, i => captureEdge(this.oc, shape, i), 'mid');
       const signature = index >= 0 ? captureEdge(this.oc, shape, index) : null;
       if (signature) locator = { ...signature };
     } else {
-      const index = this.nearestVertexIndex(shape, request.point);
+      const index = this.nearestIndex(shape, request.point, 4096, i => captureVertex(this.oc, shape, i), 'pos');
       const signature = index >= 0 ? captureVertex(this.oc, shape, index) : null;
       if (signature) locator = { ...signature };
     }
-
     if (!locator) throw new Error(`Could not capture ${request.kind} reference on feature ${request.sourceFeatureId}`);
-
-    return {
-      ownerFeatureId: request.sourceFeatureId,
-      semanticRole: request.semanticRole,
-      locator,
-    };
+    return { ownerFeatureId: request.sourceFeatureId, semanticRole: request.semanticRole, locator };
   }
 
   dispose(): void {
@@ -176,6 +132,9 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       case 'chamfer':
         if (!currentShape) throw new Error(`${feature.name}: ${feature.type} has no target body`);
         return evaluateEdgeBlend(this.oc, currentShape, feature, part, this.featureShapes);
+      case 'shell':
+        if (!currentShape) throw new Error(`${feature.name}: shell has no target body`);
+        return evaluateShellFeature(this.oc, part, feature, currentShape, this.featureShapes);
       default:
         throw new Error(`M1 runtime does not implement feature type ${feature.type}`);
     }
@@ -184,7 +143,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   private evaluateExtrude(part: CadPartDocument, feature: CadFeature, currentShape: any | null): any {
     const sketch = this.requireSketch(part, String(feature.parameters.sketchId) as CadSketchId);
     const frame = resolveSketchReferenceFrame(this.oc, part, sketch, this.featureShapes);
-    const profile = this.sketchProfile(sketch);
+    const profile = solvedSketchProfile(sketch);
     const distance = finiteNumber(feature.parameters.distance, `${feature.name}.distance`);
     if (distance <= 0) throw new Error(`${feature.name}: distance must be positive`);
     const symmetric = Boolean(feature.parameters.symmetric);
@@ -203,23 +162,13 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   private evaluateCutExtrude(part: CadPartDocument, feature: CadFeature, target: any): any {
     const sketch = this.requireSketch(part, String(feature.parameters.sketchId) as CadSketchId);
     const frame = resolveSketchReferenceFrame(this.oc, part, sketch, this.featureShapes);
-    const profile = this.sketchProfile(sketch);
+    const profile = solvedSketchProfile(sketch);
     return cutProfile(this.oc,target,feature,frame,profile,{
       bounds:shape=>this.bounds(shape),volume:shape=>this.volume(shape),
     });
   }
 
-  /** Solved Sketch profile (SolvedSketchPartRuntimeAdapter runs the solver first). */
-  private sketchProfile(sketch: CadSketch): CadSketchProfile {
-    try {
-      return buildSketchProfile(sketch);
-    } catch (error) {
-      if (error instanceof CadSketchProfileError) throw new Error(`${sketch.name}: ${error.message}`);
-      throw error;
-    }
-  }
-
-  /** Exact analytic bounds. */
+  /** Exact analytic bounds (arcs/cylinders), not just vertex positions. */
   private bounds(shape: any): RuntimeBounds {
     const box = new this.oc.Bnd_Box_1();
     this.oc.BRepBndLib.AddOptimal(shape, box, false, false);
@@ -240,32 +189,14 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     return result;
   }
 
-  private nearestEdgeIndex(shape: any, point: readonly [number, number, number]): number {
-    let bestIndex = -1;
-    let bestDistance = Infinity;
-    for (let index = 0; index < 2048; index++) {
-      const signature = captureEdge(this.oc, shape, index);
+  private nearestIndex(shape: any, point: readonly [number, number, number], limit: number,
+    read: (index: number) => any, key: 'mid' | 'pos'): number {
+    let bestIndex = -1, bestDistance = Infinity;
+    for (let index = 0; index < limit; index++) {
+      const signature = read(index);
       if (!signature) break;
-      const distance = distance3(signature.mid, point);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        bestIndex = index;
-      }
-    }
-    return bestIndex;
-  }
-
-  private nearestVertexIndex(shape: any, point: readonly [number, number, number]): number {
-    let bestIndex = -1;
-    let bestDistance = Infinity;
-    for (let index = 0; index < 4096; index++) {
-      const signature = captureVertex(this.oc, shape, index);
-      if (!signature) break;
-      const distance = distance3(signature.pos, point);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        bestIndex = index;
-      }
+      const distance = distance3(signature[key], point);
+      if (distance < bestDistance) { bestDistance = distance; bestIndex = index; }
     }
     return bestIndex;
   }
@@ -284,9 +215,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
         try { shape.delete?.(); } catch { /* best effort WASM wrapper cleanup */ }
       }
     }
-    if (this.finalShape && !seen.has(this.finalShape)) {
-      try { this.finalShape.delete?.(); } catch { /* best effort */ }
-    }
+    if (this.finalShape && !seen.has(this.finalShape)) try { this.finalShape.delete?.(); } catch { /* best effort */ }
     this.featureShapes.clear();
     this.finalShape = null;
   }
