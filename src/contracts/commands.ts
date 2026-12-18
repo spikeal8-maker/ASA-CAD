@@ -43,6 +43,8 @@ export type CadCommandId =
   | 'sketch.offset'
   | 'sketch.entity.delete'
   | 'sketch.entity.translate'
+  | 'sketch.trim'
+  | 'sketch.extend'
   | 'sketch.construction'
   | 'sketch.finish'
   | 'constraint.coincident'
@@ -68,6 +70,7 @@ export type CadCommandId =
   | 'feature.revolve'
   | 'feature.cutRevolve'
   | 'feature.fillet'
+  | 'feature.chamfer'
   | 'part.dimension.setValue';
 
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
@@ -132,6 +135,8 @@ export interface CadCommandMap {
     entityId: CadSketchEntityId;
     delta: readonly [number, number];
   };
+  'sketch.trim': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
+  'sketch.extend': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
   'sketch.construction': { sketchId: CadSketchId; entityId: CadSketchEntityId };
   'sketch.finish': {
     sketchId: CadSketchId;
@@ -268,6 +273,10 @@ export interface CadCommandMap {
   'feature.fillet': {
     references: CadStableReferenceId[];
     radius: number;
+  };
+  'feature.chamfer': {
+    references: CadStableReferenceId[];
+    distance: number;
   };
   'part.dimension.setValue': {
     dimensionId: CadDimensionId;

@@ -574,6 +574,12 @@
           "enabled": true
         },
         {
+          "id": "FusionChamferCommand",
+          "kind": "CommandControl",
+          "commandId": "FusionChamferCommand",
+          "enabled": true
+        },
+        {
           "id": "FusionShellBodyCommand",
           "kind": "CommandControl",
           "commandId": "FusionShellBodyCommand",

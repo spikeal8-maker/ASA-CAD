@@ -1,28 +1,42 @@
-import {useSyncExternalStore} from 'react';
-import type {CadUiActionExecutor} from './CadUiAction';
-import {fusionMeasurePanel} from './fusion/FusionMeasureState';
-import {boxAdditiveAvailability} from '../application/commands/BoxFeature';
-import {closeFusionBox,openFusionBox} from './fusion/FusionBox';
-import {closeFusionOffset,getFusionOffsetStateFor,openFusionOffset,subscribeFusionOffset} from './fusion/FusionOffset';
-import {closeFusionParameters,openFusionParameters} from './fusion/FusionParametersStore';
-import {holeWizard} from './fusion/HoleWizard';
-import {useEditorMode} from './EditorMode';
-import {useM2CadUiActions} from './useM2CadUiActions';
-import {useRevolveUiCatalog} from './RevolveUiActions';
-import type {usePartSketchWorkspace} from './usePartSketchWorkspace';
+import type { CadUiActionExecutor } from './CadUiAction';
+import { fusionMeasurePanel } from './fusion/FusionMeasureState';
+import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
+import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
+import { useFusionBoxHoleCatalog } from './fusion/useFusionBoxHoleCatalog';
+import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
+import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
+import { holeWizard } from './fusion/HoleWizard';
+import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
+import { useEditorMode } from './EditorMode';
+import { useM2CadUiActions } from './useM2CadUiActions';
+import { useRevolveUiCatalog } from './RevolveUiActions';
+import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
 
-type PartSketchWorkspace=ReturnType<typeof usePartSketchWorkspace>;
-type ResultExecutor=()=>unknown|Promise<unknown>;
+type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
+type ResultExecutor = () => unknown | Promise<unknown>;
 
-const ignoreResult=(executor:ResultExecutor):CadUiActionExecutor=>async()=>{await executor();};
+const ignoreResult = (executor: ResultExecutor): CadUiActionExecutor => async () => {
+  await executor();
+};
 
 export interface PartCadUiActionCatalogOptions {
-  workspace: PartSketchWorkspace; canUndo: boolean; canRedo: boolean;
-  newDocument: CadUiActionExecutor; open: CadUiActionExecutor; save: () => void | Promise<boolean | void>;
-  undo: CadUiActionExecutor; redo: CadUiActionExecutor; rebuild: CadUiActionExecutor;
-  horizontalConstraint: ResultExecutor; verticalConstraint: ResultExecutor; fixedConstraint: ResultExecutor;
-  concentricConstraint: ResultExecutor; equalConstraint: ResultExecutor; symmetricConstraint: ResultExecutor;
-  pointOnCurveConstraint: ResultExecutor; requestView(label: string): void;
+  workspace: PartSketchWorkspace;
+  canUndo: boolean;
+  canRedo: boolean;
+  newDocument: CadUiActionExecutor;
+  open: CadUiActionExecutor;
+  save: () => void | Promise<boolean | void>;
+  undo: CadUiActionExecutor;
+  redo: CadUiActionExecutor;
+  rebuild: CadUiActionExecutor;
+  horizontalConstraint: ResultExecutor;
+  verticalConstraint: ResultExecutor;
+  fixedConstraint: ResultExecutor;
+  concentricConstraint: ResultExecutor;
+  equalConstraint: ResultExecutor;
+  symmetricConstraint: ResultExecutor;
+  pointOnCurveConstraint: ResultExecutor;
+  requestView(label: string): void;
 }
 
 /** App-level wiring for the one shared desktop/mobile/search CadUiAction catalog. */
@@ -34,87 +48,88 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     requestView,
   } = options;
   const editorMode = useEditorMode();
-  const holeState = useSyncExternalStore(holeWizard.subscribe, holeWizard.snapshot);
-  const canHoleWizard = editorMode === 'fusion' && holeState.eligible && holeState.stage === 'idle' && !workspace.activeCommand;
-  const holeWizardDisabledReason = editorMode !== 'fusion' ? 'Мастер отверстий доступен в оболочке Fusion'
-    : !holeState.eligible ? holeState.disabledReason
-    : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
-  const additiveBox = workspace.part ? boxAdditiveAvailability(workspace.part) : null;
-  const boxDisabledReason = !workspace.part ? 'Брусок доступен только для детали'
-    : additiveBox && !additiveBox.enabled ? additiveBox.reason
-    : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
-    : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
-  const offsetState=useSyncExternalStore(subscribeFusionOffset,()=>getFusionOffsetStateFor(workspace.part??null),()=>getFusionOffsetStateFor(workspace.part??null));
-  const selectedSketchEntity=workspace.sketch?.entities.find(entity=>entity.id===workspace.selectedSketchEntityId)??null;
-  const offsetEntitySupported=selectedSketchEntity?.type==='line'||selectedSketchEntity?.type==='circle'||selectedSketchEntity?.type==='arc';
-  const offsetDisabledReason=editorMode!=='fusion'?'Смещение доступно в оболочке Fusion'
-    :!workspace.sketch?'Сначала создайте эскиз'
-    :workspace.activeCommand?'Завершите текущую операцию'
-    :!workspace.selectedSketchEntityId?'Выберите отрезок, окружность или дугу эскиза'
-    :!offsetEntitySupported?'Смещение поддерживается только для отрезков, окружностей и дуг'
-    :offsetState.open?'Смещение уже открыто'
-    :undefined;
+  const { holeState, canHoleWizard, holeWizardDisabledReason, boxDisabledReason } =
+    useFusionBoxHoleCatalog(workspace, editorMode);
+  const offsetCatalog = useFusionOffsetCatalog(workspace, editorMode);
+  const trimExtend = useFusionTrimExtendCatalog(workspace, editorMode);
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
-  const dismissOffset = () => closeFusionOffset(workspace.part ?? null);
+  const dismissOffset = offsetCatalog.dismiss;
   const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
+  const chamfer = useFusionChamferCatalog(workspace, editorMode);
+  const dismissTrimExtend = trimExtend.dismiss;
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
-  const rv=useRevolveUiCatalog(workspace,editorMode);
+  const rv = useRevolveUiCatalog(workspace, editorMode);
+  const closing = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
+    dismissTrimExtend();
+    return fn(...args);
+  };
+  const toggleTrimExtend = (tool: 'trim' | 'extend') => {
+    if (!workspace.activeSketchId || workspace.activeCommand) return;
+    dismissParameters();
+    dismissOffset();
+    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+    trimExtend.toggle(tool);
+  };
   return useM2CadUiActions({
-    newDocument: async () => { dismissBox(); dismissParameters(); await newDocument(); },
-    open: async () => { dismissBox(); dismissParameters(); await open(); },
+    newDocument: async () => { dismissBox(); dismissParameters(); dismissTrimExtend(); await newDocument(); },
+    open: async () => { dismissBox(); dismissParameters(); dismissTrimExtend(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
-    createSketch: workspace.beginCreateSketch,
-    line: workspace.beginLine,
-    rectangle: workspace.beginRectangle,
-    circle: workspace.beginCircle,
-    arc: workspace.beginArc,
+    createSketch: closing(workspace.beginCreateSketch),
+    line: closing(workspace.beginLine),
+    rectangle: closing(workspace.beginRectangle),
+    circle: closing(workspace.beginCircle),
+    arc: closing(workspace.beginArc),
+    trimSketch: () => toggleTrimExtend('trim'),
+    extendSketch: () => toggleTrimExtend('extend'),
     offset: () => {
-      if (workspace.activeSketchId && workspace.selectedSketchEntityId) {
-        dismissParameters();
-        if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
-        openFusionOffset(workspace.activeSketchId, workspace.selectedSketchEntityId);
-      }
+      dismissTrimExtend();
+      if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
+      dismissParameters();
+      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+      offsetCatalog.open();
     },
-    deleteSketchEntity: ignoreResult(workspace.deleteSelectedSketchEntity),
-    constructionToggle: ignoreResult(workspace.toggleSelectedConstruction),
-    horizontalConstraint: ignoreResult(horizontalConstraint),
-    verticalConstraint: ignoreResult(verticalConstraint),
-    fixedConstraint: ignoreResult(fixedConstraint),
-    coincidentConstraint: ignoreResult(workspace.beginCoincidentConstraint),
-    parallelConstraint: ignoreResult(workspace.beginParallelConstraint),
-    perpendicularConstraint: ignoreResult(workspace.beginPerpendicularConstraint),
-    tangentConstraint: ignoreResult(workspace.beginTangentConstraint),
-    concentricConstraint: ignoreResult(concentricConstraint),
-    equalConstraint: ignoreResult(equalConstraint),
-    symmetricConstraint: ignoreResult(symmetricConstraint),
-    pointOnCurveConstraint: ignoreResult(pointOnCurveConstraint),
-    linearDimension: ignoreResult(workspace.beginLinearDimension),
-    horizontalDimension: ignoreResult(workspace.beginHorizontalDimension),
-    verticalDimension: ignoreResult(workspace.beginVerticalDimension),
-    diameterDimension: ignoreResult(workspace.beginDiameterDimension),
-    radiusDimension: ignoreResult(workspace.beginRadiusDimension),
-    angularDimension: ignoreResult(workspace.beginAngularDimension),
-    finishSketch: workspace.finishSketch,
-    extrude: workspace.extrude.begin,
-    cutExtrude: workspace.beginCut,
-    revolve:rv.revolve,
-    cutRevolve:rv.cutRevolve,
-    fillet: workspace.beginFillet,
-    measure: () => { dismissParameters(); dismissOffset(); fusionMeasurePanel.toggle(); },
+    deleteSketchEntity: ignoreResult(closing(workspace.deleteSelectedSketchEntity)),
+    constructionToggle: ignoreResult(closing(workspace.toggleSelectedConstruction)),
+    horizontalConstraint: ignoreResult(closing(horizontalConstraint)),
+    verticalConstraint: ignoreResult(closing(verticalConstraint)),
+    fixedConstraint: ignoreResult(closing(fixedConstraint)),
+    coincidentConstraint: ignoreResult(closing(workspace.beginCoincidentConstraint)),
+    parallelConstraint: ignoreResult(closing(workspace.beginParallelConstraint)),
+    perpendicularConstraint: ignoreResult(closing(workspace.beginPerpendicularConstraint)),
+    tangentConstraint: ignoreResult(closing(workspace.beginTangentConstraint)),
+    concentricConstraint: ignoreResult(closing(concentricConstraint)),
+    equalConstraint: ignoreResult(closing(equalConstraint)),
+    symmetricConstraint: ignoreResult(closing(symmetricConstraint)),
+    pointOnCurveConstraint: ignoreResult(closing(pointOnCurveConstraint)),
+    linearDimension: ignoreResult(closing(workspace.beginLinearDimension)),
+    horizontalDimension: ignoreResult(closing(workspace.beginHorizontalDimension)),
+    verticalDimension: ignoreResult(closing(workspace.beginVerticalDimension)),
+    diameterDimension: ignoreResult(closing(workspace.beginDiameterDimension)),
+    radiusDimension: ignoreResult(closing(workspace.beginRadiusDimension)),
+    angularDimension: ignoreResult(closing(workspace.beginAngularDimension)),
+    finishSketch: closing(workspace.finishSketch),
+    extrude: closing(workspace.extrude.begin),
+    cutExtrude: closing(workspace.beginCut),
+    revolve: closing(rv.revolve),
+    cutRevolve: closing(rv.cutRevolve),
+    fillet: closing(workspace.beginFillet),
+    chamfer: chamfer.begin,
+    measure: () => { dismissParameters(); dismissOffset(); dismissTrimExtend(); fusionMeasurePanel.toggle(); },
     parameters: () => {
       dismissBox();
       dismissOffset();
+      dismissTrimExtend();
       if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
       if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
       openFusionParameters(workspace.part ?? undefined);
     },
-    box: () => { dismissParameters(); openFusionBox(workspace.part ?? undefined); },
-    holeSimple: () => { dismissParameters(); holeWizard.start('simple'); },
-    holeCounterbore: () => { dismissParameters(); holeWizard.start('counterbore'); },
-    holeCountersink: () => { dismissParameters(); holeWizard.start('countersink'); },
+    box: () => { dismissParameters(); dismissTrimExtend(); openFusionBox(workspace.part ?? undefined); },
+    holeSimple: () => { dismissParameters(); dismissTrimExtend(); holeWizard.start('simple'); },
+    holeCounterbore: () => { dismissParameters(); dismissTrimExtend(); holeWizard.start('counterbore'); },
+    holeCountersink: () => { dismissParameters(); dismissTrimExtend(); holeWizard.start('countersink'); },
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -128,7 +143,11 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canRedo,
     hasSketch: Boolean(workspace.sketch),
     hasSketchEntitySelection: Boolean(workspace.selectedSketchEntityId),
-    canToggleConstruction: Boolean(workspace.sketch?.entities.some(entity=>entity.id===workspace.selectedSketchEntityId&&entity.type==='line')),
+    canToggleConstruction: Boolean(
+      workspace.sketch?.entities.some(
+        (entity) => entity.id === workspace.selectedSketchEntityId && entity.type === 'line',
+      ),
+    ),
     canApplyOrientationConstraint: workspace.canApplyOrientationConstraint,
     canApplyFixedConstraint: workspace.canApplyFixedConstraint,
     canApplyCoincidentConstraint: workspace.canApplyCoincidentConstraint,
@@ -149,12 +168,20 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     ...rv.state,
     canFillet: workspace.canFillet,
+    canChamfer: chamfer.canChamfer,
+    chamferDisabledReason: chamfer.chamferDisabledReason,
     canParameters: !parametersDisabledReason,
     parametersDisabledReason,
     canBox: !boxDisabledReason,
     boxDisabledReason,
-    canOffsetSketch: !offsetDisabledReason,
-    offsetDisabledReason,
+    canTrimSketch: !trimExtend.trimDisabledReason,
+    trimDisabledReason: trimExtend.trimDisabledReason,
+    trimActive: trimExtend.state.tool === 'trim' && trimExtend.state.sketchId === workspace.activeSketchId,
+    canExtendSketch: !trimExtend.extendDisabledReason,
+    extendDisabledReason: trimExtend.extendDisabledReason,
+    extendActive: trimExtend.state.tool === 'extend' && trimExtend.state.sketchId === workspace.activeSketchId,
+    canOffsetSketch: !offsetCatalog.offsetDisabledReason,
+    offsetDisabledReason: offsetCatalog.offsetDisabledReason,
     canHoleWizard,
     holeWizardDisabledReason,
   });

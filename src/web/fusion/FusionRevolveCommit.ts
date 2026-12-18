@@ -3,8 +3,9 @@ import type { CadCommandMap } from '../../contracts/commands';
 import { serializeCadDocument, type CadDocument } from '../../contracts/document';
 import { analyzeSketchProfile } from '../../application/SketchProfile';
 import {
-  activeSession, matchesOpened, resetSession, revolveStateError, sessionForDocument, updateSession,
+  activeSession, matchesOpened, resetSession, sessionForDocument, updateSession,
 } from './FusionRevolveSession';
+import { revolveStateError } from './FusionRevolveState';
 
 async function rollbackCommittedRevolve(
   app: CadApplication,

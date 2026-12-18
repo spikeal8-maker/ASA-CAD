@@ -7,7 +7,7 @@ import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet';
+type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer';
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
   if (id === 'feature.box') return boxAvailability(part);
@@ -20,6 +20,10 @@ export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCo
         ? { enabled: true }
         : { enabled: false, reason: 'A sketch/profile is required' };
     case 'feature.fillet':
+      return part.stableReferences.length > 0
+        ? { enabled: true }
+        : { enabled: false, reason: 'A stable edge/face reference is required' };
+    case 'feature.chamfer':
       return part.stableReferences.length > 0
         ? { enabled: true }
         : { enabled: false, reason: 'A stable edge/face reference is required' };
@@ -129,6 +133,31 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
         name: `Скругление ${part.features.filter((item) => item.type === 'fillet').length + 1}`,
         suppressed: false,
         parameters: { radius: command.payload.radius },
+        inputReferences: [...command.payload.references],
+      });
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+
+    case 'feature.chamfer': {
+      const distance = command.payload.distance;
+      if (typeof distance !== 'number' || !Number.isFinite(distance) || distance <= 0) {
+        throw new Error('Chamfer distance must be positive');
+      }
+      if (command.payload.references.length === 0) {
+        throw new Error('Chamfer requires at least one stable edge reference');
+      }
+      for (const referenceId of command.payload.references) {
+        const reference = part.stableReferences.find((item) => item.id === referenceId);
+        if (!reference) throw new Error(`Unknown stable reference: ${referenceId}`);
+        if (reference.locator.kind !== 'edge') throw new Error(`Reference ${referenceId} is not an edge`);
+      }
+      const id = createCadId<CadFeatureId>('feature');
+      part.features.push({
+        id,
+        type: 'chamfer',
+        name: `Фаска ${part.features.filter((item) => item.type === 'chamfer').length + 1}`,
+        suppressed: false,
+        parameters: { distance },
         inputReferences: [...command.payload.references],
       });
       return { ok: true, changed: true, createdIds: [id] };

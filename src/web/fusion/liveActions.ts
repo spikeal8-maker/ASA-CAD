@@ -5,7 +5,7 @@ export const ref=reference;
 export const russian=russianLabels;
 export const tr=(n:string)=>russian[n]||n;
 export const nativeMap:Readonly<Record<string,string>>={
- SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',Revolve:'part.revolve',FusionFilletEdgesCommand:'part.fillet',FusionComputeAllCommand:'system.rebuild',
+ SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',Revolve:'part.revolve',FusionFilletEdgesCommand:'part.fillet',FusionChamferCommand:'part.chamfer',FusionComputeAllCommand:'system.rebuild',
  MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
 };
 let bound:((id:string)=>CadUiAction)|null=null,last:string|null=null;

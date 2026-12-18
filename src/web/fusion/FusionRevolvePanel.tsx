@@ -1,7 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { CadRevolveAxis } from '../../contracts/commands';
 import type { CadDocument, CadPartDocument, CadSketch } from '../../contracts/document';
-import type { CadSketchEntityId } from '../../contracts/ids';
 import { focusCadEditor } from '../CadKeyboardHandler';
 import { action } from './liveActions';
 import {
@@ -10,6 +8,7 @@ import {
   setFusionRevolveOperation, setFusionRevolveReverse, subscribeFusionRevolve, syncFusionRevolveContext,
   type FusionRevolveOperation, type FusionRevolveWorkspace,
 } from './FusionRevolve';
+import { axisValue, formatNumber, parseAxis, parseRevolveNumber } from './FusionRevolveForm';
 import './FusionRevolvePanel.css';
 
 export interface FusionRevolvePanelProps {
@@ -17,27 +16,6 @@ export interface FusionRevolvePanelProps {
   activeSketch?: Readonly<CadSketch> | null;
   activeCommand?: string | null;
   workspace?: FusionRevolveWorkspace;
-}
-
-function parseRevolveNumber(text: string): number | null {
-  const trimmed = text.trim();
-  if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(trimmed)) return null;
-  const value = Number(trimmed.replace(',', '.'));
-  return Number.isFinite(value) ? value : null;
-}
-
-function formatNumber(value: number): string {
-  return Number.isFinite(value) ? Number(value.toFixed(4)).toString() : '';
-}
-
-function axisValue(axis: CadRevolveAxis): string {
-  return typeof axis === 'string' ? axis : `line:${axis.entityId}`;
-}
-
-function parseAxis(value: string): CadRevolveAxis {
-  if (value === 'horizontal' || value === 'vertical') return value;
-  if (value.startsWith('line:')) return { entityId: value.slice(5) as CadSketchEntityId };
-  return 'horizontal';
 }
 
 export function FusionRevolvePanel(props: FusionRevolvePanelProps) {
