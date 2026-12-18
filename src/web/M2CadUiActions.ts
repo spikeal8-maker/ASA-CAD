@@ -1,94 +1,18 @@
 import type { CadUiActionBinding, CadUiActionBindings } from './CadUiAction';
 import type { ShortcutActionId } from './ShortcutRegistry';
+import type { M2CadUiActionHandlers, M2CadUiActionState } from './M2CadUiActionTypes';
 
-export interface M2CadUiActionHandlers {
-  newDocument(): void | Promise<void>;
-  open(): void | Promise<void>;
-  save(): void | Promise<void>;
-  undo(): void | Promise<void>;
-  redo(): void | Promise<void>;
-  rebuild(): void | Promise<void>;
-  createSketch(): void | Promise<void>;
-  line(): void | Promise<void>;
-  rectangle(): void | Promise<void>;
-  circle(): void | Promise<void>;
-  arc(): void | Promise<void>;
-  offset?(): void | Promise<void>;
-  deleteSketchEntity(): void | Promise<void>;
-  constructionToggle(): void | Promise<void>;
-  horizontalConstraint(): void | Promise<void>;
-  verticalConstraint(): void | Promise<void>;
-  fixedConstraint(): void | Promise<void>;
-  coincidentConstraint(): void | Promise<void>;
-  parallelConstraint(): void | Promise<void>;
-  perpendicularConstraint(): void | Promise<void>;
-  tangentConstraint(): void | Promise<void>;
-  concentricConstraint(): void | Promise<void>;
-  equalConstraint(): void | Promise<void>;
-  symmetricConstraint(): void | Promise<void>;
-  pointOnCurveConstraint(): void | Promise<void>;
-  linearDimension(): void | Promise<void>;
-  horizontalDimension(): void | Promise<void>;
-  verticalDimension(): void | Promise<void>;
-  diameterDimension(): void | Promise<void>;
-  radiusDimension(): void | Promise<void>;
-  angularDimension(): void | Promise<void>;
-  finishSketch(): void | Promise<void>;
-  extrude(): void | Promise<void>;
-  cutExtrude(): void | Promise<void>;
-  fillet(): void | Promise<void>;
-  measure(): void | Promise<void>;
-  parameters?(): void | Promise<void>;
-  box(): void | Promise<void>;
-  holeSimple?(): void | Promise<void>;
-  holeCounterbore?(): void | Promise<void>;
-  holeCountersink?(): void | Promise<void>;
-  fit(): void | Promise<void>;
-  front(): void | Promise<void>;
-  back(): void | Promise<void>;
-  top(): void | Promise<void>;
-  bottom(): void | Promise<void>;
-  left(): void | Promise<void>;
-  right(): void | Promise<void>;
-  isometric(): void | Promise<void>;
-}
+export type { M2CadUiActionHandlers, M2CadUiActionState } from './M2CadUiActionTypes';
 
-export interface M2CadUiActionState {
-  canUndo: boolean;
-  canRedo: boolean;
-  hasSketch: boolean;
-  hasSketchEntitySelection: boolean;
-  canToggleConstruction: boolean;
-  canApplyOrientationConstraint: boolean;
-  canApplyFixedConstraint: boolean;
-  canApplyCoincidentConstraint: boolean;
-  canApplyParallelConstraint: boolean;
-  canApplyPerpendicularConstraint: boolean;
-  canApplyTangentConstraint: boolean;
-  canApplyConcentricConstraint: boolean;
-  canApplyEqualConstraint: boolean;
-  canApplySymmetryConstraint: boolean;
-  canApplyPointOnCurveConstraint: boolean;
-  canApplyLineDimension: boolean;
-  canApplyDiameterDimension: boolean;
-  canApplyRadiusDimension: boolean;
-  canApplyAngularDimension: boolean;
-  canExtrude: boolean;
-  extrudeDisabledReason?: string;
-  canCutExtrude: boolean;
-  cutExtrudeDisabledReason?: string;
-  canFillet: boolean;
-  canParameters?: boolean;
-  parametersDisabledReason?: string;
-  canBox: boolean;
-  boxDisabledReason?: string;
-  canOffsetSketch?: boolean; offsetDisabledReason?: string;
-  canHoleWizard?: boolean;
-  holeWizardDisabledReason?: string;
-}
-
-function binding(execute: () => void | Promise<void>, enabled = true, disabledReason?: string): CadUiActionBinding {
-  return { execute, enabled, disabledReason };
+function binding(
+  execute: () => void | Promise<void>,
+  enabled = true,
+  disabledReason?: string,
+  checked?: boolean,
+): CadUiActionBinding {
+  return checked === undefined
+    ? { execute, enabled, disabledReason }
+    : { execute, enabled, disabledReason, checked };
 }
 
 /** Permanent execution/enablement bindings shared by desktop, mobile and search. */
@@ -117,6 +41,12 @@ export function createM2CadUiActionBindings(
     'sketch.rectangle': binding(handlers.rectangle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.circle': binding(handlers.circle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.arc': binding(handlers.arc, state.hasSketch, 'Сначала создайте эскиз'),
+    'sketch.trim': handlers.trimSketch
+      ? binding(handlers.trimSketch, !!state.canTrimSketch, state.trimDisabledReason ?? 'Обрезка недоступна', !!state.trimActive)
+      : binding(() => {}, false, state.trimDisabledReason ?? 'Обрезка недоступна'),
+    'sketch.extend': handlers.extendSketch
+      ? binding(handlers.extendSketch, !!state.canExtendSketch, state.extendDisabledReason ?? 'Продление недоступно', !!state.extendActive)
+      : binding(() => {}, false, state.extendDisabledReason ?? 'Продление недоступно'),
     'sketch.offset': handlers.offset
       ? binding(handlers.offset, !!state.canOffsetSketch, state.offsetDisabledReason)
       : binding(() => {}, false, state.offsetDisabledReason ?? 'Смещение недоступно'),
