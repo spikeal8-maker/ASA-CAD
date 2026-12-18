@@ -6,7 +6,7 @@ import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFea
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.fillet';
+type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.fillet' | 'feature.shell';
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
   if (id === 'feature.box') return boxAvailability(part);
@@ -20,6 +20,10 @@ export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCo
       return part.stableReferences.length > 0
         ? { enabled: true }
         : { enabled: false, reason: 'A stable edge/face reference is required' };
+    case 'feature.shell':
+      return part.bodies.length > 0
+        ? { enabled: true }
+        : { enabled: false, reason: 'A solid body is required' };
   }
 }
 
@@ -123,6 +127,29 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
         suppressed: false,
         parameters: { radius: command.payload.radius },
         inputReferences: [...command.payload.references],
+      });
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+
+    case 'feature.shell': {
+      const thickness = command.payload.thickness;
+      if (!Number.isFinite(thickness) || thickness <= 0) {
+        throw new Error('Shell thickness must be positive');
+      }
+      const references = command.payload.references ?? [];
+      for (const referenceId of references) {
+        const reference = part.stableReferences.find((item) => item.id === referenceId);
+        if (!reference) throw new Error(`Unknown stable reference: ${referenceId}`);
+        if (reference.locator.kind !== 'face') throw new Error(`Reference ${referenceId} is not a face`);
+      }
+      const id = createCadId<CadFeatureId>('feature');
+      part.features.push({
+        id,
+        type: 'shell',
+        name: `Оболочка ${part.features.filter((item) => item.type === 'shell').length + 1}`,
+        suppressed: false,
+        parameters: { thickness },
+        inputReferences: [...references],
       });
       return { ok: true, changed: true, createdIds: [id] };
     }

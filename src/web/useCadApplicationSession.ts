@@ -8,6 +8,7 @@ import { registerFusionMeasureHost } from './fusion/FusionMeasureState';
 import { registerFusionBoxApplication } from './fusion/FusionBox';
 import { registerFusionOffsetApplication } from './fusion/FusionOffset';
 import { registerFusionParametersApplication } from './fusion/FusionParametersStore';
+import { registerFusionShellApplication } from './fusion/FusionShell';
 import { registerFusionTrimExtendApplication } from './fusion/FusionTrimExtend';
 
 /** The single document, runtime and history owner survives presentation changes. */
@@ -24,8 +25,9 @@ export function useCadApplicationSession() {
     const unregisterBox = registerFusionBoxApplication(app);
     const unregisterOffset = registerFusionOffsetApplication(app);
     const unregisterParameters = registerFusionParametersApplication(app);
+    const unregisterShell = registerFusionShellApplication(app);
     const unregisterTrimExtend = registerFusionTrimExtendApplication(app);
-    return () => { unregisterParameters(); unregisterTrimExtend(); unregisterMeasurement(); unregisterBox(); unregisterOffset(); unsubscribe(); app.dispose(); };
+    return () => { unregisterParameters(); unregisterShell(); unregisterTrimExtend(); unregisterMeasurement(); unregisterBox(); unregisterOffset(); unsubscribe(); app.dispose(); };
   }, [app, runtime]);
   return { route, initialDocument, runtime, app, revisionToken };
 }

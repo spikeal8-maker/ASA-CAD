@@ -9,6 +9,7 @@ import type { CadFeatureId, CadSketchId } from '../contracts/ids';
 import { buildSketchProfile, CadSketchProfileError, type CadSketchProfile } from '../application/SketchProfile';
 import { profilePrism } from './OpenCascadeProfileSolid';
 import { resolveFilletReferenceEdge, resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
+import { evaluateShellFeature } from './OpenCascadeShellFeature';
 import type {
   CadReferenceCaptureRequest,
   CadRuntimeAdapter,
@@ -48,10 +49,6 @@ function distance3(a: readonly number[], b: readonly number[]): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
-/**
- * First ASA-owned concrete runtime adapter. It intentionally implements only the
- * protected M1 Part slice. OCC objects remain private to this class.
- */
 export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   private readonly oc: any;
   private featureShapes = new Map<string, any>();
@@ -174,6 +171,9 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       case 'fillet':
         if (!currentShape) throw new Error(`${feature.name}: fillet has no target body`);
         return this.evaluateFillet(part, feature, currentShape);
+      case 'shell':
+        if (!currentShape) throw new Error(`${feature.name}: shell has no target body`);
+        return evaluateShellFeature(this.oc, part, feature, currentShape, this.featureShapes);
       default:
         throw new Error(`M1 runtime does not implement feature type ${feature.type}`);
     }
@@ -230,7 +230,6 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     return operation.Shape();
   }
 
-  /** Profile from solved Sketch geometry (SolvedSketchPartRuntimeAdapter runs the solver first). */
   private sketchProfile(sketch: CadSketch): CadSketchProfile {
     try {
       return buildSketchProfile(sketch);
@@ -240,7 +239,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     }
   }
 
-  /** Exact analytic bounds (arcs/cylinders included), not just vertex positions. */
+  /** Exact analytic bounds (arcs/cylinders), not just vertex positions. */
   private bounds(shape: any): RuntimeBounds {
     const box = new this.oc.Bnd_Box_1();
     this.oc.BRepBndLib.AddOptimal(shape, box, false, false);

@@ -39,6 +39,7 @@ export interface M2CadUiActionHandlers {
   measure(): void | Promise<void>;
   parameters?(): void | Promise<void>;
   box(): void | Promise<void>;
+  shell?(): void | Promise<void>;
   holeSimple?(): void | Promise<void>;
   holeCounterbore?(): void | Promise<void>;
   holeCountersink?(): void | Promise<void>;
@@ -81,6 +82,8 @@ export interface M2CadUiActionState {
   parametersDisabledReason?: string;
   canBox: boolean;
   boxDisabledReason?: string;
+  canShell?: boolean;
+  shellDisabledReason?: string;
   canTrimSketch?: boolean; trimDisabledReason?: string;
   canExtendSketch?: boolean; extendDisabledReason?: string;
   trimActive?: boolean; extendActive?: boolean;

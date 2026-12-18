@@ -4,6 +4,7 @@ import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
 import { useFusionBoxHoleCatalog } from './fusion/useFusionBoxHoleCatalog';
 import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
+import { useFusionShellCatalog } from './fusion/useFusionShellCatalog';
 import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
 import { holeWizard } from './fusion/HoleWizard';
 import { useEditorMode } from './EditorMode';
@@ -50,9 +51,12 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     useFusionBoxHoleCatalog(workspace, editorMode);
   const offsetCatalog = useFusionOffsetCatalog(workspace, editorMode);
   const trimExtend = useFusionTrimExtendCatalog(workspace, editorMode);
+  const shellCatalog = useFusionShellCatalog(workspace, editorMode,
+    holeState.stage !== 'idle' ? 'Завершите мастер отверстий' : undefined);
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   const dismissOffset = offsetCatalog.dismiss;
   const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
+  const dismissShell = shellCatalog.dismiss;
   const dismissTrimExtend = trimExtend.dismiss;
   const parametersDisabledReason = editorMode !== 'fusion' ? 'Параметры доступны в оболочке Fusion'
     : !workspace.part ? 'Параметры доступны только для детали'
@@ -60,18 +64,20 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   const closing = <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A): R => {
     dismissTrimExtend();
+    dismissShell();
     return fn(...args);
   };
   const toggleTrimExtend = (tool: 'trim' | 'extend') => {
     if (!workspace.activeSketchId || workspace.activeCommand) return;
     dismissParameters();
     dismissOffset();
+    dismissShell();
     if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
     trimExtend.toggle(tool);
   };
   return useM2CadUiActions({
-    newDocument: async () => { dismissBox(); dismissParameters(); dismissTrimExtend(); await newDocument(); },
-    open: async () => { dismissBox(); dismissParameters(); dismissTrimExtend(); await open(); },
+    newDocument: async () => { dismissBox(); dismissParameters(); dismissShell(); dismissTrimExtend(); await newDocument(); },
+    open: async () => { dismissBox(); dismissParameters(); dismissShell(); dismissTrimExtend(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
     createSketch: closing(workspace.beginCreateSketch),
     line: closing(workspace.beginLine),
@@ -82,6 +88,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extendSketch: () => toggleTrimExtend('extend'),
     offset: () => {
       dismissTrimExtend();
+      dismissShell();
       if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
       dismissParameters();
       if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
@@ -110,19 +117,29 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrude: closing(workspace.extrude.begin),
     cutExtrude: closing(workspace.beginCut),
     fillet: closing(workspace.beginFillet),
-    measure: () => { dismissParameters(); dismissOffset(); dismissTrimExtend(); fusionMeasurePanel.toggle(); },
+    measure: () => { dismissParameters(); dismissOffset(); dismissShell(); dismissTrimExtend(); fusionMeasurePanel.toggle(); },
     parameters: () => {
       dismissBox();
       dismissOffset();
+      dismissShell();
       dismissTrimExtend();
       if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
       if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
       openFusionParameters(workspace.part ?? undefined);
     },
-    box: () => { dismissParameters(); dismissTrimExtend(); openFusionBox(workspace.part ?? undefined); },
-    holeSimple: () => { dismissParameters(); dismissTrimExtend(); holeWizard.start('simple'); },
-    holeCounterbore: () => { dismissParameters(); dismissTrimExtend(); holeWizard.start('counterbore'); },
-    holeCountersink: () => { dismissParameters(); dismissTrimExtend(); holeWizard.start('countersink'); },
+    box: () => { dismissShell(); dismissParameters(); dismissTrimExtend(); openFusionBox(workspace.part ?? undefined); },
+    shell: () => {
+      dismissBox();
+      dismissOffset();
+      dismissParameters();
+      dismissTrimExtend();
+      if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
+      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+      shellCatalog.open();
+    },
+    holeSimple: () => { dismissParameters(); dismissShell(); dismissTrimExtend(); holeWizard.start('simple'); },
+    holeCounterbore: () => { dismissParameters(); dismissShell(); dismissTrimExtend(); holeWizard.start('counterbore'); },
+    holeCountersink: () => { dismissParameters(); dismissShell(); dismissTrimExtend(); holeWizard.start('countersink'); },
     fit: () => requestView('Показать всё'),
     front: () => requestView('Спереди'),
     back: () => requestView('Сзади'),
@@ -164,6 +181,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     parametersDisabledReason,
     canBox: !boxDisabledReason,
     boxDisabledReason,
+    canShell: !shellCatalog.shellDisabledReason,
+    shellDisabledReason: shellCatalog.shellDisabledReason,
     canTrimSketch: !trimExtend.trimDisabledReason,
     trimDisabledReason: trimExtend.trimDisabledReason,
     trimActive: trimExtend.state.tool === 'trim' && trimExtend.state.sketchId === workspace.activeSketchId,

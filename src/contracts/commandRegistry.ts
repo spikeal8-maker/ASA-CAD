@@ -34,6 +34,7 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'feature.extrude',
   'feature.cutExtrude',
   'feature.fillet',
+  'feature.shell',
   'part.dimension.setValue',
 ] as const satisfies readonly CadCommandId[];
 
@@ -50,6 +51,7 @@ export const CAD_BACKEND_COMMAND_ALIASES = {
   'part.extrude': 'feature.extrude',
   'part.cutExtrude': 'feature.cutExtrude',
   'part.fillet': 'feature.fillet',
+  'part.shell': 'feature.shell',
 } as const satisfies Record<string, CadCommandId>;
 
 export function resolveCadBackendCommandId(value: string): CadCommandId | null {
