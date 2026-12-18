@@ -29,6 +29,8 @@ const REQUIRED_IMPLEMENTED_M2 = new Set([
   'part.cutExtrude',
   'part.fillet',
   'part.chamfer',
+  'part.measureEdge',
+  'part.measureArea',
   'part.shell',
   'sketch.rectangle',
   'sketch.circle',

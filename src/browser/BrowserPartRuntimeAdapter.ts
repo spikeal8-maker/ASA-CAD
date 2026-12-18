@@ -13,6 +13,7 @@ import type { CadMeasurementAdapter, CadMeasurementRequest, CadMeasurementResult
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
 import { SolvedSketchPartRuntimeAdapter } from '../runtime/SolvedSketchPartRuntimeAdapter';
 import { OpenCascadeMeasurementAdapter } from '../runtime/OpenCascadeMeasurementAdapter';
+import type { OpenCascadeShapeView } from '../runtime/OpenCascadeMeasure';
 import type { OpenCascadePartAnalysis } from '../runtime/OpenCascadePartRuntime';
 import { solveMeasuredSketch } from '../application/SketchMeasurements';
 import { LazyCadRuntimeLoader, type CadRuntimeLoadState } from './LazyCadRuntimeLoader';
@@ -36,6 +37,7 @@ interface AcceptedRender {
 interface MeasurementOutcome {
   result: CadRuntimeRecomputeResult;
   analysis: OpenCascadePartAnalysis | null;
+  shape?: OpenCascadeShapeView | null;
 }
 
 /** Lazy product bridge. Only the current request can publish runtime/render state. */
@@ -70,13 +72,17 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
       return adapter.measure(document, request);
     }
     let captured: OpenCascadePartAnalysis | null = null;
+    let capturedShape: OpenCascadeShapeView | null = null;
+    const requireShape = request.kind === 'solid-edge' || request.kind === 'solid-face';
     const adapter = new OpenCascadeMeasurementAdapter({
       recompute: async (source) => {
-        const outcome = await this.measureModel(source);
+        const outcome = await this.measureModel(source, requireShape);
         captured = outcome.analysis;
+        capturedShape = outcome.shape ?? null;
         return outcome.result;
       },
       getLastAnalysis: () => captured,
+      getLastShape: () => capturedShape,
     });
     return adapter.measure(document, request);
   }
@@ -175,7 +181,10 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     if (this.loader.getState().status !== 'loading') this.loader.reset();
   }
 
-  private async measureModel(document: Readonly<CadDocument>): Promise<MeasurementOutcome> {
+  private async measureModel(
+    document: Readonly<CadDocument>,
+    requireShape = false,
+  ): Promise<MeasurementOutcome> {
     if (this.disposed) throw new Error('BrowserPartRuntimeAdapter disposed');
     if (document.kind !== 'part' || document.features.every(feature => feature.suppressed)) {
       return {
@@ -184,10 +193,13 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
           runtimeRevision: document.kind === 'part' ? 'part-no-brep' : document.kind + '-no-runtime',
         },
         analysis: null,
+        shape: null,
       };
     }
-    const cached = this.cachedModelAnalysis(document);
-    if (cached) return cachedMeasurement(cached);
+    if (!requireShape) {
+      const cached = this.cachedModelAnalysis(document);
+      if (cached) return cachedMeasurement(cached);
+    }
     const startRequest = this.requestId;
     const token = Symbol('part-measurement');
     const ownership: CadRuntimeRequest = {
@@ -203,14 +215,17 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
       // requests never wait for measurement and a newer app request aborts it.
       const ready = await this.waitForAppIdle(startRequest);
       if (!ready || !ownership.isCurrent()) return supersededMeasurement();
-      const accepted = this.cachedModelAnalysis(document);
-      if (accepted) return cachedMeasurement(accepted);
+      if (!requireShape) {
+        const accepted = this.cachedModelAnalysis(document);
+        if (accepted) return cachedMeasurement(accepted);
+      }
       this.markAcceptedStaleIfDifferent(snapshot);
       const measurementRuntime = loaded.measurementRuntime ?? loaded.runtime;
       const result = await measurementRuntime.recompute(snapshot, ownership);
       if (!ownership.isCurrent()) return supersededMeasurement();
       const analysis = result.ok ? copyAnalysis(readRuntimeAnalysis(measurementRuntime)) : null;
-      return { result, analysis };
+      const shape = result.ok && requireShape ? readRuntimeShape(measurementRuntime) : null;
+      return { result, analysis, shape };
     } finally {
       if (this.activeMeasurementToken === token) this.activeMeasurementToken = null;
     }
@@ -352,6 +367,20 @@ function readRuntimeAnalysis(runtime: CadRuntimeAdapter): Readonly<OpenCascadePa
     getLastAnalysis?: () => Readonly<OpenCascadePartAnalysis> | null;
   };
   return typeof reader.getLastAnalysis === 'function' ? reader.getLastAnalysis() : null;
+}
+
+function readRuntimeShape(runtime: CadRuntimeAdapter): OpenCascadeShapeView | null {
+  const reader = runtime as CadRuntimeAdapter & {
+    getMeasurementShape?: () => OpenCascadeShapeView | null;
+  };
+  if (typeof reader.getMeasurementShape === 'function') {
+    const shape = reader.getMeasurementShape();
+    if (shape) return shape;
+  }
+  const structural = runtime as unknown as { oc?: any; finalShape?: any | null };
+  return structural.oc && structural.finalShape
+    ? { oc: structural.oc, shape: structural.finalShape }
+    : null;
 }
 
 function copyAnalysis(analysis: Readonly<OpenCascadePartAnalysis> | null): OpenCascadePartAnalysis | null {

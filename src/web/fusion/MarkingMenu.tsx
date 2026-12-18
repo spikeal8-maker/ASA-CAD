@@ -131,7 +131,7 @@ export function MarkingMenu(p:Props){
     <button type="button" role="menuitem" onClick={()=>choose(()=>navigation.setMode('pan'))}><span className="marking-symbol" aria-hidden="true">✥</span><span>Панорамирование</span></button>
     <button type="button" role="menuitem" onClick={()=>choose(()=>navigation.setMode('zoom'))}><span className="marking-symbol" aria-hidden="true">⌕</span><span>Масштабирование</span></button>
     <button type="button" role="menuitem" title="Орбита" onClick={()=>choose(()=>navigation.setMode('orbit'))}><span className="marking-symbol" aria-hidden="true">⟳</span><span>Орбита</span></button>
-    {unsupported('Задать центр орбиты')}{unsupported('Сбросить центр орбиты')}<hr/>{unsupported('Переключить конфигурацию')}{unsupported('Удалить из модели')}{unsupported('Показать все объекты')}{unsupported('Отменить изоляцию')}<hr/>{normal('Создать эскиз','part.sketch.create')}{normal('Выдавливание','part.extrude')}{normal('Вырезать выдавливанием','part.cutExtrude')}{normal('Скругление','part.fillet')}{normal('Фаска','part.chamfer')}{normal('Оболочка','part.shell')}{normal('Вписать модель','view.fit')}
+    {unsupported('Задать центр орбиты')}{unsupported('Сбросить центр орбиты')}<hr/>{unsupported('Переключить конфигурацию')}{unsupported('Удалить из модели')}{unsupported('Показать все объекты')}{unsupported('Отменить изоляцию')}<hr/>{normal('Создать эскиз','part.sketch.create')}{normal('Выдавливание','part.extrude')}{normal('Вырезать выдавливанием','part.cutExtrude')}{normal('Скругление','part.fillet')}{normal('Фаска','part.chamfer')}{normal('Оболочка','part.shell')}{normal('Длина ребра','part.measureEdge')}{normal('Площадь','part.measureArea')}{normal('Вписать модель','view.fit')}
    </>}
   </div>}
  </div>;

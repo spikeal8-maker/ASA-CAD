@@ -8,11 +8,19 @@ import type { CadSketchId } from '../contracts/ids';
 import type { CadRuntimeRecomputeResult } from '../contracts/runtime';
 import type { OpenCascadePartAnalysis } from './OpenCascadePartRuntime';
 import { measureSketchEntities } from '../application/SketchMeasurements';
+import {
+  CadSolidMeasurementError,
+  measureSolidEdge,
+  measureSolidFace,
+  type OpenCascadeShapeView,
+} from './OpenCascadeMeasure';
 
 /** Structural runtime view used by the measurement adapter. */
 export interface OpenCascadeMeasurementRuntime {
   recompute(document: Readonly<CadDocument>): Promise<CadRuntimeRecomputeResult>;
   getLastAnalysis(): Readonly<OpenCascadePartAnalysis> | null;
+  /** Live B-Rep shape of the last successful recompute (runtime-internal only). */
+  getLastShape?(): OpenCascadeShapeView | null;
 }
 
 export interface OpenCascadeMeasurementOptions {
@@ -28,9 +36,10 @@ type MeasurementRuntimeSource =
   | (() => Promise<OpenCascadeMeasurementRuntime>);
 
 /**
- * Measurement adapter. Model summaries reuse the same Part runtime/recompute
- * path as modeling; sketch measurements derive serializable ASA values from
- * transiently solved document geometry. No native kernel object crosses this seam.
+ * Measurement adapter. Model summaries and solid edge/face measurements reuse
+ * the same Part runtime/recompute path as modeling; sketch measurements derive
+ * serializable ASA values from transiently solved document geometry. No native
+ * kernel object crosses this seam.
  */
 export class OpenCascadeMeasurementAdapter implements CadMeasurementAdapter {
   constructor(
@@ -48,14 +57,25 @@ export class OpenCascadeMeasurementAdapter implements CadMeasurementAdapter {
         : document;
       return measureSketchEntities(resolved, request);
     }
-    if (request.kind !== 'model-summary') {
+    const solid = request.kind === 'solid-edge' || request.kind === 'solid-face';
+    if (request.kind !== 'model-summary' && !solid) {
       throw new Error(`Unsupported measurement: ${(request as { kind: string }).kind}`);
     }
     if (!this.runtime) throw new Error('Measurement runtime is unavailable');
     const runtime = typeof this.runtime === 'function' ? await this.runtime() : this.runtime;
     const recompute = await runtime.recompute(document);
     if (!recompute.ok) {
-      throw new Error(recompute.diagnostics.find((item) => item.severity === 'error')?.message ?? 'Measurement recompute failed');
+      const message = recompute.diagnostics.find((item) => item.severity === 'error')?.message
+        ?? 'Measurement recompute failed';
+      if (solid) throw new CadSolidMeasurementError('MEASURE_RECOMPUTE_FAILED', message);
+      throw new Error(message);
+    }
+
+    if (solid) {
+      const shape = runtime.getLastShape?.() ?? null;
+      return request.kind === 'solid-edge'
+        ? measureSolidEdge(shape, request)
+        : measureSolidFace(shape, request);
     }
 
     const analysis = runtime.getLastAnalysis();

@@ -806,6 +806,18 @@
           "enabled": true
         },
         {
+          "id": "MeasureEdgeLengthCommand",
+          "kind": "CommandControl",
+          "commandId": "MeasureEdgeLengthCommand",
+          "enabled": true
+        },
+        {
+          "id": "MeasureFaceAreaCommand",
+          "kind": "CommandControl",
+          "commandId": "MeasureFaceAreaCommand",
+          "enabled": true
+        },
+        {
           "id": "FusionHalfSectionViewCommand",
           "kind": "CommandControl",
           "commandId": "FusionHalfSectionViewCommand",
@@ -911,6 +923,18 @@
           "id": "MeasureCommand",
           "kind": "CommandControl",
           "commandId": "MeasureCommand",
+          "enabled": true
+        },
+        {
+          "id": "MeasureEdgeLengthCommand",
+          "kind": "CommandControl",
+          "commandId": "MeasureEdgeLengthCommand",
+          "enabled": true
+        },
+        {
+          "id": "MeasureFaceAreaCommand",
+          "kind": "CommandControl",
+          "commandId": "MeasureFaceAreaCommand",
           "enabled": true
         },
         {
@@ -3459,6 +3483,16 @@
       "name": "Measure",
       "enabled": true
     },
+    "MeasureEdgeLengthCommand": {
+      "id": "MeasureEdgeLengthCommand",
+      "name": "Edge Length",
+      "enabled": true
+    },
+    "MeasureFaceAreaCommand": {
+      "id": "MeasureFaceAreaCommand",
+      "name": "Face Area",
+      "enabled": true
+    },
     "FusionHalfSectionViewCommand": {
       "id": "FusionHalfSectionViewCommand",
       "name": "Section Analysis",
@@ -3969,7 +4003,7 @@
     "SolidCreatePanel": 26,
     "SolidModifyPanel": 23,
     "ConstructionPanel": 20,
-    "InspectPanel": 15,
+    "InspectPanel": 17,
     "InsertPanel": 12,
     "PartAssemblePanel": 1,
     "SelectPanel": 7

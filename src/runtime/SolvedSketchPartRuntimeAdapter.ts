@@ -73,6 +73,12 @@ export class SolvedSketchPartRuntimeAdapter implements CadRuntimeAdapter {
     return typeof delegate.getLastAnalysis === 'function' ? delegate.getLastAnalysis() : null;
   }
 
+  /** Runtime-internal B-Rep view for read-only solid measurement; never persists. */
+  getMeasurementShape(): { oc: any; shape: any } | null {
+    const delegate = this.delegate as unknown as { oc?: any; finalShape?: any | null };
+    return delegate.oc && delegate.finalShape ? { oc: delegate.oc, shape: delegate.finalShape } : null;
+  }
+
   private beginRequest(parent?: CadRuntimeRequest): CadRuntimeRequest {
     const id = ++this.requestId;
     return { isCurrent: () => !this.disposed && id === this.requestId && (parent?.isCurrent() ?? true) };

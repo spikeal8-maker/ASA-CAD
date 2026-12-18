@@ -1,5 +1,5 @@
 import type { CadUiActionExecutor } from './CadUiAction';
-import { fusionMeasurePanel } from './fusion/FusionMeasureState';
+import { closeFusionMeasurePanel, toggleFusionMeasurePanel } from './fusion/FusionMeasurePanelActions';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
 import { useFusionBoxHoleCatalog } from './fusion/useFusionBoxHoleCatalog';
@@ -9,37 +9,17 @@ import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog'
 import { useFusionSketchFilletCatalog } from './fusion/useFusionSketchFilletCatalog';
 import { holeWizard } from './fusion/HoleWizard';
 import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
+import { useFusionMeasureEdgeAreaCatalog } from './fusion/useFusionMeasureEdgeAreaCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import { useRevolveUiCatalog } from './RevolveUiActions';
-import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
+import type { PartCadUiActionCatalogOptions, PartSketchWorkspace, ResultExecutor } from './PartCadUiActionCatalogTypes';
+export type { PartCadUiActionCatalogOptions } from './PartCadUiActionCatalogTypes';
 
-type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
-type ResultExecutor = () => unknown | Promise<unknown>;
 
 const ignoreResult = (executor: ResultExecutor): CadUiActionExecutor => async () => {
   await executor();
 };
-
-export interface PartCadUiActionCatalogOptions {
-  workspace: PartSketchWorkspace;
-  canUndo: boolean;
-  canRedo: boolean;
-  newDocument: CadUiActionExecutor;
-  open: CadUiActionExecutor;
-  save: () => void | Promise<boolean | void>;
-  undo: CadUiActionExecutor;
-  redo: CadUiActionExecutor;
-  rebuild: CadUiActionExecutor;
-  horizontalConstraint: ResultExecutor;
-  verticalConstraint: ResultExecutor;
-  fixedConstraint: ResultExecutor;
-  concentricConstraint: ResultExecutor;
-  equalConstraint: ResultExecutor;
-  symmetricConstraint: ResultExecutor;
-  pointOnCurveConstraint: ResultExecutor;
-  requestView(label: string): void;
-}
 
 /** App-level wiring for the one shared desktop/mobile/search CadUiAction catalog. */
 export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions) {
@@ -63,10 +43,11 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
   const shut = shl.dismiss;
   const chamfer = useFusionChamferCatalog(workspace, editorMode);
   const dt = sf.dismissTools;
+  const ms = useFusionMeasureEdgeAreaCatalog(workspace, editorMode);
   const resetUi = () => {
     closeBox(); of(); dt();
     if (holeWizard.snapshot().stage !== 'idle' && !workspace.activeCommand) holeWizard.dismiss();
-    if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+    closeFusionMeasurePanel();
   };
   const hole = (kind: 'simple' | 'counterbore' | 'countersink') => {
     pr(); shut(); dt(); holeWizard.start(kind);
@@ -103,7 +84,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
       shut();
       if (!workspace.activeSketchId || !workspace.selectedSketchEntityId) return;
       pr();
-      if (fusionMeasurePanel.isOpen()) fusionMeasurePanel.close();
+      closeFusionMeasurePanel();
       oc.open();
     },
     filletSketch: closing(sf.activate),
@@ -133,7 +114,9 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     cutRevolve: closing(rv.cutRevolve),
     fillet: closing(workspace.beginFillet),
     chamfer: chamfer.begin,
-    measure: () => { pr(); of(); shut(); dt(); fusionMeasurePanel.toggle(); },
+    measureEdge: ms.beginEdge,
+    measureArea: ms.beginArea,
+    measure: () => { pr(); of(); shut(); dt(); toggleFusionMeasurePanel(); },
     parameters: () => { shut(); resetUi(); openFusionParameters(workspace.part ?? undefined); },
     box: () => { shut(); pr(); dt(); openFusionBox(workspace.part ?? undefined); },
     shell: () => { pr(); resetUi(); shl.open(); },
@@ -180,6 +163,10 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canFillet: workspace.canFillet,
     canChamfer: chamfer.canChamfer,
     chamferDisabledReason: chamfer.chamferDisabledReason,
+    canMeasureEdge: ms.canMeasureEdge,
+    measureEdgeDisabledReason: ms.measureEdgeDisabledReason,
+    canMeasureArea: ms.canMeasureArea,
+    measureAreaDisabledReason: ms.measureAreaDisabledReason,
     canParameters: !parametersDisabledReason,
     parametersDisabledReason,
     canBox: !boxDisabledReason,

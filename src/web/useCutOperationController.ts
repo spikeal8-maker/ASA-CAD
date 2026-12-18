@@ -7,6 +7,7 @@ import { holeWizard } from './fusion/HoleWizard';
 import type { ExtrudeOperationControllerOptions } from './useExtrudeOperationController';
 import type { PartSketchSelectionMode } from './PartSketchWorkspaceTypes';
 import { usePartChamferController } from './usePartChamferController';
+import { usePartMeasureController } from './usePartMeasureController';
 
 interface CutOperationOptions extends ExtrudeOperationControllerOptions {
   rebuild(progress: string, failure: string, done: string): Promise<void>;
@@ -18,6 +19,7 @@ interface CutOperationOptions extends ExtrudeOperationControllerOptions {
 /** Cut shares the same current solved-profile admission at render, begin and commit. */
 export function useCutOperationController(options: CutOperationOptions) {
   usePartChamferController(options);
+  usePartMeasureController(options);
   const cutOptions = useCutExtrudeOptions(options.profile);
   function inspect() {
     const part = partDocument(options.app.getDocument());

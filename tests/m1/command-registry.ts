@@ -7,6 +7,7 @@ interface UiCommandEntry {
   labelRu: string;
   backendCommand?: string;
   milestone: string;
+  status?: string;
 }
 
 const registry = JSON.parse(
@@ -34,6 +35,18 @@ for (const [uiId, expectedLabel] of requiredFirstSlice) {
   assert.equal(entry.labelRu, expectedLabel, `${uiId} label drifted from the approved Russian UI contract`);
   const backend = resolveCadBackendCommandId(entry.backendCommand ?? entry.id);
   assert.ok(backend, `${uiId} does not resolve to an implemented CadApplication command`);
+}
+
+const requiredMeasureSlice = new Map<string, string>([
+  ['part.measureEdge', 'Длина ребра'],
+  ['part.measureArea', 'Площадь'],
+]);
+for (const [uiId, expectedLabel] of requiredMeasureSlice) {
+  const entry = registry.commands.find((command) => command.id === uiId);
+  assert.ok(entry, `UI registry is missing implemented command ${uiId}`);
+  assert.equal(entry.labelRu, expectedLabel, `${uiId} label drifted from the approved Russian UI contract`);
+  assert.equal(entry.status, 'implemented', `${uiId} must remain implemented`);
+  assert.equal(entry.milestone, 'M2/M4', `${uiId} milestone drifted`);
 }
 
 const uiIds = registry.commands.map((command) => command.id);

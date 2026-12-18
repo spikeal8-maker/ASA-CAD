@@ -389,6 +389,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Exercise Fusion solid edge length and face area measure
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+          ASA_FUSION_MEASURE_EDGE_AREA_DIR: ${{ runner.temp }}/fusion-measure-edge-area
+        run: |
+          node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/fusion-measure-edge-area.ts
+          node tests/m3/fusion-measure-edge-area-browser.mjs
+          node tests/m3/fusion-measure-edge-area-mobile-browser.mjs
+
+      - name: Upload Fusion Measure edge/area evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asa-cad-fusion-measure-edge-area
+          path: ${{ runner.temp }}/fusion-measure-edge-area
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Exercise Fusion model Parameters dialog
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
