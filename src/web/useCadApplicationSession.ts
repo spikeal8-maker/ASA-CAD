@@ -7,6 +7,7 @@ import { createEmptyCadDocument } from '../contracts/document';
 import { registerFusionMeasureHost } from './fusion/FusionMeasureState';
 import { registerFusionBoxApplication } from './fusion/FusionBox';
 import { registerFusionOffsetApplication } from './fusion/FusionOffset';
+import { registerFusionParametersApplication } from './fusion/FusionParametersStore';
 
 /** The single document, runtime and history owner survives presentation changes. */
 export function useCadApplicationSession() {
@@ -21,7 +22,8 @@ export function useCadApplicationSession() {
     const unregisterMeasurement = registerFusionMeasureHost(runtime, app);
     const unregisterBox = registerFusionBoxApplication(app);
     const unregisterOffset = registerFusionOffsetApplication(app);
-    return () => { unregisterMeasurement(); unregisterBox(); unregisterOffset(); unsubscribe(); app.dispose(); };
+    const unregisterParameters = registerFusionParametersApplication(app);
+    return () => { unregisterParameters(); unregisterMeasurement(); unregisterBox(); unregisterOffset(); unsubscribe(); app.dispose(); };
   }, [app, runtime]);
   return { route, initialDocument, runtime, app, revisionToken };
 }

@@ -11,7 +11,7 @@ export type SketchPanel = {id:string; key:string; label:string; items:SketchItem
 type NativeControl = {id:string;type:string;commandDefinition?:{id:string;name:string|null}|null;controls?:NativeControl[]};
 
 export const sketchNativeActions:Readonly<Record<string,string>> = {
- DrawPolyline:'sketch.line',ShapeRectangleTwoPoint:'sketch.rectangle',CircleCenterRadius:'sketch.circle',ArcCenterTwoPoint:'sketch.arc',Offset:'sketch.offset',SketchStop:'sketch.finish',MeasureCommand:'part.measure',
+ DrawPolyline:'sketch.line',ShapeRectangleTwoPoint:'sketch.rectangle',CircleCenterRadius:'sketch.circle',ArcCenterTwoPoint:'sketch.arc',Offset:'sketch.offset',SketchStop:'sketch.finish',MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
  ConstraintCoincident:'constraint.coincident',ConstraintTangent:'constraint.tangent',ConstraintEqual:'constraint.equal',ConstraintParallel:'constraint.parallel',ConstraintPerpendicular:'constraint.perpendicular',ConstraintFix:'constraint.fixed',ConstraintConcentric:'constraint.concentric',ConstraintSymmetry:'constraint.symmetric',
 };
 
