@@ -48,6 +48,8 @@ const handlers: M2CadUiActionHandlers = {
   finishSketch: call('finishSketch'),
   extrude: call('extrude'),
   cutExtrude: call('cutExtrude'),
+  revolve: call('revolve'),
+  cutRevolve: call('cutRevolve'),
   fillet: call('fillet'),
   measure: call('measure'),
   box: call('box'),
@@ -84,6 +86,8 @@ const bindings = createM2CadUiActionBindings(handlers, {
   canApplyAngularDimension: true,
   canExtrude: false,
   canCutExtrude: true,
+  canRevolve: true,
+  canCutRevolve: true,
   canFillet: false,
   canBox: true,
 });
@@ -114,6 +118,8 @@ assert.equal(actions.get('dimension.radius')?.enabled, true);
 assert.equal(actions.get('dimension.angular')?.enabled, true);
 assert.equal(actions.get('part.extrude')?.enabled, false);
 assert.equal(actions.get('part.cutExtrude')?.enabled, true);
+assert.equal(actions.get('part.revolve')?.enabled, true);
+assert.equal(actions.get('part.cutRevolve')?.enabled, true);
 assert.equal(actions.get('part.fillet')?.enabled, false);
 assert.equal(actions.get('part.measure')?.enabled, true);
 assert.equal(actions.get('part.box')?.enabled, true);
@@ -139,10 +145,12 @@ assert.equal(await executeCadUiAction(actions.get('dimension.diameter')!), true)
 assert.equal(await executeCadUiAction(actions.get('dimension.radius')!), true);
 assert.equal(await executeCadUiAction(actions.get('dimension.angular')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.cutExtrude')!), true);
+assert.equal(await executeCadUiAction(actions.get('part.revolve')!), true);
+assert.equal(await executeCadUiAction(actions.get('part.cutRevolve')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.measure')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.box')!), true);
 assert.equal(await executeCadUiAction(actions.get('part.extrude')!), false);
-assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude', 'measure', 'box']);
+assert.deepEqual(calls, ['newDocument', 'redo', 'constructionToggle', 'horizontalConstraint', 'verticalConstraint', 'fixedConstraint', 'coincidentConstraint', 'parallelConstraint', 'perpendicularConstraint', 'tangentConstraint', 'concentricConstraint', 'equalConstraint', 'symmetricConstraint', 'pointOnCurveConstraint', 'linearDimension', 'horizontalDimension', 'verticalDimension', 'diameterDimension', 'radiusDimension', 'angularDimension', 'cutExtrude', 'revolve', 'cutRevolve', 'measure', 'box']);
 
 const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, createM2CadUiActionBindings(handlers, {
   canUndo: false,
@@ -166,11 +174,19 @@ const disabledConstraints = indexCadUiActions(createCadUiActions(definitions, cr
   canApplyAngularDimension: false,
   canExtrude: false,
   canCutExtrude: false,
+  canRevolve: false,
+  revolveDisabledReason: 'revolve disabled',
+  canCutRevolve: false,
+  cutRevolveDisabledReason: 'cut revolve disabled',
   canFillet: false,
   canBox: false,
   boxDisabledReason: 'Завершите текущую операцию',
 })));
 assert.equal(disabledConstraints.get('part.measure')?.enabled, true);
+assert.equal(disabledConstraints.get('part.revolve')?.enabled, false);
+assert.equal(disabledConstraints.get('part.revolve')?.disabledReason, 'revolve disabled');
+assert.equal(disabledConstraints.get('part.cutRevolve')?.enabled, false);
+assert.equal(disabledConstraints.get('part.cutRevolve')?.disabledReason, 'cut revolve disabled');
 assert.equal(disabledConstraints.get('part.box')?.enabled, false);
 assert.equal(disabledConstraints.get('part.box')?.disabledReason, 'Завершите текущую операцию');
 assert.equal(disabledConstraints.get('sketch.construction')?.enabled, false);

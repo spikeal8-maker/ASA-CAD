@@ -1,40 +1,28 @@
-import { useSyncExternalStore } from 'react';
-import type { CadUiActionExecutor } from './CadUiAction';
-import { fusionMeasurePanel } from './fusion/FusionMeasureState';
-import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
-import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
-import { closeFusionOffset, getFusionOffsetStateFor, openFusionOffset, subscribeFusionOffset } from './fusion/FusionOffset';
-import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
-import { holeWizard } from './fusion/HoleWizard';
-import { useEditorMode } from './EditorMode';
-import { useM2CadUiActions } from './useM2CadUiActions';
-import type { usePartSketchWorkspace } from './usePartSketchWorkspace';
+import {useSyncExternalStore} from 'react';
+import type {CadUiActionExecutor} from './CadUiAction';
+import {fusionMeasurePanel} from './fusion/FusionMeasureState';
+import {boxAdditiveAvailability} from '../application/commands/BoxFeature';
+import {closeFusionBox,openFusionBox} from './fusion/FusionBox';
+import {closeFusionOffset,getFusionOffsetStateFor,openFusionOffset,subscribeFusionOffset} from './fusion/FusionOffset';
+import {closeFusionParameters,openFusionParameters} from './fusion/FusionParametersStore';
+import {holeWizard} from './fusion/HoleWizard';
+import {useEditorMode} from './EditorMode';
+import {useM2CadUiActions} from './useM2CadUiActions';
+import {useRevolveUiCatalog} from './RevolveUiActions';
+import type {usePartSketchWorkspace} from './usePartSketchWorkspace';
 
-type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
-type ResultExecutor = () => unknown | Promise<unknown>;
+type PartSketchWorkspace=ReturnType<typeof usePartSketchWorkspace>;
+type ResultExecutor=()=>unknown|Promise<unknown>;
 
-const ignoreResult = (executor: ResultExecutor): CadUiActionExecutor => async () => {
-  await executor();
-};
+const ignoreResult=(executor:ResultExecutor):CadUiActionExecutor=>async()=>{await executor();};
 
 export interface PartCadUiActionCatalogOptions {
-  workspace: PartSketchWorkspace;
-  canUndo: boolean;
-  canRedo: boolean;
-  newDocument: CadUiActionExecutor;
-  open: CadUiActionExecutor;
-  save: () => void | Promise<boolean | void>;
-  undo: CadUiActionExecutor;
-  redo: CadUiActionExecutor;
-  rebuild: CadUiActionExecutor;
-  horizontalConstraint: ResultExecutor;
-  verticalConstraint: ResultExecutor;
-  fixedConstraint: ResultExecutor;
-  concentricConstraint: ResultExecutor;
-  equalConstraint: ResultExecutor;
-  symmetricConstraint: ResultExecutor;
-  pointOnCurveConstraint: ResultExecutor;
-  requestView(label: string): void;
+  workspace: PartSketchWorkspace; canUndo: boolean; canRedo: boolean;
+  newDocument: CadUiActionExecutor; open: CadUiActionExecutor; save: () => void | Promise<boolean | void>;
+  undo: CadUiActionExecutor; redo: CadUiActionExecutor; rebuild: CadUiActionExecutor;
+  horizontalConstraint: ResultExecutor; verticalConstraint: ResultExecutor; fixedConstraint: ResultExecutor;
+  concentricConstraint: ResultExecutor; equalConstraint: ResultExecutor; symmetricConstraint: ResultExecutor;
+  pointOnCurveConstraint: ResultExecutor; requestView(label: string): void;
 }
 
 /** App-level wiring for the one shared desktop/mobile/search CadUiAction catalog. */
@@ -56,23 +44,16 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : additiveBox && !additiveBox.enabled ? additiveBox.reason
     : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
-  const offsetState = useSyncExternalStore(
-    subscribeFusionOffset,
-    () => getFusionOffsetStateFor(workspace.part ?? null),
-    () => getFusionOffsetStateFor(workspace.part ?? null),
-  );
-  const selectedSketchEntity = workspace.sketch?.entities.find(
-    entity => entity.id === workspace.selectedSketchEntityId,
-  ) ?? null;
-  const offsetEntitySupported = selectedSketchEntity?.type === 'line'
-    || selectedSketchEntity?.type === 'circle' || selectedSketchEntity?.type === 'arc';
-  const offsetDisabledReason = editorMode !== 'fusion' ? 'Смещение доступно в оболочке Fusion'
-    : !workspace.sketch ? 'Сначала создайте эскиз'
-    : workspace.activeCommand ? 'Завершите текущую операцию'
-    : !workspace.selectedSketchEntityId ? 'Выберите отрезок, окружность или дугу эскиза'
-    : !offsetEntitySupported ? 'Смещение поддерживается только для отрезков, окружностей и дуг'
-    : offsetState.open ? 'Смещение уже открыто'
-    : undefined;
+  const offsetState=useSyncExternalStore(subscribeFusionOffset,()=>getFusionOffsetStateFor(workspace.part??null),()=>getFusionOffsetStateFor(workspace.part??null));
+  const selectedSketchEntity=workspace.sketch?.entities.find(entity=>entity.id===workspace.selectedSketchEntityId)??null;
+  const offsetEntitySupported=selectedSketchEntity?.type==='line'||selectedSketchEntity?.type==='circle'||selectedSketchEntity?.type==='arc';
+  const offsetDisabledReason=editorMode!=='fusion'?'Смещение доступно в оболочке Fusion'
+    :!workspace.sketch?'Сначала создайте эскиз'
+    :workspace.activeCommand?'Завершите текущую операцию'
+    :!workspace.selectedSketchEntityId?'Выберите отрезок, окружность или дугу эскиза'
+    :!offsetEntitySupported?'Смещение поддерживается только для отрезков, окружностей и дуг'
+    :offsetState.open?'Смещение уже открыто'
+    :undefined;
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   const dismissOffset = () => closeFusionOffset(workspace.part ?? null);
   const dismissParameters = () => closeFusionParameters(workspace.part ?? undefined);
@@ -80,6 +61,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : !workspace.part ? 'Параметры доступны только для детали'
     : holeState.stage !== 'idle' ? 'Завершите мастер отверстий'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
+  const rv=useRevolveUiCatalog(workspace,editorMode);
   return useM2CadUiActions({
     newDocument: async () => { dismissBox(); dismissParameters(); await newDocument(); },
     open: async () => { dismissBox(); dismissParameters(); await open(); },
@@ -118,6 +100,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     finishSketch: workspace.finishSketch,
     extrude: workspace.extrude.begin,
     cutExtrude: workspace.beginCut,
+    revolve:rv.revolve,
+    cutRevolve:rv.cutRevolve,
     fillet: workspace.beginFillet,
     measure: () => { dismissParameters(); dismissOffset(); fusionMeasurePanel.toggle(); },
     parameters: () => {
@@ -144,11 +128,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canRedo,
     hasSketch: Boolean(workspace.sketch),
     hasSketchEntitySelection: Boolean(workspace.selectedSketchEntityId),
-    canToggleConstruction: Boolean(
-      workspace.sketch?.entities.some(
-        (entity) => entity.id === workspace.selectedSketchEntityId && entity.type === 'line',
-      ),
-    ),
+    canToggleConstruction: Boolean(workspace.sketch?.entities.some(entity=>entity.id===workspace.selectedSketchEntityId&&entity.type==='line')),
     canApplyOrientationConstraint: workspace.canApplyOrientationConstraint,
     canApplyFixedConstraint: workspace.canApplyFixedConstraint,
     canApplyCoincidentConstraint: workspace.canApplyCoincidentConstraint,
@@ -167,6 +147,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     extrudeDisabledReason: workspace.extrude.disabledReason,
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
+    ...rv.state,
     canFillet: workspace.canFillet,
     canParameters: !parametersDisabledReason,
     parametersDisabledReason,
