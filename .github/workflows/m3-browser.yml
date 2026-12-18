@@ -317,6 +317,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Exercise Fusion solid Chamfer feature
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+          ASA_FUSION_CHAMFER_DIR: ${{ runner.temp }}/fusion-chamfer
+        run: |
+          node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/fusion-solid-chamfer.ts
+          node tests/m3/fusion-solid-chamfer-browser.mjs
+          node tests/m3/fusion-solid-chamfer-mobile-browser.mjs
+
+      - name: Upload Fusion Chamfer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asa-cad-fusion-chamfer
+          path: ${{ runner.temp }}/fusion-chamfer
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Exercise Fusion model Parameters dialog
         env:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
