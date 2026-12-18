@@ -22,17 +22,23 @@ all(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
 const dialog = page.locator('.live-parameters[data-command="part.sketch.create"]');
 await dialog.waitFor();
-const d = await read(page, { p: '.live-parameters', hd: '.live-parameters>header', t: '.live-parameters>header strong',
+const d = await read(page, { p: '.live-parameters.live-create-sketch-hint', hd: '.live-parameters>header',
 n: '.live-parameters .live-param-note' });
-all([d.p.w, d.p.bg, d.p.bd, d.p.rd], [286, 'rgb(245, 245, 245)', 'rgb(196, 200, 202)', '2px']);
-assert.match(d.p.sh, shadow); assert.match(d.hd.img, /linear-gradient/);
-near(d.hd.h, 28); all([d.hd.cu, d.t.fs, d.t.tt], ['move', '12px', 'uppercase']);
-assert.equal(d.n.pe, 'auto');
+all([d.p.bg, d.p.bd, d.p.rd, d.p.sh], ['rgb(255, 255, 255)', 'rgb(166, 166, 166)', '1px', 'none']);
+assert.ok(d.p.w < 300, `compact blueprint prompt width ${d.p.w}`);
+near(d.p.h, 20, 1.5); assert.equal(d.hd, null, 'no modal header on create sketch prompt');
+all([d.n.fs, d.n.fg, d.n.pe], ['12px', 'rgb(31, 31, 31)', 'auto']);
 const hint = await dialog.evaluate((el) => ({
-  select: el.querySelectorAll('select, .live-commit, footer').length,
-  notes: [...el.querySelectorAll('.live-param-note')].map((note) => note.textContent),
+  cls: el.className,
+  role: el.getAttribute('role'),
+  select: el.querySelectorAll('select, .live-commit, footer, button').length,
+  notes: [...el.querySelectorAll('.live-param-note')].map((note) => [note.textContent, getComputedStyle(note).display]),
+  toast: getComputedStyle(document.querySelector('.live-toast')).display,
 }));
-all([hint.select, hint.notes], [0, ['Выберите плоскость или грань в рабочей области или дереве.', 'Эскиз создастся сразу. Esc отменяет команду.']]);
+all([hint.select, hint.role], [0, 'status']);
+assert.match(hint.cls, /live-create-sketch-hint/);
+all(hint.notes, [['Выберите плоскость или плоскую грань', 'block'], ['Эскиз создастся сразу. Esc отменяет команду.', 'none']]);
+assert.equal(hint.toast, 'none', 'create prompt replaces command toast');
 await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' });
 await page.locator('.live-group-title').first().click();
 const menu = page.locator('.live-menu').first(); await menu.waitFor();

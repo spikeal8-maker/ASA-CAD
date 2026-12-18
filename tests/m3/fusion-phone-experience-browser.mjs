@@ -55,7 +55,7 @@ A.ok(s.b['.live-tree'].w >= 220 && s.b['.live-tree'].h >= 180 && (!s.b['.live-vi
 const tr = await p.evaluate(() => [Math.min(...[...document.querySelectorAll('.live-tree .tree-row')].filter((e) => e.offsetHeight).map((e) => e.offsetHeight)), [...document.querySelectorAll('.live-tree .tree-label')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).length]); A.ok(tr[0] >= 43.5 && tr[1] === 0, m + ' tree rows/labels');
 await L('.live-tree > header button').first().click(); await L('.live-tree-body').waitFor({ state: 'detached' });
 await L('.live-top [data-command-id="part.sketch.create"]').click(); await L(PS).waitFor(); await check(p, m, size);
-await L(PS + ' > header button[aria-label="Отменить команду"]').click(); await L(PS).waitFor({ state: 'detached' });
+await p.keyboard.press('Escape'); await L(PS).waitFor({ state: 'detached' });
 await sketch(p); await check(p, m, size);
 if (w < 600 || w > h) A.ok(await p.evaluate(() => { const s = document.querySelector('.live-sketch-palette .sketch-palette-scroll'), c = getComputedStyle(document.querySelector('.live-quickbar')); return getComputedStyle(s).overflowY === 'auto' && s.scrollHeight > s.clientHeight && c.backgroundColor === 'rgb(245, 245, 245)' && c.borderBottomWidth === '1px' && [...document.querySelectorAll('.live-sketch-tool-slot')].filter((e) => e.offsetWidth).every((e) => { const r = e.getBoundingClientRect(); return Math.round(r.width) === 48 && Math.round(r.height) === 48; }); }), m);
 const ci = L('.live-sketch-ribbon [data-native-command="CircleCenterRadius"][data-command-id="sketch.circle"]');

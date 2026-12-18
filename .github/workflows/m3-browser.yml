@@ -539,6 +539,11 @@ jobs:
           ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
         run: node tests/m3/fusion-create-sketch-ux-browser.mjs
 
+      - name: Exercise Fusion plane chooser, reference planes and browser/timeline chrome
+        env:
+          ASA_CAD_SHELL_URL: http://127.0.0.1:8090/
+        run: node tests/m3/fusion-plane-chooser-chrome-browser.mjs
+
       - name: Upload Fusion Solid Fit evidence
         if: always()
         uses: actions/upload-artifact@v4
