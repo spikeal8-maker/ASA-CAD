@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from '../../vendor/toubkal/node_modules/three/build/three.module.js';
-import { atFusionEditor, fusionLauncher, saveFusionDocument, savedFusionProject } from './FusionBrowserHarness.mjs';
+import { atFusionEditor, clickFusionPlane, fusionLauncher, saveFusionDocument, savedFusionProject } from './FusionBrowserHarness.mjs';
 import { waitSolvedOverlay } from './M3BrowserHarness.mjs';
 
 export const home = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/').href;
@@ -34,8 +34,7 @@ export async function makeXYRectangleSketch(page, width = 60, height = 40, plane
   await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
   const panel = page.locator('.live-parameters[data-command="part.sketch.create"]');
   await panel.waitFor();
-  await panel.getByRole('combobox', { name: 'Плоскость эскиза' }).selectOption(plane);
-  await panel.locator('.live-commit').click();
+  await clickFusionPlane(page, plane);
   await page.locator('.cad-app[data-sketch-count="1"]').waitFor();
   const sketchId = await page.locator('.cad-app').getAttribute('data-active-sketch-id');
   assert.ok(sketchId);
@@ -79,8 +78,6 @@ export async function addTopCircleSketch(page, diameter = 12) {
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
   await page.waitForTimeout(300);
   await clickWorld(page, [0, 0, 10]);
-  await page.locator('.cad-app[data-selected-kind="face"]').waitFor();
-  await panel.locator('.live-commit').click();
   await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
   const sketchId = await page.locator('.cad-app').getAttribute('data-active-sketch-id');
   await page.waitForTimeout(250);

@@ -108,9 +108,7 @@ try {
 
   await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
-  await page.mouse.click(topAt[0], topAt[1]);
-  await page.locator('.cad-app[data-selected-kind="face"]').waitFor();
-  await page.locator('.live-parameters[data-command="part.sketch.create"] footer button:not(.live-commit)').click();
+  await page.keyboard.press('Escape');
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="none"]').waitFor();
   assertNoPageErrors(errors, 'Fusion model display');
   console.log('Fusion model display PASS');

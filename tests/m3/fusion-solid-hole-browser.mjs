@@ -49,12 +49,10 @@ try {
   await hole.waitFor();
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
   await page.waitForTimeout(300);
-  await clickWorld(page, [0, 0, 10]);
-  await page.locator('.cad-app[data-selected-kind="face"]').waitFor();
   await shot(page, '01-hole-support.png');
-  await page.locator('.live-parameters[data-command="part.sketch.create"] .live-commit').click();
-  await page.locator('.cad-app[data-sketch-count="2"]').waitFor();
+  await clickWorld(page, [0, 0, 10]);
   await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
+  await page.locator('.cad-app[data-sketch-count="2"]').waitFor();
   const holeSketchId = await page.locator('.cad-app').getAttribute('data-active-sketch-id');
   await hole.locator('[data-hole-step="circle"].current').waitFor();
   assert.equal(await primary.textContent(), 'Нарисовать окружность');

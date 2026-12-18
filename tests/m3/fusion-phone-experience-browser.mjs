@@ -24,7 +24,7 @@ for (const ps of ['.live-parameters:not(.live-parameters-embedded)', '.live-sket
 const e = document.querySelector(ps); if (!e) continue; const q = R(e);
 if (q.width < 1 || S(e).display === 'none') continue;
 const fb = [...e.querySelectorAll('footer button')].filter((x) => { const r = R(x), c = S(x); return r.width > 0 && r.height > 0 && c.display !== 'none' && !x.closest('[hidden]'); });
-if (!fb.length) bad.push(ps + ':nofoot');
+if (!fb.length && !e.matches('.live-parameters[data-command="part.sketch.create"]')) bad.push(ps + ':nofoot');
 for (const x of fb) { const r = R(x); if (r.width < 43.5 || r.height < 43.5 || r.top < q.top - 1 || r.bottom > q.bottom + 1 || r.left < q.left - 1 || r.right > q.right + 1) bad.push(ps + ':foot'); }
 }
 return { vw: innerWidth, vh: innerHeight, over: document.documentElement.scrollWidth - innerWidth, b, bad };
@@ -55,7 +55,7 @@ A.ok(s.b['.live-tree'].w >= 220 && s.b['.live-tree'].h >= 180 && (!s.b['.live-vi
 const tr = await p.evaluate(() => [Math.min(...[...document.querySelectorAll('.live-tree .tree-row')].filter((e) => e.offsetHeight).map((e) => e.offsetHeight)), [...document.querySelectorAll('.live-tree .tree-label')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).length]); A.ok(tr[0] >= 43.5 && tr[1] === 0, m + ' tree rows/labels');
 await L('.live-tree > header button').first().click(); await L('.live-tree-body').waitFor({ state: 'detached' });
 await L('.live-top [data-command-id="part.sketch.create"]').click(); await L(PS).waitFor(); await check(p, m, size);
-await L(PS + ' footer button:last-child').click(); await L(PS).waitFor({ state: 'detached' });
+await L(PS + ' > header button[aria-label="Отменить команду"]').click(); await L(PS).waitFor({ state: 'detached' });
 await sketch(p); await check(p, m, size);
 if (w < 600 || w > h) A.ok(await p.evaluate(() => { const s = document.querySelector('.live-sketch-palette .sketch-palette-scroll'), c = getComputedStyle(document.querySelector('.live-quickbar')); return getComputedStyle(s).overflowY === 'auto' && s.scrollHeight > s.clientHeight && c.backgroundColor === 'rgb(245, 245, 245)' && c.borderBottomWidth === '1px' && [...document.querySelectorAll('.live-sketch-tool-slot')].filter((e) => e.offsetWidth).every((e) => { const r = e.getBoundingClientRect(); return Math.round(r.width) === 48 && Math.round(r.height) === 48; }); }), m);
 const ci = L('.live-sketch-ribbon [data-native-command="CircleCenterRadius"][data-command-id="sketch.circle"]');
