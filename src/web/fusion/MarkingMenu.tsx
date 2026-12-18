@@ -41,7 +41,7 @@ export function MarkingMenu(p:Props){
   {label:editingSketch?'Сплайн по точкам':'Сплайн',icon:editingSketch?'sketch.native.DrawSpline':'sketch.line',enabled:false},
   {label:'Проецировать',icon:editingSketch?'sketch.native.ProjectNewCmd':'SketchCreate',enabled:false},
   {label:'Отрезок',id:'sketch.line',icon:'sketch.line'},
-  {label:'Смещение',icon:editingSketch?'sketch.native.Offset':'sketch.line',enabled:false},
+  {label:'Смещение',id:'sketch.offset',icon:editingSketch?'sketch.native.Offset':'sketch.line'},
   {label:'Размер эскиза',id:dimension?.id??'dimension.linear',icon:'dimension.linear'},
   {label:editingSketch?'Окружность по центру':'Окружность',id:'sketch.circle',icon:'sketch.circle'},
  ];

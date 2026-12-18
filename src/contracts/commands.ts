@@ -16,6 +16,7 @@ export interface SpecRow { code: string; name: string; quantity: number; note: s
 export interface ComponentPlacement { name: string; source: CadDocumentReference; translation: readonly [number, number, number] }
 
 export type CadSketchPointName = 'a' | 'b' | 'c';
+export type CadSketchOffsetSide = 'left' | 'right' | 'inside' | 'outside';
 
 export interface CadSketchCommandReference {
   entityId: CadSketchEntityId;
@@ -38,6 +39,7 @@ export type CadCommandId =
   | 'sketch.rectangle'
   | 'sketch.circle'
   | 'sketch.arc'
+  | 'sketch.offset'
   | 'sketch.entity.delete'
   | 'sketch.entity.translate'
   | 'sketch.construction'
@@ -110,6 +112,14 @@ export interface CadCommandMap {
     center: readonly [number, number];
     start: readonly [number, number];
     end: readonly [number, number];
+  };
+  'sketch.offset': {
+    sketchId: CadSketchId;
+    entityId: CadSketchEntityId;
+    /** Positive offset distance in document units (mm). */
+    distance: number;
+    /** Lines use left/right; circles and arcs use inside/outside. */
+    side?: CadSketchOffsetSide;
   };
   'sketch.entity.delete': {
     sketchId: CadSketchId;

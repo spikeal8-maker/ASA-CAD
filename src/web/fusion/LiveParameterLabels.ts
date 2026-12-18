@@ -4,6 +4,7 @@ export const names: Readonly<Record<string, string>> = {
  'sketch.arc': 'Дуга',
  'sketch.rectangle': 'Прямоугольник',
  'sketch.circle': 'Окружность',
+ 'sketch.offset': 'Смещение',
  'part.extrude': 'Выдавливание',
  'part.cutExtrude': 'Выдавливание — вырез',
  'part.fillet': 'Скругление',

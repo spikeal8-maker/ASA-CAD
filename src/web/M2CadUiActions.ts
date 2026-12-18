@@ -13,6 +13,7 @@ export interface M2CadUiActionHandlers {
   rectangle(): void | Promise<void>;
   circle(): void | Promise<void>;
   arc(): void | Promise<void>;
+  offset?(): void | Promise<void>;
   deleteSketchEntity(): void | Promise<void>;
   constructionToggle(): void | Promise<void>;
   horizontalConstraint(): void | Promise<void>;
@@ -38,6 +39,7 @@ export interface M2CadUiActionHandlers {
   fillet(): void | Promise<void>;
   chamfer(): void | Promise<void>;
   measure(): void | Promise<void>;
+  parameters?(): void | Promise<void>;
   box(): void | Promise<void>;
   holeSimple?(): void | Promise<void>;
   holeCounterbore?(): void | Promise<void>;
@@ -79,17 +81,16 @@ export interface M2CadUiActionState {
   canFillet: boolean;
   canChamfer: boolean;
   chamferDisabledReason?: string;
+  canParameters?: boolean;
+  parametersDisabledReason?: string;
   canBox: boolean;
   boxDisabledReason?: string;
+  canOffsetSketch?: boolean; offsetDisabledReason?: string;
   canHoleWizard?: boolean;
   holeWizardDisabledReason?: string;
 }
 
-function binding(
-  execute: () => void | Promise<void>,
-  enabled = true,
-  disabledReason?: string,
-): CadUiActionBinding {
+function binding(execute: () => void | Promise<void>, enabled = true, disabledReason?: string): CadUiActionBinding {
   return { execute, enabled, disabledReason };
 }
 
@@ -119,6 +120,9 @@ export function createM2CadUiActionBindings(
     'sketch.rectangle': binding(handlers.rectangle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.circle': binding(handlers.circle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.arc': binding(handlers.arc, state.hasSketch, 'Сначала создайте эскиз'),
+    'sketch.offset': handlers.offset
+      ? binding(handlers.offset, !!state.canOffsetSketch, state.offsetDisabledReason)
+      : binding(() => {}, false, state.offsetDisabledReason ?? 'Смещение недоступно'),
     'sketch.entity.delete': binding(handlers.deleteSketchEntity, state.hasSketchEntitySelection, 'Выберите элемент эскиза'),
     'sketch.construction': binding(handlers.constructionToggle, state.canToggleConstruction, 'Select a Sketch Line'),
     'constraint.horizontal': binding(handlers.horizontalConstraint, state.canApplyOrientationConstraint, lineConstraintReason),
@@ -144,6 +148,9 @@ export function createM2CadUiActionBindings(
     'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
     'part.chamfer': binding(handlers.chamfer, state.canChamfer, state.chamferDisabledReason ?? 'Фаска недоступна'),
     'part.measure': binding(handlers.measure),
+    'part.parameters': handlers.parameters
+      ? binding(handlers.parameters, state.canParameters ?? true, state.parametersDisabledReason ?? 'Параметры недоступны')
+      : undefined,
     'part.box': binding(handlers.box, state.canBox, state.boxDisabledReason ?? 'Брусок недоступен'),
     'part.hole.simple': handlers.holeSimple
       ? binding(handlers.holeSimple, state.canHoleWizard ?? false, state.holeWizardDisabledReason ?? 'Мастер отверстий недоступен')
