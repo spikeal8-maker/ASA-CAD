@@ -93,3 +93,18 @@ export async function assertInvalidRadii(page, values) {
     eq(await okBtn(page).isDisabled(), true, `radius ${value} disables OK`);
   }
 }
+export async function addLinearDimension(page, entityId, value) {
+  const entity = page.locator(`[data-testid="cad-sketch-overlay"] [data-sketch-entity-id="${entityId}"]`).first();
+  const box = await entity.boundingBox();
+  assert.ok(box, 'line entity overlay must be measurable');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.locator(`.cad-app[data-selected-sketch-entity-id="${entityId}"]`).waitFor();
+  await page.locator('.live-sketch-ribbon [data-sketch-group="SketchCreatePanel"]').click();
+  await page.locator('.live-sketch-menu[data-menu-level="0"] [data-native-menu-command="SketchDimension"]').click();
+  await page.locator('.live-sketch-menu[data-menu-level="1"] [data-command-id="dimension.linear"]').click();
+  const input = page.locator('.live-parameters input').first();
+  await input.waitFor();
+  await input.fill(String(value));
+  await page.locator('.live-parameters .live-commit').click();
+  await page.locator('.live-parameters').waitFor({ state: 'detached' });
+}

@@ -1,5 +1,5 @@
 import type { CadApplication } from '../../contracts/application';
-import type { CadCommandMap } from '../../contracts/commands';
+import type { CadCommandMap, CadCommandResult } from '../../contracts/commands';
 import { serializeCadDocument, type CadDocument } from '../../contracts/document';
 import {
   activeSession,
@@ -31,9 +31,9 @@ async function rollbackCommittedFillet(
   return serializeCadDocument(app.getDocument()) === beforeSnapshot;
 }
 
-export async function commitFusionSketchFillet(document?: Readonly<CadDocument> | null): Promise<void> {
+export async function commitFusionSketchFillet(document?: Readonly<CadDocument> | null): Promise<CadCommandResult | null> {
   const session = document === undefined ? activeSession() : sessionForDocument(document);
-  if (!session || session.pending) return;
+  if (!session || session.pending) return null;
   const app = session.app;
   const finishError = (op: symbol, message: string, beforeDocument: Readonly<CadDocument>) => {
     if (session.pending === op) session.pending = null;
@@ -53,7 +53,7 @@ export async function commitFusionSketchFillet(document?: Readonly<CadDocument> 
     const message = session.state.error ?? 'Документ изменился — скругление отменено';
     resetSession(session);
     report(message);
-    return;
+    return null;
   }
   const op = Symbol('fusion-sketch-fillet-op');
   session.pending = op;
@@ -70,18 +70,22 @@ export async function commitFusionSketchFillet(document?: Readonly<CadDocument> 
     const result = await app.execute({ id: 'sketch.fillet', payload });
     if (!result.ok || !result.changed) {
       finishError(op, result.error?.message ?? 'Не удалось выполнить скругление', current);
-      return;
+      return null;
     }
     committed = app.getDocument();
     committedSnapshot = serializeCadDocument(committed);
     if (committedSnapshot === beforeSnapshot) {
       finishError(op, 'Документ не изменился — скругление не создано', current);
-      return;
+      return null;
     }
+    const warnings = result.warnings ?? [];
+    const notice = warnings.length ? `Скругление выполнено · ${warnings.join(' · ')}` : null;
     if (session.pending === op) {
       session.pending = null;
-      resetSession(session);
+      resetSession(session, notice);
     }
+    if (notice) report(notice);
+    return result;
   } catch (error) {
     let message = error instanceof Error ? error.message : String(error);
     if (committed) {
@@ -97,5 +101,6 @@ export async function commitFusionSketchFillet(document?: Readonly<CadDocument> 
       }
     }
     finishError(op, message, current);
+    return null;
   }
 }

@@ -555,6 +555,30 @@ let solver: PlaneGCSSketchSolverRuntime | null = null;
   sessionApp.dispose();
 }
 
+// Commit API returns and preserves warning notices for recalculated dependencies.
+{
+  const { app, part, sketchId } = await newPartApp('Fillet commit warnings');
+  const a = await addLine(app, sketchId, [0, 0], [20, 0], { orientation: 'horizontal', lengthDimension: 20 });
+  const b = await addLine(app, sketchId, [0, 0], [0, 20], { orientation: 'vertical', lengthDimension: 20 });
+  const release = registerFusionSketchFilletApplication(app);
+  try {
+    assert.equal(openFusionSketchFillet(sketchId, a), true);
+    assert.equal(pickFusionSketchFilletEntity(b), true);
+    setFusionSketchFilletRadius(part(), 5);
+    const result = await commitFusionSketchFillet(part());
+    assert.equal(result?.ok, true, result?.error?.message);
+    const warnings = result?.warnings ?? [];
+    assert.equal(warnings.filter((message) => /пересчитан/.test(message)).length, 2);
+    const state = getFusionSketchFilletStateFor(part());
+    assert.equal(state.open, false, 'warnings commit still exits the fillet tool');
+    assert.equal(state.notice, `Скругление выполнено · ${warnings.join(' · ')}`,
+      'session notice preserves every commit warning');
+  } finally {
+    release();
+    app.dispose();
+  }
+}
+
 solver?.dispose();
 console.log('ASA-CAD Sketch Fillet PASS (tangent geometry, trim, profile area, Russian rejections, '
   + 'atomic rollback/no redo pollution, undo/redo, roundtrip, constraints/dimensions, solver, session commit)');

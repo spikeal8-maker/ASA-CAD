@@ -1386,7 +1386,7 @@
               "note": "direct dispatch: sketchNativeActions[\"FilletSketchCmd\"]=\"sketch.fillet\"; запуск itemAction->run (SketchRibbon.invoke); панель радиуса и предпросмотра, выбор двух отрезков; X05 — Sketch Fillet",
               "bindingKind": "direct_command",
               "bindingEvidence": {
-                "sha": "682c80f615822b905eaa9568cd273ae42a449c50",
+                "sha": "b11b38ae606509a10892a3352f15eb8cf29511da",
                 "path": "src/web/fusion/sketchCommands.ts",
                 "symbol": "sketchNativeActions",
                 "note": "FilletSketchCmd -> 'sketch.fillet'"

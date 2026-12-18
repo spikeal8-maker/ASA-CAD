@@ -4,7 +4,7 @@ import path from 'node:path';
 import {assertNoPageErrors,createFusionPart,createFusionXYSketch,fusionLauncher,launchFusionBrowser,newFusionPage} from './FusionBrowserHarness.mjs';
 import {noSnap} from './FusionMeasureHarness.mjs';
 import {addTrimExtendLine,gridClick,quick,readDocument,solved} from './SketchTrimExtendHarness.mjs';
-import {EMPTY_REASON,alert,assertFilletGeometry,assertInvalidRadii,cancelBtn,eq,expectClosed,expectOpen,filletBtn,filletItem,linesOf,modMenu,ok,okBtn,panel,pickPair,preview,radiusInput,searchFillet,status,surface} from './SketchFilletHarness.mjs';
+import {EMPTY_REASON,addLinearDimension,alert,assertFilletGeometry,assertInvalidRadii,cancelBtn,eq,expectClosed,expectOpen,filletBtn,filletItem,linesOf,modMenu,ok,okBtn,panel,pickPair,preview,radiusInput,searchFillet,status,surface} from './SketchFilletHarness.mjs';
 
 const base=process.env.ASA_CAD_SHELL_URL??'http://127.0.0.1:8090/',title='Fusion sketch fillet';
 const out=process.env.ASA_FUSION_SKETCH_FILLET_DIR??path.join(os.tmpdir(),'opencode','fusion-sketch-fillet');
@@ -32,9 +32,11 @@ await noSnap(p);
 await addTrimExtendLine(p,[0,0],[20,0],1);
 await addTrimExtendLine(p,[0,0],[0,20],2);
 if(await L('.cad-app').getAttribute('data-selected-sketch-entity-id')){await K('Escape');await L('.cad-app[data-selected-sketch-entity-id=""]').waitFor();}
-const before=await sketchOf();
 const ids=linesOf(await readDocument(p,pid)).map(entity=>entity.id);
 eq(ids.length,2);
+await addLinearDimension(p,ids[0],20);await solved(p,2);
+if(await L('.cad-app').getAttribute('data-selected-sketch-entity-id')){await L('.cad-app').focus();await K('Escape');await L('.cad-app[data-selected-sketch-entity-id=""]').waitFor();}
+const before=await sketchOf();
 
 // Ribbon opens the panel/tool surface with default radius and clear initial state.
 eq(await filletBtn(p).isEnabled(),true,'two lines enable Fillet');
@@ -94,6 +96,9 @@ ok(/R2/.test(await status(p).textContent()),'radius 2 preview');
 await shot('02-fillet-preview-r2.png');
 await radiusInput(p).press('Enter');
 await expectClosed(p,'commit');
+await p.waitForFunction(()=>/пересчитан/.test(document.querySelector('.live-toast')?.textContent??''));
+const toastText=await L('.live-toast').textContent();
+ok(/Скругление выполнено/.test(toastText)&&/пересчитан/.test(toastText)&&toastText.includes('20 → 18'),'commit warning toast: '+toastText);
 await solved(p,3);
 const d=await readDocument(p,pid);
 const after=assertFilletGeometry(d,{center:[2,2],radius:2,aFrom:[2,0],aTo:[20,0],bFrom:[0,2],bTo:[0,20]});

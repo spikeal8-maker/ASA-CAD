@@ -5,9 +5,9 @@ import type {SketchFilletGeometry} from '../../application/SketchFilletGeometry'
 import {filletPreviewPatch} from './FusionSketchFilletPreview';
 
 export type FusionSketchFilletWorkspace='solid'|'sketch';
-export interface FusionSketchFilletState{open:boolean;sketchId:CadSketchId|null;firstEntityId:CadSketchEntityId|null;secondEntityId:CadSketchEntityId|null;radius:number;preview:SketchFilletGeometry|null;error:string|null;busy:boolean}
+export interface FusionSketchFilletState{open:boolean;sketchId:CadSketchId|null;firstEntityId:CadSketchEntityId|null;secondEntityId:CadSketchEntityId|null;radius:number;preview:SketchFilletGeometry|null;error:string|null;notice:string|null;busy:boolean}
 export const FUSION_SKETCH_FILLET_DEFAULT_RADIUS=5;
-const CLOSED:FusionSketchFilletState={open:false,sketchId:null,firstEntityId:null,secondEntityId:null,radius:FUSION_SKETCH_FILLET_DEFAULT_RADIUS,preview:null,error:null,busy:false};
+const CLOSED:FusionSketchFilletState={open:false,sketchId:null,firstEntityId:null,secondEntityId:null,radius:FUSION_SKETCH_FILLET_DEFAULT_RADIUS,preview:null,error:null,notice:null,busy:false};
 export interface OpenedFillet{app:CadApplication;document:Readonly<CadDocument>;documentId:string;sketchId:CadSketchId}
 export interface FusionSketchFilletSession{app:CadApplication;state:FusionSketchFilletState;opened:OpenedFillet|null;lastDocument:Readonly<CadDocument>|null;pending:symbol|null;owners:Set<symbol>}
 export interface FusionSketchFilletContext{workspace:string;activeSketchId:CadSketchId|null;activeCommand:string|null}
@@ -23,7 +23,7 @@ export function updateSession(session:FusionSketchFilletSession,patch:Partial<Fu
  if(JSON.stringify(next)===JSON.stringify(session.state))return;
  session.state=next;notify();
 }
-export function resetSession(session:FusionSketchFilletSession){session.opened=null;updateSession(session,CLOSED);}
+export function resetSession(session:FusionSketchFilletSession,notice:string|null=null){session.opened=null;updateSession(session,{...CLOSED,notice});}
 export function activeSession(){
  for(let i=registrations.length-1;i>=0;i--){const session=sessions.get(registrations[i].app);if(session&&session.owners.size>0)return session;}
  return null;
