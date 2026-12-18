@@ -13,6 +13,7 @@ export interface M2CadUiActionHandlers {
   rectangle(): void | Promise<void>;
   circle(): void | Promise<void>;
   arc(): void | Promise<void>;
+  offset?(): void | Promise<void>;
   deleteSketchEntity(): void | Promise<void>;
   constructionToggle(): void | Promise<void>;
   horizontalConstraint(): void | Promise<void>;
@@ -78,15 +79,12 @@ export interface M2CadUiActionState {
   canFillet: boolean;
   canBox: boolean;
   boxDisabledReason?: string;
+  canOffsetSketch?: boolean; offsetDisabledReason?: string;
   canHoleWizard?: boolean;
   holeWizardDisabledReason?: string;
 }
 
-function binding(
-  execute: () => void | Promise<void>,
-  enabled = true,
-  disabledReason?: string,
-): CadUiActionBinding {
+function binding(execute: () => void | Promise<void>, enabled = true, disabledReason?: string): CadUiActionBinding {
   return { execute, enabled, disabledReason };
 }
 
@@ -116,6 +114,7 @@ export function createM2CadUiActionBindings(
     'sketch.rectangle': binding(handlers.rectangle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.circle': binding(handlers.circle, state.hasSketch, 'Сначала создайте эскиз'),
     'sketch.arc': binding(handlers.arc, state.hasSketch, 'Сначала создайте эскиз'),
+    'sketch.offset': binding(handlers.offset!, !!state.canOffsetSketch, state.offsetDisabledReason),
     'sketch.entity.delete': binding(handlers.deleteSketchEntity, state.hasSketchEntitySelection, 'Выберите элемент эскиза'),
     'sketch.construction': binding(handlers.constructionToggle, state.canToggleConstruction, 'Select a Sketch Line'),
     'constraint.horizontal': binding(handlers.horizontalConstraint, state.canApplyOrientationConstraint, lineConstraintReason),

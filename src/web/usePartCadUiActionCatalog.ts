@@ -3,6 +3,7 @@ import type { CadUiActionExecutor } from './CadUiAction';
 import { fusionMeasurePanel } from './fusion/FusionMeasureState';
 import { boxAdditiveAvailability } from '../application/commands/BoxFeature';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
+import { getFusionOffsetStateFor, openFusionOffset, subscribeFusionOffset } from './fusion/FusionOffset';
 import { holeWizard } from './fusion/HoleWizard';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
@@ -54,6 +55,23 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     : additiveBox && !additiveBox.enabled ? additiveBox.reason
     : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
+  const offsetState = useSyncExternalStore(
+    subscribeFusionOffset,
+    () => getFusionOffsetStateFor(workspace.part ?? null),
+    () => getFusionOffsetStateFor(workspace.part ?? null),
+  );
+  const selectedSketchEntity = workspace.sketch?.entities.find(
+    entity => entity.id === workspace.selectedSketchEntityId,
+  ) ?? null;
+  const offsetEntitySupported = selectedSketchEntity?.type === 'line'
+    || selectedSketchEntity?.type === 'circle' || selectedSketchEntity?.type === 'arc';
+  const offsetDisabledReason = editorMode !== 'fusion' ? 'Смещение доступно в оболочке Fusion'
+    : !workspace.sketch ? 'Сначала создайте эскиз'
+    : workspace.activeCommand ? 'Завершите текущую операцию'
+    : !workspace.selectedSketchEntityId ? 'Выберите отрезок, окружность или дугу эскиза'
+    : !offsetEntitySupported ? 'Смещение поддерживается только для отрезков, окружностей и дуг'
+    : offsetState.open ? 'Смещение уже открыто'
+    : undefined;
   const dismissBox = () => closeFusionBox(workspace.part ?? undefined);
   return useM2CadUiActions({
     newDocument: async () => { dismissBox(); await newDocument(); },
@@ -64,6 +82,11 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     rectangle: workspace.beginRectangle,
     circle: workspace.beginCircle,
     arc: workspace.beginArc,
+    offset: () => {
+      if (workspace.activeSketchId && workspace.selectedSketchEntityId) {
+        openFusionOffset(workspace.activeSketchId, workspace.selectedSketchEntityId);
+      }
+    },
     deleteSketchEntity: ignoreResult(workspace.deleteSelectedSketchEntity),
     constructionToggle: ignoreResult(workspace.toggleSelectedConstruction),
     horizontalConstraint: ignoreResult(horizontalConstraint),
@@ -131,6 +154,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canFillet: workspace.canFillet,
     canBox: !boxDisabledReason,
     boxDisabledReason,
+    canOffsetSketch: !offsetDisabledReason,
+    offsetDisabledReason,
     canHoleWizard,
     holeWizardDisabledReason,
   });

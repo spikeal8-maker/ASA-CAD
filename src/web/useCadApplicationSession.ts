@@ -6,6 +6,7 @@ import { BrowserPartRuntimeAdapter } from '../browser/BrowserPartRuntimeAdapter'
 import { createEmptyCadDocument } from '../contracts/document';
 import { registerFusionMeasureHost } from './fusion/FusionMeasureState';
 import { registerFusionBoxApplication } from './fusion/FusionBox';
+import { registerFusionOffsetApplication } from './fusion/FusionOffset';
 
 /** The single document, runtime and history owner survives presentation changes. */
 export function useCadApplicationSession() {
@@ -19,7 +20,8 @@ export function useCadApplicationSession() {
     const unsubscribe = app.subscribe(() => setRevisionToken(value => value + 1));
     const unregisterMeasurement = registerFusionMeasureHost(runtime, app);
     const unregisterBox = registerFusionBoxApplication(app);
-    return () => { unregisterMeasurement(); unregisterBox(); unsubscribe(); app.dispose(); };
+    const unregisterOffset = registerFusionOffsetApplication(app);
+    return () => { unregisterMeasurement(); unregisterBox(); unregisterOffset(); unsubscribe(); app.dispose(); };
   }, [app, runtime]);
   return { route, initialDocument, runtime, app, revisionToken };
 }
