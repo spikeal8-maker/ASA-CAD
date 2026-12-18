@@ -1,12 +1,12 @@
 import type {
-  CadConstraint, CadDimension, CadPartDocument, CadSketch, CadSketchArcData, CadSketchEntity,
-  CadSketchLineData,
+  CadConstraint, CadPartDocument, CadSketch, CadSketchEntity,
 } from '../../contracts/document';
 import type {
   CadConstraintId, CadDimensionId, CadSketchEntityId,
 } from '../../contracts/ids';
 import type { CadConstraintPointReference } from '../../contracts/sketch';
 import type { EndpointUse } from '../SketchCurveGeometry';
+import { reconcileDimension } from './SketchTrimExtendDimensions';
 
 export interface SketchTrimExtendReconcileInput {
   part: CadPartDocument;
@@ -21,8 +21,6 @@ export interface SketchTrimExtendReconcileInput {
 export interface SketchTrimExtendReconcileResult {
   warnings: string[];
 }
-
-const MIN_DIMENSION_VALUE = 1e-7;
 
 function referencesTargetRef(ref: CadConstraintPointReference, targetId: CadSketchEntityId): boolean {
   return ref.entityId === targetId;
@@ -140,68 +138,6 @@ function constraintDropReason(
   }
 }
 
-function lineLength(data: CadSketchLineData): number {
-  return Math.hypot(data.to[0] - data.from[0], data.to[1] - data.from[1]);
-}
-
-function arcChord(data: CadSketchArcData): number {
-  const start = data.startAngle;
-  const end = data.startAngle + (data.endAngle - data.startAngle);
-  const x1 = data.center[0] + data.radius * Math.cos(start);
-  const y1 = data.center[1] + data.radius * Math.sin(start);
-  const x2 = data.center[0] + data.radius * Math.cos(end);
-  const y2 = data.center[1] + data.radius * Math.sin(end);
-  return Math.hypot(x2 - x1, y2 - y1);
-}
-
-function dimensionDropOrUpdate(
-  dimension: CadDimension, input: SketchTrimExtendReconcileInput, warnings: string[],
-): boolean {
-  const { sketch, targetId, oldType, newType, primary } = input;
-  const drop = (): boolean => {
-    warnings.push(`Удалён размер ${dimension.id}: несовместим с изменённым элементом`);
-    return true;
-  };
-  if (dimension.type === 'linear') {
-    if (dimension.entityIds.length !== 1) return drop();
-    if (newType === 'line' && primary.type === 'line') {
-      const value = lineLength(primary.data);
-      if (!(value > MIN_DIMENSION_VALUE)) return drop();
-      dimension.value = value;
-      return false;
-    }
-    if (newType === 'arc' && primary.type === 'arc') {
-      if (oldType === 'circle') return drop();
-      const value = arcChord(primary.data);
-      if (!(value > MIN_DIMENSION_VALUE)) return drop();
-      dimension.value = value;
-      return false;
-    }
-    return drop();
-  }
-  if (dimension.type === 'horizontal' || dimension.type === 'vertical') {
-    if (newType !== 'line' || primary.type !== 'line') return drop();
-    const axis = dimension.type === 'horizontal' ? 0 : 1;
-    const span = Math.abs(primary.data.to[axis] - primary.data.from[axis]);
-    if (!(span > MIN_DIMENSION_VALUE)) return drop();
-    dimension.value = span;
-    return false;
-  }
-  if (dimension.type === 'diameter') {
-    return newType === 'circle' ? false : drop();
-  }
-  if (dimension.type === 'radius') {
-    return newType === 'circle' || newType === 'arc' ? false : drop();
-  }
-  if (dimension.type === 'angular') {
-    if (newType !== 'line') return drop();
-    if (dimension.entityIds.length !== 2) return drop();
-    const otherId = dimension.entityIds[0] === targetId ? dimension.entityIds[1] : dimension.entityIds[0];
-    return otherEntityType(sketch, otherId) === 'line' ? false : drop();
-  }
-  return drop();
-}
-
 export function reconcileTrimExtendDependencies(
   input: SketchTrimExtendReconcileInput,
 ): SketchTrimExtendReconcileResult {
@@ -224,7 +160,7 @@ export function reconcileTrimExtendDependencies(
   const droppedDimensions = new Set<CadDimensionId>();
   for (const dimension of part.dimensions) {
     if (!dimension.entityIds.includes(targetId)) continue;
-    if (dimensionDropOrUpdate(dimension, input, warnings)) droppedDimensions.add(dimension.id);
+    if (reconcileDimension(dimension, input, warnings)) droppedDimensions.add(dimension.id);
   }
   if (droppedDimensions.size) {
     sketch.dimensionIds = sketch.dimensionIds.filter((id) => !droppedDimensions.has(id));

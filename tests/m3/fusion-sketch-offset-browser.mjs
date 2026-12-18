@@ -41,7 +41,7 @@ const lineId=(await ids())[0];await sel(lineId);
 eq(await rib().isEnabled(),true,'Offset enabled for selected line');
 await L('.live-sketch-ribbon [data-sketch-group="SketchModifyPanel"]').click();
 const mk=cmd=>L(`.live-sketch-menu [data-native-menu-command="${cmd}"]`),menuItem=mk('Offset');await menuItem.waitFor();eq(await menuItem.isEnabled(),true);eq(await menuItem.getAttribute('aria-label'),'Смещение');
-eq(await mk('TrimSketchCmd').isDisabled(),true);
+eq(await mk('TrimSketchCmd').isEnabled(),true);
 await menuItem.click();await op().waitFor();
 
 // Line left default preview/validation; decimal comma accepted; OK disabled for invalid distance.

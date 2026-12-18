@@ -67,7 +67,12 @@ export function FusionTrimExtendLayer(props: FusionTrimExtendLayerProps) {
   useEffect(() => () => { closeFusionTrimExtend(); }, []);
 
   if (!active || !state || !tool) return null;
-  const pickRadius = props.frame.width * 0.025;
+  const surfaceRect = typeof document === 'undefined'
+    ? null
+    : document.querySelector('[data-testid="cad-sketch-interaction"]')?.getBoundingClientRect();
+  const renderedSize = surfaceRect ? Math.min(surfaceRect.width, surfaceRect.height) : 0;
+  const touchRadius = renderedSize > 0 ? (22 * props.frame.width) / renderedSize : 0;
+  const pickRadius = Math.max(props.frame.width * 0.025, touchRadius);
   const entities = props.model!.entities;
   const hoverEntity = hover ? entities.find(entity => entity.id === hover) ?? null : null;
 

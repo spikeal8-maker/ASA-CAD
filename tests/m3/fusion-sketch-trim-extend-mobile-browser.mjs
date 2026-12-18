@@ -41,7 +41,7 @@ const pal=L('.live-sketch-palette');
 if(await pal.getAttribute('data-collapsed')!=='true')await pal.locator('header button').first().click();
 eq(await trimBtn(p).isEnabled(),false,'empty sketch disables Trim');
 await addTouchLine([-20,0],[20,0],1);
-await addTouchLine([0,-15],[0,15],2);
+await addTouchLine([5,-15],[5,15],2);
 await trimBtn(p).scrollIntoViewIfNeeded();
 eq(await trimBtn(p).isEnabled(),true,'eligible lines enable Trim');
 await trimBtn(p).click();
@@ -52,13 +52,13 @@ await layout('phone',390,844);
 await tap([30,30],250);
 eq(await status(p,'trim').getAttribute('data-trim-extend-error'),'true');
 ok(/Укажите участок/.test(await status(p,'trim').textContent()));
-await tap([10,0],350);
+await tap([4,0],350);
 eq(await status(p,'trim').getAttribute('data-trim-extend-error'),'false');
 ok(/Обрезано/.test(await status(p,'trim').getAttribute('data-trim-extend-notice')));
 const d=await readDocument(p,pid);
 const horiz=d.sketches[0].entities.find(e=>e.type==='line'&&Math.abs(e.data.from[1])<.1&&Math.abs(e.data.to[1])<.1);
 ok(horiz,'trimmed horizontal line persisted');
-pointNear(horiz.data.from,[-20,0],'phone trim from');pointNear(horiz.data.to,[0,0],'phone trim to');
+pointNear(horiz.data.from,[5,0],'phone trim from');pointNear(horiz.data.to,[20,0],'phone trim to');
 await shot('06-phone-trim.png');
 
 // Tablet orientation keeps the active tool and layout/touch floors intact.

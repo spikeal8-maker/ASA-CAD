@@ -126,15 +126,15 @@ assert.equal(isSketchGrowthCommandId('sketch.extend'), true);
   app.dispose();
 }
 
-// Line-line trim: middle segment removed, ID preserved for primary, secondary appended.
+// Line-line trim: asymmetric middle segment removed, ID preserved for primary, secondary appended.
 {
   const { app, sketchId, part } = await newPartApp('Line-line trim');
   const target = await addLine(app, sketchId, [0, 0], [10, 0]);
-  const leftBoundary = await addLine(app, sketchId, [4, -5], [4, 5]);
-  const rightBoundary = await addLine(app, sketchId, [7, -5], [7, 5]);
+  const leftBoundary = await addLine(app, sketchId, [1, -5], [1, 5]);
+  const rightBoundary = await addLine(app, sketchId, [9, -5], [9, 5]);
   const before = serializeCadDocument(part());
   const result = await app.execute({
-    id: 'sketch.trim', payload: { sketchId, entityId: target, point: [5.5, 0] },
+    id: 'sketch.trim', payload: { sketchId, entityId: target, point: [2, 0] },
   });
   assert.equal(result.ok, true, result.error?.message);
   assert.equal(result.createdIds?.length, 1);
@@ -145,9 +145,9 @@ assert.equal(isSketchGrowthCommandId('sketch.extend'), true);
   assert.equal(part().sketches[0].entities.length, 4);
   const primaryData = lineOf(part(), target);
   pointNear(primaryData.from, [0, 0], 'primary.from');
-  pointNear(primaryData.to, [4, 0], 'primary.to');
+  pointNear(primaryData.to, [1, 0], 'primary.to');
   const secondaryData = lineOf(part(), secondary);
-  pointNear(secondaryData.from, [7, 0], 'secondary.from');
+  pointNear(secondaryData.from, [9, 0], 'secondary.from');
   pointNear(secondaryData.to, [10, 0], 'secondary.to');
   const after = serializeCadDocument(part());
   const roundTrip = parseCadDocument(after) as CadPartDocument;
@@ -165,17 +165,29 @@ assert.equal(isSketchGrowthCommandId('sketch.extend'), true);
   const target = await addLine(app, sketchId, [0, 0], [10, 0]);
   await addLine(app, sketchId, [4, -5], [4, 5]);
   const middle = serializeCadDocument(part());
-  const right = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: target, point: [8, 0] } });
+  const right = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: target, point: [4.4, 0] } });
   assert.equal(right.ok, true, right.error?.message);
   assert.equal(part().sketches[0].entities.length, 2);
   pointNear(lineOf(part(), target).from, [0, 0], 'keep start');
   pointNear(lineOf(part(), target).to, [4, 0], 'trim to intersection');
   assert.equal((await app.undo()).ok, true);
   assert.equal(serializeCadDocument(part()), middle);
-  const left = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: target, point: [1, 0] } });
+  const left = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: target, point: [3.6, 0] } });
   assert.equal(left.ok, true, left.error?.message);
   pointNear(lineOf(part(), target).from, [4, 0], 'trim from intersection');
   pointNear(lineOf(part(), target).to, [10, 0], 'keep end');
+  app.dispose();
+}
+
+// Asymmetric single-intersection trim: clicking the short right side near the cut must remove the right side.
+{
+  const { app, sketchId, part } = await newPartApp('Asymmetric line trim');
+  const target = await addLine(app, sketchId, [0, 0], [10, 0]);
+  await addLine(app, sketchId, [2, -5], [2, 5]);
+  const result = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: target, point: [3, 0] } });
+  assert.equal(result.ok, true, result.error?.message);
+  pointNear(lineOf(part(), target).from, [0, 0], 'asymmetric keep start');
+  pointNear(lineOf(part(), target).to, [2, 0], 'asymmetric trim to cut');
   app.dispose();
 }
 
@@ -184,7 +196,7 @@ assert.equal(isSketchGrowthCommandId('sketch.extend'), true);
   const { app, sketchId, part } = await newPartApp('Line-circle trim');
   const target = await addLine(app, sketchId, [-5, 0], [5, 0]);
   await addCircle(app, sketchId, [0, 0], 6);
-  const result = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: target, point: [0, 0] } });
+  const result = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: target, point: [2.8, 0] } });
   assert.equal(result.ok, true, result.error?.message);
   assert.equal(result.createdIds?.length, 1);
   pointNear(lineOf(part(), target).to, [-3, 0], 'line-circle primary');
@@ -226,6 +238,40 @@ assert.equal(isSketchGrowthCommandId('sketch.extend'), true);
   app.dispose();
 }
 
+// Asymmetric circle trim: click inside the large 60..300 arc near 60 removes that arc, keeping 300..60.
+{
+  const { app, sketchId, part } = await newPartApp('Asymmetric circle trim');
+  const circle = await addCircle(app, sketchId, [0, 0], 20);
+  await addLine(app, sketchId, [5, -20], [5, 20]);
+  const angle = (70 * Math.PI) / 180;
+  const result = await app.execute({
+    id: 'sketch.trim', payload: { sketchId, entityId: circle, point: [10 * Math.cos(angle), 10 * Math.sin(angle)] },
+  });
+  assert.equal(result.ok, true, result.error?.message);
+  const arc = arcOf(part(), circle);
+  near(arc.startAngle, (5 * Math.PI) / 3, 1e-6, 'asymmetric circle remaining start');
+  near(arc.endAngle - arc.startAngle, (2 * Math.PI) / 3, 1e-6, 'asymmetric circle remaining sweep');
+  near(arc.radius, 10, 1e-9, 'asymmetric circle radius');
+  app.dispose();
+}
+
+// Asymmetric arc trim: click inside the large 60..180 arc near 60 keeps only 0..60.
+{
+  const { app, sketchId, part } = await newPartApp('Asymmetric arc trim');
+  const arcId = await addArc(app, sketchId, [0, 0], [10, 0], [-10, 0]);
+  await addLine(app, sketchId, [5, 0], [5, 10]);
+  const angle = (70 * Math.PI) / 180;
+  const result = await app.execute({
+    id: 'sketch.trim', payload: { sketchId, entityId: arcId, point: [10 * Math.cos(angle), 10 * Math.sin(angle)] },
+  });
+  assert.equal(result.ok, true, result.error?.message);
+  assert.equal(result.createdIds, undefined);
+  const arc = arcOf(part(), arcId);
+  near(arc.startAngle, 0, 1e-6, 'asymmetric arc keep start');
+  near(arc.endAngle - arc.startAngle, Math.PI / 3, 1e-6, 'asymmetric arc keep sweep');
+  app.dispose();
+}
+
 // Arc trim: two intersections split the arc and one intersection trims the clicked end.
 {
   const { app, sketchId, part } = await newPartApp('Arc intersections trim');
@@ -249,13 +295,19 @@ assert.equal(isSketchGrowthCommandId('sketch.extend'), true);
   await addLine(app, sketchId, [7, 0], [7, 10]);
   const expectedCut = Math.acos(0.7);
   const before = serializeCadDocument(part());
-  const endSide = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: arcId, point: [1, 9.95] } });
+  const nearCutEnd = (50 * Math.PI) / 180;
+  const endSide = await app.execute({
+    id: 'sketch.trim', payload: { sketchId, entityId: arcId, point: [10 * Math.cos(nearCutEnd), 10 * Math.sin(nearCutEnd)] },
+  });
   assert.equal(endSide.ok, true, endSide.error?.message);
   assert.equal(endSide.createdIds, undefined);
   near(arcOf(part(), arcId).endAngle - arcOf(part(), arcId).startAngle, expectedCut, 1e-6, 'arc end trim sweep');
   assert.equal((await app.undo()).ok, true);
   assert.equal(serializeCadDocument(part()), before);
-  const startSide = await app.execute({ id: 'sketch.trim', payload: { sketchId, entityId: arcId, point: [9.95, 1] } });
+  const nearCutStart = (10 * Math.PI) / 180;
+  const startSide = await app.execute({
+    id: 'sketch.trim', payload: { sketchId, entityId: arcId, point: [10 * Math.cos(nearCutStart), 10 * Math.sin(nearCutStart)] },
+  });
   assert.equal(startSide.ok, true, startSide.error?.message);
   const trimmed = arcOf(part(), arcId);
   near(trimmed.startAngle, expectedCut, 1e-6, 'arc start trim origin');
@@ -403,6 +455,8 @@ let solver: PlaneGCSSketchSolverRuntime | null = null;
   assert.equal(part().dimensions.length, 1);
   assert.equal(part().dimensions[0].type, 'linear');
   near(part().dimensions[0].value, 4, 1e-6, 'linear dimension updated to trimmed length');
+  assert.ok((result.warnings ?? []).some((message) => /пересчитан/.test(message)),
+    'recalculated dimension must be reported in warnings');
   assert.ok(part().sketches[0].constraintIds.includes(part().constraints[0].id));
   assert.ok(part().sketches[0].dimensionIds.includes(part().dimensions[0].id));
   const roundTrip = parseCadDocument(serializeCadDocument(part())) as CadPartDocument;
@@ -467,7 +521,7 @@ let solver: PlaneGCSSketchSolverRuntime | null = null;
   assert.equal(openFusionTrimExtend('trim', sessionSketchId), false, 'empty sketch cannot open trim');
   const target = await addLine(sessionApp, sessionSketchId, [0, 0], [10, 0]);
   await addLine(sessionApp, sessionSketchId, [4, -5], [4, 5]);
-  await addLine(sessionApp, sessionSketchId, [7, -5], [7, 5]);
+  await addLine(sessionApp, sessionSketchId, [8, -5], [8, 5]);
   assert.equal(hasTrimExtendEligibleEntity(part().sketches[0], 'trim'), true);
   assert.equal(hasTrimExtendEligibleEntity(part().sketches[0], 'extend'), true);
   assert.equal(openFusionTrimExtend('trim', 'sketch_missing' as CadSketchId), false);
@@ -490,7 +544,7 @@ let solver: PlaneGCSSketchSolverRuntime | null = null;
   setFusionTrimExtendError('Проверочная ошибка');
   assert.equal(getFusionTrimExtendStateFor(sessionApp.getDocument()).error, 'Проверочная ошибка');
   const beforeTrim = serializeCadDocument(sessionApp.getDocument());
-  const pick = await executeFusionTrimExtendPick(target, [5.5, 0]);
+  const pick = await executeFusionTrimExtendPick(target, [7.6, 0]);
   assert.equal(pick?.ok, true, pick?.error?.message);
   let state = getFusionTrimExtendStateFor(sessionApp.getDocument());
   assert.equal(state.tool, 'trim', 'tool stays active for repeated picks');

@@ -4,12 +4,13 @@ import type {
 import type { CadSketchEntityId } from '../contracts/ids';
 import {
   MIN_LENGTH, TWO_PI, angleDelta, angleTol, arcData, arcPickParam,
-  chooseInterval, copyPoint, curveFromEntity, dedupeSorted, detectOverlap,
+  chooseInterval, copyPoint, curveFromEntity, dedupeSorted,
   isFinitePoint, lineParamOfPoint, normalizeAngle, pointOnLine,
-  supportIntersections, trimExtendFailure,
+  trimExtendFailure,
   type ArcCurve, type CircleCurve, type EndpointUse, type LineCurve,
   type SketchTrimExtendFailure, type SupportHit,
 } from './SketchCurveGeometry';
+import { detectOverlap, supportIntersections } from './SketchCurveIntersections';
 
 export type { EndpointUse };
 
@@ -102,16 +103,16 @@ function trimCircle(
   if (angles.length > 1 && angles[0] + TWO_PI - angles[angles.length - 1] <= tolerance) angles = angles.slice(0, -1);
   if (angles.length < 2) return trimExtendFailure('CIRCLE_NEEDS_TWO_INTERSECTIONS');
   const pickAngle = normalizeAngle(Math.atan2(pick[1] - curve.center[1], pick[0] - curve.center[0]));
-  let chosenDelta = 0, chosenStart = 0, best = Infinity;
+  let chosenIndex = -1;
   for (let index = 0; index < angles.length; index++) {
     const start = angles[index];
     const end = index + 1 < angles.length ? angles[index + 1] : angles[0] + TWO_PI;
-    const delta = end - start;
-    const mid = normalizeAngle(start + delta / 2);
-    let distance = Math.abs(pickAngle - mid);
-    if (distance > Math.PI) distance = TWO_PI - distance;
-    if (distance < best - 1e-15) { best = distance; chosenDelta = delta; chosenStart = start; }
+    if (angleDelta(start, pickAngle) <= end - start) { chosenIndex = index; break; }
   }
+  if (chosenIndex < 0) return trimExtendFailure('DEGENERATE');
+  const chosenStart = angles[chosenIndex];
+  const chosenEnd = chosenIndex + 1 < angles.length ? angles[chosenIndex + 1] : angles[0] + TWO_PI;
+  const chosenDelta = chosenEnd - chosenStart;
   const remaining = arcData(curve.center, curve.radius, chosenStart + chosenDelta, TWO_PI - chosenDelta);
   if (!remaining || !(remaining.endAngle - remaining.startAngle > 1e-9)) return trimExtendFailure('DEGENERATE');
   return { ok: true, oldType: 'circle', newType: 'arc', endpointUse: { a: 'drop', b: 'drop' }, secondary: null,

@@ -4,12 +4,13 @@ import type {
 import type { CadSketchEntityId } from '../contracts/ids';
 import {
   ANGLE_EPS, MIN_SWEEP, POINT_EPS, TWO_PI, angleDelta, angleTol, arcData,
-  arcPickParam, containsPoint, copyPoint, curveFromEntity, detectOverlap,
-  isFinitePoint, lineCollinearity, normalizeAngle, projectPointToCurve, supportIntersections,
+  arcPickParam, containsPoint, copyPoint, curveFromEntity,
+  isFinitePoint, normalizeAngle, projectPointToCurve,
   trimExtendFailure,
   type ArcCurve, type EndpointUse, type LineCurve, type SketchCurve,
   type SketchTrimExtendFailure,
 } from './SketchCurveGeometry';
+import { detectOverlap, lineCollinearity, supportIntersections } from './SketchCurveIntersections';
 
 export interface SketchExtendPlan {
   ok: true;
