@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { activateFusionCircle, assertNoPageErrors, cancelFusionCircle, createFusionPart,
+import { activateFusionCircle, assertNoPageErrors, cancelFusionCircle, clickFusionPlane, createFusionPart,
   launchFusionBrowser, newFusionPage, saveFusionDocument } from './FusionBrowserHarness.mjs';
 
 const home = process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:18190/';
@@ -55,8 +55,8 @@ async function gridState() {
 }
 async function makeSketch(plane) {
   await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
-  await page.locator(SKP).getByLabel('Плоскость эскиза').selectOption(plane);
-  await page.locator(SKP).locator('.live-commit').click();
+  await page.locator(SKP).waitFor();
+  await clickFusionPlane(page, plane);
   await page.locator(`${STAGE}[data-sketch-support="${plane}"]`).waitFor();
   return aligned();
 }

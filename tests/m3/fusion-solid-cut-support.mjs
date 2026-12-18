@@ -67,12 +67,10 @@ async function openOriginSketch(page, plane) {
   await panel.waitFor();
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
   await page.locator(`.live-tree [data-plane-id="${plane}"]`).click();
-  const planeSelect = panel.getByRole('combobox', { name: 'Плоскость эскиза' });
-  await planeSelect.waitFor();
-  assert.equal(await planeSelect.inputValue(), plane);
-  await panel.locator('.live-commit').click();
   await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
+  await page.locator('[data-testid="part-model-stage"][data-sketch-support="' + plane + '"]').waitFor();
   const sketchId = await page.locator('.cad-app').getAttribute('data-active-sketch-id');
+  assert.ok(sketchId, 'origin sketch id missing');
   await page.waitForTimeout(250);
   return sketchId;
 }

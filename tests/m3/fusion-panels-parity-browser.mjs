@@ -23,14 +23,16 @@ await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
 const dialog = page.locator('.live-parameters[data-command="part.sketch.create"]');
 await dialog.waitFor();
 const d = await read(page, { p: '.live-parameters', hd: '.live-parameters>header', t: '.live-parameters>header strong',
-s: '.live-parameters select', ft: '.live-parameters>footer',
-ok: '.live-parameters .live-commit', no: '.live-parameters>footer button:not(.live-commit)' });
+n: '.live-parameters .live-param-note' });
 all([d.p.w, d.p.bg, d.p.bd, d.p.rd], [286, 'rgb(245, 245, 245)', 'rgb(196, 200, 202)', '2px']);
 assert.match(d.p.sh, shadow); assert.match(d.hd.img, /linear-gradient/);
 near(d.hd.h, 28); all([d.hd.cu, d.t.fs, d.t.tt], ['move', '12px', 'uppercase']);
-near(d.s.h, 27); all([d.s.rd, d.s.ap], ['2px', 'none']); assert.match(d.s.img, /data:image\/svg\+xml/);
-all([d.ft.bg, d.ok.h, d.no.h, d.ok.fw, d.no.fw], ['rgb(239, 239, 239)', 27, 27, '600', '400']);
-assert.notEqual(d.ok.bd, d.no.bd); assert.notEqual(d.ok.fg, d.no.fg);
+assert.equal(d.n.pe, 'auto');
+const hint = await dialog.evaluate((el) => ({
+  select: el.querySelectorAll('select, .live-commit, footer').length,
+  notes: [...el.querySelectorAll('.live-param-note')].map((note) => note.textContent),
+}));
+all([hint.select, hint.notes], [0, ['Выберите плоскость или грань в рабочей области или дереве.', 'Эскиз создастся сразу. Esc отменяет команду.']]);
 await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' });
 await page.locator('.live-group-title').first().click();
 const menu = page.locator('.live-menu').first(); await menu.waitFor();

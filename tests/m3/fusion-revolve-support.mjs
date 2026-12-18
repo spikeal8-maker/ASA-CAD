@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  assertNoPageErrors, atFusionEditor, createFusionPart, fusionLauncher, launchFusionBrowser, newFusionPage, saveFusionDocument,
+  assertNoPageErrors, atFusionEditor, clickFusionPlane, createFusionPart, fusionLauncher, launchFusionBrowser, newFusionPage, saveFusionDocument,
 } from './FusionBrowserHarness.mjs';
 import { circle, noSnap } from './FusionMeasureHarness.mjs';
 import { assertMeasure as baseMeasure, home, saved, waitClean } from './fusion-parameters-support.mjs';
@@ -62,10 +62,7 @@ export async function circleSketch(page, center, diameter, count = 1) {
   await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
   const create = page.locator('.live-parameters[data-command="part.sketch.create"]');
   await create.waitFor();
-  const plane = create.getByRole('combobox', { name: 'Плоскость эскиза' });
-  if (!(await plane.count())) await page.locator('.live-tree [data-plane-id="XY"]').click();
-  await plane.selectOption('XY');
-  await create.locator('.live-commit').click();
+  await clickFusionPlane(page, 'XY');
   await page.locator(`.cad-app[data-sketch-count="${count}"]`).waitFor();
   const handle = await page.waitForFunction(() => document.querySelector('.cad-app')?.getAttribute('data-active-sketch-id'));
   const sketchId = await handle.jsonValue();

@@ -41,6 +41,7 @@ export function SketchTreeBranch(props: SketchTreeBranchProps) {
           data-sketch-id={sketch.id}
           aria-pressed={props.selected}
           onClick={props.onSelect}
+          onDoubleClick={(event) => { event.preventDefault(); props.onEdit(); }}
         >
           <span className="tree-icon"><CadIcon name="sketch" size={15} /></span>
           <span className="tree-label">{sketch.name}</span>
@@ -51,9 +52,10 @@ export function SketchTreeBranch(props: SketchTreeBranchProps) {
             type="button"
             data-sketch-edit-id={sketch.id}
             aria-label={`Редактировать ${sketch.name}`}
+            title="Редактировать эскиз (двойной щелчок)"
             onClick={props.onEdit}
           >
-            Редактировать
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" /><path d="m13.5 7.5 3 3" /></svg>
           </button>
         )}
       </div>

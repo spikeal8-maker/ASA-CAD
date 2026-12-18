@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { CadPartDocument, CadSketch } from '../../contracts/document';
 import type { CadBodyId } from '../../contracts/ids';
 import type { CadPlaneName } from '../../contracts/commands';
-import type { CadViewportPick } from '../../contracts/render';
+import type { CadRenderModel, CadViewportPick } from '../../contracts/render';
 import { CadViewport, type CadViewportViewCommand } from '../CadViewport';
 import { dimensionLabel, dimensionUnit } from '../SketchDimensionPresentation';
 import { SketchSolveStatus } from '../SketchSolveStatus';
@@ -16,6 +16,7 @@ export interface FusionReadOnlySketchStageProps {
   document: Readonly<CadPartDocument>;
   sketch: Readonly<CadSketch>;
   revisionToken: number;
+  renderModel?: CadRenderModel | null;
   viewCommand?: CadViewportViewCommand;
   selectionMode?: 'none' | 'face' | 'edge';
   onPick?: (pick: CadViewportPick) => void;
@@ -39,7 +40,7 @@ export interface FusionReadOnlySketchStageProps {
  * legacy frame. The canvas is never hidden here (no .live-sketch-field rule).
  */
 export function FusionReadOnlySketchStage({
-  document, sketch, revisionToken, viewCommand,
+  document, sketch, revisionToken, renderModel = null, viewCommand,
   selectionMode, onPick, selectedBodyId, onBodySelect, selectedPlane, onPlaneSelect,
 }: FusionReadOnlySketchStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -63,14 +64,14 @@ export function FusionReadOnlySketchStage({
         data-sketch-projection={projection?.kind ?? ''}
         data-model-context-ready={projection?.modelContextReady ? 'true' : 'false'}
         data-camera={cameraPresentationData(presentation)}
-        data-model-empty="true"
+        data-model-empty={renderModel ? 'false' : 'true'}
         data-sketch-view-span={viewport.span}
         data-sketch-view-center={viewport.center.join(',')}
         data-selected-sketch-entity-id=""
         data-selected-base-plane={selectedPlane ?? ''}
       >
         <CadViewport
-          model={null}
+          model={renderModel}
           sketchOverlay={cameraReady ? solve.overlay : null}
           referencePlanes={document.origin.planes}
           viewCommand={viewCommand}

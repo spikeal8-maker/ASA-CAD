@@ -41,5 +41,5 @@
 .asa-editor-root[data-mode=fusion] .live-search-results{left:calc(6px + var(--fp-safe-left))!important;right:calc(6px + var(--fp-safe-right))!important;top:calc(52px + var(--fp-safe-top))!important;min-width:0!important;max-height:calc(100dvh - 64px - var(--fp-safe-top));z-index:120}
 }
 @media(max-width:599px) and (orientation:portrait) and (max-height:759px){
-.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-sketch-palette:not(.is-collapsed)) :is(.live-tree.collapsed,.live-viewcube),.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-parameters:not(.live-parameters-embedded)) :is(.live-tree.collapsed,.live-viewcube){display:none}
+.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-sketch-palette:not(.is-collapsed)) :is(.live-tree.collapsed,.live-viewcube),.asa-editor-root[data-mode=fusion] .live-workarea:has(.live-parameters:not(.live-parameters-embedded):not([data-command="part.sketch.create"])) :is(.live-tree.collapsed,.live-viewcube){display:none}
 }

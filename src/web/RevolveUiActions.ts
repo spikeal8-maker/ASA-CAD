@@ -9,6 +9,7 @@ import { closeFusionBox } from './fusion/FusionBox';
 import { closeFusionOffset } from './fusion/FusionOffset';
 import { closeFusionParameters } from './fusion/FusionParametersStore';
 import { fusionMeasurePanel } from './fusion/FusionMeasureState';
+import { useSelectedPartSketchId } from './PartSketchSelection';
 
 export interface RevolveWorkspaceView {
   part: Readonly<CadPartDocument> | null;
@@ -40,6 +41,7 @@ export function useRevolveUiCatalog(workspace: RevolveWorkspaceView, editorMode:
     () => getFusionRevolveStateFor(workspace.part ?? null),
     () => getFusionRevolveStateFor(workspace.part ?? null),
   );
+  useSelectedPartSketchId(workspace.part);
   const addReason = revolveActionReason(workspace, editorMode, false, state.open);
   const cutReason = revolveActionReason(workspace, editorMode, true, state.open);
   const open = (operation: FusionRevolveOperation) => {

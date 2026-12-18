@@ -13,6 +13,7 @@ import { useFusionMeasureEdgeAreaCatalog } from './fusion/useFusionMeasureEdgeAr
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
 import { useRevolveUiCatalog } from './RevolveUiActions';
+import { clearPartSketchSelection } from './PartSketchSelection';
 import type { PartCadUiActionCatalogOptions, PartSketchWorkspace, ResultExecutor } from './PartCadUiActionCatalogTypes';
 export type { PartCadUiActionCatalogOptions } from './PartCadUiActionCatalogTypes';
 
@@ -72,7 +73,10 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     newDocument: async () => { closeBox(); pr(); shut(); dt(); await newDocument(); },
     open: async () => { closeBox(); pr(); shut(); dt(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
-    createSketch: closing(workspace.beginCreateSketch),
+    createSketch: () => {
+      clearPartSketchSelection(workspace.part);
+      return closing(workspace.beginCreateSketch)();
+    },
     line: closing(workspace.beginLine),
     rectangle: closing(workspace.beginRectangle),
     circle: closing(workspace.beginCircle),

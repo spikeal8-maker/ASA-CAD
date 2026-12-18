@@ -46,12 +46,25 @@ export async function createFusionPart(page, name) {
   return submitFusionCreate(page, await openFusionCreateDialog(page), name);
 }
 
+export async function clickFusionPlane(page, plane) {
+  const planeButton = page.locator(`.live-tree [data-plane-id="${plane}"]`);
+  const collapsed = await page.locator('.live-tree').evaluate((node) => node.classList.contains('collapsed'));
+  if (collapsed) {
+    await page.locator('.live-tree > header button[aria-label="Развернуть обозреватель"]').click();
+    await planeButton.waitFor();
+  }
+  await planeButton.click();
+  await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
+  if (collapsed) {
+    const collapse = page.locator('.live-tree > header button[aria-label="Свернуть обозреватель"]');
+    if (await collapse.isVisible()) await collapse.click();
+  }
+}
+
 export async function createFusionXYSketch(page) {
   await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
-  const panel = page.locator('.live-parameters[data-command="part.sketch.create"]');
-  await panel.waitFor();
-  await panel.getByRole('combobox', { name: 'Плоскость эскиза' }).selectOption('XY');
-  await panel.locator('.live-commit').click();
+  await page.locator('.live-parameters[data-command="part.sketch.create"]').waitFor();
+  await clickFusionPlane(page, 'XY');
   await page.locator('.cad-app[data-sketch-count="1"]').waitFor();
   const handle = await page.waitForFunction(() => document.querySelector('.cad-app')?.getAttribute('data-active-sketch-id'));
   const activeSketchId = await handle.jsonValue();

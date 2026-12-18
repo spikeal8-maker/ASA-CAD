@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { clickFusionPlane } from './FusionBrowserHarness.mjs';
 
 // FUS/SCENE01 shared browser helpers: real camera oracles, sketch creation,
 // projected geometry checks and the live navigation pass. Every check reads the
@@ -78,8 +79,8 @@ export function project(st, pts) {
 
 export async function makeSketch(page, plane) {
   await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
-  await page.locator(SKP).getByLabel('Плоскость эскиза').selectOption(plane);
-  await page.locator(SKP).locator('.live-commit').click();
+  await page.locator(SKP).waitFor();
+  await clickFusionPlane(page, plane);
   await page.locator(`${STAGE}[data-sketch-support="${plane}"]`).waitFor();
   return aligned(page);
 }

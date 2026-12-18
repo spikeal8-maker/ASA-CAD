@@ -5,6 +5,7 @@ import { PartModelStage } from './PartModelStage';
 import { SketchReadOnlyStage } from './SketchReadOnlyStage';
 import { useEditorMode } from './EditorMode';
 import { FusionReadOnlySketchStage } from './fusion/FusionReadOnlySketchStage';
+import { resolveSelectedPartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 
 type PartModelStageProps = React.ComponentProps<typeof PartModelStage>;
 export type SketchCoincidentCommit = (a: CadSketchCommandReference, b: CadSketchCommandReference) => Promise<boolean>;
@@ -47,26 +48,53 @@ export function CoincidentPartStage(
     equalCommit, symmetryCommit, pointOnCurveCommit, angularPair, ...stageProps
   } = props;
   const editorMode = useEditorMode();
-  const readOnlySketch = stageProps.activeWorkspace !== 'sketch'
-    && !stageProps.renderModel
-    && stageProps.document.bodies.length === 0
-    && !stageProps.fixtureError
-    ? stageProps.document.sketches[stageProps.document.sketches.length - 1] ?? null
-    : null;
-  const ReadOnlyStage = editorMode === 'fusion' ? FusionReadOnlySketchStage : SketchReadOnlyStage;
+  const selectedSketchId = useSelectedPartSketchId(stageProps.document);
+  const selectedSketch = selectedSketchId ? resolveSelectedPartSketch(stageProps.document) : null;
+  const fusion = editorMode === 'fusion';
+  // Fusion shows a finished Sketch selected in the tree next to an existing
+  // model, not only on an empty Part. KOMPAS keeps its legacy latest-Sketch
+  // read-only fallback unchanged.
+  const readOnlySketch = fusion
+    ? (stageProps.activeWorkspace !== 'sketch' && !stageProps.fixtureError ? selectedSketch : null)
+      ?? (stageProps.activeWorkspace !== 'sketch'
+        && !stageProps.renderModel
+        && stageProps.document.bodies.length === 0
+        && !stageProps.fixtureError
+        ? stageProps.document.sketches[stageProps.document.sketches.length - 1] ?? null
+        : null)
+    : stageProps.activeWorkspace !== 'sketch'
+      && !stageProps.renderModel
+      && stageProps.document.bodies.length === 0
+      && !stageProps.fixtureError
+      ? stageProps.document.sketches[stageProps.document.sketches.length - 1] ?? null
+      : null;
   const stage = readOnlySketch
-    ? <ReadOnlyStage
-        document={stageProps.document}
-        sketch={readOnlySketch}
-        revisionToken={stageProps.revisionToken}
-        viewCommand={stageProps.viewCommand}
-        selectionMode={stageProps.selectionMode}
-        onPick={stageProps.onPick}
-        selectedBodyId={stageProps.selectedBodyId}
-        onBodySelect={stageProps.onBodySelect}
-        selectedPlane={stageProps.selectedPlane}
-        onPlaneSelect={stageProps.onPlaneSelect}
-      />
+    ? fusion
+      ? <FusionReadOnlySketchStage
+          document={stageProps.document}
+          sketch={readOnlySketch}
+          revisionToken={stageProps.revisionToken}
+          renderModel={selectedSketch ? stageProps.renderModel : null}
+          viewCommand={stageProps.viewCommand}
+          selectionMode={stageProps.selectionMode}
+          onPick={stageProps.onPick}
+          selectedBodyId={stageProps.selectedBodyId}
+          onBodySelect={stageProps.onBodySelect}
+          selectedPlane={stageProps.selectedPlane}
+          onPlaneSelect={stageProps.onPlaneSelect}
+        />
+      : <SketchReadOnlyStage
+          document={stageProps.document}
+          sketch={readOnlySketch}
+          revisionToken={stageProps.revisionToken}
+          viewCommand={stageProps.viewCommand}
+          selectionMode={stageProps.selectionMode}
+          onPick={stageProps.onPick}
+          selectedBodyId={stageProps.selectedBodyId}
+          onBodySelect={stageProps.onBodySelect}
+          selectedPlane={stageProps.selectedPlane}
+          onPlaneSelect={stageProps.onPlaneSelect}
+        />
     : <PartModelStage {...stageProps} />;
   return (
     <CoincidentCommitContext.Provider value={commit}>
