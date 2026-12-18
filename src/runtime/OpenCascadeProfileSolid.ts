@@ -31,19 +31,25 @@ export function profilePrism(
   return solid;
 }
 
-function loopPrism(oc: any, loop: Readonly<CadProfileLoop>, frame: Readonly<CadSketchPlaneFrame>, start: number, length: number): any {
+/** Planar face from one validated Sketch loop on its workplane frame. */
+export function profileLoopFace(oc: any, loop: Readonly<CadProfileLoop>, frame: Readonly<CadSketchPlaneFrame>): any {
   const wire = loopWire(oc, loop, frame);
   const faceMaker = new oc.BRepBuilderAPI_MakeFace_15(wire, true);
   if (!faceMaker.IsDone()) throw new Error('OpenCascade could not build a face from the profile contour');
-  let face = faceMaker.Shape();
+  const face = faceMaker.Shape();
+  faceMaker.delete?.();
+  wire.delete?.();
+  return face;
+}
+
+function loopPrism(oc: any, loop: Readonly<CadProfileLoop>, frame: Readonly<CadSketchPlaneFrame>, start: number, length: number): any {
+  let face = profileLoopFace(oc, loop, frame);
   const [nx, ny, nz] = frame.normal;
   if (Math.abs(start) > 1e-12) face = translate(oc, face, nx * start, ny * start, nz * start);
   const vector = new oc.gp_Vec_4(nx * length, ny * length, nz * length);
   const prism = new oc.BRepPrimAPI_MakePrism_1(face, vector, false, true);
   const result = prism.Shape();
   vector.delete?.();
-  faceMaker.delete?.();
-  wire.delete?.();
   return result;
 }
 

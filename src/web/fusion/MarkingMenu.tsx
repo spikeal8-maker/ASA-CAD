@@ -6,26 +6,14 @@ import {holeWizard} from './HoleWizard';
 import {requestSketchView,setSketchPanMode} from './sketchView';
 import {contextualDimension} from './sketchCommands';
 import {liveLineInteraction} from './LiveLineInteraction';
+import {ContextGlyph} from './MarkingMenuGlyph';
+import type {ContextGlyphName} from './MarkingMenuGlyph';
+import {lineMenuState} from './MarkingMenuLine';
 
 type Props={x:number;y:number;workspace?:'solid'|'sketch';selectionContext?:boolean;activeCommand?:string|null;commit:()=>void|Promise<unknown>;cancel:()=>void;close:()=>void};
 type Slot={label:string;id?:string;native?:string;callback?:()=>void;enabled?:boolean;icon:string;submenu?:boolean;contextGlyph?:ContextGlyphName};
-type ContextGlyphName='ok'|'cancel'|'orbit'|'orbit-center'|'orbit-reset'|'configuration'|'selection-set'|'fixed'|'delete-coincident'|'blank';
 
-function ContextGlyph({name}:{name:ContextGlyphName}){
- return <svg className="sketch-context-icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-  {name==='ok'&&<path d="m2 9 4 4L16 3" fill="none" stroke="#6e9b59" strokeWidth="3" strokeLinejoin="round"/>}
-  {name==='cancel'&&<path d="m3 3 12 12M15 3 3 15" fill="none" stroke="#e86464" strokeWidth="2.5"/>}
-  {name==='orbit'&&<><ellipse cx="9" cy="9" rx="7" ry="3" fill="none" stroke="#7a8c91"/><path d="M9 2v14" stroke="#4d8da8"/><path d="m7 3 2-2 2 2" fill="none" stroke="#7a8c91"/></>}
-  {name==='orbit-center'&&<><circle cx="9" cy="9" r="6" fill="#e5ece6" stroke="#9faa9e"/><circle cx="9" cy="9" r="3" fill="#82bf91"/></>}
-  {name==='orbit-reset'&&<><circle cx="5" cy="12" r="4" fill="#88c79a"/><path d="M7 7h9M7 7l4-4M7 7l4 4" fill="none" stroke="#8d9694" strokeWidth="1.5"/></>}
-  {name==='configuration'&&<><path d="M3 5h7v9H3ZM9 2h6v9H9Z" fill="#f4f6f7" stroke="#a4afb2"/><path d="m1 1 15 15" stroke="#d48f8f"/></>}
-  {name==='selection-set'&&<><path d="M2 6h11v10H2Z" fill="#accb9f" stroke="#6f9673"/><path d="M5 3h10v10H5Z" fill="#f5f5e4" stroke="#7f9a79"/><path d="M13 1v5m-2-2h5" stroke="#d39a45" strokeWidth="1.5"/></>}
-  {name==='fixed'&&<><rect x="4" y="7" width="10" height="9" rx=".5" fill="#f9d1d1" stroke="#df5c5c"/><path d="M6 7V4a3 3 0 0 1 6 0v3M9 10v3" fill="none" stroke="#df5c5c" strokeWidth="1.2"/></>}
-  {name==='delete-coincident'&&<><path d="M2 2v14h14" fill="none" stroke="#888" strokeDasharray="2 2"/><path d="m5 3 9 10m0-10L5 13" fill="none" stroke="#d31818" strokeWidth="2"/></>}
- </svg>;
-}
-
-/** The radial and list delegate to the same product actions as the ribbon. */
+/** Radial and list menus share the ribbon product actions. */
 export function MarkingMenu(p:Props){
  const [sketch,setSketch]=useState(false),[commandsOpen,setCommandsOpen]=useState(false);
  const ref=useRef<HTMLDivElement>(null);
@@ -35,10 +23,11 @@ export function MarkingMenu(p:Props){
  const [menuScale,setMenuScale]=useState(1);
  const choose=(fn:()=>void)=>{fn();p.close();};
  const last=lastAction(),lastLabel=last?action(last)?.label:null;
+ const line=lineMenuState(p.activeCommand);
  const root:Slot[]=[
   {label:lastLabel?'Повторить: '+lastLabel:'Повторить',callback:p.activeCommand==='sketch.line'?()=>liveLineInteraction.finishChain():repeat,enabled:!!last&&!!action(last)?.enabled,icon:editingSketch&&last?last:'system.redo'},
   {label:'Нажать/Вытянуть',native:'FusionPressPullCommand',icon:'FusionPressPullCommand'},
-  {label:p.activeCommand==='sketch.line'?'ОК':editingSketch?'Вернуть':'Повторить действие',id:p.activeCommand==='sketch.line'?undefined:'system.redo',callback:p.activeCommand==='sketch.line'?()=>{void p.commit();}:undefined,enabled:p.activeCommand==='sketch.line'?true:undefined,contextGlyph:p.activeCommand==='sketch.line'?'ok':undefined,icon:'system.redo'},
+  {label:p.activeCommand==='sketch.line'?'ОК':editingSketch?'Вернуть':'Повторить действие',id:p.activeCommand==='sketch.line'?undefined:'system.redo',callback:p.activeCommand==='sketch.line'?()=>{void p.commit();}:undefined,enabled:p.activeCommand==='sketch.line'?line.okEnabled:undefined,contextGlyph:p.activeCommand==='sketch.line'?'ok':undefined,icon:'system.redo'},
   {label:'Отверстие',native:'FusionHoleCommand',icon:'FusionHoleCommand'},
   {label:'Эскиз',callback:()=>setSketch(true),enabled:true,icon:'SketchCreate',submenu:true},
   {label:'Переместить/Копировать',native:'FusionMoveCommand',icon:'FusionMoveCommand'},
@@ -46,16 +35,7 @@ export function MarkingMenu(p:Props){
   {label:'Удалить',id:'sketch.entity.delete',icon:'sketch.entity.delete'},
  ];
  const dimension=editingSketch?contextualDimension(id=>action(id)!):null;
- const sketchSlots:Slot[]=[
-  {label:'Завершить эскиз',id:'sketch.finish',icon:'sketch.finish'},
-  {label:'Прямоугольник',id:'sketch.rectangle',icon:'sketch.rectangle'},
-  {label:editingSketch?'Сплайн по точкам':'Сплайн',icon:editingSketch?'sketch.native.DrawSpline':'sketch.line',enabled:false},
-  {label:'Проецировать',icon:editingSketch?'sketch.native.ProjectNewCmd':'SketchCreate',enabled:false},
-  {label:'Отрезок',id:'sketch.line',icon:'sketch.line'},
-  {label:'Смещение',icon:editingSketch?'sketch.native.Offset':'sketch.line',enabled:false},
-  {label:'Размер эскиза',id:dimension?.id??'dimension.linear',icon:'dimension.linear'},
-  {label:editingSketch?'Окружность по центру':'Окружность',id:'sketch.circle',icon:'sketch.circle'},
- ];
+ const sketchSlots:Slot[]=[{label:'Завершить эскиз',id:'sketch.finish',icon:'sketch.finish'},{label:'Прямоугольник',id:'sketch.rectangle',icon:'sketch.rectangle'},{label:editingSketch?'Сплайн по точкам':'Сплайн',icon:editingSketch?'sketch.native.DrawSpline':'sketch.line',enabled:false},{label:'Проецировать',icon:editingSketch?'sketch.native.ProjectNewCmd':'SketchCreate',enabled:false},{label:'Отрезок',id:'sketch.line',icon:'sketch.line'},{label:'Смещение',id:'sketch.offset',icon:editingSketch?'sketch.native.Offset':'sketch.line'},{label:'Скругление',id:'sketch.fillet',icon:'FilletSketchCmd'},{label:'Размер эскиза',id:dimension?.id??'dimension.linear',icon:'dimension.linear'},{label:editingSketch?'Окружность по центру':'Окружность',id:'sketch.circle',icon:'sketch.circle'}];
  const resolve=(slot:Slot)=>slot.id?action(slot.id):slot.native?forNative(slot.native):null;
  const enabled=(slot:Slot)=>slot.enabled??(slot.native==='FusionHoleCommand'?holeWizard.snapshot().eligible&&holeWizard.snapshot().stage==='idle':!!resolve(slot)?.enabled);
  const execute=(slot:Slot)=>{
@@ -64,9 +44,7 @@ export function MarkingMenu(p:Props){
   if(slot.native==='FusionHoleCommand'){choose(()=>{holeWizard.start();});return;}
   choose(()=>slot.callback?slot.callback():run(resolve(slot)!.id));
  };
- const legacyPositions=[[0,-102],[105,-66],[127,-29],[108,8],[0,44],[-112,8],[-133,-29],[-107,-66]];
- const nativePositions=[[0,-68],[80,-32],[91,0],[80,32],[0,68],[-84,32],[-91,0],[-68,-32]];
- const nativeSketchPositions=[[0,0],[102,36],[119,68],[73,100],[0,136],[-67,100],[-125,68],[-114,36]];
+ const legacyPositions=[[0,-102],[105,-66],[127,-29],[108,8],[0,44],[-112,8],[-133,-29],[-107,-66],[72,-110]],nativePositions=[[0,-68],[80,-32],[91,0],[80,32],[0,68],[-84,32],[-91,0],[-68,-32]],nativeSketchPositions=[[0,0],[102,36],[119,68],[73,100],[0,136],[-67,100],[-125,68],[-114,36],[150,8]];
  const positions=editingSketch?(sketch?nativeSketchPositions:nativePositions):legacyPositions;
  const origin=editingSketch?sketchOrigin:{left:Math.max(195,Math.min(innerWidth-195,p.x)),top:Math.max(240,Math.min(innerHeight-445,p.y))};
  const listTop=editingSketch?89:68;
@@ -102,14 +80,7 @@ export function MarkingMenu(p:Props){
  const commandSection=<>
   <button type="button" role="menuitem" className="sketch-context-section" data-context-section="sketch-commands" aria-expanded={commandsOpen} aria-controls="sketch-context-commands" title="Дополнительные команды ASA-CAD" onClick={()=>setCommandsOpen(value=>!value)}><span className="marking-symbol" aria-hidden="true">{commandsOpen?'▾':'▸'}</span><span>Команды эскиза</span><small>ASA-CAD</small></button>
   {commandsOpen&&<div role="group" id="sketch-context-commands" aria-label="Команды эскиза" data-context-authored="true">
-   {normal('Удалить выбранный элемент','sketch.entity.delete')}
-   {normal('Вспомогательная геометрия','sketch.construction')}
-   {normal('Горизонтальность','constraint.horizontal')}
-   {normal('Вертикальность','constraint.vertical')}
-   {normal('Зафиксировать','constraint.fixed')}<hr/>
-   {normal('Линейный размер','dimension.linear')}
-   {normal('Диаметр','dimension.diameter')}
-   {normal('Радиус','dimension.radius')}<hr/>
+   {normal('Удалить выбранный элемент','sketch.entity.delete')}{normal('Вспомогательная геометрия','sketch.construction')}{normal('Горизонтальность','constraint.horizontal')}{normal('Вертикальность','constraint.vertical')}{normal('Зафиксировать','constraint.fixed')}<hr/>{normal('Линейный размер','dimension.linear')}{normal('Диаметр','dimension.diameter')}{normal('Радиус','dimension.radius')}<hr/>
    <button type="button" role="menuitem" onClick={()=>choose(()=>setSketchPanMode(true))}><span className="marking-symbol" aria-hidden="true">✥</span><span>Панорамирование</span></button>
    <button type="button" role="menuitem" onClick={()=>choose(()=>{requestSketchView('zoom-in');})}><span className="marking-symbol" aria-hidden="true">⌕+</span><span>Приблизить</span></button>
    <button type="button" role="menuitem" onClick={()=>choose(()=>{requestSketchView('zoom-out');})}><span className="marking-symbol" aria-hidden="true">⌕−</span><span>Отдалить</span></button>
@@ -117,7 +88,7 @@ export function MarkingMenu(p:Props){
   </div>}
  </>;
  const sketchList=<>
-  <button type="button" role="menuitem" disabled={!p.activeCommand} title={!p.activeCommand?'Нет активной команды для подтверждения.':'Подтвердить текущую команду'} onClick={()=>{p.close();void p.commit();}}><ContextGlyph name="ok"/><span>ОК</span><small>Enter</small></button>
+  <button type="button" role="menuitem" disabled={!p.activeCommand||!line.okEnabled} title={!p.activeCommand?'Нет активной команды для подтверждения.':line.line&&!line.okEnabled?line.okReason:'Подтвердить текущую команду'} onClick={()=>{p.close();void p.commit();}}><ContextGlyph name="ok"/><span>ОК</span><small>Enter</small></button>
   <button type="button" role="menuitem" onClick={()=>choose(p.cancel)}><ContextGlyph name="cancel"/><span>Отмена</span><small>Esc</small></button>
   {!p.selectionContext&&<>
    {sketchUnsupported('Ограниченная орбита','orbit','orbit',undefined,'Вращение во время редактирования эскиза требует общего моста 3D-камеры и выбора.')}
@@ -147,7 +118,7 @@ export function MarkingMenu(p:Props){
    }
   }}>
   <div className="marking-center" aria-hidden="true"/>
-  {(sketch?sketchSlots:root).map((slot,index)=><button key={(sketch?'sketch-':'root-')+index} type="button" role="menuitem" className="marking-slot" aria-label={slot.label} data-marking-slot={index} aria-haspopup={slot.submenu?'menu':undefined} disabled={!enabled(slot)} title={!enabled(slot)?slot.native==='FusionHoleCommand'?holeWizard.snapshot().disabledReason:reason(resolve(slot)):slot.label} style={{left:positions[index][0],top:positions[index][1]}}
+  {(sketch?sketchSlots:root).map((slot,index)=><button key={(sketch?'sketch-':'root-')+index} type="button" role="menuitem" className="marking-slot" aria-label={slot.label} data-marking-slot={index} aria-haspopup={slot.submenu?'menu':undefined} disabled={!enabled(slot)} title={!enabled(slot)?slot.native==='FusionHoleCommand'?holeWizard.snapshot().disabledReason:slot.contextGlyph==='ok'&&line.line&&!line.okEnabled?line.okReason:reason(resolve(slot)):slot.label} style={{left:positions[index][0],top:positions[index][1]}}
    onMouseEnter={()=>{if(editingSketch&&slot.submenu&&enabled(slot))setSketch(true);}} onClick={()=>execute(slot)}>{slot.contextGlyph?<ContextGlyph name={slot.contextGlyph}/>:<LiveIcon id={slot.icon} size={17}/>}<span>{slot.label}</span>{slot.submenu&&<b>▾</b>}</button>)}
   {editingSketch&&sketch?<>
    <button type="button" className="sketch-marking-home" role="menuitem" aria-label="Основное контекстное меню" data-context-back="root" title="Основное меню" onClick={()=>{setSketch(false);setCommandsOpen(false);}}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m3 10 7-7 7 7h-4v7H7v-7Z" fill="#303030"/></svg></button>
@@ -160,7 +131,7 @@ export function MarkingMenu(p:Props){
     <button type="button" role="menuitem" onClick={()=>choose(()=>navigation.setMode('pan'))}><span className="marking-symbol" aria-hidden="true">✥</span><span>Панорамирование</span></button>
     <button type="button" role="menuitem" onClick={()=>choose(()=>navigation.setMode('zoom'))}><span className="marking-symbol" aria-hidden="true">⌕</span><span>Масштабирование</span></button>
     <button type="button" role="menuitem" title="Орбита" onClick={()=>choose(()=>navigation.setMode('orbit'))}><span className="marking-symbol" aria-hidden="true">⟳</span><span>Орбита</span></button>
-    {unsupported('Задать центр орбиты')}{unsupported('Сбросить центр орбиты')}<hr/>{unsupported('Переключить конфигурацию')}{unsupported('Удалить из модели')}{unsupported('Показать все объекты')}{unsupported('Отменить изоляцию')}<hr/>{normal('Создать эскиз','part.sketch.create')}{normal('Выдавливание','part.extrude')}{normal('Вырезать выдавливанием','part.cutExtrude')}{normal('Скругление','part.fillet')}{normal('Вписать модель','view.fit')}
+    {unsupported('Задать центр орбиты')}{unsupported('Сбросить центр орбиты')}<hr/>{unsupported('Переключить конфигурацию')}{unsupported('Удалить из модели')}{unsupported('Показать все объекты')}{unsupported('Отменить изоляцию')}<hr/>{normal('Создать эскиз','part.sketch.create')}{normal('Выдавливание','part.extrude')}{normal('Вырезать выдавливанием','part.cutExtrude')}{normal('Скругление','part.fillet')}{normal('Фаска','part.chamfer')}{normal('Оболочка','part.shell')}{normal('Длина ребра','part.measureEdge')}{normal('Площадь','part.measureArea')}{normal('Вписать модель','view.fit')}
    </>}
   </div>}
  </div>;

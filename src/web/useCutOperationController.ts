@@ -1,13 +1,26 @@
+import type { CadCommandMap } from '../contracts/commands';
+import type { CadViewportPick } from '../contracts/render';
 import { cutAvailability } from './PartFeatureAvailability';
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
+import { cutExtrudeOptionStore, cutExtrudeValidation, useCutExtrudeOptions } from './CutExtrudeOptions';
+import { holeWizard } from './fusion/HoleWizard';
 import type { ExtrudeOperationControllerOptions } from './useExtrudeOperationController';
+import type { PartSketchSelectionMode } from './PartSketchWorkspaceTypes';
+import { usePartChamferController } from './usePartChamferController';
+import { usePartMeasureController } from './usePartMeasureController';
 
 interface CutOperationOptions extends ExtrudeOperationControllerOptions {
   rebuild(progress: string, failure: string, done: string): Promise<void>;
+  selectedPick: CadViewportPick | null;
+  renderModelAvailable: boolean;
+  beginPartSelection(mode: PartSketchSelectionMode): void;
 }
 
 /** Cut shares the same current solved-profile admission at render, begin and commit. */
 export function useCutOperationController(options: CutOperationOptions) {
+  usePartChamferController(options);
+  usePartMeasureController(options);
+  const cutOptions = useCutExtrudeOptions(options.profile);
   function inspect() {
     const part = partDocument(options.app.getDocument());
     const sketch = findSketch(part, options.sketch?.id ?? null);
@@ -21,10 +34,11 @@ export function useCutOperationController(options: CutOperationOptions) {
       options.setNotice(check.reason ?? 'Вырез недоступен');
       return;
     }
+    cutExtrudeOptionStore(options.profile).reset();
     options.setActiveCommand('part.cutExtrude');
     options.setPanel('parameters');
     options.clearTransientSelection();
-    options.setNotice('Вырез будет выполнен сквозь всё тело');
+    options.setNotice('Настройте вырез: «Через всё» или «На глубину»');
   }
 
   async function commit() {
@@ -33,15 +47,47 @@ export function useCutOperationController(options: CutOperationOptions) {
       options.setNotice(availability.reason ?? 'Вырез недоступен');
       return;
     }
-    const feature = await options.app.execute({
-      id: 'feature.cutExtrude',
-      payload: { sketchId: sketch.id, end: 'through-all' },
-    });
-    if (!feature.ok) {
-      options.setNotice(feature.error?.message ?? 'Не удалось создать вырез');
+    const selected = cutOptions.store.getSnapshot();
+    const invalid = cutExtrudeValidation(selected.end, selected.distance) ?? selected.error;
+    if (invalid) {
+      options.setNotice(invalid);
       return;
     }
-    await options.rebuild('Перестроение сквозного выреза…', 'Ошибка перестроения выреза', 'Сквозной вырез построен локально');
+    const blind = selected.end === 'blind';
+    const originPlane = sketch.support === 'XY' || sketch.support === 'XZ' || sketch.support === 'YZ';
+    const anchor: 'profile' | 'support' = originPlane ? 'profile' : 'support';
+    let hole: CadCommandMap['feature.cutExtrude']['hole'];
+    try {
+      hole = holeWizard.cutModifier(sketch, blind ? selected.distance : undefined) ?? undefined;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      options.setNotice(message);
+      cutExtrudeOptionStore(options.profile).set({ error: message });
+      return;
+    }
+    const payload: CadCommandMap['feature.cutExtrude'] = blind
+      ? { sketchId: sketch.id, end: 'blind', distance: selected.distance, anchor, ...(hole ? { hole } : {}) }
+      : { sketchId: sketch.id, end: 'through-all', ...(hole ? { anchor, hole } : {}) };
+    const feature = await options.app.execute({ id: 'feature.cutExtrude', payload });
+    if (!feature.ok) {
+      const message = feature.error?.message ?? 'Не удалось построить вырезание';
+      options.setNotice(message);
+      cutExtrudeOptionStore(options.profile).set({ error: message });
+      return;
+    }
+    await (blind
+      ? options.rebuild('Перестроение выреза на глубину…', 'Ошибка перестроения выреза', 'Глухой вырез построен локально')
+      : options.rebuild('Перестроение сквозного выреза…', 'Ошибка перестроения выреза', 'Сквозной вырез построен локально'));
+    if (options.app.getState().recompute.status === 'error') {
+      const message = options.app.getState().recompute.message ?? 'Ошибка перестроения выреза';
+      const discard = options.app.discardLastChange;
+      const rolled = discard ? await discard.call(options.app) : await options.app.undo();
+      const error = rolled.ok && rolled.changed
+        ? message
+        : `${message}; откат не выполнен: ${rolled.error?.message ?? 'неизвестная ошибка'}`;
+      options.setNotice(error);
+      cutExtrudeOptionStore(options.profile).set({ error });
+    }
   }
 
   return { canStart: current.enabled, disabledReason: current.reason, begin, commit };

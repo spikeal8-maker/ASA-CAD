@@ -1,8 +1,9 @@
-// A05 v2: one readiness predicate for all shared sketch mutation callbacks.
-// Fusion Sketch requires a current matching camera registration (fail closed);
-// non-Fusion (KOMPAS) passes through unchanged. Rejection is notice-only: no
-// draft loss, no history, no document revision change.
+// A05 v2: one readiness predicate for shared sketch mutations (Fusion fails closed
+// without a matching camera; rejection is notice-only, no draft/history loss).
 import { isSketchMutationReady } from './SketchMutationReadiness';
+import { commitRegisteredFusionRectangle } from './fusion/fusionRectangleCommit';
+import { commitFusionChamfer, resetFusionChamferCommand } from './fusion/FusionChamferState';
+import { resetFusionMeasureCommand } from './fusion/FusionMeasureEdgeArea';
 import type { CadDocumentKind } from '../contracts/document';
 import type { CadWorkspacePanel, Workspace } from './PartSketchWorkspaceTypes';
 
@@ -49,8 +50,7 @@ function gateKeys(gate: SketchMutationGate, source: Record<string, unknown>, key
 
 type CommandResult = boolean | void | Promise<boolean | void>;
 
-// An existing tree dimension is addressed by ID. In solid mode its numeric
-// value needs no pointer mapping. Sketch input and creation still need a camera.
+// Tree dimensions are addressed by ID; solid value edits need no camera mapping.
 function editDimension<R>(gate: SketchMutationGate, commit: () => R): R | void {
   if (!gate.solidDimensionEdit && !gate.isReady()) return gate.reject();
   return commit();
@@ -70,6 +70,7 @@ export interface ActiveCommandContext {
   commitExtrude(): CommandResult;
   commitCut(): CommandResult;
   commitFillet(): CommandResult;
+  commitChamfer?(): CommandResult;
   dimensionCreationMode: string | null;
   commitDimensionCreation(): CommandResult;
   commitDimensionEdit(): CommandResult;
@@ -85,11 +86,15 @@ export async function dispatchCmd(gate: SketchMutationGate, ctx: ActiveCommandCo
   if (ctx.activeCommand === 'sketch.line') return sketch(() => ctx.commitLinePreview());
   if (ctx.activeCommand === 'sketch.arc') return sketch(() => ctx.commitArcPreview());
   if (ctx.activeCommand === 'part.sketch.create') return ctx.commitCreateSketch();
-  if (ctx.activeCommand === 'sketch.rectangle') return sketch(() => (ctx.hasRectangleDraft ? ctx.commitRectanglePreview() : ctx.commitRectangle()));
+  if (ctx.activeCommand === 'sketch.rectangle') return sketch(() => {
+    const fusion = commitRegisteredFusionRectangle();
+    return fusion !== null ? fusion : (ctx.hasRectangleDraft ? ctx.commitRectanglePreview() : ctx.commitRectangle());
+  });
   if (ctx.activeCommand === 'sketch.circle') return sketch(() => (ctx.hasCircleDraft ? ctx.commitCirclePreview() : ctx.commitCircle()));
   if (ctx.activeCommand === 'part.extrude') return ctx.commitExtrude();
   if (ctx.activeCommand === 'part.cutExtrude') return ctx.commitCut();
   if (ctx.activeCommand === 'part.fillet') return ctx.commitFillet();
+  if (ctx.activeCommand === 'part.chamfer') return ctx.commitChamfer ? ctx.commitChamfer() : commitFusionChamfer();
   if (ctx.dimensionCreationMode) return sketch(() => ctx.commitDimensionCreation());
   if (ctx.activeCommand === 'dimension.edit') return editDimension(gate, () => ctx.commitDimensionEdit());
   return undefined;
@@ -137,6 +142,7 @@ export interface CancelCommandContext {
   cancelDimensionCreation(): void;
   resetActiveTool(command: string | null): void;
   resetExtrude(): void;
+  resetChamfer?(): void;
   clearDimensionEdit(): void;
   clearTransientSelection(): void;
   setActiveCommand(command: string | null): void;
@@ -151,6 +157,8 @@ export function cancelCmd(ctx: CancelCommandContext): void {
   if (ctx.dimensionCreationMode) { ctx.cancelDimensionCreation(); return; }
   ctx.resetActiveTool(ctx.activeCommand);
   if (ctx.activeCommand === 'part.extrude') ctx.resetExtrude();
+  if (ctx.activeCommand === 'part.chamfer') { ctx.resetChamfer?.(); resetFusionChamferCommand(); }
+  if (ctx.activeCommand === 'part.measureEdge' || ctx.activeCommand === 'part.measureArea') resetFusionMeasureCommand();
   const stayInSketch = ctx.activeCommand === 'constraint.coincident' || /^(sketch|constraint)\./.test(ctx.activeCommand ?? '');
   ctx.setActiveCommand(null);
   ctx.clearDimensionEdit();

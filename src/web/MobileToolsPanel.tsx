@@ -11,6 +11,10 @@ const SOLID_TOOLS: readonly MobileToolSpec[] = [
   { id: 'part.extrude', symbol: '▤' },
   { id: 'part.cutExtrude', symbol: '▣' },
   { id: 'part.fillet', symbol: '◜' },
+  { id: 'part.chamfer', symbol: '◺' },
+  { id: 'part.measureEdge', symbol: '⟷' },
+  { id: 'part.measureArea', symbol: '▧' },
+  { id: 'part.shell', symbol: '▢' },
   { id: 'system.rebuild', symbol: '↻' },
 ];
 
@@ -19,6 +23,7 @@ const SKETCH_TOOLS: readonly MobileToolSpec[] = [
   { id: 'sketch.rectangle', symbol: '▭' },
   { id: 'sketch.circle', symbol: '○' },
   { id: 'sketch.arc', symbol: '⌒' },
+  { id: 'sketch.fillet', symbol: '◜' },
   { id: 'sketch.construction', symbol: '⋯' },
   { id: 'constraint.horizontal', symbol: '—' },
   { id: 'constraint.vertical', symbol: '|' },

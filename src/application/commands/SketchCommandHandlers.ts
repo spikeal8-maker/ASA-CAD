@@ -10,6 +10,10 @@ import {
   sketchGeometryCommandHandlers,
 } from './SketchGeometryCommandHandlers';
 import {
+  SKETCH_OFFSET_COMMAND_IDS,
+  sketchOffsetCommandHandlers,
+} from './SketchOffsetCommand';
+import {
   SKETCH_EDIT_COMMAND_IDS,
   sketchEditCommandHandlers,
 } from './SketchEditCommandHandlers';
@@ -21,10 +25,21 @@ import {
   SKETCH_DIMENSION_COMMAND_IDS,
   sketchDimensionCommandHandlers,
 } from './SketchDimensionCommandHandlers';
+import {
+  SKETCH_TRIM_EXTEND_COMMAND_IDS,
+  sketchTrimExtendCommandHandlers,
+} from './SketchTrimExtendCommandHandlers';
+import {
+  SKETCH_FILLET_COMMAND_IDS,
+  sketchFilletCommandHandlers,
+} from './SketchFilletCommand';
 
 export const SKETCH_GROWTH_COMMAND_IDS = [
   ...SKETCH_GEOMETRY_COMMAND_IDS,
+  ...SKETCH_OFFSET_COMMAND_IDS,
   ...SKETCH_EDIT_COMMAND_IDS,
+  ...SKETCH_TRIM_EXTEND_COMMAND_IDS,
+  ...SKETCH_FILLET_COMMAND_IDS,
   ...SKETCH_CONSTRAINT_COMMAND_IDS,
   ...SKETCH_DIMENSION_COMMAND_IDS,
 ] as const satisfies readonly CadCommandId[];
@@ -54,11 +69,21 @@ export function getSketchGrowthCommandAvailability(
     case 'sketch.arc':
       return sketchGeometryCommandHandlers[id].availability(part);
 
+    case 'sketch.offset':
+      return sketchOffsetCommandHandlers[id].availability(part);
+
     case 'sketch.entity.delete':
     case 'sketch.entity.translate':
     case 'sketch.construction':
     case 'sketch.finish':
       return sketchEditCommandHandlers[id].availability(part);
+
+    case 'sketch.trim':
+    case 'sketch.extend':
+      return sketchTrimExtendCommandHandlers[id].availability(part);
+
+    case 'sketch.fillet':
+      return sketchFilletCommandHandlers[id].availability(part);
 
     case 'constraint.coincident':
     case 'constraint.horizontal':
@@ -100,6 +125,9 @@ export function applySketchGrowthCommand(
     case 'sketch.arc':
       return sketchGeometryCommandHandlers['sketch.arc'].execute(part, command);
 
+    case 'sketch.offset':
+      return sketchOffsetCommandHandlers['sketch.offset'].execute(part, command);
+
     case 'sketch.entity.delete':
       return sketchEditCommandHandlers['sketch.entity.delete'].execute(part, command);
     case 'sketch.entity.translate':
@@ -108,6 +136,14 @@ export function applySketchGrowthCommand(
       return sketchEditCommandHandlers['sketch.construction'].execute(part, command);
     case 'sketch.finish':
       return sketchEditCommandHandlers['sketch.finish'].execute(part, command);
+
+    case 'sketch.trim':
+      return sketchTrimExtendCommandHandlers['sketch.trim'].execute(part, command);
+    case 'sketch.extend':
+      return sketchTrimExtendCommandHandlers['sketch.extend'].execute(part, command);
+
+    case 'sketch.fillet':
+      return sketchFilletCommandHandlers['sketch.fillet'].execute(part, command);
 
     case 'constraint.coincident':
       return sketchConstraintCommandHandlers['constraint.coincident'].execute(part, command);

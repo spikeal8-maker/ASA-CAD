@@ -1,8 +1,10 @@
-import type { CadCommandId } from '../../contracts/commands';
+import type { CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadSketch, CadSketchEntity } from '../../contracts/document';
 import type { CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
-import { constrainRectangle } from './SketchConstraintCommandHandlers';
+import { addLineOrientationConstraint, constrainRectangle, validateLineOrientation } from './SketchConstraintCommandHandlers';
+import { addCoincidentConstraint, requireLineEndpointReference } from './SketchCoincidentConstraintOwner';
+import { addLinearDimension, validateLinearDimensionValue } from './SketchDimensionCommandHandlers';
 import {
   ENABLED,
   defineSketchCommandHandler,
@@ -43,13 +45,32 @@ export const sketchGeometryCommandHandlers = {
     availability: requireSketchAvailability,
     execute: (part, command) => {
       const sketch = requireSketch(part, command.payload.sketchId);
+      const { coincidentFrom, coincidentTo, orientation, lengthDimension } = command.payload;
+      // Validate every optional relation before mutating so direct handler callers stay atomic.
+      if (coincidentFrom) requireLineEndpointReference(sketch, coincidentFrom, 'first');
+      if (coincidentTo) requireLineEndpointReference(sketch, coincidentTo, 'second');
+      if (orientation !== undefined) validateLineOrientation(orientation);
+      if (lengthDimension !== undefined) validateLinearDimensionValue(lengthDimension);
       const id = createCadId<CadSketchEntityId>('entity');
       sketch.entities.push({
         id,
         type: 'line',
         data: { from: command.payload.from, to: command.payload.to },
       });
-      return { ok: true, changed: true, createdIds: [id] };
+      const createdIds: NonNullable<CadCommandResult['createdIds']> = [id];
+      if (coincidentFrom) {
+        createdIds.push(...(addCoincidentConstraint(part, sketch.id, [coincidentFrom, { entityId: id, point: 'a' }]).createdIds ?? []));
+      }
+      if (coincidentTo) {
+        createdIds.push(...(addCoincidentConstraint(part, sketch.id, [{ entityId: id, point: 'b' }, coincidentTo]).createdIds ?? []));
+      }
+      if (orientation) {
+        createdIds.push(...(addLineOrientationConstraint(part, sketch.id, orientation, id).createdIds ?? []));
+      }
+      if (lengthDimension !== undefined) {
+        createdIds.push(...(addLinearDimension(part, sketch.id, [id], lengthDimension).createdIds ?? []));
+      }
+      return { ok: true, changed: true, createdIds };
     },
   }),
 

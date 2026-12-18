@@ -1,0 +1,82 @@
+/* Fusion <900px; desktop geometry unchanged. */
+@media(max-width:899px){
+.asa-editor-root[data-mode=fusion] .cad-app.cad-app:has(main.live-workarea[data-workspace]){padding-bottom:0!important;grid-template-rows:92px 132px minmax(0,1fr) 0!important}
+.asa-editor-root[data-mode=fusion] .live-top .live-quickbar{display:grid;grid-template-columns:46px minmax(0,1fr) auto;grid-template-rows:48px 44px;height:92px!important;padding:0 5px;column-gap:5px;row-gap:0;align-items:center}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-brand{grid-area:1/1;display:grid;place-items:center;width:46px;height:44px;padding:0 2px;font-size:9px;white-space:nowrap}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-document{grid-area:1/2;font-size:13px}
+.asa-editor-root[data-mode=fusion] .live-quickbar .part-editor-select{grid-area:1/3;justify-self:end;height:44px;margin:0;padding-inline:3px;font-size:16px;max-width:96px}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons{grid-area:2/1/3/3;display:flex;gap:1px}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons button{flex:none;width:44px;height:44px;padding:0}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-quickbuttons svg{width:22px;height:22px}
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-search{grid-area:2/3;width:clamp(72px,calc(100vw - 248px),140px)!important;height:44px;margin:0;padding:0 8px;font-size:16px;border:1px solid #c9ced1;border-radius:3px;background:#fff}
+.asa-editor-root[data-mode=fusion] .live-top .live-workspace{display:none}
+.asa-editor-root[data-mode=fusion] .live-top.live-top .live-ribbon{height:132px;border-bottom:0}
+.asa-editor-root[data-mode=fusion] .live-top.live-top .live-tabs{flex:0 0 44px;height:44px;align-items:center;gap:2px;padding:0 4px}
+.asa-editor-root[data-mode=fusion] .live-top.live-top .live-tabs button{height:44px;flex:none;padding:0 12px;font-size:12px;border-bottom-width:3px}
+.asa-editor-root[data-mode=fusion] .live-top .live-groups{height:88px;min-height:0;overflow-x:auto;overflow-y:hidden}
+.asa-editor-root[data-mode=fusion] .live-group{padding:0 4px}
+.asa-editor-root[data-mode=fusion] .live-tools{height:44px}
+.asa-editor-root[data-mode=fusion] .live-tool{width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-group-title{height:44px;line-height:40px}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon{height:88px}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-scroll{flex:1 1 auto;min-width:0;height:88px;overflow-x:auto;overflow-y:hidden}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group{height:88px}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group .live-sketch-group-title{height:44px;line-height:40px}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish{width:auto;min-width:88px;height:88px}
+.asa-editor-root[data-mode=fusion] .live-tree{left:4px!important;top:4px!important;width:224px!important;max-width:calc(100vw - 152px)!important;max-height:calc(100% - 160px)!important;background:rgba(255,255,255,.86)!important;border:1px solid #d7dadd!important;border-radius:4px}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace] .live-tree>header{height:44px}
+.asa-editor-root[data-mode=fusion] .live-tree>header button{flex:none;width:44px;height:44px;font-size:16px}
+.asa-editor-root[data-mode=fusion] .live-tree>header span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asa-editor-root[data-mode=fusion] .live-tree .tree-row{min-height:44px!important;font-size:13px!important}
+.asa-editor-root[data-mode=fusion] .live-tree .tree-disclosure{flex:none;width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-viewcube{right:6px;top:8px;width:112px!important}
+.asa-editor-root[data-mode=fusion] .live-viewcube.live-sketch-cube{right:10px;top:16px;width:104px!important;height:110px!important}
+.asa-editor-root[data-mode=fusion] .live-viewcube>button,.asa-editor-root[data-mode=fusion] .live-viewcube .cube-roll button{width:44px;height:44px;font-size:20px}
+.asa-editor-root[data-mode=fusion] .cube-home{top:-8px;left:-6px}
+.asa-editor-root[data-mode=fusion] .cube-roll{flex-direction:column;top:-8px;right:-4px}
+.asa-editor-root[data-mode=fusion] .cube-menu-button{bottom:-12px;right:-4px}
+.asa-editor-root[data-mode=fusion] .cube-adjacent button{width:44px;height:44px;font-size:22px;line-height:40px}
+.asa-editor-root[data-mode=fusion] .cube-adjacent-up{top:12%;left:calc(50% - 22px)}
+.asa-editor-root[data-mode=fusion] .cube-adjacent-down{bottom:6%;left:calc(50% - 22px)}
+.asa-editor-root[data-mode=fusion] .cube-adjacent-left{top:calc(51% - 22px);left:6%}
+.asa-editor-root[data-mode=fusion] .cube-adjacent-right{top:calc(51% - 22px);right:6%}
+.asa-editor-root[data-mode=fusion] .cube-menu{top:calc(100% + 6px);right:0;width:min(280px,calc(100vw - 20px));min-width:0;max-width:none;max-height:55dvh;overflow-y:auto}
+.asa-editor-root[data-mode=fusion] .cube-submenu{position:static;min-width:0;max-width:none;max-height:none;margin-left:12px;overflow:visible}
+.asa-editor-root[data-mode=fusion] .live-menu button{min-height:44px}
+.asa-editor-root[data-mode=fusion] .live-menu.live-sketch-menu .live-sketch-menu-item{min-height:44px;height:44px;line-height:44px}
+.asa-editor-root[data-mode=fusion] .live-navigation>button{flex:none;width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-navigation i{flex:none;height:28px}
+.asa-editor-root[data-mode=fusion] .live-timeline{height:56px;padding:0 6px;gap:2px}
+.asa-editor-root[data-mode=fusion] .live-timeline button,.asa-editor-root[data-mode=fusion] .live-timeline>span{width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace] .live-scene{bottom:56px}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace] .live-navigation{bottom:62px;left:6px;right:6px;max-width:none;transform:none;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.asa-editor-root[data-mode=fusion] .live-navigation::-webkit-scrollbar{display:none}
+.asa-editor-root[data-mode=fusion] .live-navigation .live-nav-menu{position:fixed;right:8px;bottom:166px;width:min(250px,calc(100vw - 16px));z-index:95}
+.asa-editor-root[data-mode=fusion] .live-toast{bottom:112px;max-width:calc(100vw - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asa-editor-root[data-mode=fusion] .live-parameters>header{min-height:44px}
+.asa-editor-root[data-mode=fusion] .live-parameters>header button{width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-parameters>footer button{height:44px;min-width:80px}
+.asa-editor-root[data-mode=fusion] .live-param-row{min-height:44px}
+.asa-editor-root[data-mode=fusion] .live-param-row input,.asa-editor-root[data-mode=fusion] .live-param-row select{height:44px;font-size:16px}
+.asa-editor-root[data-mode=fusion] .live-parameters:not(.live-parameters-embedded){left:8px!important;right:8px!important;top:auto!important;bottom:140px!important;width:auto!important;min-width:0!important;max-width:420px!important;margin-inline:auto;max-height:min(46dvh,calc(100dvh - 294px))!important;border-radius:6px;box-shadow:0 -2px 10px #0002}
+.asa-editor-root[data-mode=fusion] .live-parameters:not(.live-parameters-embedded) .live-param-body{max-height:calc(46dvh - 110px)}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette>header{height:44px;min-height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette>header button,.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette>header .sketch-palette-dock{width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-section-heading{min-height:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-native-row{min-height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-native-row>button,.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-line-buttons>:is(button,label){width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-line-buttons{gap:6px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .live-parameters-embedded>header{height:44px;min-height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .live-parameters-embedded>header>button:first-child{width:44px;height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .live-parameters-embedded>header>button:first-child:after{left:50%!important;top:50%!important;transform:translate(-50%,-50%)}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace=sketch] .live-sketch-palette{top:auto;bottom:140px;left:6px;right:6px;width:auto;max-width:420px;margin-inline:auto;max-height:min(46dvh,calc(100% - 294px));border-radius:6px;box-shadow:0 -2px 10px #0002}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette.is-collapsed{height:44px;max-height:44px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-content{flex:1;min-height:0}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-scroll{flex:1;min-height:0}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-status{height:auto!important;min-height:0!important}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace=sketch] .live-sketch-palette .sketch-palette-native-row{grid-template-columns:minmax(0,1fr) auto}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-content>footer{height:56px;min-height:56px;padding:6px 10px}
+.asa-editor-root[data-mode=fusion] .live-workarea .live-sketch-palette .sketch-palette-content>footer button{height:44px;min-height:44px;width:100%;min-width:0}
+.asa-editor-root[data-mode=fusion] .live-search-results{left:5px!important;right:5px!important;top:96px!important;min-width:0!important}
+.asa-editor-root[data-mode=fusion] ~ .mobile-ui-settings-launcher{display:none!important}
+}

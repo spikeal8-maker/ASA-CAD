@@ -38,7 +38,7 @@ export function sketchLineDimensionLayout(
   // endpoint order is reversed. Vertical text reads from bottom to top.
   if (kind === 'vertical' ? from[1] < to[1]
     : from[0] > to[0] || (from[0] === to[0] && from[1] < to[1])) [from, to] = [to, from];
-  const offset = 54 * unitPerPixel;
+  const offset = 36 * unitPerPixel;
   let a: Point, b: Point;
   if (kind === 'horizontal') {
     const y = Math.max(from[1], to[1]) + offset;
@@ -55,24 +55,28 @@ export function sketchLineDimensionLayout(
   const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
   if (length <= 1e-10) return null;
   const axis: Point = [dx / length, dy / length], normal: Point = [-axis[1], axis[0]];
+  const gap = 4 * unitPerPixel, overshoot = 6 * unitPerPixel;
   const extension = (point: Point, tip: Point): SketchDimensionSegment => {
     const distance = Math.hypot(tip[0] - point[0], tip[1] - point[1]);
+    if (distance <= 1e-10) return { from: point, to: tip };
     const direction: Point = [(tip[0] - point[0]) / distance, (tip[1] - point[1]) / distance];
-    return { from: moved(point, direction, 8 * unitPerPixel), to: moved(tip, direction, 8 * unitPerPixel) };
+    return { from: moved(point, direction, gap), to: moved(tip, direction, overshoot) };
   };
-  const arrowsOutside = length < 24 * unitPerPixel;
+  const arrowsOutside = length < 26 * unitPerPixel;
   const arrow = (tip: Point, sign: number): Point[] => {
     const base = moved(tip, axis, sign * 9 * unitPerPixel);
-    return [tip, moved(base, normal, 2.5 * unitPerPixel), moved(base, normal, -2.5 * unitPerPixel)];
+    return [tip, moved(base, normal, 2.4 * unitPerPixel), moved(base, normal, -2.4 * unitPerPixel)];
   };
+  const rawAngle = Math.atan2(axis[1], axis[0]) * 180 / Math.PI;
+  const angle = rawAngle > 90 ? rawAngle - 180 : rawAngle < -90 ? rawAngle + 180 : rawAngle;
   return {
     kind, measuredFrom: from, measuredTo: to,
     dimensionLine: { from: moved(a, axis, arrowsOutside ? -12 * unitPerPixel : 0),
       to: moved(b, axis, arrowsOutside ? 12 * unitPerPixel : 0) },
     extensionLines: [extension(from, a), extension(to, b)],
     arrowHeads: [arrow(a, arrowsOutside ? -1 : 1), arrow(b, arrowsOutside ? 1 : -1)],
-    label: { point: moved([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], normal, -7 * unitPerPixel),
-      angle: Math.atan2(axis[1], axis[0]) * 180 / Math.PI },
+    label: { point: moved([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], normal, -8 * unitPerPixel),
+      angle },
     arrowsOutside,
   };
 }

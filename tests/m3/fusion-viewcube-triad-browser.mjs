@@ -32,6 +32,19 @@ async function contained(page, points, view) {
   }
 }
 
+async function outsideFaces(page, view) {
+  const inside = await page.evaluate(() => {
+    const cube = document.querySelector('.live-viewcube svg');
+    const tiles = Array.from(cube.querySelectorAll('.live-cube-tile'));
+    return Array.from(cube.querySelectorAll('text')).filter((t) => /^[XYZ]$/.test(t.textContent.trim())).flatMap((t) => {
+      const at = new DOMPoint(Number(t.getAttribute('x')), Number(t.getAttribute('y')));
+      const blocked = tiles.filter((tile) => tile.isPointInFill(at));
+      return blocked.length ? [`${t.textContent.trim()} inside ${blocked[0].getAttribute('data-cube-direction')}`] : [];
+    });
+  });
+  assert.deepEqual(inside, [], `${view}: axis letters must stay outside cube faces`);
+}
+
 async function main() {
   const browser = await launchFusionBrowser();
   const { page, errors } = await newFusionPage(browser);
@@ -42,6 +55,7 @@ async function main() {
     const iso = await letters(page);
     assertApart(iso, 'isometric');
     await contained(page, iso, 'isometric');
+    await outsideFaces(page, 'isometric');
     for (const [name, direction] of [['Спереди', '0,-1,0'], ['Сверху', '0,0,1'], ['Справа', '1,0,0']]) {
       const tile = page.locator(`[data-cube-direction="${direction}"]`).first();
       const box = await tile.boundingBox();
@@ -50,6 +64,7 @@ async function main() {
       const points = await letters(page);
       assertApart(points, name);
       await contained(page, points, name);
+      await outsideFaces(page, name);
       await page.getByRole('button', { name: 'Главный вид', exact: true }).click();
       await page.waitForTimeout(700);
     }

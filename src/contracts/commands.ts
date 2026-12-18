@@ -16,6 +16,8 @@ export interface SpecRow { code: string; name: string; quantity: number; note: s
 export interface ComponentPlacement { name: string; source: CadDocumentReference; translation: readonly [number, number, number] }
 
 export type CadSketchPointName = 'a' | 'b' | 'c';
+export type CadSketchOffsetSide = 'left' | 'right' | 'inside' | 'outside';
+export type CadRevolveAxis = 'horizontal' | 'vertical' | { entityId: CadSketchEntityId };
 
 export interface CadSketchCommandReference {
   entityId: CadSketchEntityId;
@@ -38,8 +40,12 @@ export type CadCommandId =
   | 'sketch.rectangle'
   | 'sketch.circle'
   | 'sketch.arc'
+  | 'sketch.offset'
   | 'sketch.entity.delete'
   | 'sketch.entity.translate'
+  | 'sketch.trim'
+  | 'sketch.extend'
+  | 'sketch.fillet'
   | 'sketch.construction'
   | 'sketch.finish'
   | 'constraint.coincident'
@@ -62,7 +68,11 @@ export type CadCommandId =
   | 'feature.box'
   | 'feature.extrude'
   | 'feature.cutExtrude'
+  | 'feature.revolve'
+  | 'feature.cutRevolve'
   | 'feature.fillet'
+  | 'feature.chamfer'
+  | 'feature.shell'
   | 'part.dimension.setValue';
 
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
@@ -87,6 +97,11 @@ export interface CadCommandMap {
     sketchId: CadSketchId;
     from: readonly [number, number];
     to: readonly [number, number];
+    /** Relations created atomically with the line in one Undo frame. */
+    coincidentFrom?: CadSketchCommandReference;
+    coincidentTo?: CadSketchCommandReference;
+    orientation?: 'horizontal' | 'vertical';
+    lengthDimension?: number;
   };
   'sketch.rectangle': {
     sketchId: CadSketchId;
@@ -105,6 +120,14 @@ export interface CadCommandMap {
     start: readonly [number, number];
     end: readonly [number, number];
   };
+  'sketch.offset': {
+    sketchId: CadSketchId;
+    entityId: CadSketchEntityId;
+    /** Positive offset distance in document units (mm). */
+    distance: number;
+    /** Lines use left/right; circles and arcs use inside/outside. */
+    side?: CadSketchOffsetSide;
+  };
   'sketch.entity.delete': {
     sketchId: CadSketchId;
     entityId: CadSketchEntityId;
@@ -113,6 +136,14 @@ export interface CadCommandMap {
     sketchId: CadSketchId;
     entityId: CadSketchEntityId;
     delta: readonly [number, number];
+  };
+  'sketch.trim': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
+  'sketch.extend': { sketchId: CadSketchId; entityId: CadSketchEntityId; point: readonly [number, number] };
+  'sketch.fillet': {
+    sketchId: CadSketchId;
+    entityIds: readonly [CadSketchEntityId, CadSketchEntityId];
+    /** Positive finite fillet radius in document units (mm). */
+    radius: number;
   };
   'sketch.construction': { sketchId: CadSketchId; entityId: CadSketchEntityId };
   'sketch.finish': {
@@ -214,7 +245,7 @@ export interface CadCommandMap {
     value: number;
     name?: string;
   };
-  'feature.box': { sizeX: number; sizeY: number; sizeZ: number };
+  'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {
     sketchId: CadSketchId;
     distance: number;
@@ -226,14 +257,38 @@ export interface CadCommandMap {
     end: 'blind' | 'through-all';
     /** Optional world-axis side for a blind cut measured from the local stock surface. */
     entrySide?: 'min' | 'max';
+    /** Opt-in UI bounded anchors; absent keeps the legacy saved-document prism. */
+    anchor?: 'profile' | 'support';
+    /** Optional coaxial counterbore/countersink entry on one circular sketch profile. */
+    hole?: import('./holeModifier').CadHoleModifier;
     bottom?: import('./boreBottom').BoreBottom;
     coneAngle?: number;
     entryPosition?: number;
     distance?: number;
   };
+  'feature.revolve': {
+    sketchId: CadSketchId;
+    angle: number;
+    axis: CadRevolveAxis;
+    reverse?: boolean;
+  };
+  'feature.cutRevolve': {
+    sketchId: CadSketchId;
+    angle: number;
+    axis: CadRevolveAxis;
+    reverse?: boolean;
+  };
   'feature.fillet': {
     references: CadStableReferenceId[];
     radius: number;
+  };
+  'feature.chamfer': {
+    references: CadStableReferenceId[];
+    distance: number;
+  };
+  'feature.shell': {
+    thickness: number;
+    references?: CadStableReferenceId[];
   };
   'part.dimension.setValue': {
     dimensionId: CadDimensionId;

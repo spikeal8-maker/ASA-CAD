@@ -77,6 +77,11 @@ jobs:
         working-directory: candidate-source
         run: npx --yes playwright@1.60.0 install --with-deps chromium
 
+      # Hosted runner images may ship a stale Docker Hub auth entry that makes
+      # anonymous image pulls fail with 401/429; clear it before building.
+      - name: Clear stale runner Docker Hub credentials
+        run: rm -f "$HOME/.docker/config.json"
+
       - name: Build candidate product image
         run: docker build --build-arg NODE_IMAGE=node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb -t asa-cad:u1-candidate candidate-source
 

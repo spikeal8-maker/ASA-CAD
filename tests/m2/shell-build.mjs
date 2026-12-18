@@ -26,6 +26,11 @@ async function files(dir) {
 const outputFiles = await files(dist);
 assert.ok(outputFiles.some((file) => file.endsWith('.js')), 'ASA shell emitted no JavaScript');
 assert.ok(outputFiles.some((file) => file.endsWith('.css')), 'ASA shell emitted no CSS');
+assert.equal(
+  outputFiles.some((file) => /(^|[\\/])0\.[a-f0-9]+\.css$/i.test(file)),
+  false,
+  'CSS chunk id 0 is treated as preloaded by the Rspack runtime and never linked',
+);
 assert.ok(
   outputFiles.some((file) => file.endsWith('.wasm')),
   'M2 release must package the lazy OpenCascade WASM asset for first solid operation',
