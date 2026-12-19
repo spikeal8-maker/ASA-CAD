@@ -1,3 +1,4 @@
+import { ResizeHandles } from './ResizeHandles';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
 import type { CadDocument } from '../../contracts/document';
@@ -144,6 +145,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       }} onPointerDownCapture={tool.place} onPointerMoveCapture={tool.place}
         onClickCapture={e=>{if(tool.draft && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
       <CadViewport model={model} onBodySelect={id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
+      {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step}/>}
       <ViewTools request={props.requestView}/>
       <span className="a3-plane">XY · 200 × 200 мм</span>
       <label className="a3-snap">Шаг сетки<select value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
