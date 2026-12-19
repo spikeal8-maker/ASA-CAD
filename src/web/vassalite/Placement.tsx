@@ -110,17 +110,23 @@ export function createPlacement() {
     };
     let painted:Preview|undefined;
     draw = ({pending, color, tint, grid: show, colors, edit, z}) => {
-      if(grid&&latest){
-        grid.visible=show;
-        grid.userData.configure(latest.mat,latest.plane,latest.plane!==floor);
+      if(latest&&(!painted||painted.mat!==latest.mat||painted.plane!==latest.plane)){
+        if(grid){
+          grid.visible=show;
+          grid.userData.configure(latest.mat,latest.plane,latest.plane!==floor);
+        }
         view.plane(latest.plane.axes[2]);
+        table.apply(latest.mat);
       }
-      for (const record of records) {
-        record.materials[0].color.set(tint);
-        record.edgeMaterial.color.set(tint).multiplyScalar(.45);
+      if(!painted||painted.colors!==colors||painted.edit!==edit||painted.tint!==tint){
+        if(!colors)for(const record of records){
+          record.materials[0].color.set(tint);
+          record.edgeMaterial.color.set(tint).multiplyScalar(.45);
+        }
+        view.paint(colors,edit);
       }
-      view.paint(colors,edit);
-      if(latest)table.apply(latest.mat);
+      if(latest&&painted?.waiting!==latest.waiting)pendingTools(latest.waiting);
+      painted=latest;
       grips.hide();
       ghost.visible = false;
       if (pending) {

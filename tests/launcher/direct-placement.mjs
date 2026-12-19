@@ -3,6 +3,11 @@ import { readFile } from 'node:fs/promises';
 
 /** Use only the surface and actual mouse/touch events, including cold-start drops. */
 export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
+  let release;
+  const pending=new Promise(resolve=>{release=resolve;});
+  const wasm=/opencascade.*\.wasm/;
+  const hold=async request=>{await pending;await request.continue();};
+  await page.route(wasm,hold);
   await page.goto(process.env.ASA_CAD_SHELL_URL??'http://127.0.0.1:8090/');
   await click('Создать проект — ASA 3D');
   await field('Название проекта').fill('Перенос и выбор');
@@ -41,15 +46,29 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
     assert.equal(area.height,surface.height);
     assert.equal(area.width,surface.width);
   }
-  await drop('Брусок',point(.39,.54));
-  await drop('Цилиндр',point(.618,.54));
+  try{
+    await drop('Брусок',point(.39,.54));
+    await drop('Цилиндр',point(.618,.54));
+  }finally{
+    release();
+  }
   await expect(2,1);
+  await page.unroute(wasm,hold);
   await tap(point(.5,.62));
   await expect(2,0);
   await click('Отменить');
   await expect(1,0);
   await click('Повторить');
   await expect(2,0);
+  await tap(point(.39,.53));
+  await expect(2,1);
+  await click('Показать всё');
+  await click('Изменить X');
+  await field('Изменить X · значение').fill('36');
+  await tap(point(.755,.49));
+  await expect(2,1);
+  assert.equal(await btn('Применить значение').count(),0,'A stale dimension followed selection');
+  await click('Изометрия');
   await click('Шар');
   await tap(point(.5,.42));
   await expect(3,1);
@@ -67,7 +86,7 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   if(phone)await click('Выбор нескольких');
   await drag(point(.27,.31),point(.73,.65));
   await expect(3,3);
-  await tap(point(.5,.68));
+  await tap(point(.18,.58));
   await expect(3,0);
   await click('Сохранить');
   await page.locator('[data-document-dirty="false"]').waitFor();
@@ -80,6 +99,7 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   assert.equal(items.length,3);
   const box=items.find(s=>s.kind==='box');
   assert.equal(box.width,35);
+  assert.equal(items.find(s=>s.kind==='cylinder').width,24);
   assert.ok(box.x<0&&items.find(s=>s.kind==='cylinder').x>0);
   assert.ok(items.find(s=>s.kind==='sphere').y>0);
   await touch?.detach();

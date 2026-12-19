@@ -137,7 +137,7 @@ export function SelectionFrame({o,frame,step}:Props){
     {labels.map((label,k)=><button key={k} aria-label={label} title={label} data-handle={k}
       className={k<4?'corner':k<7||k>10?'side':k===7?'lift':'turn'}
       onClick={e=>{if(e.detail===0)edit(e.currentTarget,axisIndex(k));}}
-      onPointerDown={e=>down(e,k)} onPointerMove={move} onPointerCancel={finish} onPointerUp={finish}>
+      onPointerDown={e=>down(e,k)} onPointerMove={move} onPointerCancel={finish} onPointerUp={finish} onLostPointerCapture={finish}>
       <GripSymbol k={k}/>
     </button>)}
     <output hidden/>
