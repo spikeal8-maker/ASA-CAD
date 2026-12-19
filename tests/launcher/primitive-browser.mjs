@@ -48,7 +48,20 @@ try {
       await press('Создать и открыть');
     }
     await canvas.waitFor();
-    assert.equal(await page.locator('.a3-tile').count(),15);
+    assert.equal(await page.locator('.a3-tile').count(),16);
+    await page.locator('.a3-tile img').first().waitFor();
+    await press('В избранное · Брусок');
+    await press('Избранное');
+    assert.equal(await page.locator('.a3-tile').count(),1);
+    await press('Избранное');
+    await press('Линейка на плоскости');
+    const mat = await canvas.boundingBox();
+    for(const delta of [-24,24]) {
+      const xy=[mat.x+mat.width/2+delta,mat.y+mat.height/2];
+      if(phone) await page.touchscreen.tap(...xy); else await page.mouse.click(...xy);
+    }
+    assert.match(await button('Закрыть линейку').innerText(),/XY.*мм/);
+    await press('Закрыть линейку');
     if (!phone) await button('Брусок').dragTo(canvas);
     else await press('Брусок');
     const grip = page.locator('[data-grip="height"]');
@@ -73,7 +86,7 @@ try {
     await press('Добавить');
     await built(1);
     await press('Цвет тела');
-    await press('#188bef');
+    await press('#009fd7');
     await press('Закрыть параметры');
     await press('Круглое отверстие');
     await press('Сверху');
@@ -100,7 +113,7 @@ try {
     await built(2);
     await canvas.waitFor();
     await press('Изометрия');
-    assert.equal(await page.locator('.a3-actions i').evaluate(el=>el.style.background),'rgb(24, 139, 239)');
+    assert.equal(await page.locator('.a3-actions i').evaluate(el=>el.style.background),'rgb(0, 159, 215)');
     await page.screenshot({path:artifacts+'/plate-'+(phone?'phone':'desktop')+'.png'});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
@@ -121,10 +134,10 @@ try {
       await page.waitForURL(next=>next.href !== old && next.pathname.includes('/cad/vassalite/'));
       await built(2);
       await press('Цвет тела');
-      await press('#ff8423');
+      await press('#f5831f');
       await page.goto(old);
       await built(2);
-      assert.equal(await page.locator('.a3-actions i').evaluate(el=>el.style.background),'rgb(24, 139, 239)');
+      assert.equal(await page.locator('.a3-actions i').evaluate(el=>el.style.background),'rgb(0, 159, 215)');
     }
     await page.locator('.a3-sizes button').filter({hasText:'Диаметр'}).click();
     await field('Э2 · Диаметр').fill('9');

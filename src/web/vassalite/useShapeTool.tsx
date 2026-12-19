@@ -1,3 +1,4 @@
+import { useRuler } from './Ruler';
 import { useEffect, useLayoutEffect, useState, type PointerEvent } from 'react';
 import { turned } from '../../contracts/primitive';
 import type { ShapeProps } from './ShapePanel';
@@ -12,6 +13,7 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
   const [selected, select] = useState('');
   const [show, inspect] = useState(true);
   const [step, snap] = useState(1);
+  const ruler = useRuler(tool.ruler,tool.pick,step);
   const [grid, toggle] = useState(true);
   const body = doc.bodies[0]?.id;
   const [tint, color] = useState(() => tintFor(doc.documentId, body));
@@ -22,11 +24,11 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
   function close() { modify(undefined); select(''); inspect(false); }
   useEffect(()=>{
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy && draft && !document.querySelector('dialog[open]')) close();
+      if (e.key === 'Escape' && !busy && !document.querySelector('dialog[open]')) { if (draft) close(); if (ruler.active) ruler.stop(); }
     };
     window.addEventListener('keydown', escape);
     return ()=>window.removeEventListener('keydown', escape);
-  },[busy,draft]);
+  },[busy,draft,ruler.active]);
   function paint(hex: string) {
     if (body) rememberTint(doc.documentId, body, hex);
     color(hex);
@@ -35,6 +37,7 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
     if (busy) return;
     const hit = x !== undefined && y !== undefined ? tool.pick(x, y, step) : { x: 0, y: 0 };
     if (!hit) { setNotice('Перетащите фигуру внутрь рабочей плоскости'); return; }
+    ruler.stop();
     const value = { ...tile.value, x: hit.x, y: turned(tile.value.kind) ? 0 : hit.y };
     modify({ value, color: body ? tint : tile.color });
     select(tile.name);
@@ -82,11 +85,12 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
   }
   function duplicate() {
     if (!previous || busy) return;
+    ruler.stop();
     const value = { ...previous.value, x: previous.value.x + 10 };
     modify({value, color:tint});
     select(titleFor(value));
   }
   return { draft, modify, choose, selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
-    grips: tool.grips, attach: tool.attach, place, duplicate, canRepeat: !!previous,
+    ruler, cube: tool.cube, grips: tool.grips, attach: tool.attach, place, duplicate, canRepeat: !!previous,
     submit: () => { if (draft) void run(()=>commit(draft)); } };
 }

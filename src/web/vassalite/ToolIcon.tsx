@@ -1,5 +1,8 @@
-import type { CadViewportViewName } from '../CadViewport';
+import { ViewCube, type ViewProps } from './ViewCube';
 const paths = {
+  ruler: 'M3 3h5v13h13v5H3Z M3 6h2M3 10h3M3 14h2M8 21v-2M12 21v-3M16 21v-2',
+  plane: 'M2 9 12 4l10 5v6l-10 5-10-5Z M2 9l10 5 10-5M12 14v6M7 7l10 5M17 7 7 12',
+  star: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',
   save: 'M4 3h13l4 4v14H3V3Z M8 3v6h8V3 M7 21v-8h10v8',
   add: 'M5 3h10l4 4v14H5Z M12 9v8 M8 13h8',
   open: 'M3 18V5h7l2 3h8v3 M3 19l3-8h16l-3 8Z',
@@ -25,13 +28,9 @@ export function ToolIcon({name}: {name: Icon}) {
 const views = [['isometric','Изометрия','home'],['fit','Показать всё','fit'],
   ['zoom-in','Приблизить','plus'],['zoom-out','Отдалить','minus']] as const;
 
-export function ViewTools({request}: {request(v: CadViewportViewName): void}) {
+export function ViewTools({request, cube}: ViewProps) {
   return <nav aria-label="Камера">
-    <div className="a3-cube">
-      <button aria-label="Сверху" title="Сверху" onClick={()=>request('top')}>Верх</button>
-      <button aria-label="Спереди" title="Спереди" onClick={()=>request('front')}>Перед</button>
-      <button aria-label="Справа" title="Справа" onClick={()=>request('right')}>Право</button>
-    </div>
+    <ViewCube request={request} cube={cube}/>
     {views.map(([v,label,icon])=><button key={v} aria-label={label} title={label}
       onClick={()=>request(v)}><ToolIcon name={icon}/></button>)}
   </nav>;

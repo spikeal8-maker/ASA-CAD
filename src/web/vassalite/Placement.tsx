@@ -1,3 +1,5 @@
+import { createRuler } from './Ruler';
+import { createCube } from './ViewCube';
 import { createGrips } from './ResizeHandles';
 import { checkPrimitive, heightOf, polygon, turned, type Primitive } from '../../contracts/primitive';
 import type { SceneTool } from '../ViewportPresentation';
@@ -7,7 +9,7 @@ type Preview = { pending: Primitive | null; tint: string; color: string; grid: b
 type Location = { x: number; y: number };
 
 /** Transient cursor mesh only. The committed geometry comes from the shared runtime. */
-function previewShape(T: Three, p: Primitive) {
+export function previewShape(T: Three, p: Primitive) {
   const r = p.width / 2;
   switch (p.kind) {
     case 'sphere': return new T.SphereGeometry(r, 48, 32).translate(0, 0, r);
@@ -35,11 +37,15 @@ function previewShape(T: Three, p: Primitive) {
 
 /** One binding per editor. Reattach on viewport replacement without resetting the tool. */
 export function createPlacement() {
-  const grips = createGrips();
+  const ruler = createRuler();
+  const grips = createGrips(), cube = createCube();
   let draw: ((state: Preview) => void) | undefined;
   let locate: ((x: number, y: number) => Location | null) | undefined;
   let latest: Preview | undefined;
-  const attach: SceneTool = (T, scene, camera, canvas, records, render) => {
+  const attach: SceneTool = (T, scene, camera, canvas, records, render, controls) => {
+    cube.bind(camera,controls);
+    const originalRender = scene.onAfterRender;
+    scene.onAfterRender = ()=>{cube.sync(camera);ruler.sync(camera);};
     const plane = new T.Plane(new T.Vector3(0,0,1), 0);
     const ray = new T.Raycaster();
     const mat = new T.MeshStandardMaterial({ transparent: true, opacity: .67, depthWrite: false, side: T.DoubleSide });
@@ -92,6 +98,9 @@ export function createPlacement() {
     if (latest) draw(latest);
     return () => {
       grips.hide();
+      scene.onAfterRender = originalRender;
+      cube.unbind();
+      ruler.sync();
       draw = locate = undefined;
       scene.remove(ghost);
       ghost.geometry.dispose();
@@ -99,11 +108,11 @@ export function createPlacement() {
     };
   };
   return {
-    attach, grips,
+    attach, grips, cube, ruler,
     update(state: Preview) { latest = state; draw?.(state); },
     pick(x: number, y: number, step: number) {
       const hit = locate?.(x, y);
-      const snap = (n: number) => +(Math.round(n / step) * step).toFixed(3);
+      const snap = (n: number) => +(step ? Math.round(n / step) * step : n).toFixed(3);
       return hit && { x: snap(hit.x), y: snap(hit.y) };
     },
   };

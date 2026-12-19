@@ -1,0 +1,11 @@
+.a3-cube {position:relative;width:92px;height:92px;perspective:320px;touch-action:none;user-select:none;margin-bottom:6px}
+.a3-cube>div {position:absolute;inset:20px;transform-style:preserve-3d}
+.a3-editor .a3-cube button {position:absolute;inset:0;backface-visibility:hidden;padding:0;
+  font:bold 9px Arial,sans-serif;text-transform:uppercase;color:#536477;border-radius:3px;
+  background:linear-gradient(150deg,#fff,#e5ecf3);border-color:#a9b7c7;touch-action:none;cursor:grab}
+.a3-editor .a3-cube button:active {cursor:grabbing}
+.a3-editor .a3-cube button:enabled:hover {background:#aee4fb}
+@media(max-width:800px),(max-height:520px) {
+  .a3-stage nav {left:-11px}
+  .a3-cube {transform:scale(.76);margin-block:-8px -4px}
+}

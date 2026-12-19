@@ -46,7 +46,6 @@ export interface CadViewportProps {
   viewCommand?: CadViewportViewCommand;
   selectedBodyId?: CadBodyId | null;
   onBodySelect?: (bodyId: CadBodyId | null) => void;
-  /** Document origin planes; when given, the scene exists without any B-Rep. */
   sceneTool?: SceneTool;
   referencePlanes?: readonly CadPlaneName[] | null;
   selectedPlane?: CadPlaneName | null;
@@ -232,7 +231,7 @@ export function CadViewport({
             project(size.x, size.y);
           }
         };
-        const detachTool = sceneTool?.(THREE, scene, camera, renderer.domElement, meshRecords, render);
+        const detachTool = sceneTool?.(THREE, scene, camera, renderer.domElement, meshRecords, render, controls);
         const onCameraChange = () => {
           viewChangeCount += 1;
           lighting.sync(camera, controls.target);
@@ -246,7 +245,7 @@ export function CadViewport({
         writeCameraState();
 
         const finishViewMutation = (view: CadViewportViewName, pose: ViewportCameraPose) => {
-          applyViewportCameraPose(camera, controls, view, pose);
+          applyViewportCameraPose(camera, controls, view, pose, mode);
           const currentHost = hostRef.current;
           if (currentHost) currentHost.dataset.viewName = view;
           writeCameraState();
