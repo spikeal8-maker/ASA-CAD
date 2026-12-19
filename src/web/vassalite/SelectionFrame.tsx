@@ -58,14 +58,21 @@ export function SelectionFrame({o,frame,step}:Props){
       outline.setAttribute('points',[...points.slice(0,4),points[0]].join(' '));
       line.setAttribute('points',[points[7],[top[0],points[7][1]+reach*.68]].join(' '));
       offsets.current=points.map(([x,y])=>[x-anchor[0],y-anchor[1]]);
+      const visible:number[][]=[];
       el.querySelectorAll<HTMLButtonElement>('[data-handle]').forEach((b,k)=>{
         const [x,y]=points[k];
         b.style.left=x+'px';b.style.top=y+'px';
         const i=axisIndex(k);
-        const crowded=i<7&&points.slice(0,k).some(([a,b])=>Math.hypot(x-a,y-b)<reach*.67);
+        // A short landscape viewport still has room for a midpoint between two corners.
+        // Trim only the invisible hit region there. Hidden grips must never reserve space.
+        const gap=Math.min(...visible.map(([a,b])=>Math.hypot(x-a,y-b)));
+        const middle=i===4||i===5;
+        const crowded=i<7&&gap<(middle?Math.min(19,reach*.67):reach*.67);
+        b.style.clipPath=middle&&gap<26?'circle(10px)':'';
         const hide=crowded||i>=4&&i<=6&&(!p||(i===5&&round(p.kind))||(i===6&&turned(p.kind)&&p.kind!=='cone')||
           Math.hypot(...offsets.current[k])<reach*.72);
         b.hidden=!!hide;
+        if(!hide)visible.push(points[k]);
       });
     });
     return ()=>frame.set();
