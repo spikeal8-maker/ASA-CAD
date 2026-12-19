@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {validateObjects,type Block,type Collection,type Item} from '../../src/contracts/objects';
 import {followWall,remapWalls} from '../../src/contracts/WallLinks';
 import {stretching,type Sizing} from '../../src/web/vassalite/Stretch';
-import {reflect} from '../../src/web/vassalite/FieldGeometry';
+import {fieldGeometry,reflect} from '../../src/web/vassalite/FieldGeometry';
 import {spin,identity} from '../../src/contracts/spatial';
 import {rigid,regenerate} from '../../src/web/vassalite/spatialItems';
 import {cylinderControl} from '../../src/web/vassalite/Diameter';
@@ -36,6 +36,9 @@ export async function verifyWalls(body:Block,mark:Block,build:(...items:Item[])=
     assert.ok([label.shape.x,label.shape.y,label.z].every((v,i)=>Math.abs(v-point[i])<1e-6));
     assert.ok(label.shape.flip);
   }
+  const solo=fieldGeometry([tagged.children[1]],identity,new Map());
+  assert.throws(()=>solo.plan(true,2,.5),/вместе с опорой/);
+  assert.throws(()=>reflect(tagged.children[1],[0,0,0],identity),/вместе с опорой/);
   const selection:Sizing={base:[0,0,0],center:[0,0,10],axes:identity,size:[62,60,20]};
   const double=stretching(selection,7,[124,120,40]).resize(tagged) as Collection;
   validateObjects([double],[tagged]);

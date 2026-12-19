@@ -9,17 +9,36 @@ import type {Motion} from './ObjectView';
 export type Preview=Map<string,Motion>;
 const flipX:Basis=[[-1,0,0],[0,1,0],[0,0,1]];
 
+/** Arbitrary world-space mirrors of a label alone can put its support
+ * outside the unchanged wall. Require the support in the same operation. */
+export function mirrorReason(items:Item[]){
+  const hosts=new Set<string>(),links:string[]=[];
+  function visit(c:Item):void{
+    if(c.children)return c.children.forEach(visit);
+    hosts.add(c.id);
+    if(c.shape.wrapLink)links.push(c.shape.wrapLink.host);
+  }
+  items.forEach(visit);
+  if(links.some(id=>!hosts.has(id)))return 'Для отражения выделите надпись вместе с опорой или снимите привязку';
+}
+
 /** S * B * Rz(a) = (S * B * flipX) * Rz(-a) * flipX.
  * Keep local frames right handed. Reflect the primitive's local X profile
  * only when it lacks that symmetry. A circular axis is a pseudovector. */
 export function reflect(item:Item,origin:V3,S:Basis):Item{
+  const reason=mirrorReason([item]);
+  if(reason)throw Error(reason);
+  return reflectMember(item,origin,S);
+}
+
+function reflectMember(item:Item,origin:V3,S:Basis):Item{
   const vector=(v:V3)=>apply(S,v);
   const point=(v:V3)=>plus(origin,vector(minus(v,origin)));
   if(item.children){
     const p=item.pattern;
     const pattern=!p?undefined:p.kind==='linear'?{...p,step:vector(p.step)}:
       {...p,origin:point(p.origin),axis:times(vector(p.axis),-1)};
-    return {...item,...(pattern&&{pattern}),children:item.children.map(c=>reflect(c,origin,S))};
+    return {...item,...(pattern&&{pattern}),children:item.children.map(c=>reflectMember(c,origin,S))};
   }
   const p=item.shape;
   const [x,y,z]=point([p.x,p.y,item.z]);
@@ -38,6 +57,8 @@ export function fieldGeometry(items:Item[],axes:Basis,meshes:Map<string,CadRende
   const at=(span:number[],t:number)=>span[0]*(1-t)+span[1]*t;
   const point=(x:number,y:number,z:number)=>apply(axes,box.map((span,j)=>at(span,[x,y,z][j])) as V3);
   function plan(mirror:boolean,j:number,t:number){
+    const reason=mirror&&mirrorReason(items);
+    if(reason)throw Error(reason);
     const target=at((fixed<0?box:limits[fixed])[j],t);
     const a=axes[j];
     const S=identity.map(e=>{
@@ -49,7 +70,7 @@ export function fieldGeometry(items:Item[],axes:Basis,meshes:Map<string,CadRende
     const next=items.map((item,i)=>{
       if(mirror){
         preview.set(item.id,p=>plus(center,apply(S,minus(p,center))));
-        return reflect(item,center,S);
+        return reflectMember(item,center,S);
       }
       const offset=target-at(limits[i][j],t);
       if(Math.abs(offset)<1e-7)return item;

@@ -1,6 +1,6 @@
 import {objectChanges} from './ObjectChanges';
 import {cylinderControl} from './Diameter';
-import {fieldGeometry} from './FieldGeometry';
+import {fieldGeometry,mirrorReason} from './FieldGeometry';
 import {useRepeat} from './useRepeat';
 import {planeBounds,resizeProfile,sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
@@ -90,9 +90,11 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
         await save(next,next.filter(c=>ids.includes(c.id)),'',false);
       });
     });
-  const field=allowed&&!panel&&((page==='field-align'&&chosen.length>1)||page==='field-mirror'||page==='cruise');
+  const field=allowed&&!panel&&((page==='field-align'&&chosen.length>1)||(page==='field-mirror'&&!mirrorReason(chosen))||page==='cruise');
   function guides(mode:'field-align'|'field-mirror'|'cruise'){
     if(!allowed||chosen.some(c=>c.hidden)||(mode==='field-align'&&chosen.length<2))return;
+    const reason=mode==='field-mirror'&&mirrorReason(chosen);
+    if(reason){setNotice(reason);return;}
     pin(undefined);open(false);tab(page===mode?'move':mode);
   }
   const cylinder=useMemo(()=>cylinderControl(items,one,plane.axes),[items,one,plane.axes]);
@@ -140,6 +142,8 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     resize(scale:number,mirror?:Axis){
       if(!allowed)return;
       if(mirror){
+        const reason=mirrorReason(chosen);
+        if(reason){setNotice(reason);return;}
         const plan=fieldGeometry(chosen,plane.axes,meshes).plan(true,'xyz'.indexOf(mirror),.5);
         change(plan.next,'Отражение');return;
       }
