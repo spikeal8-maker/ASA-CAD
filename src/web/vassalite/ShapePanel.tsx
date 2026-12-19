@@ -51,11 +51,11 @@ export function ShapePanel(props: Props) {
   return <aside aria-label="Фигуры">
     <div className="a3-library-tools">
       <button aria-label="Рабочая плоскость" title={tool.free?'Выбрать рабочую плоскость на грани':'Показать сетку'} disabled={props.busy||!!tool.draft} aria-pressed={tool.surface.selecting}
-        onClick={()=>{tool.direct.cancel();tool.ruler.stop();if(!tool.free){tool.toggle(!tool.grid);return;}
+        onClick={()=>{tool.direct.cancel();tool.ruler.stop();tool.objects.tab('move');if(!tool.free){tool.toggle(!tool.grid);return;}
           tool.toggle(true);tool.objects.open(false);tool.surface.pick(!tool.surface.selecting);}}>
         <ToolIcon name="plane"/></button>
       <button disabled={props.busy || !!tool.draft} aria-label="Линейка на плоскости" title="Линейка на плоскости"
-        aria-pressed={tool.ruler.active} onClick={()=>{tool.direct.cancel();tool.surface.pick(false);tool.objects.open(false);tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
+        aria-pressed={tool.ruler.active} onClick={()=>{tool.direct.cancel();tool.surface.pick(false);tool.objects.tab('move');tool.objects.open(false);tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
       {tool.free?<Notes o={tool.objects}/>:<button aria-label="Избранное" title="Избранное" aria-pressed={group==='favorites'}
         onClick={()=>filter(group==='favorites'?'all':'favorites')}><ToolIcon name="star"/></button>}
     </div>

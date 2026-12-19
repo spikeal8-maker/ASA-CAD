@@ -16,11 +16,11 @@ export function mapping(camera:PerspectiveCamera,w:number,h:number):MapPoint{
 }
 
 /** Move the grabbed face along its local axis. Preserve the initial grab offset. */
-export function travel(k:number,s:Sizing,camera:PerspectiveCamera,rect:DOMRect,start:Pixel){
+export function travel(k:number,s:Sizing,camera:PerspectiveCamera,rect:DOMRect,start:Pixel,work:Basis=identity){
   const {width:w,height:h}=rect;
   const map=mapping(camera,w,h);
   const grip=atGrip(s,grips[k]),axes=s.axes;
-  const basis=k===7?identity:axes;
+  const basis=k===7?work:axes;
   const axis=k===4||k===11?0:k===5||k===12?1:2;
   const dir=basis[axis];
   const eye=camera.getWorldDirection(camera.position.clone()).toArray() as V3;
@@ -53,11 +53,12 @@ export function targetSize(s:Sizing,k:number,d:V3,step:number,shift:boolean,alt:
   const snap=(n:number)=>Math.max(step||.01,step?Math.round(n/step)*step:+n.toFixed(2));
   for(let i=0;i<3;i++){
     const sign=Math.sign(grips[k][i]);
-    if(sign)out[i]=snap(s.size[i]+d[i]*sign*(alt&&i<2?2:1));
+    if(sign)out[i]=snap(s.size[i]+d[i]*sign*(alt?2:1));
   }
-  if(k<4&&shift){
-    const factor=Math.abs(out[0]/s.size[0]-1)>Math.abs(out[1]/s.size[1]-1)?out[0]/s.size[0]:out[1]/s.size[1];
-    out[0]=s.size[0]*factor;out[1]=s.size[1]*factor;
+  if(shift){
+    const ratios=out.map((n,i)=>n/s.size[i]);
+    const factor=ratios.reduce((a,b)=>Math.abs(b-1)>Math.abs(a-1)?b:a);
+    return times(s.size,Math.max(factor,.01/Math.min(...s.size)));
   }
   return out;
 }
@@ -72,10 +73,10 @@ export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number,axes:Bas
   const scale=Math.max(a,b,Math.sqrt((a*a+b*b+Math.hypot(a*a-b*b,2*(u[0]*v[0]+u[1]*v[1])))/2));
   const cap=Math.max(48,Math.min(w,h)*.43);
   const corners=grips.slice(0,4).map(g=>length(delta(map(atGrip(s,g)),center)));
-  const radius=Math.min(cap,Math.max(w<600?105:127,Math.max(...corners)*1.48));
+  const radius=Math.min(cap,Math.max(w<600?104:146,Math.max(...corners)*1.34));
   const ratio=det(u,v)/(scale*scale);
-  if(Math.abs(ratio)<.38){
-    const side=(ratio>0?1:-1)*.38;
+  if(Math.abs(ratio)<.25){
+    const side=(ratio>0?1:-1)*.25;
     if(a>=b)v=[-u[1]*side,u[0]*side];else u=[v[1]*side,-v[0]*side];
   }
   const norm=(p:Pixel):Pixel=>[p[0]*radius/scale,p[1]*radius/scale];

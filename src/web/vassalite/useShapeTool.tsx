@@ -39,7 +39,7 @@ export function useShapeTool(props:ShapeProps) {
   const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane,tool.float);
   const live=draft;
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
-  const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane);
+  const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane,free);
   const grid=surface.mat.visible;
   const toggle=(visible:boolean)=>surface.save({...surface.mat,visible});
   const body = doc.bodies[0]?.id;

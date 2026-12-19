@@ -3,20 +3,33 @@ import { useState } from 'react';
 export const labels=['Угол слева спереди','Угол справа спереди','Угол справа сзади','Угол слева сзади','Изменить X','Изменить Y','Изменить высоту',
   'Поднять объект','Вращать X','Вращать Y','Вращать Z','Изменить X слева','Изменить Y спереди'];
 export const unit=(k:number)=>k<4?'%':k<8?' мм':'°';
-export type Entry={anchor:number;k:number;value:number;left:number;top:number};
-interface Props{entry:Entry;apply(k:number,value:number):void;close():void}
+type Label={k:number;left:number;top:number;value:number};
+export type Entry=Label&{anchor:number;peer?:Label};
+interface Props{entry:Entry;apply(k:number,value:number,peer?:number):void;close():void}
 
+/** A corner offers two independent edits. Tab switches axes without a rebuild.
+ * Submit both together, keeping the opposite corner fixed in a single undo. */
 export function HandleValue({entry,apply,close}:Props){
-  const [value,change]=useState(String(+entry.value.toFixed(4)));
-  const k=entry.k;
-  const number=value.trim()?Number(value.replace(',','.')):NaN;
-  const ok=Number.isFinite(number)&&Math.abs(number)<=100000&&(k>=7||number>=.01);
-  return <form className="a3-inline" style={{left:entry.left,top:entry.top}}
-    onSubmit={e=>{e.preventDefault();if(ok){close();apply(k,number);}}} onPointerDown={e=>e.stopPropagation()}
+  const fields=entry.peer?[entry,entry.peer]:[entry];
+  const [values,change]=useState(()=>fields.map(f=>String(+f.value.toFixed(6))));
+  const numbers=values.map(v=>v.trim()?Number(v.replace(',','.')):NaN);
+  const valid=numbers.map(n=>Number.isFinite(n)&&Math.abs(n)<=100000&&(entry.k>=7||n>=.01));
+  return <form className="a3-field-inputs"
+    onSubmit={e=>{e.preventDefault();if(valid.every(Boolean)){close();apply(entry.k,numbers[0],numbers[1]);}}}
+    onPointerDown={e=>e.stopPropagation()}
     onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}}}>
-    <input aria-label={labels[k]+' · значение'} inputMode="decimal" value={value} aria-invalid={!ok}
-      autoFocus onFocus={e=>e.target.select()} onChange={e=>change(e.target.value)}
-      onKeyDown={e=>{if(e.key==='Tab'&&ok){e.preventDefault();apply(k,number);close();}}}/>
+    {fields.map(({k,left,top},i)=><span className="a3-inline" style={{left,top}} key={k}>
+      <input aria-label={labels[k]+' · значение'} inputMode="decimal" value={values[i]} aria-invalid={!valid[i]}
+        autoFocus={i===0} onFocus={e=>e.target.select()} onChange={e=>change(values.map((v,j)=>i===j?e.target.value:v))}
+        onKeyDown={e=>{
+          if(e.key==='Enter'||e.key==='Tab'){
+            e.preventDefault();
+            const form=e.currentTarget.form!;
+            if(e.key==='Tab'&&fields.length===2)form.querySelectorAll('input')[1-i].focus();
+            else form.requestSubmit();
+          }
+        }}/>
+    </span>)}
   </form>;
 }
 
@@ -25,8 +38,8 @@ export function GripSymbol({k}:{k:number}){
   return <svg viewBox="0 0 24 24" aria-hidden="true">
     {k===7?<path d="M12 3 4.5 18Q12 22 19.5 18Z"/>:
       <g stroke="currentColor" strokeLinejoin="round">
-        <path d="M4 10.5a9.2 9.2 0 0 0 16 0" strokeWidth="1.8" strokeLinecap="round" fill="none"/>
-        <path d="M2.6 6.8 1 12.7 7.1 11.1Z M21.4 6.8 23 12.7 16.9 11.1Z" strokeWidth=".45"/>
+        <path d="M4.2 10.6Q12 22 19.8 10.6" strokeWidth="1.8" strokeLinecap="round" fill="none"/>
+        <path d="M2 6.2 1.8 13 7.7 10.3Z M22 6.2 22.2 13 16.3 10.3Z" strokeWidth=".45"/>
       </g>}
   </svg>;
 }

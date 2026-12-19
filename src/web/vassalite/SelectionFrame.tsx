@@ -2,7 +2,7 @@ import {GripSymbol,HandleValue,labels,type Entry} from './HandleValue';
 import type {Motion} from './ObjectView';
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PerspectiveCamera } from 'three';
-import { apply,plus,minus,spin,type V3 } from '../../contracts/spatial';
+import { apply,plus,minus,spin,times,type V3 } from '../../contracts/spatial';
 import type { Objects } from './useObjects';
 import {axisIndex,mapping,travel,targetSize,dialAt,type Pixel} from './GripMotion';
 import {stretching} from './Stretch';
@@ -18,7 +18,7 @@ export function frameBinding(){
     set(fn?:Draw){draw=fn;if(camera)draw?.(camera,pose);}};
 }
 type Drag={pointer:number;k:number;start:Pixel;delta:ReturnType<typeof travel>;turn?:Rotation;
-  moved:boolean;value:number;target:V3;anchor:number};
+  moved:boolean;duplicate:boolean;value:number;target:V3;anchor:number};
 interface Props {o:Objects;frame:ReturnType<typeof frameBinding>;step:number}
 export function SelectionFrame({o,frame,step}:Props){
   const [entry,enter]=useState<Entry>();
@@ -35,6 +35,7 @@ export function SelectionFrame({o,frame,step}:Props){
   function reset(keepPose=false){
     const d=drag.current;
     drag.current=undefined;
+    if(d?.duplicate)o.ghost();
     if(d?.moved&&!keepPose)o.preview(ids);
     show(undefined);pinned.current=-1;highlight(-1);
     if(root.current){
@@ -70,6 +71,7 @@ export function SelectionFrame({o,frame,step}:Props){
       parent?.removeEventListener('pointerdown',outside,true);
       parent?.removeEventListener('wheel',clear,true);
       el.removeEventListener('touchstart',handle);
+      if(drag.current?.duplicate)o.ghost();
       if(drag.current?.moved)o.preview(ids);
     };
   },[]);
@@ -85,8 +87,8 @@ export function SelectionFrame({o,frame,step}:Props){
     const start:Pixel=[e.clientX,e.clientY];
     const turn=rotation(k,e);
     show(turn);highlight(k);pinned.current=k;
-    const delta=travel(k,s,view.current,root.current!.getBoundingClientRect(),start);
-    drag.current={pointer:e.pointerId,k,start,delta,turn,moved:false,value:0,target:size,anchor:k};
+    const delta=travel(k,s,view.current,root.current!.getBoundingClientRect(),start,o.workAxes);
+    drag.current={pointer:e.pointerId,k,start,delta,turn,moved:false,duplicate:false,value:0,target:size,anchor:k};
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e:PointerEvent<HTMLButtonElement>){
@@ -101,7 +103,11 @@ export function SelectionFrame({o,frame,step}:Props){
       const {angle,distance}=turn.dial.read([end[0]-b.left,end[1]-b.top]);
       if(distance<.08)return;
       el.dataset.turning=String(turn.axis);
-      const tick=e.shiftKey?15:!e.altKey&&distance>=.65&&distance<=.9?22.5:1;
+      if(d.duplicate!==e.altKey){
+        d.duplicate=e.altKey;
+        o.ghost(d.duplicate?new Map(ids.map(id=>[id,(p:V3)=>p])):undefined);
+      }
+      const tick=e.shiftKey?45:distance<=.83?22.5:1;
       d.value=Math.round(((angle-turn.zero+540)%360-180)/tick)*tick;
       show({...turn,angle:d.value});
       const rot=spin(o.workAxes[turn.axis],d.value);
@@ -109,7 +115,7 @@ export function SelectionFrame({o,frame,step}:Props){
     }else if(k===7){
       const z=d.delta(end)[2];
       d.value=step?Math.round(z/step)*step:+z.toFixed(2);
-      o.preview(ids,t=>plus(t,[0,0,d.value]));
+      o.preview(ids,t=>plus(t,times(o.workAxes[2],d.value)));
       const hint=el.querySelector<HTMLOutputElement>('.a3-lift-value')!;
       hint.style.left=e.currentTarget.style.left;hint.style.top=e.currentTarget.style.top;
       hint.hidden=false;hint.value=d.value+' мм';
@@ -133,24 +139,34 @@ export function SelectionFrame({o,frame,step}:Props){
       if(d.k===7)edit(e.currentTarget,7);
       return;
     }
-    if(d.k>=7&&d.k<=10)commit(d.k,d.value);
+    if(d.duplicate&&d.turn){
+      o.rotate(d.k===8?d.value:0,d.k===9?d.value:0,d.k===10?d.value:0,true);
+    }else if(d.k>=7&&d.k<=10)commit(d.k,d.value);
     else if(d.target.some((v,i)=>v!==size[i]))o.stretch(d.anchor,d.target);
   }
   function edit(target:HTMLButtonElement,k:number){
     const {clientWidth:w,clientHeight:h}=root.current!;
-    const left=Math.min(w-42,Math.max(42,target.offsetLeft));
-    const top=Math.min(h-18,Math.max(18,target.offsetTop));
+    const label=(el:HTMLButtonElement,i:number)=>({k:i,left:Math.min(w-42,Math.max(42,el.offsetLeft)),
+      top:Math.min(h-18,Math.max(18,el.offsetTop)),value:i<7?size[i-4]:0});
+    const first=label(target,k);
     pinned.current=active;
-    enter({k,left,top,value:k<7?size[k-4]:0,anchor:active<0?k:active});
+    const peer=active>=0&&active<4&&k<6?
+      label(root.current!.querySelectorAll<HTMLButtonElement>('button[data-measure]')[5-k],9-k):undefined;
+    if(peer&&Math.abs(first.left-peer.left)<76&&Math.abs(first.top-peer.top)<39)
+      peer.top=first.top<h/2?first.top+40:first.top-40;
+    enter({...first,peer,anchor:active<0?k:active});
   }
-  function commit(k:number,value:number){
+  function commit(k:number,value:number,peer?:number){
     reset();
-    if(value===(k<7?size[k-4]:0))return;
+    if(value===(k<7?size[k-4]:0)&&peer===undefined)return;
     if(k<7){
       const target=[...size] as V3;
       target[k-4]=value;
-      o.stretch(entry?.anchor??k,target);
-    }else if(k===7)o.move({z:value});
+      if(peer!==undefined)target[5-k]=peer;
+      if(target.some((v,i)=>Math.abs(v-size[i])>1e-6))o.stretch(entry?.anchor??k,target);
+    }else if(k===7){
+      const [x,y,z]=times(o.workAxes[2],value);o.move({x,y,z});
+    }
     else o.rotate(k===8?value:0,k===9?value:0,k===10?value:0);
   }
   return <div ref={root} className="a3-frame" data-active={active}>

@@ -43,4 +43,12 @@
  border-radius:3px;box-shadow:0 1px 3px #22344b22}
 .a3-editor .a3-frame .a3-axis b{font-weight:650}
 
-.a3-editor .a3-frame:has(button[data-measure]:not([hidden])) .turn{visibility:hidden}
+.a3-editor .a3-frame[data-sizing] .turn{visibility:hidden}
+.a3-editor .a3-frame button[data-handle][data-lit=true]::before{box-shadow:0 0 0 1px #fff8}
+.a3-editor .a3-frame .turn[data-lit=true]{color:#e62414}
+.a3-editor .a3-frame button[data-measure]{z-index:1}
+.a3-editor .a3-frame .a3-inline{z-index:3}
+.a3-editor .a3-frame .a3-field-inputs{display:contents}
+.a3-editor .a3-frame .a3-inline input{box-shadow:0 0 0 1px #aabdc9;background:#fff}
+.a3-editor .a3-frame .a3-inline input:focus{box-shadow:0 0 0 2px #1a90da}
+.a3-editor .a3-frame:has(.a3-inline) :is(button[data-measure],.a3-degrees){opacity:0}

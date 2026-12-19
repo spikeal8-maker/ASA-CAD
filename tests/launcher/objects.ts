@@ -1,3 +1,4 @@
+import './field-geometry';
 import {dialAt} from '../../src/web/vassalite/GripMotion';
 import {atGrip,grips,sizing,stretching} from '../../src/web/vassalite/Stretch';
 import { support } from '../../src/web/vassalite/PlaneContact';
