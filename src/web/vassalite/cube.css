@@ -9,3 +9,12 @@
   .a3-stage nav {left:-11px}
   .a3-cube {transform:scale(.76);margin-block:-8px -4px}
 }
+
+.a3-captions{position:absolute;inset:0;pointer-events:none;user-select:none}
+.a3-captions span:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;
+  color:#435365;text-shadow:0 1px white;font:700 9px Arial,sans-serif;text-transform:uppercase;letter-spacing:-.22px}
+.a3-editor.a3-editor .a3-stage .a3-cube button{box-shadow:inset 0 0 0 1px #fff8,inset 0 -2px 3px #52688417}
+.a3-cube button:focus-visible{outline-offset:-3px}
+@media(max-width:800px),(max-height:520px){
+  .a3-captions span:not([hidden]){font-size:10px;letter-spacing:-.45px}
+}

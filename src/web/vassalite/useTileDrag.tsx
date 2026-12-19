@@ -1,4 +1,4 @@
-import {useRef,useState,type PointerEvent} from 'react';
+import {useRef,type PointerEvent} from 'react';
 import { world,floor,type Frame } from '../../contracts/spatial';
 import { turned } from '../../contracts/primitive';
 import { leaveTile } from './ShapeMotion';
@@ -7,10 +7,10 @@ import type { Tile } from './catalog';
 
 type Grab={x:number;y:number;pointer:number;tile:Tile;dragging:boolean};
 export function useTileDrag(choose:(tile:Tile,x:number,y:number)=>void,free:boolean,
-  pick:(x:number,y:number)=>{x:number;y:number}|null|undefined,plane:Frame){
+  pick:(x:number,y:number)=>{x:number;y:number}|null|undefined,plane:Frame,preview:(next?:Draft)=>void){
   const gesture=useRef<Grab|undefined>(undefined);
   const block=useRef(false);
-  const [hover,preview]=useState<Draft>();
+
   function beginDrag(e:PointerEvent,tile:Tile){
     if(e.button!==0||!e.isPrimary)return;
     block.current=false;
@@ -20,6 +20,7 @@ export function useTileDrag(choose:(tile:Tile,x:number,y:number)=>void,free:bool
   function dragTile(e:PointerEvent){
     const g=gesture.current;
     if(!g||e.pointerId!==g.pointer)return;
+    if(!(e.buttons&1)){cancelDrag();return;}
     if(!g.dragging&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<5)return;
     if(!g.dragging){leaveTile();block.current=true;g.dragging=true;}
     const pt=pick(e.clientX,e.clientY);
@@ -35,5 +36,5 @@ export function useTileDrag(choose:(tile:Tile,x:number,y:number)=>void,free:bool
     cancelDrag();
     if(g.dragging&&pick(e.clientX,e.clientY))choose(g.tile,e.clientX,e.clientY);
   }
-  return {hover,beginDrag,dragTile,endDrag,cancelDrag,skipClick(){const skip=block.current;block.current=false;return skip;}};
+  return {beginDrag,dragTile,endDrag,cancelDrag,skipClick(){const skip=block.current;block.current=false;return skip;}};
 }
