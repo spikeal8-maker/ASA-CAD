@@ -110,7 +110,9 @@ export function LauncherApp() {
 }
 
 function ProjectEditor({ route, catalog }: { route: CadClientRoute; catalog: LocalCadProjects }) {
-  const mode = route.kind === 'local-editor' ? route.mode : 'kompas';
+  const mode = route.kind === 'local-editor' ? route.mode
+    : route.kind === 'editor' && new URLSearchParams(window.location.search).get('editor') === 'vassalite'
+      ? 'vassalite' : 'kompas';
   const [message,report]=useState<LinkMessage>();
   const modeRef = useRef(mode); modeRef.current = mode;
   const projectId = route.kind === 'local-editor' || route.kind === 'editor' ? route.projectId : null;

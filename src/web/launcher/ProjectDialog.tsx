@@ -49,7 +49,7 @@ export function ProjectDialog(props: {
         <button type="button" onClick={props.onClose}>Отмена</button>
         <button className="primary" type="submit" disabled={!title.trim()}>Создать и открыть</button></footer>
     </form> : <div className="cad-picker-list">
-      {!shapes && <DraftFilePicker onOpen={props.onImport}/>}
+      <DraftFilePicker partOnly={shapes} onOpen={props.onImport}/>
       {props.error&&<p role="alert">{props.error}</p>}
       {projects.length ? projects.map(p => <button type="button" key={p.id} onClick={() => props.onOpen(p.id)}>
         <strong>{p.title}</strong><span>{documentNames[p.kind]} · {p.legacy ? 'Из прежней версии' : editorTitle(p.mode)}</span>

@@ -110,7 +110,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
           && hoverCandidate.faceIndex === face.faceIndex;
         anyFaceSelected = anyFaceSelected || faceSelected;
         anyFaceHovered = anyFaceHovered || faceHovered;
-        record.mesh.geometry.groups[index].materialIndex = bodySelected || faceSelected
+        record.mesh.geometry.groups[index].materialIndex = mode === 'vassalite' ? 0 : bodySelected || faceSelected
           ? 2
           : bodyHovered || faceHovered ? 1 : 0;
       }
