@@ -1,3 +1,6 @@
+import { shapeBounds, shapeVolume } from './ShapeAnalysis';
+import { ObjectSolids } from './ObjectSolids';
+import type { Item } from '../contracts/objects';
 import { cutProfile } from './OpenCascadeCut';
 import type { CadDocument, CadFeature, CadPartDocument, CadSketch } from '../contracts/document';
 import type { CadFeatureId, CadSketchId } from '../contracts/ids';
@@ -32,6 +35,7 @@ function distance3(a: readonly number[], b: readonly number[]): number {
 }
 
 export class OpenCascadePartRuntime implements CadRuntimeAdapter {
+  readonly objects = new ObjectSolids();
   private readonly oc: any;
   private featureShapes = new Map<string, any>();
   private finalShape: any | null = null;
@@ -59,6 +63,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     }
     const diagnostics: CadRuntimeDiagnostic[] = [];
     try {
+      if(document.features[0]?.type!=='objects')this.objects.clear();
       let currentShape: any | null = null;
       for (const feature of document.features) {
         if (feature.suppressed) continue;
@@ -68,7 +73,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       this.finalShape = currentShape;
       this.runtimeRevision++;
       this.lastAnalysis = currentShape ? {
-        bounds: this.bounds(currentShape), volume: this.volume(currentShape),
+        bounds: shapeBounds(this.oc,currentShape), volume: shapeVolume(this.oc,currentShape),
         featureCount: document.features.filter((feature) => !feature.suppressed).length,
         runtimeRevision: this.runtimeRevision,
       } : null;
@@ -113,11 +118,13 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   dispose(): void {
     if (this.disposed) return;
     this.clearShapes();
+    this.objects.clear();
     this.disposed = true;
   }
 
   private evaluateFeature(part: CadPartDocument, feature: CadFeature, currentShape: any | null): any {
     switch (feature.type) {
+      case 'objects':return this.objects.build(this.oc, feature.parameters.objects as Item[]);
       case 'extrude':
         return this.evaluateExtrude(part, feature, currentShape);
       case 'cut-extrude':
@@ -164,29 +171,8 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const frame = resolveSketchReferenceFrame(this.oc, part, sketch, this.featureShapes);
     const profile = solvedSketchProfile(sketch);
     return cutProfile(this.oc,target,feature,frame,profile,{
-      bounds:shape=>this.bounds(shape),volume:shape=>this.volume(shape),
+      bounds:shape=>shapeBounds(this.oc,shape),volume:shape=>shapeVolume(this.oc,shape),
     });
-  }
-
-  /** Exact analytic bounds (arcs/cylinders), not just vertex positions. */
-  private bounds(shape: any): RuntimeBounds {
-    const box = new this.oc.Bnd_Box_1();
-    this.oc.BRepBndLib.AddOptimal(shape, box, false, false);
-    const min = box.CornerMin();
-    const max = box.CornerMax();
-    const result = { minX: min.X(), minY: min.Y(), minZ: min.Z(), maxX: max.X(), maxY: max.Y(), maxZ: max.Z() };
-    min.delete?.();
-    max.delete?.();
-    box.delete?.();
-    return result;
-  }
-
-  private volume(shape: any): number {
-    const properties = new this.oc.GProp_GProps_1();
-    this.oc.BRepGProp.VolumeProperties_1(shape, properties, true, false, false);
-    const result = properties.Mass();
-    properties.delete?.();
-    return result;
   }
 
   private nearestIndex(shape: any, point: readonly [number, number, number], limit: number,

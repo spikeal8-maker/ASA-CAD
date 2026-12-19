@@ -1,0 +1,31 @@
+.a3-actions{overflow-x:auto;scrollbar-width:thin}
+.a3-actions>button{flex:none}
+.a3-editor .a3-actions .a3-switch{width:auto;min-width:78px;font-size:13px;background:white;color:#0068b6;border-color:#9dc9eb}
+.a3-actions:has(.a3-switch) .a3-switch[aria-pressed=true]{background:#086bc7;color:white}
+.a3-editor .a3-objects{width:270px;max-height:calc(100% - 30px);overscroll-behavior:contain}
+.a3-name{display:grid;gap:4px;margin:10px}
+.a3-name input,.a3-row input{padding:6px;min-width:0;width:100%}
+.a3-row,.a3-tree{display:flex;align-items:center;gap:4px;margin:8px 10px}
+.a3-tree{max-height:146px;display:grid;grid-template-columns:minmax(0,1fr);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.a3-editor .a3-tree button{justify-content:start;min-height:32px;text-align:left;font-weight:500}
+.a3-tree span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.a3-tree i{width:14px;height:14px;flex:none}
+.a3-editor .a3-row button{font-size:12px;min-height:32px;padding:5px 6px;flex:auto}
+.a3-editor .a3-tabs{margin-block:12px;background:#eff3f6;padding:3px;border-radius:6px}
+.a3-editor .a3-tabs button[aria-pressed=true]{background:var(--blue);color:white}
+.a3-objects header{overflow-wrap:anywhere}
+@media(max-width:800px),(max-height:520px){
+  .a3-editor .a3-objects{width:100%;max-height:42dvh}
+  .a3-tree{max-height:112px}
+}
+.a3-mode{display:flex;align-items:center;gap:2px;margin:0 5px}
+.a3-actions .a3-mode button:last-child{width:auto}
+@media(max-width:800px){.a3-mode{order:-1}.a3-actions button[aria-label="Список объектов"]{order:-1}}
+
+.a3-members{padding:8px 10px 14px;overflow-wrap:anywhere}
+.a3-members p{margin:10px 0}
+.a3-members summary,.a3-editor .a3-members button{width:100%;text-align:left;min-height:36px;cursor:pointer;
+  display:block;height:auto;padding:7px 9px;margin-top:4px;white-space:normal}
+.a3-members summary{display:list-item;background:#eff5fc;border-radius:4px}
+.a3-members details fieldset{border-left:2px solid #bdd8ee;padding-left:5px}
+.a3-members small{display:block;font-weight:400}

@@ -48,6 +48,7 @@ try {
       await press('Создать и открыть');
     }
     await canvas.waitFor();
+    await press('Деталь');
     assert.equal(await page.locator('.a3-tile').count(),16);
     await page.locator('.a3-tile img').first().waitFor();
     await press('В избранное · Брусок');

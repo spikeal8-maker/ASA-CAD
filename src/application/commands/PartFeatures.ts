@@ -1,3 +1,4 @@
+import { validateObjects } from '../../contracts/objects';
 import { primitiveFeature } from './PrimitiveFeature';
 import { tipLength } from '../../contracts/boreBottom';
 import { validateHoleModifier } from '../../contracts/holeModifier';
@@ -8,9 +9,14 @@ import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = 'feature.primitive' | 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer' | 'feature.shell';
+type FeatureId = 'feature.objects' | 'feature.primitive' | 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer' | 'feature.shell';
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
+  if(id==='feature.objects'){
+    const editable=part.units==='mm'&&(!part.features.length ||
+      (part.features.length===1&&part.features[0].type==='objects'&&!part.features[0].suppressed&&!part.stableReferences.length));
+    return editable?{enabled:true}:{enabled:false,reason:'Для независимых объектов создайте новую деталь'};
+  }
   if (id === 'feature.primitive') return boxAdditiveAvailability(part);
   if (id === 'feature.box') return boxAvailability(part);
   switch (id) {
@@ -47,6 +53,24 @@ export function featureExecutionAvailability(
 
 export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {
   switch (command.id) {
+    case 'feature.objects': {
+      const objects=structuredClone(command.payload.objects);
+      if(!Array.isArray(objects))throw Error('Укажите список объектов');
+      if (!objects.length) {
+        if(!part.features.length)return {ok:true,changed:false};
+        part.features=[];
+        part.bodies=[];
+      } else {
+        validateObjects(objects);
+        if(!part.features.length) {
+          part.features.push({type:'objects',name:'Объекты ASA 3D',id:createCadId<CadFeatureId>('feature'),
+            parameters:{},inputReferences:[],suppressed:false});
+          part.bodies.push({id:createCadId<CadBodyId>('body'),name:'Объекты',visible:true});
+        }
+        part.features[0].parameters={objects};
+      }
+      return {ok:true,changed:true};
+    }
     case 'feature.primitive':
     case 'feature.box': {
       const draft = structuredClone(part);

@@ -3,7 +3,7 @@ import type { CadApplication } from '../../contracts/application';
 import type { CadPartDocument } from '../../contracts/document';
 import type { CadRenderModel } from '../../contracts/render';
 import { createCadUiActions } from '../CadUiAction';
-import { catalog, type Tile } from './catalog';
+import { allTiles, catalog, type Tile } from './catalog';
 import { studio } from './ShapeStudio';
 import { Thumbnail } from './Thumbnail';
 import { ToolIcon } from './ToolIcon';
@@ -41,9 +41,10 @@ export function ShapePanel(props: Props) {
   });
   const [query, search] = useState('');
   const [group, filter] = useState('all');
-  const items = catalog.filter(t => (group === 'all' || (group === 'favorites' ? favorites.includes(t.name) : (group === 'cut') === t.value.cut)) &&
+  const items = (tool.free ? allTiles : catalog).filter(t => (group === 'all' || (group === 'favorites' ? favorites.includes(t.name) : (group === 'cut') === t.value.cut)) &&
     t.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const availability = props.app.getCommandAvailability('feature.primitive');
+  const id = tool.free ? 'feature.objects' : 'feature.primitive';
+  const availability = props.app.getCommandAvailability(id);
   return <aside aria-label="Фигуры">
     <div className="a3-library-tools">
       <button aria-label="Рабочая сетка" title="Рабочая сетка" aria-pressed={tool.grid} onClick={()=>tool.toggle(!tool.grid)}>
@@ -65,7 +66,6 @@ export function ShapePanel(props: Props) {
     <div className="a3-list">
       {!items.length && <span>{group==='favorites'?'Отметьте фигуру звёздочкой в каталоге':'Фигуры не найдены'}</span>}
       {items.map(tile => {
-        const id = 'feature.primitive';
         const [action] = createCadUiActions([
           { id, labelRu: tile.name, milestone: 'U2', status: 'implemented', backendCommand: id },
         ], { [id]: { enabled: !props.busy && availability.enabled, execute: () => props.choose(tile) } });

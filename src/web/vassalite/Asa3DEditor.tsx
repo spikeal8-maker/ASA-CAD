@@ -13,7 +13,8 @@ import { serializeCadDocument, type CadPartDocument } from '../../contracts/docu
 import { useShapeTool } from './useShapeTool';
 import { ToolIcon, ViewTools, type Icon } from './ToolIcon';
 import { Inspector } from './Inspector';
-import { catalog } from './catalog';
+import { ConstructionMode, ObjectBar, ObjectPanel } from './ObjectControls';
+import { allTiles as catalog } from './catalog';
 import './editor.css';
 
 interface Props {
@@ -77,12 +78,14 @@ export function Asa3DEditor(props: Props) {
 }
 
 function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(operation: () => void | Promise<void>): Promise<void> }) {
-  const { doc, app, model, dirty, action, busy, run } = props;
+  const { doc, app, dirty, action, busy, run } = props;
   const home = useCadGoHome();
   const local = useContext(LocalEditorContext);
   const [palette, reveal] = useState(true);
   const state = app.getState().recompute;
   const tool = useShapeTool(props);
+  const o=tool.objects;
+  const pointer=tool.ruler.active?tool.ruler.measure:tool.draft?tool.place:o.active?o.pointer:undefined;
   const button = (id: string, label: string, icon: Icon) => {
     const command = action(id);
     return <button aria-label={label} title={label} data-command-id={id} disabled={busy || !command.enabled}
@@ -121,16 +124,19 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       {button('system.undo','Отменить','undo')}
       {button('system.redo','Повторить','redo')}
       <hr/>
-      <button disabled={busy || !tool.canRepeat} title="Повторить последнюю фигуру" aria-label="Повторить последнюю фигуру"
-        onClick={tool.duplicate}><ToolIcon name="duplicate"/></button>
+      {o.available && !doc.features.length && !tool.draft && <ConstructionMode o={o} busy={busy}/>}
+      {o.active && <ObjectBar o={o} busy={busy||!!tool.draft} edit={tool.edit}/>}
+      {!o.active&&<button disabled={busy || !tool.canRepeat} title="Повторить последнюю фигуру" aria-label="Повторить последнюю фигуру"
+        onClick={tool.duplicate}><ToolIcon name="duplicate"/></button>}
       <button title="Показать сетку" aria-label="Показать сетку" aria-pressed={tool.grid}
         onClick={()=>tool.toggle(!tool.grid)}><ToolIcon name="grid"/></button>
-      {doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
+      {!o.active && doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
         aria-pressed={tool.show} onClick={()=>tool.inspect(!tool.show)}><i style={{background:tool.tint}}/><span>Деталь</span></button>}
       <button className="a3-export" disabled={busy} aria-label="Скачать деталь" title="Скачать деталь ASA-CAD"
         onClick={download}><ToolIcon name="download"/><span>Экспорт</span></button>
       <button aria-label="Каталог фигур" aria-expanded={palette} onClick={()=>{
-        if ((tool.draft || (doc.bodies.length && tool.show)) && matchMedia('(max-width:800px),(max-height:520px)').matches) {
+        if(o.active&&o.panel&&!tool.draft){o.open(false);reveal(true);return;}
+        if ((tool.draft || (!o.active&&doc.bodies.length && tool.show)) && matchMedia('(max-width:800px),(max-height:520px)').matches) {
           tool.close(); reveal(true);
         } else reveal(!palette);
       }}>
@@ -142,9 +148,10 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         e.preventDefault();
         const tile = catalog.find(t=>t.name === e.dataTransfer.getData('application/x-asa-shape'));
         if (tile) tool.choose(tile,e.clientX,e.clientY);
-      }} onPointerDownCapture={tool.ruler.active ? tool.ruler.measure : tool.place} onPointerMoveCapture={tool.place}
-        onClickCapture={e=>{if((tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
-      <CadViewport model={model} onBodySelect={id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
+      }} onPointerDownCapture={pointer} onPointerMoveCapture={tool.ruler.active?undefined:pointer}
+        onPointerUpCapture={o.pointer} onPointerCancelCapture={o.pointer}
+        onClickCapture={e=>{if((o.active || tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
+      <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
       {tool.ruler.overlay}
       <ViewTools cube={tool.cube} request={props.requestView}/>
@@ -154,7 +161,8 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       </select></label>
     </section>
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
-    {(tool.draft || (doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}
+    {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} edit={tool.edit} busy={busy}/>}
+    {(tool.draft || (!o.active && doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}
     <footer><span role="status">{state.status === 'error' ? state.message : busy ? 'Выполняется…' : props.notice}</span>
       <span>Правая кнопка — вращение · Колесо — масштаб</span>
     </footer>

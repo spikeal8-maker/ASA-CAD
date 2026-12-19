@@ -1,4 +1,4 @@
-import { catalog, type Tile } from './catalog';
+import { allTiles as catalog, type Tile } from './catalog';
 import { previewShape } from './Placement';
 
 let images: Promise<Map<string,string>> | undefined;

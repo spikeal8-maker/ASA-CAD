@@ -65,6 +65,7 @@ export type CadCommandId =
   | 'dimension.diameter'
   | 'dimension.radius'
   | 'dimension.angular'
+  | 'feature.objects'
   | 'feature.primitive'
   | 'feature.box'
   | 'feature.extrude'
@@ -246,6 +247,7 @@ export interface CadCommandMap {
     value: number;
     name?: string;
   };
+  'feature.objects': { objects: import('./objects').Item[] };
   'feature.primitive': import('./primitive').Primitive;
   'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {

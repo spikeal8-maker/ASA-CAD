@@ -1,9 +1,10 @@
-import type { CadDocument, CadPartDocument } from '../contracts/document';
+import type { CadDocument } from '../contracts/document';
 import type {
   CadRenderFaceGroup,
-  CadRenderModel,
+  CadRenderModel, CadRenderMesh,
   CadRenderModelProvider,
 } from '../contracts/render';
+import { shapeBounds } from './ShapeAnalysis';
 import { OccConverter } from '../../vendor/toubkal/src/services/OccConverter';
 import type { OpenCascadePartRuntime } from './OpenCascadePartRuntime';
 
@@ -39,6 +40,7 @@ const RENDER_RELATIVE_CHORD_TOLERANCE = 0.002;
  * place instead of exposing native shapes through the public product API.
  */
 export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
+  private objects=new WeakMap<object,{deflection:number;mesh:CadRenderMesh}>();
   private cache: RenderCacheEntry | null = null;
 
   constructor(private readonly runtime: OpenCascadePartRuntime) {}
@@ -65,49 +67,50 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
     const internals = this.runtime as unknown as OpenCascadeRuntimeInternals;
     if (!internals.oc || !internals.finalShape) return null;
 
-    const geometry = OccConverter.shapeToThreeGeometry(
-      internals.oc,
-      internals.finalShape,
-      deflection,
-      relTol,
-    );
+    const part=document;
+    const separate=part.features.length===1 && part.features[0].type==='objects';
+    const parts=separate?this.runtime.objects.entries:[{id:'',shape:internals.finalShape,tool:false}];
+    const bounds={...analysis.bounds};
+    const sourceFeature = [...part.features].reverse().find((feature) => !feature.suppressed);
+    const body = part.bodies.find((item) => item.visible) ?? part.bodies[0];
+    const material:CadRenderMesh[]=[],objectTools:CadRenderMesh[]=[];
+    for(const entry of parts) {
+      const meshes=entry.tool?objectTools:material;
+      const cached=this.objects.get(entry.shape);
+      if(cached && cached.deflection===deflection){meshes.push({...cached.mesh,bodyId:body?.id,sourceFeatureId:sourceFeature?.id});continue;}
+      const geometry=OccConverter.shapeToThreeGeometry(internals.oc,entry.shape,deflection,relTol);
+      try {
+        const position = geometry.getAttribute('position');
+        const normal = geometry.getAttribute('normal');
+        const index = geometry.getIndex();
+        if (!position || !normal || !index) return null;
 
-    try {
-      const position = geometry.getAttribute('position');
-      const normal = geometry.getAttribute('normal');
-      const index = geometry.getIndex();
-      if (!position || !normal || !index) return null;
+        const rawGroups = Array.isArray(geometry.userData.faceGroups)
+          ? geometry.userData.faceGroups as Array<{ start: number; count: number; face: number }>
+          : [];
+        const faceGroups: CadRenderFaceGroup[] = rawGroups.map((group) => ({
+          start: group.start,
+          count: group.count,
+          faceIndex: group.face,
+        }));
 
-      const part = document as Readonly<CadPartDocument>;
-      const sourceFeature = [...part.features].reverse().find((feature) => !feature.suppressed);
-      const body = part.bodies.find((item) => item.visible) ?? part.bodies[0];
-      const rawGroups = Array.isArray(geometry.userData.faceGroups)
-        ? geometry.userData.faceGroups as Array<{ start: number; count: number; face: number }>
-        : [];
-      const faceGroups: CadRenderFaceGroup[] = rawGroups.map((group) => ({
-        start: group.start,
-        count: group.count,
-        faceIndex: group.face,
-      }));
-
-      const model: CadRenderModel = {
-        runtimeRevision: `occ-${analysis.runtimeRevision}`,
-        bounds: { ...analysis.bounds },
-        meshes: [{
-          meshId: String(body?.id ?? sourceFeature?.id ?? document.documentId),
+        const mesh:CadRenderMesh={
+          ...(separate?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),
+          meshId:entry.id||String(body?.id??sourceFeature?.id??document.documentId),
           bodyId: body?.id,
           sourceFeatureId: sourceFeature?.id,
           positions: Float32Array.from(position.array as ArrayLike<number>),
           normals: Float32Array.from(normal.array as ArrayLike<number>),
           indices: Uint32Array.from(index.array as ArrayLike<number>),
           faceGroups,
-        }],
-      };
-
-      this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, relTol, model };
-      return model;
-    } finally {
-      geometry.dispose();
+        };
+        if(separate)this.objects.set(entry.shape,{deflection,mesh});
+        meshes.push(mesh);
+      } finally { geometry.dispose(); }
     }
+    const model={runtimeRevision:'occ-'+analysis.runtimeRevision,bounds,meshes:material,
+      ...(objectTools.length?{objectTools}:{})};
+    this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, relTol, model };
+    return model;
   }
 }
