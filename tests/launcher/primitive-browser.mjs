@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { readFile, mkdir } from 'node:fs/promises';
+import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
+
+const url = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/');
+const browser = await chromium.launch();
+const artifacts = 'artifacts/launcher-browser';
+await mkdir(artifacts, {recursive:true});
+const fixture = JSON.parse(await readFile(new URL('../../spec/integration/m3x/v1/projects.json',import.meta.url)));
+try {
+  for (const phone of [false, true]) {
+    const viewport = phone ? {width:390,height:844} : {width:1440,height:900};
+    const page = await browser.newPage({viewport, hasTouch:phone, isMobile:phone});
+    const errors = [], writes = [];
+    page.on('pageerror', e=>errors.push(e.message));
+    page.setDefaultTimeout(20000);
+    const button = name=>page.getByRole('button',{name,exact:true});
+    const press = name=>phone ? button(name).tap() : button(name).click();
+    const field = name=>page.getByRole('spinbutton',{name,exact:true});
+    const built = n=>page.locator('.a3-editor[data-recompute-status="clean"][data-feature-count="'+n+'"]').waitFor({timeout:60000});
+    const saved = ()=>page.locator('.a3-editor[data-document-dirty="false"]').waitFor();
+    const canvas = page.locator('.a3-stage canvas');
+    const {project,draft} = structuredClone(fixture.open.response);
+    if (phone) {
+      // Existing ASA Lab project contract, no access to a real account or a server.
+      const path = '/api/projects/' + project.id;
+      await page.route('**/api/**', async route=>{
+        const req = route.request(), endpoint = new URL(req.url()).pathname;
+        if (endpoint === '/api/class-join/me') return route.fulfill({json:{authenticated:true,student:{seatId:'seat'}}});
+        if (endpoint === path && req.method() === 'GET') return route.fulfill({json:{project,draft}});
+        if (endpoint === path + '/draft' && req.method() === 'PUT') {
+          const body = req.postDataJSON();
+          if (body.baseRevision !== draft.revision) errors.push('stale write');
+          writes.push(body);
+          draft.document = body.document;
+          draft.revision++;
+          return route.fulfill({json:{draft}});
+        }
+        if (endpoint === path + '/snapshot' && req.method() === 'PUT') return route.fulfill({json:{}});
+        errors.push(endpoint);
+        return route.abort();
+      });
+      await page.goto(new URL('/cad/projects/'+project.id+'?editor=vassalite',url).href);
+    } else {
+      await page.goto(url.href);
+      await press('Создать проект — ASA 3D');
+      await page.getByLabel('Название проекта',{exact:true}).fill('Монтажная пластина');
+      await press('Создать и открыть');
+    }
+    await canvas.waitFor();
+    assert.equal(await page.locator('.a3-tile').count(),15);
+    if (!phone) await button('Брусок').dragTo(canvas);
+    else await press('Брусок');
+    await press('В центр');
+    await press('Добавить');
+    await built(1);
+    await press('Цвет тела');
+    await press('#188bef');
+    await press('Закрыть параметры');
+    await press('Круглое отверстие');
+    await press('Сверху');
+    await page.getByLabel('Шаг сетки').selectOption('5');
+    const box = await canvas.boundingBox();
+    const x = box.x + box.width/2 + Math.min(box.width,box.height)*.12, y = box.y + box.height/2;
+    if (phone) await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+    const offset = Number(await field('Центр X').inputValue());
+    assert.ok(offset>0 && offset%5===0 && offset<24, 'placement on grid: '+offset);
+    await field('Центр X').fill('90');
+    await press('Вырезать');
+    await built(1);
+    await field('Центр X').fill(String(offset));
+    await press('Вырезать');
+    await built(2);
+    await press('Отменить');
+    await built(1);
+    await press('Повторить');
+    await built(2);
+    await press('Сохранить');
+    await saved();
+    await page.reload({waitUntil:'networkidle'});
+    await built(2);
+    await canvas.waitFor();
+    await press('Изометрия');
+    assert.equal(await page.locator('.a3-actions i').evaluate(el=>el.style.background),'rgb(24, 139, 239)');
+    await page.screenshot({path:artifacts+'/plate-'+(phone?'phone':'desktop')+'.png'});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.deepEqual(errors,[]);
+    if (phone) {
+      assert.equal(writes.length,1);
+      assert.equal(draft.document.features[1].type,'cut-extrude');
+      assert.equal(draft.document.sketches[1].entities[0].data.center[0],offset);
+    } else {
+      const file = page.waitForEvent('download');
+      await press('Скачать деталь');
+      const path = await (await file).path();
+      const doc = JSON.parse(await readFile(path,'utf8'));
+      assert.equal(doc.features[1].type,'cut-extrude');
+      const old = page.url();
+      await press('Открыть проект');
+      await page.locator('input[type=file]').last().setInputFiles(path);
+      await page.getByText('Открыть копию',{exact:false}).click();
+      await page.waitForURL(next=>next.href !== old && next.pathname.includes('/cad/vassalite/'));
+      await built(2);
+    }
+    await page.locator('.a3-sizes button').filter({hasText:'Диаметр'}).click();
+    await field('Э2 · Диаметр').fill('9');
+    await press('Применить');
+    await page.locator('.a3-sizes button').filter({hasText:'9 мм'}).waitFor();
+    await built(2);
+    await page.close();
+    console.log('PASS ASA 3D '+(phone?'touch hosted fixture':'desktop local'));
+  }
+} finally { await browser.close(); }

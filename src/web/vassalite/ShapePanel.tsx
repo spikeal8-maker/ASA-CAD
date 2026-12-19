@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
 import type { CadPartDocument } from '../../contracts/document';
-import type { CadCommandMap } from '../../contracts/commands';
 import type { CadRenderModel } from '../../contracts/render';
 import { createCadUiActions } from '../CadUiAction';
-import { BoxDimensions } from './BoxDimensions';
+import { catalog, type Tile } from './catalog';
+import { Thumbnail } from './Thumbnail';
+import { ToolIcon } from './ToolIcon';
 
 export interface ShapeProps {
   doc: CadPartDocument;
@@ -16,57 +17,42 @@ export interface ShapeProps {
   setNotice(message: string): void;
 }
 
-const initial: CadCommandMap['feature.box'] = { sizeX: 60, sizeY: 40, sizeZ: 10 };
-const axes = [['sizeX', 'Ширина X'], ['sizeY', 'Длина Y'], ['sizeZ', 'Высота Z']] as const;
+interface Props extends ShapeProps {
+  selected?: string;
+  choose(tile: Tile, x?: number, y?: number): void;
+}
 
-export function ShapePanel(props: ShapeProps) {
-  const { doc, app, model, busy } = props;
-  const [adding, setAdding] = useState(false);
-  const availability = app.getCommandAvailability('feature.box');
-  const [box] = createCadUiActions([
-    { id: 'feature.box', labelRu: 'Брусок', milestone: 'D1', status: 'implemented', backendCommand: 'feature.box' },
-  ], { 'feature.box': { enabled: !busy && availability.enabled, execute: () => setAdding(true) } });
-
-  async function insert(data: FormData) {
-    const payload = { sizeX: Number(data.get('sizeX')), sizeY: Number(data.get('sizeY')), sizeZ: Number(data.get('sizeZ')) };
-    props.clearSelection();
-    const result = await app.execute({ id: 'feature.box', payload });
-    if (!result.ok) { props.setNotice(result.error?.message ?? 'Не удалось создать брусок'); return; }
-    setAdding(false);
-    const rebuilt = await app.execute({ id: 'document.rebuild', payload: {} });
-    props.setNotice(rebuilt.ok ? 'Брусок добавлен' : rebuilt.error?.message ?? 'Не удалось построить тело');
-  }
-
-  const bounds = model?.bounds;
+export function ShapePanel(props: Props) {
+  const [query, search] = useState('');
+  const [group, filter] = useState('all');
+  const items = catalog.filter(t => (group === 'all' || (group === 'cut') === t.value.cut) &&
+    t.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const availability = props.app.getCommandAvailability('feature.primitive');
   return <aside aria-label="Фигуры">
-    {availability.enabled ? <>
-      <h2>Простые фигуры</h2>
-      <button className="a3-tile" disabled={!box.enabled} data-command-id={box.id} aria-pressed={adding}
-        onClick={() => box.execute()}>
-        <svg viewBox="0 0 100 76" aria-hidden="true">
-          <path fill="#ed493e" d="M8 28 54 48v23L8 50Z"/>
-          <path fill="#b73331" d="m54 48 38-20v22L54 71Z"/>
-          <path fill="#ff7968" d="M8 28 46 8l46 20-38 20Z"/>
-        </svg>
-        <strong>{box.label}</strong>
-      </button>
-      {adding ? <form onSubmit={event => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        void props.run(() => insert(data));
-      }} onKeyDown={event => { if (!busy && event.key === 'Escape') setAdding(false); }}>
-        {axes.map(([key, label]) => <label key={key}>{label}
-          <input type="number" aria-label={label} name={key} required min="0.01" max="100000" step="any"
-            defaultValue={initial[key]} disabled={busy} /> мм</label>)}
-        <div><button type="button" disabled={busy} onClick={() => setAdding(false)}>Отмена</button>
-          <button type="submit" disabled={busy}>Добавить</button></div>
-      </form> : <p>Выберите брусок и задайте размеры в миллиметрах.</p>}
-    </> : <>
-      <h2>Деталь</h2>
-      {bounds && <div className="a3-measure">{[bounds.maxX - bounds.minX, bounds.maxY - bounds.minY,
-        bounds.maxZ - bounds.minZ].map(n => +n.toFixed(3)).join(' × ')} мм</div>}
-      <p>Эскизов {doc.sketches.length} · Тел {doc.bodies.length}</p>
-      <BoxDimensions {...props} />
-    </>}
+    <div className="a3-filter">
+      <select aria-label="Категория фигур" value={group} onChange={e=>filter(e.target.value)}>
+        <option value="all">Основные фигуры</option>
+        <option value="solid">Тела</option><option value="cut">Отверстия</option>
+      </select>
+      <label><ToolIcon name="search"/><input type="search" aria-label="Поиск фигур"
+        placeholder="Поиск фигур" value={query} onChange={e=>search(e.target.value)}/></label>
+    </div>
+    <div className="a3-list">
+      {!items.length && <span>Фигуры не найдены</span>}
+      {items.map(tile => {
+        const id = 'feature.primitive';
+        const [action] = createCadUiActions([
+          { id, labelRu: tile.name, milestone: 'U2', status: 'implemented', backendCommand: id },
+        ], { [id]: { enabled: !props.busy && availability.enabled, execute: () => props.choose(tile) } });
+        return <button key={tile.name} className="a3-tile" disabled={!action.enabled} data-command-id={id}
+          aria-pressed={props.selected === tile.name} aria-label={tile.name} title={tile.name} onClick={()=>action.execute()}
+          draggable onDragStart={e=>{
+            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('application/x-asa-shape', tile.name);
+          }}>
+          <Thumbnail tile={tile}/><span>{tile.name === 'Прямоугольный вырез' ? 'Вырез' : tile.name}</span>
+        </button>;
+      })}
+    </div>
   </aside>;
 }

@@ -1,3 +1,4 @@
+import { primitiveFeature } from './PrimitiveFeature';
 import { tipLength } from '../../contracts/boreBottom';
 import { validateHoleModifier } from '../../contracts/holeModifier';
 import { analyzeSketchProfile } from '../SketchProfile';
@@ -7,9 +8,10 @@ import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer' | 'feature.shell';
+type FeatureId = 'feature.primitive' | 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer' | 'feature.shell';
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
+  if (id === 'feature.primitive') return boxAdditiveAvailability(part);
   if (id === 'feature.box') return boxAvailability(part);
   switch (id) {
     case 'feature.extrude':
@@ -45,9 +47,11 @@ export function featureExecutionAvailability(
 
 export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {
   switch (command.id) {
+    case 'feature.primitive':
     case 'feature.box': {
       const draft = structuredClone(part);
-      const result = applyFeature(draft, boxExtrusion(draft, command));
+      const result = applyFeature(draft, command.id === 'feature.primitive'
+        ? primitiveFeature(draft, command.payload) : boxExtrusion(draft, command));
       if (result.ok && result.changed) Object.assign(part, draft);
       return result;
     }

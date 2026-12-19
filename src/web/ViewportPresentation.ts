@@ -1,3 +1,4 @@
+import { VIEWPORT_VISUAL_TOKENS } from './viewportTokens';
 import type { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import type { CadRenderBounds } from '../contracts/render';
 import type { CadViewportViewName, ViewportCameraPose } from './viewport/ViewportCameraController';
@@ -57,4 +58,35 @@ export function applyViewportCameraPose(
   if (view === 'fit') camera.fitScale?.(camera.position.distanceTo(controls.target));
   camera.lookAt(controls.target);
   controls.update();
+}
+
+export type SceneTool = (
+  three: typeof import('three'), scene: import('three').Scene, camera: PerspectiveCamera,
+  canvas: HTMLCanvasElement, records: import('./viewport/ViewportMeshLayer').ViewportMeshRecord[], render: () => void,
+) => () => void;
+
+export function viewportMarkers(THREE: typeof import('three'), scene: import('three').Scene, diagonal: number) {
+  const hoverMarker = new THREE.Mesh(
+    new THREE.SphereGeometry(Math.max(diagonal * 0.007, 0.28), 14, 8),
+    new THREE.MeshBasicMaterial({
+      color: VIEWPORT_VISUAL_TOKENS.markerPreselection,
+      depthTest: false,
+    }),
+  );
+  hoverMarker.visible = false;
+  hoverMarker.renderOrder = 19;
+  scene.add(hoverMarker);
+
+  const selectedMarker = new THREE.Mesh(
+    new THREE.SphereGeometry(Math.max(diagonal * 0.009, 0.35), 16, 10),
+    new THREE.MeshBasicMaterial({
+      color: VIEWPORT_VISUAL_TOKENS.markerSelection,
+      depthTest: false,
+    }),
+  );
+  selectedMarker.visible = false;
+  selectedMarker.renderOrder = 20;
+  scene.add(selectedMarker);
+
+  return { hoverMarker, selectedMarker };
 }
