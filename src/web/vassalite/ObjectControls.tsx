@@ -1,3 +1,5 @@
+import type { Block } from '../../contracts/objects';
+import { GroupMembers } from './GroupMembers';
 import { pivot } from './arrange';
 import { useEffect } from 'react';
 import { ToolIcon, type Icon } from './ToolIcon';
@@ -6,7 +8,7 @@ import { TransformPanel } from './TransformPanel';
 import type { Objects } from './useObjects';
 import './objects.css';
 
-interface Props {o:Objects; busy:boolean;edit():void}
+interface Props {o:Objects; busy:boolean;edit(member?:Block):void}
 
 export function ObjectBar({o,busy,edit}:Props){
   const many=o.chosen.length>1&&o.allowed;
@@ -35,7 +37,7 @@ export function ObjectBar({o,busy,edit}:Props){
   return <>
     {button('list','Список объектов',()=>o.open(!o.panel),true,o.panel)}
     {button('multi','Выбор нескольких',()=>o.multiple(!o.multi),true,o.multi)}
-    {button('edit','Изменить фигуру',edit,!!o.one?.shape&&o.allowed)}
+    {button('edit','Изменить фигуру',()=>edit(),!!o.one&&o.allowed)}
     {button('copy','Копировать',o.copyTo,!!o.chosen.length)}
     {button('paste','Вставить',o.paste,o.clipboard)}
     {button('duplicate','Дублировать',()=>o.copy(),o.allowed)}
@@ -57,7 +59,8 @@ export function ObjectPanel({o,busy,edit}:Props){
     <header>{one?.name??'Выбрано · '+chosen.length}
       <button aria-label="Свернуть объекты" onClick={()=>o.open(false)}><ToolIcon name="close"/></button>
     </header>
-    <fieldset disabled={busy}>
+    {o.page==='members'&&one?.children?<GroupMembers group={one} edit={edit}
+      disabled={!o.allowed} back={()=>o.tab('move')}/>:<fieldset disabled={busy}>
       <div className="a3-row">
         <button onClick={o.selectAll}>Все</button>
         <button onClick={()=>{o.pick();o.open(true);}}>Снять выбор</button>
@@ -73,9 +76,12 @@ export function ObjectPanel({o,busy,edit}:Props){
         </button>)}
       </div>
       {!!chosen.length&&<>
+        {one?.shape&&<div className="a3-row"><button onClick={()=>edit()} disabled={!o.allowed}>Изменить</button></div>}
+        {one?.children&&<div className="a3-row">
+          <button disabled={!o.allowed} onClick={()=>edit()}>Состав группы</button>
+          <button onClick={o.ungroup} disabled={!o.allowed}>Разгруппировать</button>
+        </div>}
         <div className="a3-row">
-          {one?.shape&&<button onClick={edit} disabled={!o.allowed}>Изменить</button>}
-          {one?.children&&<button onClick={o.ungroup} disabled={!o.allowed}>Разгруппировать</button>}
           <button onClick={o.lock}>{o.locked?'Разблокировать':'Закрепить'}</button>
           <button onClick={o.hide} disabled={!o.allowed}>Скрыть</button>
         </div>
@@ -86,14 +92,14 @@ export function ObjectPanel({o,busy,edit}:Props){
         </div>}
         <fieldset disabled={!o.allowed}>
           <TransformPanel o={o} key={chosen.map(c=>c.id).join(',')+o.page+JSON.stringify(pivot(chosen,o.exact))+o.one?.name}/>
-          <Swatches color={chosen[0].color} paint={o.paint}/>
+          <Swatches persisted color={chosen[0].color} paint={o.paint}/>
           <div className="a3-row">
             <button onClick={o.transparent} aria-pressed={!!chosen[0].transparent}>Прозрачность</button>
             <button onClick={()=>o.copy()}>Копия</button><button onClick={o.remove}>Удалить</button>
           </div>
         </fieldset>
       </>}
-    </fieldset>
+    </fieldset>}
   </section>;
 }
 

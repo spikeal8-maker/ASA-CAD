@@ -21,3 +21,11 @@
 .a3-mode{display:flex;align-items:center;gap:2px;margin:0 5px}
 .a3-actions .a3-mode button:last-child{width:auto}
 @media(max-width:800px){.a3-mode{order:-1}.a3-actions button[aria-label="Список объектов"]{order:-1}}
+
+.a3-members{padding:8px 10px 14px;overflow-wrap:anywhere}
+.a3-members p{margin:10px 0}
+.a3-members summary,.a3-editor .a3-members button{width:100%;text-align:left;min-height:36px;cursor:pointer;
+  display:block;height:auto;padding:7px 9px;margin-top:4px;white-space:normal}
+.a3-members summary{display:list-item;background:#eff5fc;border-radius:4px}
+.a3-members details fieldset{border-left:2px solid #bdd8ee;padding-left:5px}
+.a3-members small{display:block;font-weight:400}

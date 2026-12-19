@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { objectsOf, type Item, type Join } from '../../contracts/objects';
+import { objectsOf, type Block, type Item, type Join } from '../../contracts/objects';
 import { align, appearances, extent, fresh, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
 import type { Draft } from './Inspector';
 import type { ShapeProps } from './ShapePanel';
@@ -46,10 +46,25 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     setNotice(message);
   }
   async function apply(d:Draft){
-    const prev=items.find(item=>item.id===d.edit);
-    if(d.edit&&(!prev||prev.locked))throw Error('Выберите объект повторно');
-    const item:Item={id:prev?.id??fresh(),color:d.color,shape:d.value,z:d.z??0,name:d.name!.trim(),transparent:prev?.transparent};
-    await save(prev?items.map(c=>c===prev?item:c):[...items,item],[item],item.name);
+    const fields={color:d.color,shape:d.value,z:d.z??0,name:d.name!.trim()};
+    if(!d.edit){
+      const item:Block={id:fresh(),...fields};
+      await save([...items,item],[item],item.name);
+      return;
+    }
+    // The whole branch is one undo step. Reject stale drafts after undo or a lock change.
+    if(!one||d.source!==JSON.stringify(one))throw Error('Выберите объект повторно');
+    let found=false;
+    function update(item:Item):Item {
+      if(item.locked)return item;
+      if(item.children)return {...item,children:item.children.map(update)};
+      if(item.id!==d.edit)return item;
+      found=true;
+      return {...item,...fields};
+    }
+    const root=update(one);
+    if(!found)throw Error('Фигура недоступна для изменения');
+    await save(items.map(c=>c===one?root:c),[root],fields.name);
   }
   function change(next:Item[],label:string,rest=other){
     if(busy)return;

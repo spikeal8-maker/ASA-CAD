@@ -88,13 +88,26 @@ try{
     await click('Повторить');
     await ready();
     assert.ok(Math.abs((await bounds())[4]-38.5)<.0001);
-    await click('Свернуть объекты');
+    await click('Состав группы');
+    const first=page.locator('.a3-members details').first();
+    const source=first.getByRole('button',{name:'Изменить в группе · Вход',exact:true});
+    await (phone?first.locator('summary').tap():first.locator('summary').click());
+    await (phone?source.tap():source.click());
+    assert.equal(await field('Ширина X').inputValue(),'16');
+    await field('Ширина X').fill('18');
+    await click('Применить');
+    await ready();
+    await click('Сохранить');
+    await page.locator('[data-document-dirty="false"]').waitFor();
+    await page.reload();
+    await ready();
     const file=page.waitForEvent('download');
     await click('Скачать деталь');
     const {readFile}=await import('node:fs/promises');
     const doc=JSON.parse(await readFile(await (await file).path(),'utf8'));
     const group=doc.features[0].parameters.objects[0];
     assert.equal(group.children.length,4);
+    assert.deepEqual(group.children.map(w=>w.children[1].shape.width),[18,16,16,16]);
     for(const wall of group.children){
       assert.equal(wall.mode,'union');
       assert.equal(wall.children[1].shape.x,0);

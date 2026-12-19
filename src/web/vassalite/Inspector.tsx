@@ -6,7 +6,7 @@ import { BoxDimensions } from './BoxDimensions';
 import type { ShapeProps } from './ShapePanel';
 import './inspector.css';
 
-export type Draft = { value: Primitive; color: string; z?:number; edit?:string; name?:string };
+export type Draft = { value: Primitive; color: string; z?:number; edit?:string; source?:string; name?:string };
 interface Props extends ShapeProps {
   draft?: Draft;
   tint: string;
@@ -16,16 +16,16 @@ interface Props extends ShapeProps {
   submit(): void;
 }
 
-export function Swatches({ color, paint }: { color: string; paint(hex: string): void }) {
+export function Swatches({ color, paint, persisted }: { color: string; paint(hex: string): void; persisted?:boolean }) {
   const [open, toggle] = useState(false);
   return <div className="a3-colors">
     <button type="button" aria-label="Цвет тела" aria-expanded={open} onClick={()=>toggle(!open)}
-      title="Цвет всего тела в этом браузере"><i style={{background:color}}/>Цвет тела</button>
+      title="Выбрать цвет тела"><i style={{background:color}}/>Цвет тела</button>
     {open && <div>
       {colors.map(c=><button key={c} type="button" aria-label={c} aria-pressed={color === c}
         style={{background:c}} onClick={()=>paint(c)}/>)}
       <label>Свой цвет · {color.toUpperCase()}<input aria-label="Свой цвет" type="color" value={color} onChange={e=>paint(e.target.value)}/></label>
-      <small>Цвет детали хранится в этом браузере</small>
+      <small>{persisted?'Цвет сохранится вместе с проектом':'Цвет детали хранится в этом браузере'}</small>
     </div>}
   </div>;
 }
@@ -60,7 +60,7 @@ export function Inspector(props: Props) {
         <button type="button" aria-pressed={cut} onClick={()=>patch({cut:true})}>
           <i className="a3-stripe"/>Отверстие</button>
       </div>
-      {!cut && <Swatches color={color} paint={hex=>modify({...draft, color:hex})}/>}
+      {!cut && <Swatches persisted={free} color={color} paint={hex=>modify({...draft, color:hex})}/>}
       {free && <label className="a3-name">Имя объекта<input aria-label="Имя объекта" required maxLength={80}
         value={draft.name} onChange={e=>modify({...draft,name:e.target.value})}/></label>}
       <div className="a3-fields">
