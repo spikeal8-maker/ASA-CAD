@@ -1,3 +1,4 @@
+import {checkGuides} from './dimension-guides.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -57,6 +58,7 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
       await page.waitForFunction(({axis,n})=>Number(document.querySelector('[data-measure="'+axis+'"]')?.textContent)>n,
         {axis,n:expected[axis]});
       const live=await dimensions();
+      if(axis===0)await checkGuides(page);
       expected[axis]=live[axis];
       assert.deepEqual(live,expected);
     });
@@ -66,7 +68,10 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
   await resize('Угол справа спереди',0,phone?26:54,0);
   await resize('Изменить Y',1,0,-19);
   await resize('Изменить высоту',2,0,-18);
-  await click('Угол справа спереди');
+  for(const corner of ['слева спереди','слева сзади','справа сзади','справа спереди']){
+    await click('Угол '+corner);
+    await checkGuides(page);
+  }
   assert.equal(await btn('Длина Y на поле').isVisible(),true);
   assert.equal(await btn('Высота Z на поле').isVisible(),false);
   await click('Изменить X');
