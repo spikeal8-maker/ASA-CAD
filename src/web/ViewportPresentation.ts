@@ -29,7 +29,8 @@ export async function loadViewportPresentation(mode: CadEditorMode) {
   const [three, controls] = await Promise.all([import('three'), import('three/examples/jsm/controls/OrbitControls.js')]);
   if (mode === 'vassalite') {
     const { workplane } = await import('./vassalite/Workplane');
-    return [three, controls, workplane] as const;
+    const { FusionProjectionCamera }=await import('./fusion/ProjectionCamera');
+    return [{...three,PerspectiveCamera:FusionProjectionCamera}, controls, workplane] as const;
   }
   return [three, controls, createViewportReferenceLayer] as const;
 }
@@ -43,6 +44,22 @@ export function viewportFrame(three: typeof import('three'), camera: Perspective
   return { center, diagonal };
 }
 
+/** Restore the requested distance before OrbitControls can clamp it against the
+ * new model. A workplane can be much larger than the geometry it holds. */
+export function restoreCamera(
+  camera:PerspectiveCamera, controls:{ target:Vector3; maxDistance:number },
+  pose:ViewportCameraPose, mode?:CadEditorMode,
+){
+  camera.position.set(...pose.position);
+  controls.target.set(...pose.target);
+  camera.up.set(...pose.up);
+  if(mode==='vassalite'){
+    const distance=camera.position.distanceTo(controls.target);
+    controls.maxDistance=Math.max(controls.maxDistance,distance);
+    camera.far=Math.max(camera.far,2*distance);
+  }
+}
+
 type ProjectionScaleCamera = PerspectiveCamera & { fitScale?(distance: number): void };
 
 /** Apply shared view commands to the concrete presentation camera without changing CAD state. */
@@ -52,6 +69,7 @@ export function applyViewportCameraPose(
   view: CadViewportViewName,
   pose: ViewportCameraPose, mode?: CadEditorMode,
 ): void {
+  if(mode==='vassalite'&&camera.userData.workplaneView?.(view))return;
   camera.position.set(...pose.position);
   if (mode === 'vassalite' && view === 'isometric') camera.position.y = 2 * pose.target[1] - camera.position.y;
   controls.target.set(...pose.target);
@@ -91,4 +109,10 @@ export function viewportMarkers(THREE: typeof import('three'), scene: import('th
   scene.add(selectedMarker);
 
   return { hoverMarker, selectedMarker };
+}
+
+/** Fit the mat on narrow screens, and allow more space for a single editable body. */
+export function viewportSpan(mode:CadEditorMode,span:number,count:number){
+  if(mode!=='vassalite')return span;
+  return span*(count>1?.94:count?1.5:1.38);
 }

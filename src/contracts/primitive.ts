@@ -1,8 +1,10 @@
+import { solidKinds,specialPolygon,validateText,type Glyph } from './formProfiles';
+import { frameOK, type Basis } from './spatial';
 /** Input to the primitive tool. Only its resolved sketch and feature are persisted. */
 export const primitiveKinds = ['box', 'cylinder', 'sphere', 'cone', 'hexagon', 'star', 'triangle',
   'tube', 'heart', 'torus', 'dome', 'cross', 'octagon'] as const;
 export const architectureKinds = ['roof','arch','wedge','lancet','parapet'] as const;
-export type PrimitiveKind = typeof primitiveKinds[number] | typeof architectureKinds[number];
+export type PrimitiveKind = typeof primitiveKinds[number] | typeof architectureKinds[number] | typeof solidKinds[number];
 export interface Primitive {
   kind: PrimitiveKind;
   cut: boolean;
@@ -14,7 +16,11 @@ export interface Primitive {
   angle: number;
   wall: number;
   flip?: boolean;
+  basis?: Basis;
+  text?:string;
+  outlines?:Glyph[];
 }
+export const asymmetric=(kind:PrimitiveKind)=>['wedge','quarter','text','crystal'].includes(kind);
 export function turned(kind: PrimitiveKind) {
   return kind === 'sphere' || kind === 'cone' || kind === 'dome' || kind === 'torus';
 }
@@ -27,11 +33,13 @@ export function heightOf(p: Primitive) {
   return p.kind === 'dome' ? p.width / 2 : p.height;
 }
 export function checkPrimitive(p: Primitive, free = false) {
-  if (!(free ? [...primitiveKinds,...architectureKinds] : primitiveKinds as readonly PrimitiveKind[]).includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
+  if (!(free ? [...primitiveKinds,...architectureKinds,...solidKinds] : primitiveKinds as readonly PrimitiveKind[]).includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
   if (![p.width, p.length, p.height, p.wall].every(n => Number.isFinite(n) && n >= .01 && n <= 100000)
     || ![p.x, p.y, p.angle].every(n => Number.isFinite(n) && Math.abs(n) <= 100000))
     throw Error('Проверьте размеры и координаты фигуры');
-  if(p.flip!==undefined && (typeof p.flip!=='boolean'||p.kind!=='wedge'))throw Error('Проверьте отражение фигуры');
+  validateText(p);
+  if(p.basis!==undefined&&(!free||!frameOK(p.basis)))throw Error('Недопустимая ориентация фигуры');
+  if(p.flip!==undefined && (typeof p.flip!=='boolean'||!asymmetric(p.kind)))throw Error('Проверьте отражение фигуры');
   if(p.kind==='parapet'&&(!Number.isInteger(p.wall)||p.wall>60))throw Error('Укажите от 1 до 60 зубцов');
   if(p.kind==='arch'&&p.width/2>p.height)throw Error('Высота арки должна быть не меньше радиуса');
   if (!free && turned(p.kind) && p.y !== 0) throw Error('Ось вращения должна лежать на плоскости XZ');
@@ -44,7 +52,9 @@ export type XY = [number, number];
 export function polygon(p: Primitive): XY[] {
   const { kind } = p;
   let points: XY[];
-  if (kind === 'box') points = [[-1,-1],[1,-1],[1,1],[-1,1]];
+  const custom=specialPolygon(p);
+  if(custom)points=custom;
+  else if (kind === 'box') points = [[-1,-1],[1,-1],[1,1],[-1,1]];
   else if (kind === 'cross') points = [[-1,-.33],[-.33,-.33],[-.33,-1],[.33,-1],[.33,-.33],[1,-.33],
     [1,.33],[.33,.33],[.33,1],[-.33,1],[-.33,.33],[-1,.33]];
   else {

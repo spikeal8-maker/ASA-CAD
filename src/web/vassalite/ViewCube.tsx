@@ -1,3 +1,4 @@
+import type { FusionProjectionCamera } from '../fusion/ProjectionCamera';
 import { useRef } from 'react';
 import type { PerspectiveCamera, Vector3 } from 'three';
 import type { CadViewportViewName } from '../CadViewport';
@@ -6,11 +7,36 @@ import './cube.css';
 type Orbit = { target: Vector3; update(): unknown };
 export function createCube() {
   let node: HTMLDivElement | null = null;
+  let aim:((v:number[])=>void)|undefined;
+  let projection:((on:boolean)=>void)|undefined;
+  let ortho=false;
+  let capture:(()=>ReturnType<FusionProjectionCamera['captureScale']>)|undefined;
+  let saved:ReturnType<FusionProjectionCamera['captureScale']>|undefined;
   let rotate: ((dx: number,dy: number)=>void) | null = null;
   return {
     ref(el: HTMLDivElement | null) { node=el; },
     drag(dx: number,dy: number) { rotate?.(dx,dy); },
-    bind(camera: PerspectiveCamera, controls: Orbit) {
+    aim(v:number[]){aim?.(v);},
+    ortho(){return ortho;},
+    toggle(){ortho=!ortho;projection?.(ortho);},
+    bind(camera: PerspectiveCamera, controls: Orbit,render:()=>void) {
+      const cam=camera as FusionProjectionCamera;
+      projection=on=>{
+        cam.setProjection(on?'orthographic':'perspective',controls.target);
+        controls.update();render();
+      };
+      capture=()=>cam.captureScale();
+      if(ortho){
+        cam.setProjection('orthographic',controls.target);
+        if(saved?.actualProjection==='orthographic')cam.restoreScale(saved,cam.position.distanceTo(controls.target));
+        controls.update();render();
+      }
+      aim=([x,y,z])=>{
+        const r=camera.position.distanceTo(controls.target);
+        camera.position.set(x,y,z).setLength(r).add(controls.target);
+        camera.up.set(0,0,1);
+        camera.lookAt(controls.target);controls.update();render();
+      };
       rotate = (dx,dy)=>{
         const offset = camera.position.clone().sub(controls.target);
         const radius = offset.length();
@@ -24,7 +50,7 @@ export function createCube() {
         controls.update();
       };
     },
-    unbind() { rotate=null; },
+    unbind() { saved=capture?.();capture=undefined;rotate=null;aim=projection=undefined; },
     sync(camera: PerspectiveCamera) {
       if (!node) return;
       const m=camera.matrixWorldInverse.elements;
@@ -40,6 +66,12 @@ const faces = [
   ['front','Спереди','rotateY(0deg)'],['back','Сзади','rotateY(180deg)'],
   ['left','Слева','rotateY(-90deg)'],['right','Справа','rotateY(90deg)'],
 ] as const;
+// Right, down and outward directions in the six face-local coordinate systems.
+const sides=[
+  [[1,0,0],[0,-1,0],[0,0,1]],[[1,0,0],[0,1,0],[0,0,-1]],
+  [[1,0,0],[0,0,-1],[0,-1,0]],[[-1,0,0],[0,0,-1],[0,1,0]],
+  [[0,-1,0],[0,0,-1],[-1,0,0]],[[0,1,0],[0,0,-1],[1,0,0]]
+];
 export interface ViewProps {
   cube: ReturnType<typeof createCube>;
   request(view: CadViewportViewName):void;
@@ -58,13 +90,19 @@ export function ViewCube({cube, request}: ViewProps) {
     cube.drag(dx,dy);
     last.current={x:e.clientX,y:e.clientY,moved:true};
   }}>
-    <div ref={cube.ref}>{faces.map(([view,title,rotation])=>
+    <div ref={cube.ref}>{faces.map(([view,title,rotation],i)=>
       <button key={view} title={title} aria-label={title} style={{transform:rotation+' translateZ(26px)'}}
         onPointerUp={e=>{
           // On touch screens the first synthetic click after a drag can be suppressed.
           if (e.isPrimary && e.button===0 && !last.current.moved &&
-              Math.hypot(e.clientX-last.current.x,e.clientY-last.current.y)<3) request(view);
+              Math.hypot(e.clientX-last.current.x,e.clientY-last.current.y)<3) {
+            const zone=Number((e.target as HTMLElement).dataset.zone??4);
+            if(zone===4){request(view);return;}
+            const [right,down,out]=sides[i];
+            cube.aim(out.map((n,k)=>n+right[k]*(zone%3-1)+down[k]*(Math.floor(zone/3)-1)));
+          }
         }}
-        onClick={e=>{if (!e.detail) request(view);}}>{title}</button>)}</div>
+        onClick={e=>{if (!e.detail) request(view);}}><span>{title}</span>{Array.from({length:9},(_,j)=>
+          <i key={j} data-zone={j} title={j===4?title:j%2?'Ребро':'Угол'}/>)}</button>)}</div>
   </div>;
 }

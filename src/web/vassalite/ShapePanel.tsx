@@ -1,3 +1,5 @@
+import { animateTile,leaveTile } from './ShapeMotion';
+import { Notes } from './WorkspaceTools';
 import { useEffect, useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
 import type { CadPartDocument } from '../../contracts/document';
@@ -39,29 +41,34 @@ export function ShapePanel(props: Props) {
     } catch { /* Browser settings are optional. */ }
     return [];
   });
+  const [searching,showSearch]=useState(false);
   const [query, search] = useState('');
   const [group, filter] = useState('all');
-  const items = (tool.free ? allTiles : catalog).filter(t => (group === 'all' || (group === 'favorites' ? favorites.includes(t.name) : (group === 'cut') === t.value.cut)) &&
+  const items = (tool.free ? allTiles : catalog).filter(t => (searching || (group==='all'?(!tool.free||!t.extra):group==='extra'?t.extra:group==='favorites'?favorites.includes(t.name):(group==='cut')===t.value.cut)) &&
     t.name.toLowerCase().includes(query.trim().toLowerCase()));
   const id = tool.free ? 'feature.objects' : 'feature.primitive';
   const availability = props.app.getCommandAvailability(id);
   return <aside aria-label="Фигуры">
     <div className="a3-library-tools">
-      <button aria-label="Рабочая сетка" title="Рабочая сетка" aria-pressed={tool.grid} onClick={()=>tool.toggle(!tool.grid)}>
+      <button aria-label="Рабочая плоскость" title={tool.free?'Выбрать рабочую плоскость на грани':'Показать сетку'} disabled={props.busy||!!tool.draft} aria-pressed={tool.surface.selecting}
+        onClick={()=>{tool.ruler.stop();if(!tool.free){tool.toggle(!tool.grid);return;}
+          tool.toggle(true);tool.objects.open(false);tool.surface.pick(!tool.surface.selecting);}}>
         <ToolIcon name="plane"/></button>
       <button disabled={props.busy || !!tool.draft} aria-label="Линейка на плоскости" title="Линейка на плоскости"
-        aria-pressed={tool.ruler.active} onClick={()=>{tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
-      <button aria-label="Избранное" title="Избранное" aria-pressed={group==='favorites'}
-        onClick={()=>filter(group==='favorites'?'all':'favorites')}><ToolIcon name="star"/></button>
+        aria-pressed={tool.ruler.active} onClick={()=>{tool.surface.pick(false);tool.objects.open(false);tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
+      {tool.free?<Notes o={tool.objects}/>:<button aria-label="Избранное" title="Избранное" aria-pressed={group==='favorites'}
+        onClick={()=>filter(group==='favorites'?'all':'favorites')}><ToolIcon name="star"/></button>}
     </div>
     <div className="a3-filter">
-      <select aria-label="Категория фигур" value={group} onChange={e=>filter(e.target.value)}>
+      {!searching?<select aria-label="Категория фигур" value={group} onChange={e=>filter(e.target.value)}>
         <option value="all">Основные формы</option>
+        {tool.free&&<option value="extra">Дополнительные формы</option>}
         <option value="favorites">Избранное</option>
         <option value="solid">Тела</option><option value="cut">Отверстия</option>
-      </select>
-      <label><ToolIcon name="search"/><input type="search" aria-label="Поиск фигур"
-        placeholder="Поиск фигур" value={query} onChange={e=>search(e.target.value)}/></label>
+      </select>:<input autoFocus type="search" aria-label="Поиск фигур" placeholder="Поиск фигур" value={query}
+        onKeyDown={e=>{if(e.key==='Escape'){search('');showSearch(false);}}} onChange={e=>search(e.target.value)}/>}
+      <button aria-label={searching?'Закрыть поиск':'Поиск фигур'} onClick={()=>{search('');showSearch(!searching);}}>
+        <ToolIcon name={searching?'close':'search'}/></button>
     </div>
     <div className="a3-list">
       {!items.length && <span>{group==='favorites'?'Отметьте фигуру звёздочкой в каталоге':'Фигуры не найдены'}</span>}
@@ -72,11 +79,10 @@ export function ShapePanel(props: Props) {
         const starred = favorites.includes(tile.name);
         return <div key={tile.name} className="a3-card">
         <button className="a3-tile" disabled={!action.enabled} data-command-id={id}
-          aria-pressed={props.selected === tile.name} aria-label={tile.name} title={tile.name} onClick={()=>action.execute()}
-          draggable onDragStart={e=>{
-            e.dataTransfer.effectAllowed = 'copy';
-            e.dataTransfer.setData('application/x-asa-shape', tile.name);
-          }}>
+          aria-pressed={props.selected === tile.name} aria-label={tile.name} title={tile.name} onClick={()=>{if(!tool.skipClick())void action.execute();}}
+          onPointerEnter={e=>{if(e.pointerType==='mouse'&&!e.buttons)void animateTile(e.currentTarget,tile);}}
+          onPointerLeave={leaveTile} draggable={false} onPointerDown={e=>tool.beginDrag(e,tile)}
+          onPointerMove={tool.dragTile} onPointerUp={tool.endDrag} onPointerCancel={tool.cancelDrag}>
           {images?.has(tile.name) ? <img alt="" draggable={false} src={images.get(tile.name)}/> : <Thumbnail tile={tile}/>}
           <span>{tile.name}</span>
         </button>

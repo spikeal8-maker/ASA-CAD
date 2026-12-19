@@ -1,6 +1,10 @@
+import { support } from '../../src/web/vassalite/PlaneContact';
+import { solidKinds } from '../../src/contracts/formProfiles';
+import { spin,identity,faceFrame } from '../../src/contracts/spatial';
+import { rigid,regenerate,replaceSource } from '../../src/web/vassalite/spatialItems';
 import { OpenCascadePartRenderAdapter } from '../../src/runtime/OpenCascadePartRenderAdapter';
 import { projectDrawing } from '../../src/application/drawingViews';
-import { align, extent, measurements, objectScene, pivot, transform } from '../../src/web/vassalite/arrange';
+import { align, reshape, extent, measurements, objectScene, pivot, transform } from '../../src/web/vassalite/arrange';
 import assert from 'node:assert/strict';
 import initOpenCascade from '../../vendor/toubkal/node_modules/opencascade.js/dist/node.js';
 import {
@@ -29,6 +33,21 @@ async function build(...objects:Item[]){
 for(const kind of [...primitiveKinds,...architectureKinds]){
  console.log(kind,await build(obj(kind,'a')));
 }
+for(const kind of solidKinds){
+ if(kind!=='text')assert.ok(await build(obj(kind,'p'))>0);
+}
+const mark=obj('text','mark');
+mark.shape.text='О';
+mark.shape.outlines=[{outline:[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],
+ holes:[[[-.25,-.25],[-.25,.25],[.25,.25],[.25,-.25]]]}];
+assert.ok(Math.abs(await build(mark)-2400)<.001);
+for(const part of [mark,obj('crystal','stone'),obj('quarter','segment')]){
+  const flipped=reshape(part,{x:0,y:0,z:0},1,'x');
+  assert.equal(flipped.shape?.flip,true);
+  assert.ok(Math.abs(await build(flipped)-await build(part))<.001);
+}
+mark.shape.basis=faceFrame([0,0,0],[0,-1,0]).axes;
+assert.ok(Math.abs(await build(mark)-2400)<.001);
 const a=obj('box','a'),b=obj('arch','b');
 b.shape.cut=true;b.shape.width=8;b.shape.height=12;b.shape.length=10;
 const group:Collection={id:'wall',name:'Ворота',color:'#dde2e4',children:[a,b],mode:'union'};
@@ -59,6 +78,19 @@ async function frame(...objects:Item[]){
   assert.ok((await editor.execute({id:'document.rebuild',payload:{}})).ok);
   return render.getRenderModel(editor.getDocument())!;
 }
+for(const kind of solidKinds){
+  const sample=kind==='text'?{...mark,shape:{...mark.shape,basis:identity}}:obj(kind,'span');
+  const b=(await frame(sample)).bounds;
+  const xyz=[b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ].map(n=>+n.toFixed(4));
+  assert.deepEqual(xyz,[-7,1,5,13,9,25],kind);
+}
+const ball=obj('sphere','ball');
+Object.assign(ball.shape,{width:90,x:80,y:0});
+ball.z=15;
+const meshes=new Map((await frame(ball)).meshes.map(m=>[m.meshId,m]));
+assert.equal(support(ball,[1,0,0],meshes),35);
+assert.equal(support(ball,[-1,0,0],meshes),-125);
+assert.equal(support(ball,[.6,0,.8],meshes),51);
 const stock=obj('box','stock'),tool=obj('box','tool');
 stock.z=tool.z=0;
 Object.assign(stock.shape,{x:0,y:0,width:60,length:40,height:10});
@@ -84,5 +116,26 @@ assert.equal(extent(trimmed,resolved).x[1],6);
 const output=align(input,'x',2,resolved);
 const moved=measurements(await frame(...output));
 assert.equal(extent(trimmed,moved).x[1],100);
+for(const [i,dimensions] of [[0,[60,10,40]],[1,[10,40,60]],[2,[40,60,10]]] as const){
+  const view=await frame(rigid(stock,[0,0,0],spin(identity[i],90),[0,0,0]));
+  const b=view.bounds;
+  assert.deepEqual([b.maxX-b.minX,b.maxY-b.minY,b.maxZ-b.minZ].map(Math.round),dimensions);
+}
+const row=regenerate({...group,id:'row',mode:'group',children:[stock]},
+  {kind:'linear',step:[70,0,0],count:2,stride:1});
+const matrix=regenerate({...group,id:'matrix',mode:'group',children:[row]},
+  {kind:'linear',step:[0,50,0],count:3,stride:1});
+const wide=replaceSource(matrix,stock.id,source=>({...stock,shape:{...stock.shape,width:66}}));
+const resized=replaceSource(wide,'row',source=>regenerate(source as Collection,
+  {kind:'linear',step:[80,0,0],count:2,stride:1}));
+assert.equal((await frame(resized)).meshes.length,6);
+assert.equal(Math.round((await frame(resized)).bounds.maxX),113);
+const ring=regenerate({...row,children:[transform(stock,{x:100})]},
+  {kind:'circular',origin:[0,0,0],axis:[0,0,1],angle:90,stride:1,count:4});
+assert.equal((await frame(ring)).meshes.length,4);
+assert.equal(Math.round((await frame(ring)).bounds.minY),-130);
+const reopened=parseCadDocument(serializeCadDocument(editor.getDocument()));
+assert.equal(reopened.kind,'part');
+if(reopened.kind==='part')assert.deepEqual(reopened.features[0].parameters.objects,[ring]);
 editor.dispose();
 console.log('PASS objects');
