@@ -29,13 +29,13 @@ export const catalog = [tile(shapes[0], true), tile(shapes[1], true), ...shapes.
 
 export const titleFor = (p: Primitive) => catalog.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
 
-export function tintFor(id?: string) {
+export function tintFor(documentId: string, bodyId?: string) {
   try {
-    const color = id && localStorage.getItem('asa-3d-tint:' + id);
+    const color = bodyId && localStorage.getItem('asa-3d-tint:' + JSON.stringify([documentId, bodyId]));
     if (color && /^#[0-9a-f]{6}$/i.test(color)) return color;
   } catch { /* Private mode */ }
   return colors[0];
 }
-export function rememberTint(id: string, color: string) {
-  try { localStorage.setItem('asa-3d-tint:' + id, color); } catch { /* Current view only */ }
+export function rememberTint(documentId: string, bodyId: string, color: string) {
+  try { localStorage.setItem('asa-3d-tint:' + JSON.stringify([documentId, bodyId]), color); } catch { /* Current view only */ }
 }

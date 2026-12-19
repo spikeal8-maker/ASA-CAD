@@ -92,3 +92,18 @@
 }
 
 .a3-editor:has(form.a3-inspector) canvas {cursor:crosshair!important}
+
+.a3-grips {position:absolute;inset:0;pointer-events:none;visibility:hidden}
+.a3-grips button {position:absolute;transform:translate(-50%,-50%);touch-action:none;pointer-events:auto;
+  width:32px;height:32px;min-height:0;cursor:move;user-select:none}
+.a3-grips button,.a3-grips button:enabled:hover {background:transparent;border:0}
+.a3-grips button::before {content:'';background:white;border:1.5px solid #162e41;width:10px;height:10px;
+  flex:none;box-shadow:0 1px 3px #143f5e33}
+.a3-grips button[data-grip=height]::before {background:#183751;border-color:white}
+.a3-grips button:active::before,.a3-grips button:hover::before {background:#03b5f5}
+.a3-grips span {position:absolute;top:27px;pointer-events:none;font:600 11px system-ui;padding:2px 5px;
+  color:#13334e;background:white;border-radius:3px;white-space:nowrap;box-shadow:0 1px 4px #10365235}
+.a3-grips button[data-grip=height] span {top:auto;bottom:27px}
+.a3-grips button:active {z-index:1}
+.a3-grips button:active span {color:white;background:#086bc7}
+@media(max-width:800px) { .a3-grips span {display:none} .a3-grips button:active span {display:block} }

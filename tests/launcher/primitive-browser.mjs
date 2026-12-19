@@ -51,6 +51,24 @@ try {
     assert.equal(await page.locator('.a3-tile').count(),15);
     if (!phone) await button('Брусок').dragTo(canvas);
     else await press('Брусок');
+    const grip = page.locator('[data-grip="height"]');
+    await grip.waitFor();
+    const bounds = await grip.boundingBox();
+    const start = {x:bounds.x+bounds.width/2, y:bounds.y+bounds.height/2};
+    if (phone) {
+      const touch = await page.context().newCDPSession(page);
+      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
+      await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...start, y:start.y-28}]});
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await touch.detach();
+    } else {
+      await page.mouse.move(start.x,start.y);
+      await page.mouse.down();
+      await page.mouse.move(start.x,start.y-28,{steps:4});
+      await page.mouse.up();
+    }
+    assert.ok(Number(await field('Высота Z').inputValue())>10);
+    await field('Высота Z').fill('10');
     await press('В центр');
     await press('Добавить');
     await built(1);
@@ -102,6 +120,11 @@ try {
       await page.getByText('Открыть копию',{exact:false}).click();
       await page.waitForURL(next=>next.href !== old && next.pathname.includes('/cad/vassalite/'));
       await built(2);
+      await press('Цвет тела');
+      await press('#ff8423');
+      await page.goto(old);
+      await built(2);
+      assert.equal(await page.locator('.a3-actions i').evaluate(el=>el.style.background),'rgb(24, 139, 239)');
     }
     await page.locator('.a3-sizes button').filter({hasText:'Диаметр'}).click();
     await field('Э2 · Диаметр').fill('9');

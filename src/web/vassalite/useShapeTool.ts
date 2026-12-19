@@ -14,8 +14,8 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
   const [step, snap] = useState(1);
   const [grid, toggle] = useState(true);
   const body = doc.bodies[0]?.id;
-  const [tint, color] = useState(() => tintFor(body));
-  useLayoutEffect(()=>color(tintFor(body)),[body]);
+  const [tint, color] = useState(() => tintFor(doc.documentId, body));
+  useLayoutEffect(()=>color(tintFor(doc.documentId, body)),[doc.documentId, body]);
   useLayoutEffect(()=>{
     tool.update({ pending: busy ? null : draft?.value ?? null, tint, color: draft?.color ?? tint, grid });
   }, [tool, draft, tint, busy, grid]);
@@ -28,7 +28,7 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
     return ()=>window.removeEventListener('keydown', escape);
   },[busy,draft]);
   function paint(hex: string) {
-    if (body) rememberTint(body,hex);
+    if (body) rememberTint(doc.documentId, body, hex);
     color(hex);
   }
   function choose(tile: Tile, x?: number, y?: number) {
@@ -72,7 +72,7 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
         : 'Не удалось построить фигуру. Проверьте пересечение и размеры');
     }
     if (!value.cut) {
-      rememberTint(part.bodies[0].id, current.color);
+      rememberTint(part.documentId, part.bodies[0].id, current.color);
       color(current.color);
     }
     repeat(current);
@@ -87,6 +87,6 @@ export function useShapeTool({ app, doc, busy, clearSelection, run, setNotice }:
     select(titleFor(value));
   }
   return { draft, modify, choose, selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
-    attach: tool.attach, place, duplicate, canRepeat: !!previous,
+    grips: tool.grips, attach: tool.attach, place, duplicate, canRepeat: !!previous,
     submit: () => { if (draft) void run(()=>commit(draft)); } };
 }

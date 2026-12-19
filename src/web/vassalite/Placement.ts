@@ -1,3 +1,4 @@
+import { createGrips } from './ResizeHandles';
 import { checkPrimitive, heightOf, polygon, turned, type Primitive } from '../../contracts/primitive';
 import type { SceneTool } from '../ViewportPresentation';
 
@@ -34,6 +35,7 @@ function previewShape(T: Three, p: Primitive) {
 
 /** One binding per editor. Reattach on viewport replacement without resetting the tool. */
 export function createPlacement() {
+  const grips = createGrips();
   let draw: ((state: Preview) => void) | undefined;
   let locate: ((x: number, y: number) => Location | null) | undefined;
   let latest: Preview | undefined;
@@ -43,6 +45,7 @@ export function createPlacement() {
     const mat = new T.MeshStandardMaterial({ transparent: true, opacity: .67, depthWrite: false, side: T.DoubleSide });
     const ghost = new T.Mesh(new T.BufferGeometry(), mat);
     ghost.visible = false;
+    ghost.onAfterRender = () => { if (latest?.pending) grips.project(T, camera, latest.pending); };
     ghost.renderOrder = 5;
     scene.add(ghost);
     const grid = scene.getObjectByName('asa-workplane');
@@ -61,6 +64,7 @@ export function createPlacement() {
         record.materials[0].color.set(tint);
         record.edgeMaterial.color.set(tint).multiplyScalar(.45);
       }
+      grips.hide();
       ghost.visible = false;
       if (pending) {
         const p = { ...pending };
@@ -87,6 +91,7 @@ export function createPlacement() {
     };
     if (latest) draw(latest);
     return () => {
+      grips.hide();
       draw = locate = undefined;
       scene.remove(ghost);
       ghost.geometry.dispose();
@@ -94,7 +99,7 @@ export function createPlacement() {
     };
   };
   return {
-    attach,
+    attach, grips,
     update(state: Preview) { latest = state; draw?.(state); },
     pick(x: number, y: number, step: number) {
       const hit = locate?.(x, y);
