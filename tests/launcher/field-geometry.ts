@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import type {Block,Collection} from '../../src/contracts/objects';
+import {identity,orientation,spin,type V3} from '../../src/contracts/spatial';
+import {targetSize} from '../../src/web/vassalite/GripMotion';
+import {sizing,stretching} from '../../src/web/vassalite/Stretch';
+import {fieldGeometry,reflect} from '../../src/web/vassalite/FieldGeometry';
+import {regenerate} from '../../src/web/vassalite/spatialItems';
+
+const stock:Block={id:'a',name:'A',z:3,color:'#900000',
+  shape:{kind:'box',x:9,y:2,width:12,length:16,height:20,angle:0,wall:1,cut:false}};
+const selection=sizing([stock],new Map());
+for(const [k,d] of [[4,[6,0,0]],[5,[0,8,0]],[6,[0,0,10]]] as [number,V3][]){
+  const next=targetSize(selection,k,d,1,true,true);
+  assert.deepEqual(next,[24,32,40]);
+  const out=stretching(selection,7,next).resize(stock);
+  assert.deepEqual(sizing([out],new Map()).center,selection.center);
+}
+const wedge:Block={...stock,shape:{...stock.shape,kind:'wedge',angle:27,basis:spin(identity[0],34)}};
+const center:V3=[-4,10,12];
+for(let i=0;i<3;i++){
+  const S=spin(identity[i],180).map(v=>v.map(x=>-x) as V3) as typeof identity;
+  const mirrored=reflect(wedge,center,S);
+  assert.ok(mirrored.shape?.flip);
+  const restored=reflect(mirrored,center,S);
+  assert.ok(restored.shape);
+  const before=orientation(wedge.shape).flat();
+  assert.ok(orientation(restored.shape).flat().every((n,j)=>Math.abs(n-before[j])<1e-8));
+  assert.ok(Math.abs(restored.z-wedge.z)<1e-8);
+}
+const root:Collection={id:'g',mode:'group',color:'#900000',name:'Row',children:[stock]};
+const ring=regenerate(root,{kind:'circular',stride:1,count:3,axis:[0,0,1],angle:120,origin:[0,0,0]});
+const flipped=fieldGeometry([ring],identity,new Map()).plan(true,0,.5).next[0];
+assert.ok(flipped.children&&flipped.pattern);
+const rebuilt=regenerate(flipped,flipped.pattern);
+for(const [i,c] of flipped.children.entries()){
+  const p=rebuilt.children[i].shape;
+  assert.ok(p&&c.shape);
+  assert.ok(Math.abs(c.shape.x-p.x)<1e-6&&Math.abs(c.shape.y-p.y)<1e-6);
+}
+console.log('PASS selection handles, mirrored frames and linked instances');

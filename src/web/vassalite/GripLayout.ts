@@ -32,11 +32,17 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   if(collision)points[6]=[actualTop[0],high-18];
   const lift=points[7]=[limit(actualTop[0],width),limit(Math.min(high,points[6][1])-reach,height)];
   line.setAttribute('points',[lift,points[6],actualTop].join(' '));
-  const y=limit(Math.min(front[1]-12,high+(low-high)*.28),height);
-  points[8]=[limit(left-reach,width),y];
-  points[9]=[limit(right+reach,width),y];
-  points[10]=[limit(anchor[0],width),limit(low+reach,height)];
-  const topRight=right+reach>=width-Math.min(277,width*.5)&&front[1]<height*.46;
+  // The vertical rings start above the two upper shoulders. Keep the lift
+  // distinct and put the horizontal ring on the near edge of the footprint.
+  const rise=limit(high-reach,height);
+  points[8]=[limit(lift[0]+reach+7,width),rise];
+  points[9]=[limit(lift[0]-reach-7,width),rise];
+  if(distance(points[8],lift)<reach)points[8]=[limit(right+reach,width),limit(front[1],height)];
+  if(distance(points[9],lift)<reach)points[9]=[limit(left-reach,width),limit(front[1],height)];
+  points[10]=[limit(anchor[0],width),limit(low+reach+4,height)];
+  if(active>=0&&active<7&&distance(points[10],anchor)<reach+42)
+    points[10]=[limit(left-reach,width),limit(low+reach,height)];
+  const topRight=right+reach>=width-Math.min(277,width*.5)&&Math.min(rise,front[1])<Math.min(325,height*.48);
   el.toggleAttribute('data-clear-top',topRight);
   el.toggleAttribute('data-outside',left>width||right<0||high>height||low<0);
   const visible:Pixel[]=[];

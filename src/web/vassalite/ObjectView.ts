@@ -1,3 +1,4 @@
+import {fieldGhost} from './FieldGhost';
 import { identity,minus,plus,faceFrame, type Frame, type V3 } from '../../contracts/spatial';
 import type { SceneTool } from '../ViewportPresentation';
 import type { appearances } from './arrange';
@@ -11,16 +12,18 @@ export function createObjectView(){
   type Pick={id:string;frame:Frame;offset:(x:number,y:number)=>{x:number;y:number;z:number}|undefined};
   let inside:((l:number,t:number,w:number,h:number)=>string[])|undefined;
   let over:((x:number,y:number)=>boolean)|undefined;
-  let hit:((x:number,y:number)=>Pick|undefined)|undefined;
+  let hit:((x:number,y:number,skip?:string[])=>Pick|undefined)|undefined;
   let show:((colors?:ObjectPaint,edit?:string)=>void)|undefined;
   let move:((ids:string[],pose:Motion)=>void)|undefined;
+  let ghost:ReturnType<typeof fieldGhost>|undefined;
   let pose=still;
   let restore=()=>{};
-  const bind:SceneTool=(T,scene,camera,canvas,records,render)=>{
+  const bind:SceneTool=(T,scene,camera,canvas,records,render,controls)=>{
     // Don't let a gesture that is moving a shape start browser kinetic scrolling.
     const prevent=(e:TouchEvent)=>{if(e.cancelable)e.preventDefault();};
     canvas.addEventListener('touchmove',prevent,{passive:false});
     let map:ObjectPaint|undefined;
+    ghost=fieldGhost([T,scene,camera,canvas,records,render,controls],()=>map);
     const ray=new T.Raycaster();
     const ids=new Map(records.map(r=>[r.mesh,r.source.meshId]));
     // Test the visible projected mesh, not the workplane under a tilted face.
@@ -73,16 +76,22 @@ export function createObjectView(){
       }
       rim.visible=selected;
     }
-    function cast(x:number,y:number){
+    function cast(x:number,y:number,skip?:string[]){
       const rect=canvas.getBoundingClientRect();
       ray.setFromCamera(new T.Vector2(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),camera);
-      const target=ray.intersectObjects(records.filter(r=>r.mesh.visible).map(r=>r.mesh),false)[0];
-      const id=target&&map?.get(ids.get(target.object as typeof records[number]['mesh'])!)?.root;
+      const visible=records.filter(r=>r.mesh.visible&&!skip?.includes(map?.get(r.source.meshId)?.root??''));
+      const hits=ray.intersectObjects(visible.map(r=>r.mesh),false);
+      if(!hits.length)return;
+      const style=(h:typeof hits[number])=>map?.get(ids.get(h.object as typeof records[number]['mesh'])!);
+      // A fresh duplicate is exactly on top of the source. Break depth ties
+      // in favour of the selection, never pick through an intervening solid.
+      const target=hits.find(h=>h.distance-hits[0].distance<1e-7&&style(h)?.selected)??hits[0];
+      const id=style(target)?.root;
       if(target&&id)return {target,id,rect};
     }
     over=(x,y)=>!!cast(x,y);
-    hit=(x,y)=>{
-      const found=cast(x,y);
+    hit=(x,y,skip)=>{
+      const found=cast(x,y,skip);
       if(!found)return;
       const {target,id,rect}=found;
       // Drag on the plane of the picked face point, keeping the initial camera and viewport.
@@ -143,12 +152,12 @@ export function createObjectView(){
     };
     return ()=>{
       for(const [record,rim] of halos)record.mesh.remove(rim);
-      edge.dispose();
+      ghost?.dispose();ghost=undefined;edge.dispose();
       canvas.removeEventListener('touchmove',prevent);pose=still;show=hit=move=inside=over=undefined;
     };
   };
-  return {bind,over(x:number,y:number){return !!over?.(x,y);},
-    inside(l:number,t:number,w:number,h:number){return inside?.(l,t,w,h)??[];},plane(n:V3){normal=n;},select(x:number,y:number){return hit?.(x,y);},
+  return {bind,ghost:(p?:import("./FieldGeometry").Preview)=>ghost?.show(p),over(x:number,y:number){return !!over?.(x,y);},
+    inside(l:number,t:number,w:number,h:number){return inside?.(l,t,w,h)??[];},plane(n:V3){normal=n;},select(x:number,y:number,skip?:string[]){return hit?.(x,y,skip);},
     paint(colors?:ObjectPaint,edit?:string){show?.(colors,edit);},
     pose:()=>pose,restore(){if(pose!==still)restore();},
     preview(ids:string[],change:Motion=still){move?.(ids,change);},

@@ -1,0 +1,38 @@
+.a3-guides,.a3-guides>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.a3-guides>svg{fill:none;stroke:#2b3239;stroke-width:1}
+.a3-guides polygon{stroke-dasharray:3 2}
+.a3-editor .a3-guides button[data-guide]{pointer-events:auto;touch-action:none;position:absolute;
+ transform:translate(-50%,-50%);display:grid;place-items:center;border:0;padding:0;width:32px;height:32px;
+ color:#292a2d;background:transparent;border-radius:50%}
+.a3-guides .dot:before{content:'';height:14px;width:14px;border-radius:50%;background:currentColor;box-shadow:0 0 0 1px #ffffff85}
+.a3-editor .a3-guides button[data-guide]:is(:hover,:focus-visible,[aria-pressed=true]){color:#ec351b;background:#ffffff70}
+.a3-editor .a3-guides button.flip{width:50px;height:50px}
+.a3-editor .a3-guides .flip svg{width:48px;height:22px;fill:currentColor;transform:rotate(var(--angle))}
+.a3-guide-tools{pointer-events:auto;display:flex;position:absolute;top:9px;left:50%;transform:translateX(-50%);align-items:center;
+ background:#fffffff2;border:1px solid #d2dce3;box-shadow:0 1px 5px #21435d20;border-radius:12px;
+ gap:8px;color:#375266;font-size:13px;padding-left:12px;max-width:65%;white-space:nowrap}
+.a3-guide-tools span{overflow:hidden;text-overflow:ellipsis}
+.a3-editor .a3-guide-tools button{color:#0969ac;background:none;border:none;font-size:14px}
+.a3-editor .a3-guide-tools button:last-child{font-size:22px}
+@media(max-width:600px){.a3-guide-tools{left:auto;right:6px;max-width:calc(100% - 76px);transform:none}}
+.a3-datum,.a3-editor .a3-stage .a3-zero{position:absolute;top:7px;left:50%;transform:translateX(-50%);
+ background:#fff;border-radius:8px;box-shadow:0 1px 6px #132f5122;display:flex;align-items:center;
+ gap:7px;color:#176860;font-size:13px;padding:3px 8px;white-space:nowrap}
+.a3-editor .a3-stage .a3-zero{top:50px;background:#f5fffb}
+.a3-editor .a3-datum button{padding:0 5px;background:none;border:0;color:#075c95;font-size:13px}
+.a3-editor .a3-datum button:last-child{font-size:20px}
+.a3-datum label{display:flex;align-items:center;gap:3px}
+.a3-editor .a3-datum input{color:#137260;font:13px 'Segoe UI',sans-serif;border:1px solid #b8ddd2;
+ border-radius:3px;width:63px;min-width:0;height:30px;text-align:center;padding:0}
+@media(max-width:740px){
+ .a3-datum{top:auto;bottom:72px;gap:3px;padding-inline:3px}
+ .a3-editor .a3-datum input{width:clamp(39px,15vw,62px)}
+ .a3-editor .a3-stage .a3-zero{left:auto;right:8px;transform:none}
+ .a3-editor .a3-stage:has(.a3-datum) .a3-info{top:6px;bottom:auto}
+}
+.a3-cruise{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+.a3-editor .a3-stage .a3-cruise button{position:absolute;transform:translate(-50%,-50%);
+ width:28px;height:28px;min-height:0;padding:0;box-shadow:0 0 0 2px #fff;border-radius:50%;border:3px solid #0089cf;background:#ffffff8a;cursor:grab}
+.a3-cruise button:before{content:'';width:7px;height:7px;background:#0089cf;border-radius:50%}
+.a3-editor .a3-guide-tools button[aria-pressed=true]{background:#dbeeff}
+.a3-editor .a3-frame:has(.a3-inline) .turn{visibility:hidden}
