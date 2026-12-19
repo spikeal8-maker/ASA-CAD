@@ -15,10 +15,12 @@ export function shapeBounds(oc:any,shape: any) {
   return result;
 }
 
-export function shapeVolume(oc:any,shape: any): number {
+export function shapeVolume(oc:any,shape: any,adaptive=false): number {
   const properties = new oc.GProp_GProps_1();
-  oc.BRepGProp.VolumeProperties_1(shape, properties, true, false, false);
-  const result = properties.Mass();
-  properties.delete?.();
-  return result;
+  try{
+    // Non-uniform transforms produce spline surfaces that require adaptive integration.
+    if(adaptive)oc.BRepGProp.VolumeProperties_2(shape,properties,1e-8,true,false);
+    else oc.BRepGProp.VolumeProperties_1(shape,properties,true,false,false);
+    return properties.Mass();
+  }finally{properties.delete();}
 }

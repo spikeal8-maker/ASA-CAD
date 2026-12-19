@@ -19,6 +19,18 @@ export function useCadApplicationSession(){
  const route=useMemo(currentCadClientRoute,[]);
  const runtime=useMemo(()=>new BrowserPartRuntimeAdapter(undefined,route.kind==='local-editor'?route.projectId:undefined),[route]);
  const app=useMemo(()=>new CadApplicationImpl(initialDocument,runtime,createSharedBrowserSketchSolverClient()),[initialDocument,runtime]);
+ useEffect(()=>{
+  const shapes=route.kind==='local-editor'?route.mode==='vassalite':
+    route.kind==='editor'&&new URLSearchParams(window.location.search).get('editor')==='vassalite';
+  if(!shapes||('connection' in navigator&&(navigator.connection as {saveData?:boolean})?.saveData))return;
+  const prepare=()=>runtime.prepareForPlacement();
+  if(typeof requestIdleCallback==='function'){
+    const id=requestIdleCallback(prepare,{timeout:1800});
+    return ()=>cancelIdleCallback(id);
+  }
+  const id=window.setTimeout(prepare,600);
+  return ()=>clearTimeout(id);
+ },[route,runtime]);
  const [revisionToken,setRevisionToken]=useState(0);
  useEffect(()=>{
   const unsubscribe=app.subscribe(()=>setRevisionToken(value=>value+1));

@@ -1,0 +1,90 @@
+import type {PerspectiveCamera} from 'three';
+import {dot,minus,plus,times,identity,type V3} from '../../contracts/spatial';
+import {atGrip,grips,type Sizing} from './Stretch';
+
+export const axisIndex=(k:number)=>k>10?k-7:k;
+export type Pixel=[number,number];
+export type MapPoint=(point:V3)=>Pixel;
+const delta=([a,b]:Pixel,[x,y]:Pixel):Pixel=>[a-x,b-y];
+const det=([x,y]:Pixel,[a,b]:Pixel)=>x*b-y*a;
+const length=(p:Pixel)=>Math.hypot(...p);
+export function mapping(camera:PerspectiveCamera,w:number,h:number):MapPoint{
+  return v=>{
+    const q=camera.position.clone().set(...v).project(camera);
+    return [(1+q.x)*w/2,(1-q.y)*h/2];
+  };
+}
+
+/** Move the grabbed face along its local axis. Preserve the initial grab offset. */
+export function travel(k:number,s:Sizing,camera:PerspectiveCamera,rect:DOMRect,start:Pixel){
+  const {width:w,height:h}=rect;
+  const map=mapping(camera,w,h);
+  const grip=atGrip(s,grips[k]),axes=s.axes;
+  const basis=k===7?identity:axes;
+  const axis=k===4||k===11?0:k===5||k===12?1:2;
+  const dir=basis[axis];
+  const eye=camera.getWorldDirection(camera.position.clone()).toArray() as V3;
+  const normal=k<4?axes[2]:minus(eye,times(dir,dot(eye,dir)));
+  function onPlane([x,y]:Pixel){
+    const point=(depth:number)=>camera.position.clone().set(2*(x-rect.left)/w-1,1-2*(y-rect.top)/h,depth)
+      .unproject(camera).toArray() as V3;
+    const a=point(-.5),ray=minus(point(.5),a);
+    const t=dot(minus(grip,a),normal)/dot(ray,normal);
+    return plus(a,times(ray,t));
+  }
+  const from=onPlane(start);
+  const origin=map(grip);
+  const vectors=basis.map(v=>delta(map(plus(grip,v)),origin));
+  const visible=k<4?Math.abs(dot(eye,normal))>.2:Math.hypot(...normal)>.18;
+  return (end:Pixel)=>{
+    const offset=minus(onPlane(end),from);
+    const [x,y]=delta(end,start);
+    return basis.map((v,i)=>{
+      const [a,b]=vectors[i];
+      const d=dot(offset,v);
+      if(visible&&Number.isFinite(d))return d;
+      if(Math.hypot(a,b)<.2*Math.max(...vectors.map(length)))return i===2?-y/Math.max(...vectors.map(length)):0;
+      return (x*a+y*b)/(a*a+b*b);
+    }) as V3;
+  };
+}
+export function targetSize(s:Sizing,k:number,d:V3,step:number,shift:boolean,alt:boolean){
+  const out=[...s.size] as V3;
+  const snap=(n:number)=>Math.max(step||.01,step?Math.round(n/step)*step:+n.toFixed(2));
+  for(let i=0;i<3;i++){
+    const sign=Math.sign(grips[k][i]);
+    if(sign)out[i]=snap(s.size[i]+d[i]*sign*(alt&&i<2?2:1));
+  }
+  if(k<4&&shift){
+    const factor=Math.abs(out[0]/s.size[0]-1)>Math.abs(out[1]/s.size[1]-1)?out[0]/s.size[0]:out[1]/s.size[1];
+    out[0]=s.size[0]*factor;out[1]=s.size[1]*factor;
+  }
+  return out;
+}
+
+/** Project a protractor in the rotation plane; keep the short diameter usable edge-on. */
+export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number){
+  const pivot:V3=k===10?[s.center[0],s.center[1],s.base[2]]:s.center;
+  const center=map(pivot);
+  const project=(i:number)=>delta(map(plus(pivot,identity[i%3])),center);
+  let u=project(k-7),v=project(k-6);
+  const a=length(u),b=length(v);
+  const scale=Math.max(a,b,Math.sqrt((a*a+b*b+Math.hypot(a*a-b*b,2*(u[0]*v[0]+u[1]*v[1])))/2));
+  const cap=Math.max(48,Math.min(w,h)*.43);
+  const corners=grips.slice(0,4).map(g=>length(delta(map(atGrip(s,g)),center)));
+  const radius=Math.min(cap,Math.max(w<600?105:127,Math.max(...corners)*1.48));
+  const ratio=det(u,v)/(scale*scale);
+  if(Math.abs(ratio)<.38){
+    const side=(ratio>0?1:-1)*.38;
+    if(a>=b)v=[-u[1]*side,u[0]*side];else u=[v[1]*side,-v[0]*side];
+  }
+  const norm=(p:Pixel):Pixel=>[p[0]*radius/scale,p[1]*radius/scale];
+  const x=norm(u),y=norm(v);
+  function read(p:Pixel){
+    const r=delta(p,center);
+    const l=det(r,y)/det(x,y),m=det(x,r)/det(x,y);
+    return {angle:Math.atan2(m,l)*180/Math.PI,distance:Math.hypot(l,m)};
+  }
+  return {center,x,y,read};
+}
+export type Dial=ReturnType<typeof dialAt>;

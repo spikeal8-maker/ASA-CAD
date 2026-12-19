@@ -13,6 +13,7 @@ export async function measureWall({page,phone,click,at,btn,field}){
   await click('Рабочая плоскость');
   await tap();
   await click('Арка');
+  await click('Задать размеры');
   const height=field('Подъём Z');
   assert.ok(Math.abs(Number(await height.inputValue())-17.28)<.001);
   await click('Вернуться к XY');
@@ -67,6 +68,7 @@ export async function checkLandscape({page,click}){
   const tile=await page.getByRole('button',{name:'Брусок',exact:true}).boundingBox();
   assert.ok(box.height>275&&box.width>430&&tile.x>=box.x+box.width-1,'Side palette covered the grid');
   await click('Брусок');
+  await click('Задать размеры');
   await click('Цвет тела');
   const panel=page.locator('.a3-inspector');
   const colors=panel.locator('.a3-colors>div button');

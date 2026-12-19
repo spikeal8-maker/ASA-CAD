@@ -31,7 +31,7 @@ export function Swatches({ color, paint, persisted }: { color: string; paint(hex
   </div>;
 }
 
-type Field = Exclude<keyof Primitive,'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
+type Field = Exclude<keyof Primitive,'archRatio'|'independent'|'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
 export function Inspector(props: Props) {
   const { draft, model, busy, modify } = props;
   const b = model?.bounds;
@@ -67,11 +67,11 @@ export function Inspector(props: Props) {
       {kind==='text'&&<label className="a3-name">Надпись<input aria-label="Текст надписи" value={p.text} maxLength={24} required
         onChange={e=>patch({text:e.target.value,outlines:lettering(e.target.value)})}/></label>}
       <div className="a3-fields">
-        {field('width', round(kind) ? 'Диаметр' : 'Ширина X')}
-        {!round(kind) && field('length','Длина Y')}
-        {(free || !cut || lathe) && (!lathe || kind === 'cone') && field('height','Высота Z')}
+        {field('width', round(kind)&&!p.independent ? 'Диаметр' : 'Ширина X')}
+        {(!round(kind)||p.independent) && field('length','Длина Y')}
+        {(free || !cut || lathe) && (!lathe || p.independent || kind === 'cone') && field('height','Высота Z')}
         {(kind === 'tube' || kind === 'torus') && field('wall','Толщина')}
-        {!round(kind) && field('angle','Поворот, °',-100000)}
+        {(!round(kind)||p.independent) && field('angle','Поворот, °',-100000)}
         {field('x','Центр X',-100000)}
         {(!lathe || free) && field('y','Центр Y',-100000)}
         {kind==='parapet' && field('wall','Число зубцов',1)}
