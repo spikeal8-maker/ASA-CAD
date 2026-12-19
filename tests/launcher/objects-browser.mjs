@@ -1,3 +1,4 @@
+import {checkDirect} from './direct-placement.mjs';
 import {measureWall,checkProjection,checkMat,checkLandscape} from './plane-gestures.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
@@ -25,6 +26,7 @@ try{
     assert.equal(await btn('Объекты').getAttribute('aria-pressed'),'true');
     await field('Категория фигур').selectOption('extra');
     await click('Стена с зубцами');
+    await click('Задать размеры');
     await field('Имя объекта').fill('Стена');
     await field('Число зубцов').fill('10');
     await click('Добавить');
@@ -49,12 +51,14 @@ try{
       await page.mouse.up();
     }
     await ready();
+    await click('Свойства выделения');
     const x=Number(await field('Позиция X').inputValue()),y=Number(await field('Позиция Y').inputValue());
     assert.ok(x>0&&y>0&&Math.abs(x-2*y)<2,'Pointer displacement '+x+','+y);
     await click('Отменить');
     await ready();
     await click('Свернуть объекты');
     await click('Арка');
+    await click('Задать размеры');
     await field('Имя объекта').fill('Вход');
     await click('Отверстие');
     await field('Центр X').fill('9');
@@ -151,6 +155,7 @@ try{
     if(!phone)await checkProjection({page,click,ready,field});
     await checkMat({page,click,field});
     if(phone)await checkLandscape({page,click});
+    await checkDirect({page,phone,canvas,ready,click,btn,field});
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));

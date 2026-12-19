@@ -32,7 +32,7 @@
 .a3-sizes form input {max-width:82px;margin:0 4px}
 .a3-inspector p {font-size:12px;color:#59748b;margin:10px}
 @media(max-width:800px),(max-height:520px) {
-  .a3-editor .a3-inspector {grid-area:4/1;width:100%;margin:0;max-height:44dvh;border-radius:0}
+  .a3-editor .a3-inspector {grid-area:4/1;width:100%;margin:0;max-height:min(34dvh,290px);border-radius:0}
   .a3-inspector header {font-size:14px;padding:0 8px}
   .a3-kind {display:inline-flex;margin:6px;max-width:60%}
   .a3-kind button {flex-direction:row;gap:4px}
@@ -48,7 +48,7 @@
 }
 
 @media(min-width:960px) and (min-height:521px) {
-  .a3-editor .a3-inspector:has(.a3-colors>div) {width:424px}
-  .a3-colors>div {grid-template-columns:repeat(12,1fr);gap:7px 5px;padding:6px 0}
+  .a3-editor .a3-inspector:has(.a3-colors>div) {width:245px}
+  .a3-colors>div {grid-template-columns:repeat(6,1fr);gap:7px 5px;padding:6px 0}
 }
 @media(max-width:359px){.a3-colors>div {grid-template-columns:repeat(6,28px)}}

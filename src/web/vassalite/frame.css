@@ -1,16 +1,27 @@
-.a3-frame,.a3-frame svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.a3-frame svg{fill:none;stroke:#37475b;stroke-width:1.2;stroke-dasharray:3 3}
+.a3-frame,.a3-frame>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.a3-frame>svg{fill:none;stroke:#37475b;stroke-width:1.05;stroke-dasharray:4 3}
 .a3-editor .a3-frame button,.a3-editor .a3-frame button:enabled:hover{
   color:#192334;position:absolute;transform:translate(-50%,-50%);touch-action:none;pointer-events:auto;
   cursor:move;min-height:22px;height:22px;width:22px;background:transparent;border:0;padding:0;
   font:700 14px 'Segoe UI';filter:drop-shadow(0 0 1px white)
 }
 .a3-editor .a3-frame button[hidden]{display:none}
-.a3-frame :is(.corner,.side)::before{content:'';width:10px;height:10px;border:2px solid #172737;background:white;box-sizing:border-box}
-.a3-frame .side::before{background:#1e2b3d;width:8px;height:8px}
+.a3-frame :is(.corner,.side)::before{content:'';width:9px;height:9px;border:1.5px solid #172737;background:white;box-sizing:border-box}
+.a3-frame .side::before{background:#16202b;width:7px;height:7px}
 .a3-editor .a3-frame button:enabled:hover{color:#0094ea}
 .a3-frame :is(.corner,.side):hover::before{background:#00c1fc}
 .a3-frame button:active{z-index:1}
 .a3-frame output{position:absolute;background:#fff;color:#075786;font-weight:600;padding:3px 7px;transform:translate(-50%,-160%);
   white-space:nowrap;border:1px solid #0089d9;border-radius:5px}
+.a3-editor .a3-frame .turn svg,.a3-frame .lift svg{width:23px;height:23px;fill:currentColor;stroke:#fff;stroke-width:1;pointer-events:none;flex:none}
+.a3-frame .turn svg{width:25px;height:25px}
+.a3-frame .turn:active{color:#049fdb}
+.a3-frame .corner:active::before,.a3-frame .side:active::before{background:#24c7f2;transform:scale(1.35)}
+.a3-editor .a3-frame .a3-inline{position:absolute;pointer-events:auto;z-index:2;display:flex;align-items:center;
+ background:#fff;border:1px solid #009ad7;color:#086c9c;border-radius:5px;box-shadow:0 3px 10px #263b5230;transform:translate(-50%,-50%);padding:3px 4px}
+.a3-inline label{display:flex;gap:4px;align-items:center;font-size:12px}
+.a3-editor .a3-frame .a3-inline button,.a3-editor .a3-frame .a3-inline button:hover{position:static;transform:none;cursor:pointer;
+ padding:3px;min-width:26px;min-height:28px;font-size:17px;filter:none}
+.a3-editor .a3-frame .a3-inline button[type=submit]{background:#007fc4;color:white;margin-left:5px;border-radius:4px}
+.a3-editor .a3-frame .a3-inline input{width:58px;font-size:15px;padding:1px 3px;border:0;text-align:center;outline:none}
 @media(max-width:800px){.a3-editor .a3-frame button{min-width:26px;min-height:26px}}
