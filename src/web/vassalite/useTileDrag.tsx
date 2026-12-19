@@ -7,7 +7,8 @@ import type { Tile } from './catalog';
 
 type Grab={x:number;y:number;pointer:number;source:Element;tile:Tile;dragging:boolean};
 export function useTileDrag(choose:(tile:Tile,x:number,y:number)=>void,free:boolean,
-  pick:(x:number,y:number)=>{x:number;y:number}|null|undefined,plane:Frame,preview:(next?:Draft)=>void){
+  pick:(x:number,y:number)=>{x:number;y:number}|null|undefined,plane:Frame,preview:(next?:Draft)=>void,
+  locate:(tile:Tile,x:number,y:number)=>Draft|undefined){
   const gesture=useRef<Grab|undefined>(undefined);
   const block=useRef(false);
 
@@ -46,7 +47,11 @@ export function useTileDrag(choose:(tile:Tile,x:number,y:number)=>void,free:bool
     if(!(e.buttons&1)){cancelDrag();return;}
     if(!g.dragging&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<5)return;
     if(!g.dragging){leaveTile();block.current=true;g.dragging=true;g.source.setAttribute('data-carry','');}
-    const pt=pick(e.clientX,e.clientY);
+    if(free){
+      const next=locate(g.tile,e.clientX,e.clientY);
+      if(next){release();preview(next);return;}
+    }
+    const pt=free?null:pick(e.clientX,e.clientY);
     if(!pt){if(!floating.current)preview(undefined);carry(g.tile,e.clientX,e.clientY);return;}
     release();
     const [x,y,z]=world(plane,[pt.x,pt.y,0]);

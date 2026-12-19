@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import {onCylinder} from './CylinderContact';
 import { floor, world, type Frame } from '../../contracts/spatial';
 import type { Draft } from './Inspector';
 import type { Tile } from './catalog';
@@ -23,12 +24,21 @@ export function useDirectDrop(props:ShapeProps,tool:ReturnType<typeof createPlac
     arm(undefined);
     tool.float();
   }
-  function locate(tile:Tile,x?:number,y?:number){
+  function locate(tile:Tile,x?:number,y?:number):Draft|undefined{
+    const name=tile.name+' '+(objects.items.length+1),color=tile.color;
+    if(tile.value.kind==='text'&&x!==undefined&&y!==undefined){
+      const hit=tool.view.select(x,y);
+      if(hit){
+        const host=objects.items.find(c=>c.id===hit.id);
+        try{return {...onCylinder(tile.value,host,hit.frame.origin,hit.frame.axes[2]),color,name};}
+        catch{/* A cap or a flat face still accepts ordinary workplane text. */}
+      }
+    }
     const hit=x==null||y==null?{x:0,y:0}:tool.pick(x,y,step);
     if(!hit)return;
     const [u,v,z]=world(plane,[hit.x,hit.y,0]);
     return {value:{...tile.value,x:u,y:v,...(plane!==floor&&{basis:plane.axes})},
-      color:tile.color,z,name:tile.name+' '+(objects.items.length+1)};
+      color,z,name};
   }
   function begin(tile:Tile,x?:number,y?:number){
     cancel();
@@ -100,7 +110,7 @@ export function useDirectDrop(props:ShapeProps,tool:ReturnType<typeof createPlac
     cancel();
     if(d)openFields(d);
   }
-  return {armed,waiting,begin,cancel,point,settings,leave(){
+  return {armed,waiting,locate,begin,cancel,point,settings,leave(){
     if(armed&&pointer.current===undefined)tool.float();
   }};
 }

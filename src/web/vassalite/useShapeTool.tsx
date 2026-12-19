@@ -37,7 +37,7 @@ export function useShapeTool(props:ShapeProps) {
     if(!free&&(field.selecting||field.plane!==floor))field.reset();
   },[free,field.plane,field.selecting]);
   const direct=useDirectDrop(props,tool,objects,step,surface.plane,modify);
-  const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane,tool.float);
+  const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane,tool.float,direct.locate);
   const [inline,previewText]=useState<Draft>();
   const live=draft??(inline?.edit===objects.one?.id?inline:undefined);
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);

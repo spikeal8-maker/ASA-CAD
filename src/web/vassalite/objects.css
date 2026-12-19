@@ -35,7 +35,7 @@
 .a3-quick{display:flex;margin-left:auto}
 .a3-quick button svg{width:19px;height:19px}
 .a3-editor .a3-objects>fieldset{display:flex;flex-direction:column}
-.a3-appearance{background:white;padding:10px 3px 3px;border-radius:4px;margin:6px 0}
+.a3-appearance{background:white;padding:3px;border-radius:4px;margin:3px 0}
 .a3-appearance small{padding-left:10px;color:#66798c}
 .a3-appearance .a3-row{margin-inline:3px}
 .a3-editor .a3-appearance>.a3-row button{flex:1;flex-direction:column;font-size:10px;line-height:1.2;padding-inline:3px}
@@ -60,5 +60,5 @@
 .a3-editor .a3-objects[data-compact=true]{max-height:min(36dvh,286px);scrollbar-width:thin}
 @media(min-width:801px) and (min-height:521px){
   .a3-editor .a3-inspector.a3-objects[data-compact=true]{max-height:202px;width:242px;margin:10px}
-  .a3-editor .a3-objects[data-compact=true] .a3-appearance{padding-block:14px}
+  .a3-editor .a3-inspector.a3-objects[data-compact=true]:has(.a3-text){max-height:min(60dvh,390px)}
 }
