@@ -85,7 +85,7 @@ export function ObjectPanel({o,busy,edit}:Props){
           <button onClick={()=>o.group('common')} disabled={!o.allowed}>Пересечь</button>
         </div>}
         <fieldset disabled={!o.allowed}>
-          <TransformPanel o={o} key={chosen.map(c=>c.id).join(',')+o.page+JSON.stringify(pivot(chosen))+o.one?.name}/>
+          <TransformPanel o={o} key={chosen.map(c=>c.id).join(',')+o.page+JSON.stringify(pivot(chosen,o.exact))+o.one?.name}/>
           <Swatches color={chosen[0].color} paint={o.paint}/>
           <div className="a3-row">
             <button onClick={o.transparent} aria-pressed={!!chosen[0].transparent}>Прозрачность</button>

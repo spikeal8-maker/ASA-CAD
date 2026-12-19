@@ -23,8 +23,8 @@ export interface CadRenderFaceGroup {
  */
 export interface CadRenderMesh {
   meshId: string;
-  /** Unapplied subtractive tool, displayed only by the object editor. */
-  objectTool?: boolean;
+  /** Exact extents of this resolved object after cuts, before display triangulation. */
+  objectBounds?: CadRenderBounds;
   bodyId?: CadBodyId;
   sourceFeatureId?: CadFeatureId;
   positions: Float32Array;
@@ -37,6 +37,8 @@ export interface CadRenderModel {
   runtimeRevision: string;
   bounds: CadRenderBounds;
   meshes: CadRenderMesh[];
+  /** Separate working geometry. Not part of the material, projection or section. */
+  objectTools?: CadRenderMesh[];
 }
 
 /**

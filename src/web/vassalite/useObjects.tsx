@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { objectsOf, type Item, type Join } from '../../contracts/objects';
-import { align, appearances, extent, fresh, join, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
+import { align, appearances, extent, fresh, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
 import type { Draft } from './Inspector';
 import type { ShapeProps } from './ShapePanel';
 import type { createPlacement } from './Placement';
@@ -20,6 +20,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   const chosen=items.filter(item=>keys.includes(item.id));
   const one=chosen.length===1?chosen[0]:undefined;
   const locked=chosen.some(c=>c.locked);
+  const exact=measurements(props.model);
   const colors=active?appearances(items,keys):undefined;
   const other=items.filter(c=>!keys.includes(c.id));
   const allowed=!!chosen.length&&!locked&&!busy;
@@ -64,7 +65,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   }
   function move(delta:Partial<Vector>,angle=0){
     if(!allowed)return;
-    const at=pivot(chosen);
+    const at=pivot(chosen,exact);
     change(chosen.map(c=>transform(c,delta,angle,at)),'Объекты перемещены');
   }
   function copy(delta:Partial<Vector>={x:10}){
@@ -118,7 +119,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       }
     }
   }
-  return {page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
+  return {exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
     apply,move,array,copy,group,ungroup,pointer,
     clipboard:clip.length>0,
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
@@ -126,13 +127,13 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       'Вставлено',items);},
     resize(scale:number,mirror?:'x'|'y'){
       if(!allowed)return;
-      const at=pivot(chosen);
+      const at=pivot(chosen,exact);
       change(chosen.map(c=>reshape(c,at,scale,mirror)),mirror?'Отражение':'Изменён масштаб');
     },
     selectAll(){select(items.filter(c=>!c.hidden).map(c=>c.id));open(true);},
     remove(){if(allowed)change([],'Объекты удалены');},
-    align(axis:Axis,index:number){if(allowed)change(align(chosen,axis,index),'Выровнено по '+axis.toUpperCase());},
-    drop(){if(allowed)change(chosen.map(c=>transform(c,{z:-extent(c).z[0]})),'На плоскости XY');},
+    align(axis:Axis,index:number){if(allowed)change(align(chosen,axis,index,exact),'Выровнено по '+axis.toUpperCase());},
+    drop(){if(allowed)change(chosen.map(c=>transform(c,{z:-extent(c,exact).z[0]})),'На плоскости XY');},
     reveal(){void props.run(()=>save(items.map(c=>({...c,hidden:false})),[],'Показаны все объекты'));},
     lock(){if(chosen.length)change(chosen.map(c=>({...c,locked:!locked})),'Блокировка изменена');},
     hide(){if(allowed)void props.run(()=>save([...other,...chosen.map(c=>({...c,hidden:true}))],[],'Скрыто'));},
