@@ -21,7 +21,7 @@ export function useShapeTool(props:ShapeProps) {
   const [show, inspect] = useState(true);
   const field=useSurface(tool,'asa-mat:'+doc.documentId);
   const surface={...field,reset(){
-    if(draft&&!draft.edit){
+    if(draft&&draft.z!==undefined&&!draft.edit){
       const {basis,...value}=draft.value;
       modify({...draft,value,z:0});
     }
@@ -31,6 +31,9 @@ export function useShapeTool(props:ShapeProps) {
   const snap=(snap:number)=>field.save({...field.mat,snap});
   const objects=useObjects(props,tool,step,surface.plane);
   const free=objects.active;
+  useLayoutEffect(()=>{
+    if(!free&&(field.selecting||field.plane!==floor))field.reset();
+  },[free,field.plane,field.selecting]);
   const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane);
   const live=drag.hover??draft;
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);

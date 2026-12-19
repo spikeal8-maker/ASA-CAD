@@ -36,6 +36,8 @@ export async function checkProjection({page,click,ready,field}){
   await ready();
   await page.waitForFunction(()=>Number(document.querySelector('[aria-label="Позиция X"]')?.value)===7);
   assert.ok(Math.abs(await span()-zoom)<.1,'Orthographic zoom changed after moving the array');
+  await click('Показать всё');
+  await page.waitForFunction(()=>Math.abs(parseFloat(document.querySelector('[data-camera-target]')?.dataset.cameraTarget)-7)<.001);
 }
 
 export async function checkMat({page,click,field}){

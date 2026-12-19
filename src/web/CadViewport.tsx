@@ -253,7 +253,7 @@ export function CadViewport({
 
         const cameraController = new ViewportCameraController({
           center: [center.x, center.y, center.z],
-          diagonal: viewportSpan(mode,diagonal,meshes.length,host.clientWidth),
+          diagonal: viewportSpan(mode,diagonal,meshes.length),
           readState: () => ({
             position: [camera.position.x, camera.position.y, camera.position.z],
             target: [controls.target.x, controls.target.y, controls.target.z],
@@ -570,7 +570,7 @@ export function CadViewport({
           const resized = camera.aspect !== width / height;
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
-          if (mode === 'vassalite' && resized && !cameraTouchedRef.current) setView('fit');
+          if (mode === 'vassalite' && resized && !cameraTouchedRef.current) setView('isometric');
           else render();
         };
         const observer = new ResizeObserver(resize);
