@@ -108,7 +108,8 @@ export function createPlacement() {
       const hit = ray.ray.intersectPlane(plane, new T.Vector3());
       if(!hit)return null;
       const [u,v]=project(f.axes,minus(hit.toArray() as V3,f.origin));
-      return Math.abs(u)<=latest.mat.width/2&&Math.abs(v)<=latest.mat.depth/2?{x:u,y:v}:null;
+      // The grid is a visual reference. Only the ray and the document's coordinate range limit placement.
+      return hit.toArray().every(v=>Number.isFinite(v)&&Math.abs(v)<=100000)?{x:u,y:v}:null;
     };
     let painted:Preview|undefined;
     draw = ({pending, color, tint, grid: show, colors, edit, z}) => {

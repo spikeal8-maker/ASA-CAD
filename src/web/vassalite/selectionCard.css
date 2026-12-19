@@ -29,3 +29,16 @@
  .a3-kind-select{min-height:76px}
  .a3-editor .a3-kind-select i{width:30px;height:30px}
 }
+
+.a3-editor :is(.a3-info,.a3-inspector,.a3-objects) input[type=number]{
+  appearance:textfield;text-align:center;padding-inline:3px;font-variant-numeric:tabular-nums}
+.a3-editor :is(.a3-info,.a3-inspector,.a3-objects) input[type=number]::-webkit-inner-spin-button,
+.a3-editor :is(.a3-info,.a3-inspector,.a3-objects) input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
+.a3-editor .a3-info .a3-basic span{grid-template-columns:minmax(0,1fr) 70px}
+
+.a3-editor .a3-stage:has(.a3-frame[data-clear-top]) .a3-info{top:auto;bottom:65px}
+.a3-editor .a3-stage .a3-basic label span{column-gap:8px}
+.a3-editor:has(.a3-tile[data-carry]) :is(.a3-frame,.a3-info),
+.a3-editor .a3-stage:has(.a3-frame[data-clear-top] .a3-axis) .a3-info,
+.a3-editor .a3-stage:has(.a3-frame[data-turning]) .a3-info{visibility:hidden}
+.a3-editor .a3-frame[data-outside]{visibility:hidden}

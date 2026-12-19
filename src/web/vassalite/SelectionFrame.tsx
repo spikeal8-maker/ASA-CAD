@@ -2,7 +2,7 @@ import {GripSymbol,HandleValue,labels,type Entry} from './HandleValue';
 import type {Motion} from './ObjectView';
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { PerspectiveCamera } from 'three';
-import { identity,apply,plus,minus,spin,type V3 } from '../../contracts/spatial';
+import { apply,plus,minus,spin,type V3 } from '../../contracts/spatial';
 import type { Objects } from './useObjects';
 import {axisIndex,mapping,travel,targetSize,dialAt,type Pixel} from './GripMotion';
 import {sizing,stretching} from './Stretch';
@@ -32,14 +32,15 @@ export function SelectionFrame({o,frame,step}:Props){
   const ids=o.chosen.map(c=>c.id);
   const {size,center}=s;
 
-  function reset(){
+  function reset(keepPose=false){
     const d=drag.current;
     drag.current=undefined;
-    if(d?.moved)o.preview(ids);
+    if(d?.moved&&!keepPose)o.preview(ids);
     show(undefined);pinned.current=-1;highlight(-1);
     if(root.current){
       root.current.querySelector<HTMLOutputElement>('.a3-lift-value')!.hidden=true;
       delete root.current.dataset.sizing;
+      delete root.current.dataset.turning;
     }
   }
   useLayoutEffect(()=>{
@@ -58,13 +59,16 @@ export function SelectionFrame({o,frame,step}:Props){
       if(e.cancelable&&e.target instanceof Element&&e.target.closest('[data-handle]'))e.preventDefault();
     };
     const outside=(e:globalThis.PointerEvent)=>{
-      if(e.target instanceof HTMLCanvasElement&&!drag.current){reset();enter(undefined);}
+      if(e.target instanceof Element&&e.target.closest('canvas,nav')&&!drag.current){reset();enter(undefined);}
     };
     const parent=el.parentElement;
+    const clear=()=>{if(!drag.current){reset();enter(undefined);}};
+    parent?.addEventListener('wheel',clear,true);
     parent?.addEventListener('pointerdown',outside,true);
     el.addEventListener('touchstart',handle,{passive:false});
     return ()=>{
       parent?.removeEventListener('pointerdown',outside,true);
+      parent?.removeEventListener('wheel',clear,true);
       el.removeEventListener('touchstart',handle);
       if(drag.current?.moved)o.preview(ids);
     };
@@ -72,7 +76,7 @@ export function SelectionFrame({o,frame,step}:Props){
   function rotation(k:number,e:PointerEvent){
     if(!view.current||k<8||k>10)return;
     const b=root.current!.getBoundingClientRect();
-    const dial=dialAt(k,s,mapping(view.current,b.width,b.height),b.width,b.height);
+    const dial=dialAt(k,s,mapping(view.current,b.width,b.height),b.width,b.height,o.workAxes);
     return {dial,axis:k-8,angle:0,zero:dial.read([e.clientX-b.left,e.clientY-b.top]).angle};
   }
   function down(e:PointerEvent<HTMLButtonElement>,k:number){
@@ -96,10 +100,11 @@ export function SelectionFrame({o,frame,step}:Props){
       const b=el.getBoundingClientRect();
       const {angle,distance}=turn.dial.read([end[0]-b.left,end[1]-b.top]);
       if(distance<.08)return;
+      el.dataset.turning=String(turn.axis);
       const tick=e.shiftKey?15:!e.altKey&&distance>=.65&&distance<=.9?22.5:1;
       d.value=Math.round(((angle-turn.zero+540)%360-180)/tick)*tick;
       show({...turn,angle:d.value});
-      const rot=spin(identity[turn.axis],d.value);
+      const rot=spin(o.workAxes[turn.axis],d.value);
       o.preview(ids,t=>plus(center,apply(rot,minus(t,center))));
     }else if(k===7){
       const z=d.delta(end)[2];
@@ -120,7 +125,7 @@ export function SelectionFrame({o,frame,step}:Props){
     if(!d||e.pointerId!==d.pointer)return;
     const up=e.type==='pointerup';
     if(up)move(e);
-    reset();
+    reset(up&&!!d.turn&&!!d.value);
     if(!up)return;
     if(!d.moved){
       pinned.current=d.k;highlight(d.k);
@@ -149,8 +154,8 @@ export function SelectionFrame({o,frame,step}:Props){
     else o.rotate(k===8?value:0,k===9?value:0,k===10?value:0);
   }
   return <div ref={root} className="a3-frame" data-active={active}>
-    <svg><polyline/><polyline/><g className="a3-spans">{[0,1,2].map(i=><g key={i}><path/><path/></g>)}</g></svg>
-    {labels.map((label,k)=><button key={k} aria-label={label} title={label} data-handle={k}
+    <svg><polyline/><polyline/><path className="a3-volume"/><g className="a3-spans">{[0,1,2].map(i=><g key={i}><path/><path/></g>)}</g></svg>
+    {labels.map((label,k)=><button key={k} aria-label={label} title={k>=8&&k<=10?undefined:label} data-handle={k}
       className={k<4?'corner':k<7||k>10?'side':k===7?'lift':'turn'}
       data-lit={active===k}
       onClick={e=>{if(e.detail===0){
@@ -158,7 +163,8 @@ export function SelectionFrame({o,frame,step}:Props){
         else{show(undefined);enter(undefined);pinned.current=k;highlight(k);}
       }}}
       onPointerEnter={e=>{
-        if(drag.current||entry||pinned.current>=0||e.pointerType!=='mouse')return;
+        if(drag.current||entry||e.pointerType!=='mouse')return;
+        if(pinned.current>=0){if(k<8||k>10||pinned.current<8||pinned.current>10||pinned.current===k)return;pinned.current=-1;}
         highlight(k);show(rotation(k,e));
       }}
       onPointerLeave={()=>{if(!drag.current&&pinned.current<0&&!entry){highlight(-1);show(undefined);}}}

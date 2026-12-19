@@ -66,3 +66,6 @@
  .a3-editor.a3-editor .a3-tile :is(img,svg,canvas){width:86%;max-width:86px}
  .a3-editor.a3-editor .a3-card .a3-tile:hover{background:white}
 }
+
+.a3-carry{position:fixed;z-index:999;inset:0 auto auto 0;width:0;height:0;pointer-events:none}
+.a3-carry canvas{display:block;width:78px;height:78px;transform:translate(-50%,-63%);filter:drop-shadow(0 5px 4px #15233942)}

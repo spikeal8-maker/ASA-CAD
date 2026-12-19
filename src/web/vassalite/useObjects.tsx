@@ -112,8 +112,9 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     if(!allowed)return;
     const b=bounds(chosen,exact);
     const center:V3=[mid(b.x),mid(b.y),mid(b.z)];
-    const m=compose(spin(identity[2],z),compose(spin(identity[1],y),spin(identity[0],x)));
-    change(chosen.map(c=>rigid(c,center,m,[0,0,0],false,x||y?undefined:z)),'Поворот применён');
+    const axes=plane.axes;
+    const m=compose(spin(axes[2],z),compose(spin(axes[1],y),spin(axes[0],x)));
+    change(chosen.map(c=>rigid(c,center,m,[0,0,0],false,x||y||axes!==identity?undefined:z)),'Поворот применён');
   }
 
   const {pointer,marquee}=useObjectPointer(tool.view,items,keys,multi,step,plane,active&&!busy,
@@ -127,7 +128,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
         await save(next,next.filter(c=>ids.includes(c.id)),'',false);
       });
     });
-  return {preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
+  return {workAxes:plane.axes,preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
     apply,move,array,rotate,detach,copy,group,ungroup,pointer,
     clipboard:clip.length>0,
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
