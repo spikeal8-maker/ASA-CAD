@@ -1,3 +1,5 @@
+import {dialAt} from '../../src/web/vassalite/GripMotion';
+import {sizing,stretching} from '../../src/web/vassalite/Stretch';
 import { support } from '../../src/web/vassalite/PlaneContact';
 import { solidKinds } from '../../src/contracts/formProfiles';
 import { spin,identity,faceFrame } from '../../src/contracts/spatial';
@@ -13,6 +15,10 @@ import {
 } from '../../src';
 import { primitiveKinds, architectureKinds, type PrimitiveKind } from '../../src/contracts/primitive';
 import type { Item, Block, Collection } from '../../src/contracts/objects';
+// A tall block tipped about X has a base far from its global Z axis.
+const dial=dialAt(10,{center:[0,0,40],base:[0,40,40],axes:spin(identity[0],90),size:[20,20,80]},
+  ([x,y])=>[500+5*x,320-5*y],1000,640);
+assert.deepEqual(dial.center,[500,320]);
 const oc = await initOpenCascade();
 function create() {
   return new CadApplicationImpl(createEmptyCadDocument('part', { title: 'Замок' }),
@@ -32,6 +38,24 @@ async function build(...objects:Item[]){
 }
 for(const kind of [...primitiveKinds,...architectureKinds]){
  console.log(kind,await build(obj(kind,'a')));
+}
+for(const kind of ['cylinder','sphere','cone','tube','dome','torus'] as const){
+  const solid=obj(kind,'oval');
+  const original=await build(solid);
+  const h=kind==='torus'?4:kind==='dome'?10:20;
+  const next=await build({...solid,shape:{...solid.shape,independent:true,length:30,height:h*2}});
+  console.log('axial',kind,next/original);
+  assert.ok(Math.abs(next/original-3)<.00001);
+}
+{
+  const sphere=obj('sphere','elongated');
+  const oval=stretching(sizing([sphere],new Map()),5,[20,60,20]).resize(sphere);
+  const v=Math.SQRT1_2;
+  assert.ok(Math.abs(support(oval,[0,v,v],new Map())-(40*v-Math.sqrt(500)))<1e-7);
+  const arch=obj('arch','vault');
+  const wide=stretching(sizing([arch],new Map()),4,[50,8,20]).resize(arch);
+  assert.ok(Math.abs((await build(wide))/(await build(arch))-2.5)<1e-5);
+  assert.ok(Math.abs(support(wide,[v,0,-v],new Map())-(18*v-15*v-Math.sqrt(362.5)))<1e-7);
 }
 for(const kind of solidKinds){
  if(kind!=='text')assert.ok(await build(obj(kind,'p'))>0);
