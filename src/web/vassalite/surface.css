@@ -1,0 +1,28 @@
+.a3-settings{border:0;border-radius:6px;background:#eef0f4;color:#435266;box-shadow:0 8px 40px #1235;
+  padding:0;width:min(426px,96vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;margin:auto;
+  font:14px/1.35 "Segoe UI",Arial,sans-serif}
+.a3-settings::backdrop{background:#22354d90}
+.a3-settings form header,.a3-settings footer,.a3-settings label,.a3-settings small{
+  display:flex;align-items:center;justify-content:space-between;gap:10px}
+.a3-settings form header{font-size:19px;line-height:1.15;font-weight:600;background:white;padding:12px 15px}
+.a3-settings form header button{font-size:22px;border:0;padding:0;background:transparent}
+.a3-settings form section{padding:14px 0;margin:0 17px;border-bottom:1px solid #dce1e7;display:grid;gap:12px}
+.a3-settings form label{min-height:28px}
+.a3-settings label>span,.a3-settings label select{width:58%;flex:none}
+.a3-settings label input,.a3-settings label select{height:32px;border-radius:4px;border:1px solid #d3dbe2;color:inherit;padding:4px;background:#fafbfc}
+.a3-settings label input[type=checkbox]{width:19px;height:19px;accent-color:#0078df}
+.a3-settings label input[type=color]{width:28px;height:28px;border-radius:50%;padding:1px;cursor:pointer}
+.a3-settings input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+.a3-settings input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.a3-settings label input[type=range]{width:100%;margin:0;padding:0;accent-color:#1676bb;height:20px}
+.a3-dimensions{display:flex;justify-content:end;gap:12px}
+.a3-settings .a3-dimensions label{flex-direction:column;align-items:start;width:27%;gap:4px}
+.a3-dimensions input{min-width:0;width:100%}
+.a3-settings footer{padding:14px 17px}
+.a3-settings form button[type=submit]{color:#096aba;border-color:#4187c6;background:#fafafa;padding:7px 12px}
+.a3-settings form footer button[type=submit]{color:white;background:#0874c8}
+.a3-settings form button[type=submit]:hover{background:#075eaa;color:white}
+.a3-settings #a3-default{width:auto;justify-self:end}
+@media(max-width:500px){
+  .a3-settings form header{font-size:16px}.a3-settings form section{gap:9px}.a3-settings .a3-dimensions label{width:34%}
+}

@@ -19,7 +19,7 @@ const paths = {
   redo: 'M15 4l6 6-6 6 M20 10H10q-7 0-7 8v1',
   grid: 'M3 3h18v18H3z M9 3v18M15 3v18M3 9h18M3 15h18',
   home: 'M2 11 12 3l10 8 M5 9v12h5v-7h4v7h5V9',
-  fit: 'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6 M8 8h8v8H8z',
+  fit: 'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6 M12 5l7 7-7 7-7-7Z',
   plus: 'M4 12h16M12 4v16', minus: 'M4 12h16',
   download: 'M12 3v12m-6-6 6 6 6-6M3 15v6h18v-6',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
@@ -54,7 +54,7 @@ export function ViewTools({request, cube}: ViewProps) {
   const [ortho,set]=useState(cube.ortho);
   return <nav aria-label="Камера">
     <ViewCube request={request} cube={cube}/>
-    {views.map(([v,label,icon])=><button key={v} aria-label={label} title={label}
+    {views.map(([v,label,icon])=><button key={v} aria-label={label} title={v==='isometric'?'Начальный вид':label}
       onClick={()=>request(v)}><ToolIcon name={icon}/></button>)}
     <button aria-label="Параллельная проекция" aria-pressed={ortho} title={ortho?'Перспектива':'Параллельная проекция'}
       onClick={()=>{cube.toggle();set(cube.ortho());}}><ToolIcon name="project"/></button>

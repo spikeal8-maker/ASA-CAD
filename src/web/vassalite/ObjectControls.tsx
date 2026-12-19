@@ -1,7 +1,7 @@
 import type { Block } from '../../contracts/objects';
 import { GroupMembers } from './GroupMembers';
 import { pivot } from './arrange';
-import { useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { ToolIcon, type Icon } from './ToolIcon';
 import { Swatches } from './Inspector';
 import { TransformPanel } from './TransformPanel';
@@ -55,8 +55,11 @@ export function ObjectBar({o,busy,edit}:Props){
 
 export function ObjectPanel({o,busy,edit}:Props){
   const {one,chosen,items}=o;
-  return <section className="a3-inspector a3-objects">
-    <header>{one?.name??'Выбрано · '+chosen.length}
+  const [expanded,expand]=useState(false);
+  return <section className="a3-inspector a3-objects" data-compact={!!one?.shape&&!expanded&&o.page==='move'}>
+    <header>{one?.shape&&<button className="a3-more" type="button" aria-expanded={expanded}
+      onClick={()=>expand(!expanded)} title={expanded?'Сократить панель':'Развернуть свойства'}>
+      <ToolIcon name="show"/></button>}{one?.name??'Выбрано · '+chosen.length}
       {one&&<div className="a3-quick">
         <button title={o.locked?'Снять блокировку':'Блокировка'} disabled={busy} onClick={o.lock}>
           <ToolIcon name={o.locked?'lock':'unlock'}/></button>

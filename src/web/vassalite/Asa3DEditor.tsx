@@ -161,7 +161,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       {tool.ruler.overlay}
       <ViewTools cube={tool.cube} request={props.requestView}/>
       <FieldControls surface={tool.surface}/>
-      <label className="a3-snap">Шаг привязки<select aria-label="Шаг сетки" value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
+      <label className="a3-snap"><span>Сетка шаговой привязки</span><select aria-label="Шаг сетки" value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
         <option value={0}>Откл.</option>{[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n.toLocaleString("ru-RU",{minimumFractionDigits:1})} мм</option>)}
       </select></label>
     </section>
