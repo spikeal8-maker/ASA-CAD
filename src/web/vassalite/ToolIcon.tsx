@@ -1,7 +1,16 @@
+import { useState } from 'react';
 import { ViewCube, type ViewProps } from './ViewCube';
 const paths = {
+  lock:'M5 10h14v11H5Z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3',
+  unlock:'M5 10h14v11H5Z M8 10V7a4 4 0 1 1 8 0 M12 14v3',
+  hideBody:'M3 3l18 18M5 7l-4 5q6 8 15 5M8 5q8-2 15 7l-3 3M9 9a4 4 0 0 0 6 6',
   ruler: 'M3 3h5v13h13v5H3Z M3 6h2M3 10h3M3 14h2M8 21v-2M12 21v-3M16 21v-2',
-  plane: 'M2 9 12 4l10 5v6l-10 5-10-5Z M2 9l10 5 10-5M12 14v6M7 7l10 5M17 7 7 12',
+  plane:'M3 4 21 2v20L3 20z M7 3.5v17M11 3v18M16 2.5v19M3 8l18-1M3 12h18M3 16l18 1',
+  note:'M4 3q8-2 16 0v14l-5 1-4 4-3-4-4-1Z M8 7h8M8 10h8M8 13h5',
+  project:'M3 7 12 3l9 4v9l-9 6-9-6Z M3 7l9 5 9-5 M12 12v10 M1 14l11 8 11-8',
+  send:'M2 4 22 2l-6 20-5-9-9-2Z M11 13 22 2',
+  user:'M6 20a7 7 0 0 1 12 0M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+  invite:'M2 20q0-7 7-7 4 0 5 3 M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M18 13v8 M14 17h8',
   star: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z',
   save: 'M4 3h13l4 4v14H3V3Z M8 3v6h8V3 M7 21v-8h10v8',
   add: 'M5 3h10l4 4v14H5Z M12 9v8 M8 13h8',
@@ -42,9 +51,12 @@ const views = [['isometric','Изометрия','home'],['fit','Показат�
   ['zoom-in','Приблизить','plus'],['zoom-out','Отдалить','minus']] as const;
 
 export function ViewTools({request, cube}: ViewProps) {
+  const [ortho,set]=useState(cube.ortho);
   return <nav aria-label="Камера">
     <ViewCube request={request} cube={cube}/>
     {views.map(([v,label,icon])=><button key={v} aria-label={label} title={label}
       onClick={()=>request(v)}><ToolIcon name={icon}/></button>)}
+    <button aria-label="Параллельная проекция" aria-pressed={ortho} title={ortho?'Перспектива':'Параллельная проекция'}
+      onClick={()=>{cube.toggle();set(cube.ortho());}}><ToolIcon name="project"/></button>
   </nav>;
 }

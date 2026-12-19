@@ -1,6 +1,8 @@
+import { mirrorPattern, rigid } from './spatialItems';
+import { identity, spin, type Basis, type V3 } from '../../contracts/spatial';
 import { createCadId } from '../../contracts/ids';
 import type { Item, Join } from '../../contracts/objects';
-import { architectureKinds, heightOf, polygon, round } from '../../contracts/primitive';
+import { asymmetric,architectureKinds, heightOf, polygon, round } from '../../contracts/primitive';
 
 export const fresh=()=>String(createCadId('object'));
 export type Axis='x'|'y'|'z';
@@ -48,12 +50,8 @@ export function pivot(items:Item[],exact:Measurements){
   return {x:clean(mid(b.x)),y:clean(mid(b.y)),z:clean(b.z[0])};
 }
 export function transform(item:Item,delta:Partial<Vector>,angle=0,origin={x:0,y:0},copy=false):Item{
-  const id=copy?fresh():item.id;
-  if(item.children)return {...item,id,children:item.children.map(c=>transform(c,delta,angle,origin,copy))};
-  const p=item.shape,c=Math.cos(angle*Math.PI/180),s=Math.sin(angle*Math.PI/180);
-  const x=p.x-origin.x,y=p.y-origin.y;
-  return {...item,id,z:clean(item.z+(delta.z??0)),shape:{...p,
-    x:clean(origin.x+x*c-y*s+(delta.x??0)),y:clean(origin.y+x*s+y*c+(delta.y??0)),angle:clean((p.angle+angle)%360)}};
+  return rigid(item,[origin.x,origin.y,0],spin(identity[2],angle),
+    [delta.x??0,delta.y??0,delta.z??0],copy,angle);
 }
 export function align(items:Item[],axis:Axis,target:number,exact:Measurements){
   const ref=(span:number[])=>target===1?mid(span):target===0?span[0]:span[1];
@@ -83,16 +81,19 @@ export function appearances(items:Item[],selected:string[]){
 
 /** Reflect across a vertical plane through the selection, or resize about its base centre. */
 export function reshape(item:Item,center:Vector,factor:number,mirror?:'x'|'y'):Item{
-  if(item.children)return {...item,children:item.children.map(c=>reshape(c,center,factor,mirror))};
+  if(item.children)return {...item,...(item.pattern&&{pattern:mirrorPattern(item.pattern,[center.x,center.y,center.z],factor,mirror)}),
+    children:item.children.map(c=>reshape(c,center,factor,mirror))};
   const p=item.shape;
   const scale=(n:number)=>clean(n*factor);
   const x=center.x+scale(p.x-center.x)*(mirror==='x'?-1:1);
   const y=center.y+scale(p.y-center.y)*(mirror==='y'?-1:1);
   const z=center.z+scale(item.z-center.z);
   const angle=mirror?((mirror==='x'?0:180)-p.angle)%360:p.angle;
-  return {...item,z,shape:{...p,x,y,angle,width:scale(p.width),height:scale(p.height),length:scale(p.length),
+  const basis=p.basis&&mirror?p.basis.map((v,i)=>
+    v.map((n,j)=>n*((i===(mirror==='x'?0:1))!==(j===(mirror==='x'?0:1))?-1:1)) as V3) as Basis:p.basis;
+  return {...item,z,shape:{...p,...(basis&&{basis}),x,y,angle,width:scale(p.width),height:scale(p.height),length:scale(p.length),
     wall:p.kind==='tube'||p.kind==='torus'?scale(p.wall):p.wall,
-    ...(p.kind==='wedge'&&mirror?{flip:!p.flip}:{})}};
+    ...(asymmetric(p.kind)&&mirror?{flip:!p.flip}:{})}};
 }
 
 /** Only the object editor displays uncommitted hole tools and frames them with their targets. */

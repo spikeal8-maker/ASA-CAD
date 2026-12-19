@@ -1,0 +1,68 @@
+import type { Item, Collection } from '../../contracts/objects';
+import { createCadId } from '../../contracts/ids';
+import { apply, checkPattern, compose, identity, minus, plus, spin, times,
+  type Basis, type V3, type Pattern } from '../../contracts/spatial';
+
+const tidy=(v:V3)=>v.map(n=>+n.toFixed(9)||0) as V3;
+const newId=()=>String(createCadId('object'));
+export function rigid(item:Item,center:V3,matrix:Basis,shift:V3,copy=false,angleZ?:number):Item{
+  const point=(v:V3)=>tidy(plus(plus(center,apply(matrix,minus(v,center))),shift));
+  const id=copy?newId():item.id;
+  if(item.children){
+    const p=item.pattern;
+    const pattern:Pattern|undefined=!p?undefined:p.kind==='linear'?{...p,step:apply(matrix,p.step)}:
+      {...p,origin:point(p.origin),axis:apply(matrix,p.axis)};
+    return {...item,id,...(pattern&&{pattern}),children:item.children.map(c=>rigid(c,center,matrix,shift,copy,angleZ))};
+  }
+  const shape=item.shape;
+  const [x,y,z]=point([shape.x,shape.y,item.z]);
+  const pose=angleZ!==undefined&&!shape.basis?{angle:(shape.angle+angleZ)%360}:
+    {basis:compose(matrix,shape.basis??identity)};
+  return {...item,id,z,shape:{...shape,x,y,...pose}};
+}
+
+function retainIds(item:Item,old?:Item):Item{
+  const id=old?.id??newId();
+  if(!item.children)return {...item,id};
+  return {...item,id,children:item.children.map((c,i)=>retainIds(c,old?.children?.[i]))};
+}
+export function regenerate(group:Collection,p:Pattern):Collection{
+  checkPattern(p,p.count*p.stride);
+  const source=group.children.slice(0,p.stride);
+  function size(c:Item):number{return 1+(c.children?.reduce((n,t)=>n+size(t),0)??0);}
+  if(source.length!==p.stride||source.reduce((n,t)=>n+size(t),0)*p.count>=600)
+    throw Error('Слишком много элементов в массиве');
+  const children=source.slice();
+  for(let i=1;i<p.count;i++){
+    for(const seed of source){
+      const duplicate=p.kind==='linear'?rigid(seed,[0,0,0],identity,times(p.step,i),false,0):
+        rigid(seed,p.origin,spin(p.axis,p.angle*i),[0,0,0],false,
+          p.axis[2]===1&&p.axis[0]===0&&p.axis[1]===0?p.angle*i:undefined);
+      children.push(retainIds(duplicate,group.children[children.length]));
+    }
+  }
+  return {...group,pattern:p,children};
+}
+
+/** Update only the editable source subtree and regenerate its parent patterns inside out. */
+export function replaceSource(root:Item,id:string,fn:(source:Item)=>Item):Item{
+  let found=false;
+  function walk(c:Item):Item{
+    if(c.locked)return c;
+    if(c.id===id){found=true;return fn(c);}
+    if(!c.children)return c;
+    const children=c.children.map((v,i)=>c.pattern&&i>=c.pattern.stride?v:walk(v));
+    if(children.every((v,i)=>v===c.children[i]))return c;
+    const changed={...c,children};
+    return c.pattern?regenerate(changed,c.pattern):changed;
+  }
+  const result=walk(root);
+  if(!found)throw Error('Выберите исходную фигуру заново');
+  return result;
+}
+
+export function mirrorPattern(p:Pattern,pivot:V3,factor:number,mirror?:'x'|'y'):Pattern{
+  const reflect=([x,y,z]:V3):V3=>[mirror==='x'?-x:x,mirror==='y'?-y:y,z];
+  if(p.kind==='linear')return {...p,step:times(reflect(p.step),factor)};
+  return {...p,axis:times(reflect(p.axis),mirror?-1:1),origin:plus(pivot,times(reflect(minus(p.origin,pivot)),factor))};
+}

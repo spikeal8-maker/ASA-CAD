@@ -1,3 +1,7 @@
+import { frameBinding } from './SelectionFrame';
+import { solidFacets } from '../../contracts/formProfiles';
+import { floor, project, minus, type Frame, type V3 } from '../../contracts/spatial';
+import type { Mat } from './Workplane';
 import { elevation } from '../../contracts/objects';
 import { createObjectView, type ObjectPaint } from './ObjectView';
 import { createRuler } from './Ruler';
@@ -7,14 +11,30 @@ import { checkPrimitive, heightOf, polygon, turned, type Primitive } from '../..
 import type { SceneTool } from '../ViewportPresentation';
 
 type Three = typeof import('three');
-type Preview = { pending: Primitive | null; tint: string; color: string; grid: boolean; colors?:ObjectPaint; edit?:string; z?:number };
+type Preview = { plane:Frame;mat:Mat;pending: Primitive | null; tint: string; color: string; grid: boolean; colors?:ObjectPaint; edit?:string; z?:number };
 type Location = { x: number; y: number };
 
 /** Transient cursor mesh only. The committed geometry comes from the shared runtime. */
 export function previewShape(T: Three, p: Primitive) {
   const r = p.width / 2;
+  const facets=solidFacets(p);
+  if(facets){
+    const mesh=new T.BufferGeometry();
+    const vertices=facets.flatMap(f=>f.slice(1,-1).flatMap((v,i)=>[f[0],v,f[i+2]])).flat();
+    mesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    mesh.computeVertexNormals();return mesh.rotateZ(p.angle*Math.PI/180);
+  }
+  if(p.kind==='text'){
+    const xy=([x,y]:[number,number])=>new T.Vector2(x*p.width*(p.flip?-1:1),y*p.length);
+    const letters=p.outlines!.map(g=>{
+      const shape=new T.Shape(g.outline.map(xy));
+      for(const hole of g.holes)shape.holes.push(new T.Path(hole.map(xy)));
+      return shape;
+    });
+    return new T.ExtrudeGeometry(letters,{depth:p.height,bevelEnabled:false}).rotateZ(p.angle*Math.PI/180);
+  }
   switch (p.kind) {
-    case 'roof':case 'wedge':case 'arch':case 'lancet':case 'parapet':{
+    case 'roundRoof':case 'quarter':case 'trapezoid':case 'roof':case 'wedge':case 'arch':case 'lancet':case 'parapet':{
       const shape=new T.Shape(elevation(p).map(([x,y])=>new T.Vector2(x,y)));
       return new T.ExtrudeGeometry(shape,{depth:p.length,bevelEnabled:false})
         .rotateX(Math.PI/2).translate(0,p.length/2,0).rotateZ(p.angle*Math.PI/180);
@@ -44,16 +64,21 @@ export function previewShape(T: Three, p: Primitive) {
 
 /** One binding per editor. Reattach on viewport replacement without resetting the tool. */
 export function createPlacement() {
-  const ruler = createRuler(), view=createObjectView();
+  const frame=frameBinding(),ruler = createRuler(), view=createObjectView();
   const grips = createGrips(), cube = createCube();
   let draw: ((state: Preview) => void) | undefined;
   let locate: ((x: number, y: number) => Location | null) | undefined;
   let latest: Preview | undefined;
   const attach: SceneTool = (T, scene, camera, canvas, records, render, controls) => {
     const cleanup=view.bind(T,scene,camera,canvas,records,render,controls);
-    cube.bind(camera,controls);
+    cube.bind(camera,controls,render);
     const originalRender = scene.onAfterRender;
-    scene.onAfterRender = ()=>{cube.sync(camera);ruler.sync(camera);};
+    const before=scene.onBeforeRender;
+    scene.onBeforeRender=()=>{
+      if('syncDistance' in camera&&typeof camera.syncDistance==='function')
+        camera.syncDistance(camera.position.distanceTo(controls.target));
+    };
+    scene.onAfterRender = ()=>{cube.sync(camera);frame.sync(camera);ruler.sync(camera);};
     const plane = new T.Plane(new T.Vector3(0,0,1), 0);
     const ray = new T.Raycaster();
     const mat = new T.MeshStandardMaterial({ transparent: true, opacity: .67, depthWrite: false, side: T.DoubleSide });
@@ -68,12 +93,21 @@ export function createPlacement() {
       const rect = canvas.getBoundingClientRect();
       if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
       ray.setFromCamera(new T.Vector2((x-rect.left)*2/rect.width-1, 1-(y-rect.top)*2/rect.height), camera);
-      if (Math.abs(ray.ray.direction.z) < .001) return null;
+      if(!latest)return null;
+      const f=latest.plane;
+      plane.setFromNormalAndCoplanarPoint(new T.Vector3(...f.axes[2]),new T.Vector3(...f.origin));
+      if(Math.abs(plane.normal.dot(ray.ray.direction))<.001)return null;
       const hit = ray.ray.intersectPlane(plane, new T.Vector3());
-      return hit && Math.abs(hit.x) <= 100 && Math.abs(hit.y) <= 100 ? { x: hit.x, y: hit.y } : null;
+      if(!hit)return null;
+      const [u,v]=project(f.axes,minus(hit.toArray() as V3,f.origin));
+      return Math.abs(u)<=latest.mat.width/2&&Math.abs(v)<=latest.mat.depth/2?{x:u,y:v}:null;
     };
     draw = ({pending, color, tint, grid: show, colors, edit, z}) => {
-      if (grid) grid.visible = show;
+      if(grid&&latest){
+        grid.visible=show;
+        grid.userData.configure(latest.mat,latest.plane,latest.plane!==floor);
+        view.plane(latest.plane.axes[2]);
+      }
       for (const record of records) {
         record.materials[0].color.set(tint);
         record.edgeMaterial.color.set(tint).multiplyScalar(.45);
@@ -100,6 +134,11 @@ export function createPlacement() {
         mat.opacity = p.cut ? .38 : .7;
         ghost.position.x = p.x;
         ghost.position.y = p.y;
+        ghost.quaternion.identity();
+        if(p.basis){
+          const [u,v,w]=p.basis.map(axis=>new T.Vector3(...axis));
+          ghost.setRotationFromMatrix(new T.Matrix4().makeBasis(u,v,w));
+        }
         ghost.visible = true;
       }
       render();
@@ -108,6 +147,7 @@ export function createPlacement() {
     return () => {
       grips.hide();
       scene.onAfterRender = originalRender;
+      scene.onBeforeRender=before;
       cleanup?.();
       cube.unbind();
       ruler.sync();
@@ -118,7 +158,7 @@ export function createPlacement() {
     };
   };
   return {
-    attach, grips, cube, ruler, view,
+    attach, frame, grips, cube, ruler, view,
     update(state: Preview) { latest = state; draw?.(state); },
     pick(x: number, y: number, step: number) {
       const hit = locate?.(x, y);

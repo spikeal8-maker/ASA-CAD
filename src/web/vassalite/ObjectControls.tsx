@@ -35,7 +35,7 @@ export function ObjectBar({o,busy,edit}:Props){
       data-command-id="feature.objects" onClick={action}><ToolIcon name={icon}/></button>;
   }
   return <>
-    {button('list','Список объектов',()=>o.open(!o.panel),true,o.panel)}
+    {button('list','Список объектов',()=>{o.tab('move');o.open(!o.panel);},true,o.panel)}
     {button('multi','Выбор нескольких',()=>o.multiple(!o.multi),true,o.multi)}
     {button('edit','Изменить фигуру',()=>edit(),!!o.one&&o.allowed)}
     {button('copy','Копировать',o.copyTo,!!o.chosen.length)}
@@ -57,15 +57,35 @@ export function ObjectPanel({o,busy,edit}:Props){
   const {one,chosen,items}=o;
   return <section className="a3-inspector a3-objects">
     <header>{one?.name??'Выбрано · '+chosen.length}
+      {one&&<div className="a3-quick">
+        <button title={o.locked?'Снять блокировку':'Блокировка'} disabled={busy} onClick={o.lock}>
+          <ToolIcon name={o.locked?'lock':'unlock'}/></button>
+        <button title="Скрыть выделение" disabled={!o.allowed} onClick={o.hide}><ToolIcon name="hideBody"/></button>
+      </div>}
       <button aria-label="Свернуть объекты" onClick={()=>o.open(false)}><ToolIcon name="close"/></button>
     </header>
-    {o.page==='members'&&one?.children?<GroupMembers group={one} edit={edit}
+    {o.page==='members'&&one?.children?<GroupMembers o={o} group={one} edit={edit}
       disabled={!o.allowed} back={()=>o.tab('move')}/>:<fieldset disabled={busy}>
-      <div className="a3-row">
+      {one&&<div className="a3-appearance">
+        {one.shape?<div className="a3-kind">
+          <button disabled={!o.allowed} aria-pressed={!one.shape.cut} onClick={()=>o.kind(false)}>
+            <i style={{background:one.color}}/>Тело</button>
+          <button disabled={!o.allowed} aria-pressed={one.shape.cut} onClick={()=>o.kind(true)}>
+            <i className="a3-stripe"/>Отверстие</button>
+        </div>:one.pattern?<button onClick={()=>o.tab('array')}>Связанный массив · {one.pattern.count}</button>:<>
+          <small>Тип группы</small><div className="a3-row">
+          {(['group','union','common'] as const).map((mode,k)=>{
+            const label=['Группа','Слияние','Пересечение'][k];
+            return <button key={mode} aria-label={'Тип группы · '+label} title={label} disabled={!o.allowed}
+              aria-pressed={one.mode===mode} onClick={()=>o.combine(mode)}><ToolIcon name={mode}/>{label}</button>;
+          })}</div></>}
+      </div>}
+      <div className="a3-row a3-selection-buttons">
         <button onClick={o.selectAll}>Все</button>
         <button onClick={()=>{o.pick();o.open(true);}}>Снять выбор</button>
         {items.some(c=>c.hidden)&&<button onClick={o.reveal}>Показать</button>}
       </div>
+      {one?.note&&<p className="a3-comment">{one.note}</p>}
       <div className="a3-tree" aria-label="Состав модели">
         {!items.length&&<p>Выберите первую фигуру в каталоге</p>}
         {items.map(c=><button key={c.id} title={c.name} aria-label={'Выбрать · '+c.name}

@@ -27,6 +27,10 @@ export function createGrips() {
       if (!control) continue;
       const direction = axis === 'height' ? new T.Vector3(0,0,1) : axis === 'width'
         ? new T.Vector3(Math.cos(angle),Math.sin(angle),0) : new T.Vector3(-Math.sin(angle),Math.cos(angle),0);
+      if(p.basis){
+        const [x,y,z]=p.basis.map(v=>new T.Vector3(...v));
+        direction.applyMatrix4(new T.Matrix4().makeBasis(x,y,z));
+      }
       const factor = axis === 'height' ? 1 : 2;
       const grip = origin.clone().addScaledVector(direction,p[axis]/factor).project(camera);
       const normal = eye.clone().addScaledVector(direction, -eye.dot(direction));

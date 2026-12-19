@@ -6,7 +6,7 @@ import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
-import { viewportMarkers, type SceneTool, applyViewportCameraPose, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { viewportMarkers, type SceneTool, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -253,7 +253,7 @@ export function CadViewport({
 
         const cameraController = new ViewportCameraController({
           center: [center.x, center.y, center.z],
-          diagonal: mode === 'vassalite' ? diagonal * (meshes.length > 1 ? .94 : meshes.length ? 1.5 : 1.38) : diagonal,
+          diagonal: viewportSpan(mode,diagonal,meshes.length,host.clientWidth),
           readState: () => ({
             position: [camera.position.x, camera.position.y, camera.position.z],
             target: [controls.target.x, controls.target.y, controls.target.z],

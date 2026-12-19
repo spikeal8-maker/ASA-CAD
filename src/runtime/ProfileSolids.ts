@@ -1,0 +1,46 @@
+import { solidFacets } from '../contracts/formProfiles';
+import type { Primitive,XY } from '../contracts/primitive';
+import type { V3 } from '../contracts/spatial';
+
+export function profileSolid(oc:any,p:Primitive,keep:(object:any)=>any){
+  const facets=solidFacets(p);
+  if(!facets&&p.kind!=='text')return;
+  function wire(points:V3[]){
+    const ring=keep(new oc.BRepBuilderAPI_MakePolygon_1());
+    for(const v of points)ring.Add_1(keep(new oc.gp_Pnt_3(...v)));
+    ring.Close();
+    if(!ring.IsDone())throw Error('Незамкнутый контур');
+    return keep(ring.Wire());
+  }
+  const progress=keep(new oc.Message_ProgressRange_1());
+  if(facets){
+    const sew=keep(new oc.BRepBuilderAPI_Sewing(1e-7,true,true,true,false));
+    for(const path of facets){
+      const face=keep(new oc.BRepBuilderAPI_MakeFace_15(wire(path),true));
+      sew.Add(keep(face.Shape()));
+    }
+    sew.Perform(progress);
+    const skin=keep(sew.SewedShape());
+    if(sew.NbFreeEdges()||skin.ShapeType()!==oc.TopAbs_ShapeEnum.TopAbs_SHELL)throw Error('Не удалось замкнуть грани');
+    const maker=keep(new oc.BRepBuilderAPI_MakeSolid_3(keep(oc.TopoDS.Shell_1(skin))));
+    return maker.Shape();
+  }
+  const ring=(path:XY[])=>wire((p.flip?[...path].reverse():path).map(([x,y])=>[x*p.width*(p.flip?-1:1),y*p.length,0]));
+  const builder=keep(new oc.BRep_Builder());
+  const text=new oc.TopoDS_Compound();
+  try{
+    builder.MakeCompound(text);
+    const depth=keep(new oc.gp_Vec_4(0,0,p.height));
+    for(const g of p.outlines!){
+      const profile=keep(new oc.BRepBuilderAPI_MakeFace_15(ring(g.outline),true));
+      for(const hole of g.holes)profile.Add(ring(hole));
+      if(!profile.IsDone())throw Error('Ошибка контура символа');
+      const letter=keep(new oc.BRepPrimAPI_MakePrism_1(keep(profile.Shape()),depth,false,true));
+      const shape=keep(letter.Shape());
+      if(!keep(new oc.BRepCheck_Analyzer(shape,true,false)).IsValid_2())
+        throw Error('Замените нечитаемый символ в надписи');
+      builder.Add(text,shape);
+    }
+    return text;
+  }catch(e){text.delete();throw e;}
+}

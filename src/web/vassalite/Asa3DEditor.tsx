@@ -1,3 +1,7 @@
+import {SelectionFrame} from './SelectionFrame';
+import { Share, AccountTools, Feedback } from './WorkspaceTools';
+import './workshop.css';
+import { FieldControls } from './Surface';
 import { ResizeHandles } from './ResizeHandles';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
@@ -14,7 +18,6 @@ import { useShapeTool } from './useShapeTool';
 import { ToolIcon, ViewTools, type Icon } from './ToolIcon';
 import { Inspector } from './Inspector';
 import { ConstructionMode, ObjectBar, ObjectPanel } from './ObjectControls';
-import { allTiles as catalog } from './catalog';
 import './editor.css';
 
 interface Props {
@@ -82,10 +85,11 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
   const home = useCadGoHome();
   const local = useContext(LocalEditorContext);
   const [palette, reveal] = useState(true);
+  const [sharing,share]=useState(false);
   const state = app.getState().recompute;
   const tool = useShapeTool(props);
   const o=tool.objects;
-  const pointer=tool.ruler.active?tool.ruler.measure:tool.draft?tool.place:o.active?o.pointer:undefined;
+  const pointer=tool.surface.selecting?tool.surface.place:tool.ruler.active?tool.ruler.measure:tool.draft?tool.place:o.active?o.pointer:undefined;
   const button = (id: string, label: string, icon: Icon) => {
     const command = action(id);
     return <button aria-label={label} title={label} data-command-id={id} disabled={busy || !command.enabled}
@@ -114,12 +118,13 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       <span>{dirty ? 'Есть изменения' : local ? 'Проект в браузере' : 'Проект ASA Lab'}</span>
       <PartEditorSelect />
       {button('system.save','Сохранить','save')}
+      <AccountTools local={!!local} share={()=>share(true)}/>
     </header>
+    {sharing&&<Share data={serializeCadDocument(doc)} title={doc.title} close={()=>share(false)} download={download}/>}
     <div className="a3-actions" role="toolbar" aria-label="Инструменты">
       {local && <>
         <button title="Создать проект" aria-label="Создать проект" disabled={busy} onClick={()=>local.choose('new',()=>{})}><ToolIcon name="add"/></button>
-        <button title="Открыть проект или импортировать деталь" aria-label="Открыть проект" disabled={busy}
-          onClick={()=>local.choose('open',()=>{})}><ToolIcon name="open"/></button><hr/>
+
       </>}
       {button('system.undo','Отменить','undo')}
       {button('system.redo','Повторить','redo')}
@@ -132,9 +137,12 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         onClick={()=>tool.toggle(!tool.grid)}><ToolIcon name="grid"/></button>
       {!o.active && doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
         aria-pressed={tool.show} onClick={()=>tool.inspect(!tool.show)}><i style={{background:tool.tint}}/><span>Деталь</span></button>}
+      {local&&<button className="a3-import" aria-label="Открыть проект" title="Импорт проекта ASA CAD" disabled={busy}
+        onClick={()=>local.choose('open',()=>{})}><ToolIcon name="open"/><span>Импорт</span></button>}
       <button className="a3-export" disabled={busy} aria-label="Скачать деталь" title="Скачать деталь ASA-CAD"
         onClick={download}><ToolIcon name="download"/><span>Экспорт</span></button>
-      <button aria-label="Каталог фигур" aria-expanded={palette} onClick={()=>{
+      <button className="a3-send" title="Отправить копию" onClick={()=>share(true)}><ToolIcon name="send"/><span>Отправить</span></button>
+      <button className="a3-collapse" aria-label="Каталог фигур" aria-expanded={palette} onClick={()=>{
         if(o.active&&o.panel&&!tool.draft){o.open(false);reveal(true);return;}
         if ((tool.draft || (!o.active&&doc.bodies.length && tool.show)) && matchMedia('(max-width:800px),(max-height:520px)').matches) {
           tool.close(); reveal(true);
@@ -143,28 +151,23 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         <span>Фигуры</span><ToolIcon name={palette ? 'show' : 'hide'}/></button>
     </div>
     <section className="a3-stage" aria-label="Рабочая плоскость"
-      onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-asa-shape')) e.preventDefault();}}
-      onDrop={e=>{
-        e.preventDefault();
-        const tile = catalog.find(t=>t.name === e.dataTransfer.getData('application/x-asa-shape'));
-        if (tile) tool.choose(tile,e.clientX,e.clientY);
-      }} onPointerDownCapture={pointer} onPointerMoveCapture={tool.ruler.active?undefined:pointer}
+      onPointerDownCapture={pointer} onPointerMoveCapture={tool.surface.selecting||tool.ruler.active?undefined:pointer}
         onPointerUpCapture={o.pointer} onPointerCancelCapture={o.pointer}
         onClickCapture={e=>{if((o.active || tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
       <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
+      {o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
+        !o.chosen.some(i=>i.hidden)&&<SelectionFrame o={o} frame={tool.frame} step={tool.step}/>}
       {tool.ruler.overlay}
       <ViewTools cube={tool.cube} request={props.requestView}/>
-      <span className="a3-plane">XY · 200 × 200 мм</span>
-      <label className="a3-snap">Шаг сетки<select value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
-        <option value={0}>Откл.</option>{[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n} мм</option>)}
+      <FieldControls surface={tool.surface}/>
+      <label className="a3-snap">Шаг привязки<select aria-label="Шаг сетки" value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
+        <option value={0}>Откл.</option>{[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n.toLocaleString("ru-RU",{minimumFractionDigits:1})} мм</option>)}
       </select></label>
     </section>
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
     {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} edit={tool.edit} busy={busy}/>}
     {(tool.draft || (!o.active && doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}
-    <footer><span role="status">{state.status === 'error' ? state.message : busy ? 'Выполняется…' : props.notice}</span>
-      <span>Правая кнопка — вращение · Колесо — масштаб</span>
-    </footer>
+    <Feedback value={state.status === 'error' ? state.message??'Ошибка построения' : busy ? 'Выполняется…' : props.notice}/>
   </main>;
 }
