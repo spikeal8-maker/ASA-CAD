@@ -23,8 +23,7 @@ export function SelectionCard({o,edit,busy,preview,wrap}:{wrap(p:Draft['value'])
       {o.chosen.some(c=>c.hidden)?<button title="Показать все" aria-label="Показать скрытые" onClick={()=>o.reveal()}><ToolIcon name="reveal"/></button>:
         <button title="Скрыть" aria-label="Скрыть выделение" disabled={o.locked} onClick={o.hide}><ToolIcon name="hideBody"/></button>}
     </div>
-    {item?.shape&&item.shape.kind==='text'&&!o.locked&&<EditText key={JSON.stringify([p?.text,p?.lettering,p?.width,p?.length,p?.height,p?.wrapRadius,p?.basis])}
-      item={item} preview={preview} commit={o.setText} wrap={wrap}/>}
+    {item?.shape&&item.shape.kind==='text'&&!o.locked&&<EditText item={item} preview={preview} commit={o.setText} wrap={wrap}/>}
     {!fold&&<div className="a3-info-body">
       <div className="a3-kind-select">
         <button aria-label="Цвет и материал" disabled={o.locked} aria-pressed={!cut}

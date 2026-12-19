@@ -30,7 +30,7 @@
 .a3-editor .a3-text .a3-wrap-row label{min-width:0;flex:1;gap:2px;font-size:11px}
 .a3-editor .a3-text .a3-wrap-row input[type=number]{padding:0;font-size:12px;text-align:center}
 .a3-editor .a3-wrap-row button:last-child{font-size:18px;width:20px}
-.a3-editor .a3-stage:has(.a3-wrap) .a3-info{display:none}
+.a3-editor:has(.a3-wrap) :is(.a3-info,.a3-objects){display:none}
 .a3-editor .a3-stage:has(.a3-wrap) canvas{cursor:crosshair}
 .a3-editor .a3-stage .a3-wrap{max-width:calc(100% - 16px);white-space:normal;text-align:center}
 @media(max-width:620px){
