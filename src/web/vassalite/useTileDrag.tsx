@@ -58,7 +58,9 @@ export function useTileDrag(choose:(tile:Tile,x:number,y:number)=>void,free:bool
     const g=gesture.current;
     if(!g||e.pointerId!==g.pointer)return;
     cancelDrag();
-    if(g.dragging&&pick(e.clientX,e.clientY))choose(g.tile,e.clientX,e.clientY);
+    if(!g.dragging)return;
+    const target=document.elementFromPoint(e.clientX,e.clientY);
+    if(target?.closest('.a3-stage'))choose(g.tile,e.clientX,e.clientY);
   }
   return {beginDrag,dragTile,endDrag,cancelDrag,skipClick(){const skip=block.current;block.current=false;return skip;}};
 }

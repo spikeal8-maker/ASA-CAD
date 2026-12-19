@@ -10,6 +10,18 @@ export async function checkFreePlane({page,phone,canvas,ready,click,btn,field}){
   const tile=btn('Брусок');
   await tile.scrollIntoViewIfNeeded();
   const rect=await tile.boundingBox(),b=await canvas.boundingBox();
+  // Looking along XY puts the eye on the workplane in perspective.
+  // A tap must not add an invisible object at the camera.
+  await click('Спереди');
+  await page.waitForFunction(()=>new DOMMatrix(document.querySelector('.a3-cube>div').style.transform).m33>.999);
+  await click('Брусок');
+  const front=[b.x+b.width*.4,b.y+b.height*.61];
+  if(phone)await page.touchscreen.tap(...front);
+  else await page.mouse.click(...front);
+  await page.getByText('Разверните вид к рабочей плоскости',{exact:true}).waitFor();
+  assert.equal(await page.locator('.a3-editor').getAttribute('data-objects'),'0');
+  await click('Изометрия');
+  await page.waitForFunction(()=>new DOMMatrix(document.querySelector('.a3-cube>div').style.transform).m32>.55);
   const touch=phone?await page.context().newCDPSession(page):null;
   const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
   const to={x:b.x+b.width*(phone?.58:.82),y:b.y+b.height*(phone?.184:.346)};

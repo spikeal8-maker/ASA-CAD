@@ -39,6 +39,7 @@ export function useDirectDrop(props:ShapeProps,tool:ReturnType<typeof createPlac
     }
     const next=locate(tile,x,y);
     if(next)install(next);
+    else props.setNotice('Разверните вид к рабочей плоскости');
   }
   function install(d:Draft){
     if(props.busy&&!queue.current.length)return;
@@ -91,7 +92,7 @@ export function useDirectDrop(props:ShapeProps,tool:ReturnType<typeof createPlac
     last.current=next;
     if(e.type==='pointerup'){
       if(next)install(next);
-      else cancel();
+      else{cancel();props.setNotice('Разверните вид к рабочей плоскости');}
     }else tool.float(next);
   }
   function settings(){
