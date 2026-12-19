@@ -1,10 +1,9 @@
 import { useState } from 'react';
 
-export const labels=['Масштаб 1','Масштаб 2','Масштаб 3','Масштаб 4','Изменить X','Изменить Y','Изменить высоту',
+export const labels=['Угол слева спереди','Угол справа спереди','Угол справа сзади','Угол слева сзади','Изменить X','Изменить Y','Изменить высоту',
   'Поднять объект','Вращать X','Вращать Y','Вращать Z','Изменить X слева','Изменить Y спереди'];
-export const axisIndex=(k:number)=>k>10?k-7:k;
 export const unit=(k:number)=>k<4?'%':k<8?' мм':'°';
-export type Entry={k:number;value:number;left:number;top:number};
+export type Entry={anchor:number;k:number;value:number;left:number;top:number};
 interface Props{entry:Entry;apply(k:number,value:number):void;close():void}
 
 export function HandleValue({entry,apply,close}:Props){
@@ -16,7 +15,7 @@ export function HandleValue({entry,apply,close}:Props){
     onSubmit={e=>{e.preventDefault();if(ok){close();apply(k,number);}}} onPointerDown={e=>e.stopPropagation()}
     onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}}}>
     <label>{k===7?'ΔZ':k<4?'×':'XYZ'[(k<7?k-4:k-8)]}
-      <input aria-label={labels[k]+' · значение'} inputMode="decimal" value={value}
+      <input aria-label={labels[k]+' · значение'} inputMode="decimal" onPointerDown={e=>e.stopPropagation()} value={value}
         autoFocus onFocus={e=>e.target.select()} onChange={e=>change(e.target.value)}/>{unit(k)}
     </label>
     <button type="submit" aria-label="Применить значение" disabled={!ok}>✓</button>

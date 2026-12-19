@@ -7,6 +7,7 @@ type Axis = 'width'|'length'|'height';
 type Drag = (x: number, y: number) => number | null;
 const axes: Axis[] = ['width','length','height'];
 function enabled(p: Primitive, axis: Axis, free:boolean) {
+  if(p.independent)return true;
   if (axis === 'height') return p.kind === 'cone' || ((free||!p.cut) && !turned(p.kind));
   return axis === 'width' || !round(p.kind);
 }

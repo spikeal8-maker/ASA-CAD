@@ -1,0 +1,17 @@
+.a3-editor .a3-frame .a3-dial{width:100%;height:100%;pointer-events:none;stroke:none;stroke-dasharray:none}
+.a3-editor .a3-frame .a3-degrees{color:#172638;font:600 14px 'Segoe UI',sans-serif;
+ border:1px solid #83cfe6;transform:translate(-50%,12px);box-shadow:0 2px 5px #002c4626}
+.a3-frame .a3-spans{stroke:#4d5968;stroke-width:.85;stroke-dasharray:none}
+.a3-editor .a3-frame button[data-measure],.a3-editor .a3-frame button[data-measure]:enabled:hover{
+ width:auto;height:24px;min-width:36px;min-height:24px;background:#fff;color:#182636;cursor:text;
+ padding:1px 5px;border:1px solid #cad3dd;border-radius:3px;font:500 13px/1 'Segoe UI',sans-serif;
+ font-variant-numeric:tabular-nums;filter:none;box-shadow:0 1px 3px #2649671a;white-space:nowrap}
+.a3-editor .a3-frame button[data-measure]:enabled:hover,.a3-editor .a3-frame[data-sizing=xy] button:is([data-measure="0"],[data-measure="1"]),
+.a3-editor .a3-frame[data-sizing="0"] button[data-measure="0"],.a3-editor .a3-frame[data-sizing="1"] button[data-measure="1"],
+.a3-editor .a3-frame[data-sizing="2"] button[data-measure="2"]{border-color:#028dcc;color:#0069be;background:#e6f6ff}
+.a3-frame:has(.a3-dial) :is(.a3-spans,button[data-measure]){visibility:hidden}
+.a3-frame .a3-inline{pointer-events:auto}
+.a3-editor .a3-frame .turn{cursor:grab}
+.a3-editor .a3-frame .turn:active{cursor:grabbing}
+.a3-editor .a3-frame [data-handle="6"]::before{background:#fff;border:1.5px solid #172737;width:10px;height:10px}
+@media(pointer:coarse){.a3-editor .a3-frame button[data-measure]{height:27px;min-width:38px}}

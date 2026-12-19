@@ -1,3 +1,4 @@
+import {checkGrips} from './handle-gestures.mjs';
 import {checkDirect} from './direct-placement.mjs';
 import {measureWall,checkProjection,checkMat,checkLandscape} from './plane-gestures.mjs';
 import assert from 'node:assert/strict';
@@ -156,6 +157,7 @@ try{
     await checkMat({page,click,field});
     if(phone)await checkLandscape({page,click});
     await checkDirect({page,phone,canvas,ready,click,btn,field});
+    await checkGrips({page,phone,canvas,ready,click,btn,field});
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));

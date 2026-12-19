@@ -10,7 +10,7 @@ import { createObjectView, type ObjectPaint } from './ObjectView';
 import { createRuler } from './Ruler';
 import { createCube } from './ViewCube';
 import { createGrips } from './ResizeHandles';
-import { checkPrimitive, heightOf, polygon, turned, type Primitive } from '../../contracts/primitive';
+import { axialScale, checkPrimitive, heightOf, polygon, turned, type Primitive } from '../../contracts/primitive';
 import type { SceneTool } from '../ViewportPresentation';
 
 type Three = typeof import('three');
@@ -18,7 +18,9 @@ type Preview = { waiting:Draft[]; plane:Frame;mat:Mat;pending: Primitive | null;
 type Location = { x: number; y: number };
 
 /** Transient cursor mesh only. The committed geometry comes from the shared runtime. */
-export function previewShape(T: Three, p: Primitive) {
+export function previewShape(T: Three, p: Primitive):import('three').BufferGeometry {
+  if(p.independent)return previewShape(T,{...p,independent:undefined,angle:0})
+    .scale(...axialScale(p)).rotateZ(p.angle*Math.PI/180);
   const r = p.width / 2;
   const facets=solidFacets(p);
   if(facets){
