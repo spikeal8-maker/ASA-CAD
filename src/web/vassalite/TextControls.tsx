@@ -18,7 +18,7 @@ export function TextControls({p,original=p,change,apply,cancel,error,wrap}:Props
   const set=(patch:Partial<LetterStyle>)=>write(p.text??'',{...style,...patch});
   return <div className="a3-text" onBlur={e=>{
     if(!e.currentTarget.closest('.a3-editor')?.querySelector('.a3-wrap')&&!e.currentTarget.contains(e.relatedTarget as Node|null))
-      apply?.((e.relatedTarget as HTMLElement|null)?.dataset.mode);
+      apply?.(e.relatedTarget?.matches(':active')?(e.relatedTarget as HTMLElement).dataset.mode:undefined);
   }} onKeyDown={e=>{
     if(!apply||e.nativeEvent.isComposing||e.target instanceof HTMLButtonElement)return;
     if(e.key==='Enter'){e.preventDefault();apply();}

@@ -62,6 +62,10 @@ export async function checkLettering({page,phone,canvas,ready,click,btn,field}){
   assert.ok(await btn('Сделать отверстием').isVisible());
   assert.ok(await btn('Цвет и материал').isVisible());
   assert.equal((await inspect(60,false)).cut,false);
+  await field('Текст надписи').fill('АБ');
+  await field('Текст надписи').press('Shift+Tab');
+  await ready();
+  assert.equal((await inspect(60,false)).cut,false);
   await field('Текст надписи').fill('АСА');
   await field('Толщина надписи, мм').fill('2');
   await click('Сделать отверстием');

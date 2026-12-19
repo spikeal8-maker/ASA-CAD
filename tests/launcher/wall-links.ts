@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {validateObjects,type Block,type Collection,type Item} from '../../src/contracts/objects';
 import {followWall,remapWalls} from '../../src/contracts/WallLinks';
+import {stretching,type Sizing} from '../../src/web/vassalite/Stretch';
+import {reflect} from '../../src/web/vassalite/FieldGeometry';
 import {spin,identity} from '../../src/contracts/spatial';
 import {rigid,regenerate} from '../../src/web/vassalite/spatialItems';
 import {cylinderControl} from '../../src/web/vassalite/Diameter';
@@ -23,6 +25,23 @@ export async function verifyWalls(body:Block,mark:Block,build:(...items:Item[])=
       assert.ok(Math.abs(withLabel-base-expected)<.02,kind+' / '+cut+' / '+diameter);
     }
   }
+  const local=followWall(mark.shape,body,{...link,azimuth:.38});
+  const tagged={...group,children:[body,{...mark,shape:local.value,z:local.z}]};
+  for(const axis of [0,1,2]){
+    const S=identity.map((v,i)=>v.map(t=>t*(i===axis?-1:1))) as typeof identity;
+    const result=reflect(tagged,[1,5,9],S) as Collection;
+    const label=result.children[1] as Block;
+    const point=[label.shape.x,label.shape.y,label.z];
+    validateObjects([result],[tagged]);
+    assert.ok([label.shape.x,label.shape.y,label.z].every((v,i)=>Math.abs(v-point[i])<1e-6));
+    assert.ok(label.shape.flip);
+  }
+  const selection:Sizing={base:[0,0,0],center:[0,0,10],axes:identity,size:[62,60,20]};
+  const double=stretching(selection,7,[124,120,40]).resize(tagged) as Collection;
+  validateObjects([double],[tagged]);
+  const p=double.children[1].shape!;
+  assert.deepEqual([p.width,p.length,p.height,p.wrapRadius],[60,16,4,60]);
+  assert.throws(()=>stretching(selection,4,[80,60,20]).resize(tagged),/привязку/);
   const copy=rigid(group,[0,0,0],identity,[50,0,0],true) as Collection;
   remapWalls([group],[copy]);
   assert.equal(copy.children[1].shape?.wrapLink?.host,copy.children[0].id);
