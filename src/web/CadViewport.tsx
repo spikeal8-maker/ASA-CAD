@@ -6,7 +6,7 @@ import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
-import { viewportMarkers, type SceneTool, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { viewportMarkers, type SceneTool, restoreCamera, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -186,9 +186,7 @@ export function CadViewport({
         sceneHadMeshesRef.current = meshes.length > 0;
         if (fitFirstModel) appliedViewSequenceRef.current = null;
         if (cameraStateRef.current && !fitFirstModel) {
-          camera.position.set(...cameraStateRef.current.position);
-          controls.target.set(...cameraStateRef.current.target);
-          camera.up.set(...cameraStateRef.current.up);
+          restoreCamera(camera,controls,cameraStateRef.current,mode);
         } else {
           camera.position.set(
             center.x + diagonal * 0.95,
