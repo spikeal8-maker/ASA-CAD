@@ -23,6 +23,8 @@ export interface CadRenderFaceGroup {
  */
 export interface CadRenderMesh {
   meshId: string;
+  /** Exact extents of this resolved object after cuts, before display triangulation. */
+  objectBounds?: CadRenderBounds;
   bodyId?: CadBodyId;
   sourceFeatureId?: CadFeatureId;
   positions: Float32Array;
@@ -35,6 +37,8 @@ export interface CadRenderModel {
   runtimeRevision: string;
   bounds: CadRenderBounds;
   meshes: CadRenderMesh[];
+  /** Separate working geometry. Not part of the material, projection or section. */
+  objectTools?: CadRenderMesh[];
 }
 
 /**
