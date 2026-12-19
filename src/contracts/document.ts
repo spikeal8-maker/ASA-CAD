@@ -16,6 +16,7 @@ import type { DraftLayer } from './draftLayers';
 import { firstSheet, validateDraft, type DraftEntity, type SheetSettings } from './drafting';
 import { createCadId } from './ids';
 import { validateCadPartSketchCollections } from './sketch';
+import { validateObjects, type Item } from './objects';
 import { validateCadPartSemantics } from './partSemantics';
 import type { CadConstraint, CadDimension, CadSketch } from './sketch';
 
@@ -291,5 +292,12 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
   if (document.kind === 'part') {
     validateCadPartSketchCollections(value);
     validateCadPartSemantics(value as CadPartDocument);
+    const features=(value as CadPartDocument).features;
+    features?.forEach((feature,index)=>{
+      if(feature.type==='objects'){
+        if(index!==0)throw Error('Объекты должны быть в начале построения');
+        validateObjects(feature.parameters.objects as Item[]);
+      }
+    });
   }
 }

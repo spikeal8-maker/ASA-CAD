@@ -23,6 +23,8 @@ export interface CadRenderFaceGroup {
  */
 export interface CadRenderMesh {
   meshId: string;
+  /** Unapplied subtractive tool, displayed only by the object editor. */
+  objectTool?: boolean;
   bodyId?: CadBodyId;
   sourceFeatureId?: CadFeatureId;
   positions: Float32Array;

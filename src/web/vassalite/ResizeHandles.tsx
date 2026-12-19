@@ -6,8 +6,8 @@ import type { Draft } from './Inspector';
 type Axis = 'width'|'length'|'height';
 type Drag = (x: number, y: number) => number | null;
 const axes: Axis[] = ['width','length','height'];
-function enabled(p: Primitive, axis: Axis) {
-  if (axis === 'height') return p.kind === 'cone' || (!p.cut && !turned(p.kind));
+function enabled(p: Primitive, axis: Axis, free:boolean) {
+  if (axis === 'height') return p.kind === 'cone' || ((free||!p.cut) && !turned(p.kind));
   return axis === 'width' || !round(p.kind);
 }
 
@@ -15,11 +15,11 @@ function enabled(p: Primitive, axis: Axis) {
 export function createGrips() {
   let root: HTMLDivElement | null = null;
   const distances = new Map<Axis, Drag>();
-  function project(T: typeof import('three'), camera: PerspectiveCamera, p: Primitive) {
+  function project(T: typeof import('three'), camera: PerspectiveCamera, p: Primitive,z?:number) {
     if (!root) return;
     const rect = root.getBoundingClientRect();
     const angle = p.angle * Math.PI / 180;
-    const origin = new T.Vector3(p.x, p.y, 0);
+    const origin = new T.Vector3(p.x, p.y, z??0);
     const eye = camera.position.clone().sub(origin);
     const ray = new T.Raycaster();
     for (const axis of axes) {
@@ -30,7 +30,7 @@ export function createGrips() {
       const factor = axis === 'height' ? 1 : 2;
       const grip = origin.clone().addScaledVector(direction,p[axis]/factor).project(camera);
       const normal = eye.clone().addScaledVector(direction, -eye.dot(direction));
-      const hidden = !enabled(p,axis) || Math.abs(grip.z)>1 || normal.length() < .12 * eye.length();
+      const hidden = !enabled(p,axis,z!==undefined) || Math.abs(grip.z)>1 || normal.length() < .12 * eye.length();
       control.style.display = hidden ? 'none' : 'flex';
       if (hidden) continue;
       control.style.left = (1+grip.x)*50+'%';

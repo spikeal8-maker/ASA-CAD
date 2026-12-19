@@ -1,0 +1,107 @@
+import { pivot } from './arrange';
+import { useEffect } from 'react';
+import { ToolIcon, type Icon } from './ToolIcon';
+import { Swatches } from './Inspector';
+import { TransformPanel } from './TransformPanel';
+import type { Objects } from './useObjects';
+import './objects.css';
+
+interface Props {o:Objects; busy:boolean;edit():void}
+
+export function ObjectBar({o,busy,edit}:Props){
+  const many=o.chosen.length>1&&o.allowed;
+  const combine=()=>o.group('union');
+  useEffect(()=>{
+    function handle(e:KeyboardEvent){
+      if(busy||e.defaultPrevented||e.isComposing||e.altKey||document.querySelector('dialog[open]')||
+        (e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable]')))return;
+      const ctrl=e.ctrlKey||e.metaKey;
+      const actions:Record<string,()=>void>=ctrl?{
+        KeyC:o.copyTo,KeyV:o.paste,KeyA:o.selectAll,KeyD:()=>o.copy(),KeyG:e.shiftKey?o.ungroup:combine,KeyB:()=>o.group('group'),KeyI:()=>o.group('common')
+      }:{Escape:()=>o.pick(),Delete:o.remove,Backspace:o.remove,KeyD:o.drop,KeyH:o.hide,
+        ArrowUp:()=>o.move({y:1}),ArrowDown:()=>o.move({y:-1}),ArrowLeft:()=>o.move({x:-1}),ArrowRight:()=>o.move({x:1})};
+      if(actions[e.code]){
+        e.preventDefault();
+        if(!e.repeat)actions[e.code]();
+      }
+    }
+    window.addEventListener('keydown',handle);
+    return ()=>window.removeEventListener('keydown',handle);
+  });
+  function button(icon:Icon,label:string,action:()=>void,allow=true,pressed?:boolean){
+    return <button aria-label={label} title={label} aria-pressed={pressed} disabled={busy||!allow}
+      data-command-id="feature.objects" onClick={action}><ToolIcon name={icon}/></button>;
+  }
+  return <>
+    {button('list','Список объектов',()=>o.open(!o.panel),true,o.panel)}
+    {button('multi','Выбор нескольких',()=>o.multiple(!o.multi),true,o.multi)}
+    {button('edit','Изменить фигуру',edit,!!o.one?.shape&&o.allowed)}
+    {button('copy','Копировать',o.copyTo,!!o.chosen.length)}
+    {button('paste','Вставить',o.paste,o.clipboard)}
+    {button('duplicate','Дублировать',()=>o.copy(),o.allowed)}
+    {button('trash','Удалить объекты',o.remove,o.allowed)}
+    <hr/>
+    {button('group','Сгруппировать',()=>o.group('group'),many)}
+    {button('union','Слияние',combine,many)}
+    {button('common','Пересечение',()=>o.group('common'),many)}
+    {button('apart','Разгруппировать',o.ungroup,!!o.one?.children&&o.allowed)}
+    {button('align','Выровнять',()=>{o.open(true);o.tab('align');},many)}
+    {button('array','Создать массив',()=>{o.open(true);o.tab('array');},o.allowed)}
+    {button('down','Опустить на плоскость',o.drop,o.allowed)}
+  </>;
+}
+
+export function ObjectPanel({o,busy,edit}:Props){
+  const {one,chosen,items}=o;
+  return <section className="a3-inspector a3-objects">
+    <header>{one?.name??'Выбрано · '+chosen.length}
+      <button aria-label="Свернуть объекты" onClick={()=>o.open(false)}><ToolIcon name="close"/></button>
+    </header>
+    <fieldset disabled={busy}>
+      <div className="a3-row">
+        <button onClick={o.selectAll}>Все</button>
+        <button onClick={()=>{o.pick();o.open(true);}}>Снять выбор</button>
+        {items.some(c=>c.hidden)&&<button onClick={o.reveal}>Показать</button>}
+      </div>
+      <div className="a3-tree" aria-label="Состав модели">
+        {!items.length&&<p>Выберите первую фигуру в каталоге</p>}
+        {items.map(c=><button key={c.id} title={c.name} aria-label={'Выбрать · '+c.name}
+          aria-pressed={chosen.includes(c)} onClick={()=>{o.pick(c.id,true);o.open(true);}}>
+          <i style={{backgroundColor:c.color}} className={c.shape?.cut?'a3-stripe':''}/>
+          <span>{c.name}</span>{c.children&&<small>{c.children.length}</small>}
+          {c.locked&&<small>Замок</small>}{c.hidden&&<small>Скрыт</small>}
+        </button>)}
+      </div>
+      {!!chosen.length&&<>
+        <div className="a3-row">
+          {one?.shape&&<button onClick={edit} disabled={!o.allowed}>Изменить</button>}
+          {one?.children&&<button onClick={o.ungroup} disabled={!o.allowed}>Разгруппировать</button>}
+          <button onClick={o.lock}>{o.locked?'Разблокировать':'Закрепить'}</button>
+          <button onClick={o.hide} disabled={!o.allowed}>Скрыть</button>
+        </div>
+        {chosen.length>1&&<div className="a3-row">
+          <button onClick={()=>o.group('group')} disabled={!o.allowed}>Группа</button>
+          <button onClick={()=>o.group('union')} disabled={!o.allowed}>Слить</button>
+          <button onClick={()=>o.group('common')} disabled={!o.allowed}>Пересечь</button>
+        </div>}
+        <fieldset disabled={!o.allowed}>
+          <TransformPanel o={o} key={chosen.map(c=>c.id).join(',')+o.page+JSON.stringify(pivot(chosen))+o.one?.name}/>
+          <Swatches color={chosen[0].color} paint={o.paint}/>
+          <div className="a3-row">
+            <button onClick={o.transparent} aria-pressed={!!chosen[0].transparent}>Прозрачность</button>
+            <button onClick={()=>o.copy()}>Копия</button><button onClick={o.remove}>Удалить</button>
+          </div>
+        </fieldset>
+      </>}
+    </fieldset>
+  </section>;
+}
+
+export function ConstructionMode({o,busy}:Omit<Props,'edit'>){
+  return <div className="a3-mode" role="group" aria-label="Способ построения">
+    <button className="a3-switch" disabled={busy} aria-pressed={o.active} title="Отдельные фигуры, выравнивание и группы"
+      onClick={()=>{o.toggle(true);o.pick();}}>Объекты</button>
+    <button className="a3-switch" disabled={busy} aria-pressed={!o.active} title="Единое тело с эскизами и размерами"
+      onClick={()=>{o.toggle(false);o.pick();}}>Деталь</button>
+  </div>;
+}

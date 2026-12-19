@@ -30,7 +30,13 @@ function tile([kind, name, index, width, length, height]: typeof shapes[number],
 }
 export const catalog = [tile(shapes[0], true), tile(shapes[1], true), tile(shapes[2], true), ...shapes.map(shape => tile(shape))];
 
-export const titleFor = (p: Primitive) => catalog.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
+export const architecture:Tile[]=[
+  tile(['roof','Крыша',15,24,20,12]),tile(['arch','Арка',17,16,12,20]),
+  tile(['wedge','Клин',18,24,20,12]),tile(['lancet','Стрельчатая арка',19,8,12,18]),
+  tile(['parapet','Стена с зубцами',22,60,5,24]),
+];
+export const allTiles=[...catalog,...architecture];
+export const titleFor = (p: Primitive) => allTiles.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
 
 export function tintFor(documentId: string, bodyId?: string) {
   try {

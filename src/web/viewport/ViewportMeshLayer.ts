@@ -24,11 +24,13 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
   const fusion = mode === 'fusion';
 
   for (const source of meshes) {
+    if(source.objectTool && mode!=='vassalite')continue;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(source.positions, 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(source.normals, 3));
     geometry.setIndex(new THREE.BufferAttribute(source.indices, 1));
-    for (const face of source.faceGroups) geometry.addGroup(face.start, face.count, 0);
+    if(mode==='vassalite')geometry.addGroup(0,source.indices.length,0);
+    else for (const face of source.faceGroups) geometry.addGroup(face.start, face.count, 0);
     geometry.computeBoundingSphere();
 
     // polygonOffset pushes solid surfaces slightly behind the coplanar edge
@@ -88,6 +90,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
   }
 
   const refresh = (snapshot: Readonly<ViewportSelectionSnapshot>) => {
+    if(mode==='vassalite')return;
     const ordinaryMode = snapshot.mode === 'none';
     const selectedCandidate = snapshot.selectedCommandCandidate;
     const hoverCandidate = snapshot.hoverCandidate;
@@ -110,7 +113,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
           && hoverCandidate.faceIndex === face.faceIndex;
         anyFaceSelected = anyFaceSelected || faceSelected;
         anyFaceHovered = anyFaceHovered || faceHovered;
-        record.mesh.geometry.groups[index].materialIndex = mode === 'vassalite' ? 0 : bodySelected || faceSelected
+        record.mesh.geometry.groups[index].materialIndex = bodySelected || faceSelected
           ? 2
           : bodyHovered || faceHovered ? 1 : 0;
       }
