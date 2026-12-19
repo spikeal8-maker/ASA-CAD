@@ -87,6 +87,12 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     return adapter.measure(document, request);
   }
 
+  /** Share the existing lazy load with the first edit. A failed speculative
+   * request must leave the normal command free to retry with diagnostics. */
+  prepareForPlacement(): void {
+    if (!this.disposed && this.getLoadState().status === 'idle') void this.load().catch(() => {});
+  }
+
   getLoadState(): Readonly<CadRuntimeLoadState> {
     return this.loader.getState();
   }

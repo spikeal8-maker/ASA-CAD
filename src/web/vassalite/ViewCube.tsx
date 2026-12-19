@@ -54,6 +54,20 @@ export function createCube() {
     sync(camera: PerspectiveCamera) {
       if (!node) return;
       const m=camera.matrixWorldInverse.elements;
+      // Keep text readable when the perspective compresses a face. Hit testing
+      // stays on the rotated 3x3 grid underneath the screen-space labels.
+      const captions=node.nextElementSibling?.children;
+      if(captions)for(let i=0;i<captions.length;i++){
+        const el=captions[i] as HTMLElement;
+        const [x,y,z]=sides[i][2];
+        const depth=x*m[2]+y*m[6]+z*m[10];
+        el.hidden=depth<.46;
+        if(el.hidden)continue;
+        const k=26/(1-depth*26/262);
+        const dx=k*(x*m[0]+y*m[4]+z*m[8]);
+        const dy=-k*(x*m[1]+y*m[5]+z*m[9]);
+        el.style.transform='translate('+dx+'px,'+dy+'px)';
+      }
       // CSS right/down/toward viewer correspond to world X/-Z/-Y at the front view.
       node.style.transform='matrix3d('+[m[0],-m[1],m[2],0, -m[8],m[9],-m[10],0,
         -m[4],m[5],-m[6],0, 0,0,0,1].join(',')+')';
@@ -102,7 +116,10 @@ export function ViewCube({cube, request}: ViewProps) {
             cube.aim(out.map((n,k)=>n+right[k]*(zone%3-1)+down[k]*(Math.floor(zone/3)-1)));
           }
         }}
-        onClick={e=>{if (!e.detail) request(view);}}><span>{title}</span>{Array.from({length:9},(_,j)=>
+        onClick={e=>{if (!e.detail) request(view);}}>{Array.from({length:9},(_,j)=>
           <i key={j} data-zone={j} title={j===4?title:j%2?'Ребро':'Угол'}/>)}</button>)}</div>
+    <section className="a3-captions" aria-hidden="true">
+      {['Верх','Низ','Перед','Сзади','Слева','Справа'].map(title=><span key={title}>{title}</span>)}
+    </section>
   </div>;
 }

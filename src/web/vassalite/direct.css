@@ -1,0 +1,56 @@
+.a3-marquee{position:absolute;pointer-events:none;background:#009ed51f;border:1px solid #008fc8}
+.a3-stage[data-placing=true] canvas{cursor:crosshair!important}
+.a3-pickbar{position:absolute;top:10px;right:10px;display:flex;align-items:center;background:#fff;border:1px solid #d5dce2;
+  border-radius:6px;box-shadow:0 2px 6px #153b5917;overflow:hidden}
+.a3-editor .a3-pickbar button{background:white;min-height:32px;border:none;padding:5px 7px;border-radius:3px;font-size:12px;gap:4px}
+.a3-editor .a3-pickbar button svg{width:18px;height:18px;stroke-width:1.6}
+.a3-editor .a3-pickbar button i{width:15px;height:15px}
+.a3-pickbar span{padding-left:10px;margin-right:6px;font-size:12px;color:#586d80}
+
+.a3-editor .a3-stage nav>button:hover{background:#f1f7fc;border-color:#a1c9e4}
+.a3-editor .a3-stage nav>button[aria-pressed=true]{background:#e8f5ff;border-color:#8bbadd}
+.a3-editor .a3-stage nav .a3-cube button[aria-label=Сверху]{background:linear-gradient(145deg,#fff,#f5f8fa)}
+.a3-editor .a3-stage nav .a3-cube :is(button[aria-label=Слева],button[aria-label=Справа]){background:linear-gradient(#e2eaf1,#cad4de)}
+.a3-editor.a3-editor .a3-card .a3-tile[aria-pressed=true]{background:#e8f6ff;border:1px solid #28a0dc}
+.a3-editor .a3-inspector header{position:sticky;top:0;z-index:1}
+.a3-editor .a3-apply{position:sticky;bottom:0;margin-bottom:0;padding:4px;background:white}
+.a3-editor.a3-editor .a3-actions .a3-collapse svg{width:16px}
+.a3-editor .a3-list .a3-card:hover .a3-fav{pointer-events:auto}
+.a3-editor .a3-card .a3-fav svg{width:13px;height:13px}
+.a3-editor .a3-list .a3-fav{min-height:16px;min-width:16px;padding:1px;transform:translate(1px,-1px)}
+.a3-editor.a3-editor>header :is(button,.part-editor-select){min-height:30px;height:31px}
+.a3-editor.a3-editor>header strong{padding-block:4px}
+.a3-editor .a3-tile :is(img,svg,canvas){flex:none}
+@media(min-width:801px) and (min-height:521px){
+  .a3-editor.a3-editor .a3-card .a3-tile{padding:1px}
+  .a3-editor.a3-editor .a3-card:hover .a3-fav{pointer-events:auto}
+  .a3-editor .a3-inspector{max-height:min(62vh,530px);scrollbar-width:thin}
+  .a3-editor .a3-stage nav{top:2px}
+}
+@media(max-width:800px),(max-height:520px){
+  .a3-editor .a3-pickbar{top:5px;right:5px}
+  .a3-editor .a3-pickbar button{min-height:30px;padding:5px 7px}
+  .a3-editor .a3-pickbar span{font-size:11px}
+  .a3-editor .a3-list .a3-card .a3-fav{pointer-events:auto;opacity:.53}
+  .a3-editor .a3-stage nav{left:4px;gap:1px}
+  .a3-editor .a3-stage .a3-cube{margin-bottom:-17px}
+  .a3-editor .a3-stage nav>button{width:28px;height:28px}
+  .a3-editor.a3-editor .a3-library-tools>button svg{width:22px;height:22px}
+  .a3-editor .a3-card .a3-tile span{white-space:nowrap;text-overflow:ellipsis;display:block;overflow:hidden}
+  .a3-editor.a3-editor>header .a3-home svg{width:27px}
+  .a3-editor .a3-feedback{top:auto;bottom:58px;right:4px;left:auto;font-size:11px}
+  .a3-editor.a3-editor .a3-objects[data-compact=true]{max-height:min(30dvh,245px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .a3-editor.a3-editor .a3-stage nav{gap:0;left:0}
+  .a3-editor .a3-pickbar span{display:none}
+  .a3-editor.a3-editor .a3-card .a3-tile span{font-size:10px;white-space:normal;overflow-wrap:normal}
+  .a3-editor.a3-editor .a3-filter select{padding:3px 0;font-size:11px}
+  .a3-editor.a3-editor .a3-feedback{top:auto;bottom:38px;left:auto;right:4px;max-width:55%}
+  .a3-editor.a3-editor .a3-inspector.a3-objects[data-compact=true]{max-height:100%}
+}
+
+.a3-editor.a3-editor .a3-stage .a3-feedback{left:7px;right:auto;top:auto;bottom:6px;max-width:calc(100% - 300px)}
+@media(max-width:800px),(max-height:520px){
+ .a3-editor.a3-editor .a3-stage .a3-feedback{bottom:62px;max-width:60%;font-size:11px}
+}

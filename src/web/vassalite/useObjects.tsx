@@ -1,8 +1,9 @@
 import { support } from './PlaneContact';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useObjectPointer } from './useObjectPointer';
+import { useMemo, useState } from 'react';
 import { objectsOf, type Block, type Item, type Join } from '../../contracts/objects';
 import { rigid, regenerate, replaceSource } from './spatialItems';
-import { floor,dot,times,apply as toWorld, project, type Frame, compose, spin, identity, type V3, type Pattern } from '../../contracts/spatial';
+import { floor,dot,times,type Frame, compose, spin, identity, type V3, type Pattern } from '../../contracts/spatial';
 import { align, bounds, mid, appearances, extent, fresh, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
 import type { Draft } from './Inspector';
 import type { ShapeProps } from './ShapePanel';
@@ -19,22 +20,22 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   const nodes=objectsOf(doc);
   const available=app.getCommandAvailability('feature.objects').enabled;
   const active=available&&(nodes!==undefined||wanted);
-  const items=nodes??[];
+  const items=useMemo(()=>nodes??[],[nodes]);
   const chosen=items.filter(item=>keys.includes(item.id));
   const one=chosen.length===1?chosen[0]:undefined;
   const locked=chosen.some(c=>c.locked);
-  const exact=measurements(props.model);
-  const colors=active?appearances(items,keys):undefined;
+  const exact=useMemo(()=>measurements(props.model),[props.model]);
+  const colors=useMemo(()=>active?appearances(items,keys):undefined,[active,items,keys]);
   const other=items.filter(c=>!keys.includes(c.id));
   const allowed=!!chosen.length&&!locked&&!busy;
 
   function pick(id?:string,add=false) {
     tab('move');
-    if(!id){select([]);open(false);return;}
+    if(!id){select([]);open(false);multiple(false);return;}
     const next=add||multi?keys.includes(id)?keys.filter(k=>k!==id):[...keys,id]:[id];
-    select(next);open(next.length>0);
+    select(next);
   }
-  async function save(objects:Item[],selected:Item[],message:string){
+  async function save(objects:Item[],selected:Item[],message:string,details=panel){
     const result=await app.execute({id:'feature.objects',payload:{objects}});
     if(!result.ok)throw Error(result.error?.message??'Не удалось изменить объекты');
     const owner=app.getDocument();
@@ -45,14 +46,18 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       throw Error(rebuilt.error?.message??'Проверьте пересечение выбранных фигур');
     }
     tab('move');
-    select(selected.map(item=>item.id));open(!!selected.length);toggle(true);
+    select(selected.map(item=>item.id));open(details&&!!selected.length);toggle(true);
     setNotice(message);
   }
-  async function apply(d:Draft){
+  async function apply(d:Draft,details=true){
     const fields={color:d.color,shape:d.value,z:d.z??0,name:d.name!.trim()};
     if(!d.edit){
+      const latest=app.getDocument();
+      if(latest.kind!=='part'||latest.documentId!==doc.documentId)throw Error('Документ изменился');
+      const current=objectsOf(latest)??[];
+      if(!details)fields.name=fields.name.replace(/ \d+$/, ' '+(current.length+1));
       const item:Block={id:fresh(),...fields};
-      await save([...items,item],[item],item.name);
+      await save([...current,item],[item],details?item.name:'',details);
       return;
     }
     // The whole branch is one undo step. Reject stale drafts after undo or a lock change.
@@ -61,7 +66,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       if(source.children)throw Error('Выберите фигуру');
       return {...source,...fields};
     });
-    await save(items.map(c=>c===one?root:c),[root],fields.name);
+    await save(items.map(c=>c===one?root:c),[root],fields.name,details);
   }
   function change(next:Item[],label:string,rest=other){
     if(busy)return;
@@ -110,43 +115,18 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     change(chosen.map(c=>rigid(c,center,m,[0,0,0],false,x||y?undefined:z)),'Поворот применён');
   }
 
-  type Drag={offset:(x:number,y:number)=>Vector|undefined;ids:string[];dx:number;dy:number;dz:number;pointer:number};
-  const live=useRef<Drag|undefined>(undefined);
-  function pointer(e:PointerEvent){
-    if(busy||!active||!e.isPrimary||!(e.target instanceof HTMLCanvasElement))return;
-    if(e.type==='pointerdown'){
-      if(e.button!==0)return;
-      const hit=tool.view.select(e.clientX,e.clientY);
-      if(!hit){if(!multi)pick();return;}
-      const {id,offset}=hit;
-      e.stopPropagation();
-      const add=e.shiftKey||e.ctrlKey||e.metaKey;
-      const retain=keys.includes(id)&&!multi&&!add;
-      if(multi||add||items.find(c=>c.id===id)?.locked||(retain&&locked)){pick(id,add);return;}
-      e.target.setPointerCapture(e.pointerId);
-      live.current={offset,ids:retain?keys:[id],dx:0,dy:0,dz:0,pointer:e.pointerId};
-    }
-    const drag=live.current;
-    if(!drag||drag.pointer!==e.pointerId)return;
-    e.stopPropagation();
-    if(e.type==='pointermove'){
-      const at=drag.offset(e.clientX,e.clientY);
-      if(!at)return;
-      const snap=(n:number)=>step?Math.round(n/step)*step:n;
-      [drag.dx,drag.dy,drag.dz]=toWorld(plane.axes,project(plane.axes,[at.x,at.y,at.z]).map(snap) as V3);
-      tool.view.slide(drag.ids,drag.dx,drag.dy,drag.dz);
-    }
-    if(e.type==='pointerup'||e.type==='pointercancel'){
-      live.current=undefined;
-      tool.view.slide(drag.ids,0,0);
-      if(e.type==='pointerup'&&!drag.dx&&!drag.dy&&!drag.dz){select(drag.ids);tab('move');open(true);}
-      if(e.type==='pointerup'&&(drag.dx||drag.dy||drag.dz)){
-        change(items.filter(c=>drag.ids.includes(c.id)).map(c=>transform(c,{x:drag.dx,y:drag.dy,z:drag.dz})),
-          'Объекты перемещены',items.filter(c=>!drag.ids.includes(c.id)));
-      }
-    }
-  }
-  return {exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
+  const {pointer,marquee}=useObjectPointer(tool.view,items,keys,multi,step,plane,active&&!busy,
+    ids=>{
+      select(ids);open(false);tab('move');
+      if(!ids.length)multiple(false);
+    },
+    (ids,[x,y,z])=>{
+      void props.run(async()=>{
+        const next=items.map(c=>ids.includes(c.id)?transform(c,{x,y,z}):c);
+        await save(next,next.filter(c=>ids.includes(c.id)),'',false);
+      });
+    });
+  return {preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
     apply,move,array,rotate,detach,copy,group,ungroup,pointer,
     clipboard:clip.length>0,
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
@@ -162,7 +142,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       const at=pivot(chosen,exact);
       change(chosen.map(c=>reshape(c,at,scale,mirror)),mirror?'Отражение':'Изменён масштаб');
     },
-    selectAll(){select(items.filter(c=>!c.hidden).map(c=>c.id));open(true);},
+    selectAll(){select(items.filter(c=>!c.hidden).map(c=>c.id));},
     remove(){if(allowed)change([],'Объекты удалены');},
     align(axis:Axis,index:number){if(allowed)change(align(chosen,axis,index,exact),'Выровнено по '+axis.toUpperCase());},
     drop(){

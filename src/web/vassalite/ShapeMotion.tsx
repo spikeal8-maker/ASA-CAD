@@ -29,7 +29,7 @@ export async function animateTile(host:HTMLElement,tile:Tile){
   g.computeBoundingSphere();
   const d=g.boundingSphere!.radius*1.05;
   const eye=new T.OrthographicCamera(-d,d,d,-d,.1,500);
-  eye.up.set(0,0,1);eye.position.set(42,-108,64);eye.lookAt(0,0,0);
+  eye.up.set(0,0,1);eye.position.set(53,-108,65);eye.lookAt(0,0,0);
   const light=new T.DirectionalLight(0xffffff,2.42);light.position.set(3,-6,8);
   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:p.cut?'#a1aebe':tile.color,roughness:.68,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
   const edge=new T.LineSegments(new T.EdgesGeometry(g,24),new T.LineBasicMaterial({color:'#23334b'}));
@@ -38,8 +38,11 @@ export async function animateTile(host:HTMLElement,tile:Tile){
   canvas.className='a3-spin';host.appendChild(canvas);
   let current=0;
   const start=performance.now();
+  let rendered=-Infinity;
   function draw(t:number){
     if(job!==generation||!host.isConnected){leaveTile();return;}
+    if(t-rendered<31){current=requestAnimationFrame(draw);return;}
+    rendered=t;
     mesh.rotation.z=(t-start)*.0015;
     mesh.rotation.x=Math.sin(mesh.rotation.z)*.24;
     renderer.render(scene,eye);
