@@ -25,20 +25,28 @@ export function createObjectView(){
     // Test the visible projected mesh, not the workplane under a tilted face.
     inside=(l,t,w,h)=>{
       const found=new Set<string>();
-      const p=new T.Vector3();
+      const halfW=canvas.clientWidth/2,halfH=canvas.clientHeight/2;
+      const region=new T.Box3(new T.Vector3(l/halfW-1,1-(t+h)/halfH,-1),
+        new T.Vector3((l+w)/halfW-1,1-t/halfH,1));
+      const clip=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      const worldToClip=new T.Matrix4(),tri=new T.Triangle(),box=new T.Box3();
       for(const r of records){
         const root=map?.get(r.source.meshId)?.root;
         if(!root||!r.mesh.visible||found.has(root))continue;
-        const vertices=r.mesh.geometry.getAttribute('position');
-        let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
-        for(let i=0;i<vertices.count;i++){
-          p.fromBufferAttribute(vertices,i).applyMatrix4(r.mesh.matrixWorld).project(camera);
-          if(Math.abs(p.z)>1)continue;
-          const x=(1+p.x)*canvas.clientWidth/2,y=(1-p.y)*canvas.clientHeight/2;
-          left=Math.min(left,x);right=Math.max(right,x);
-          top=Math.min(top,y);bottom=Math.max(bottom,y);
+        const g=r.mesh.geometry;
+        worldToClip.multiplyMatrices(clip,r.mesh.matrixWorld);
+        if(!g.boundingBox)g.computeBoundingBox();
+        box.copy(g.boundingBox!).applyMatrix4(worldToClip);
+        if(!box.intersectsBox(region))continue;
+        // Check actual triangles so a rectangle in a through hole cannot select the ring.
+        const v=g.getAttribute('position'),index=g.index;
+        const count=index?.count??v.count;
+        for(let i=0;i<count;i+=3){
+          tri.a.fromBufferAttribute(v,index?index.getX(i):i).applyMatrix4(worldToClip);
+          tri.b.fromBufferAttribute(v,index?index.getX(i+1):i+1).applyMatrix4(worldToClip);
+          tri.c.fromBufferAttribute(v,index?index.getX(i+2):i+2).applyMatrix4(worldToClip);
+          if(region.intersectsTriangle(tri)){found.add(root);break;}
         }
-        if(left<=l+w&&right>=l&&top<=t+h&&bottom>=t)found.add(root);
       }
       return [...found];
     };

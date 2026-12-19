@@ -41,28 +41,32 @@ export function useDirectDrop(props:ShapeProps,tool:ReturnType<typeof createPlac
     if(next)install(next);
   }
   function install(d:Draft){
+    if(props.busy&&!queue.current.length)return;
     cancel();
     deselected.current=false;
     const items=queue.current;
     items.push(d);
     setWaiting([...items]);
     if(items.length>1)return;
+    let started=false;
     void props.run(async()=>{
-      try{
-        while(active.current&&items.length){
-          await objects.apply(items[0],false);
-          items.shift();
-          if(active.current)setWaiting([...items]);
-        }
-        if(deselected.current)objects.pick();
-      }finally{
-        items.length=0;
-        if(active.current)setWaiting([]);
+      started=true;
+      while(active.current&&items.length){
+        await objects.apply(items[0],false);
+        items.shift();
+        if(active.current)setWaiting([...items]);
       }
+      if(deselected.current)objects.pick();
+    }).finally(()=>{
+      // A competing command can own the lock before React has painted busy.
+      if(!started&&active.current)props.setNotice('Дождитесь завершения операции и повторите размещение');
+      items.length=0;
+      if(active.current)setWaiting([]);
     });
   }
   function point(e:PointerEvent){
     if(!e.isPrimary||!(e.target instanceof HTMLCanvasElement))return;
+    if(props.busy&&!queue.current.length){pointer.current=undefined;return;}
     if(!armed){
       if(e.type==='pointerdown'&&e.button===0&&!tool.view.select(e.clientX,e.clientY)){
         deselected.current=true;

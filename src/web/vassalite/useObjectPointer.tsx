@@ -1,4 +1,4 @@
-import { useRef,type PointerEvent } from 'react';
+import { useEffect,useRef,type PointerEvent } from 'react';
 import type { Item } from '../../contracts/objects';
 import { apply,project,type Frame,type V3 } from '../../contracts/spatial';
 import type { createPlacement } from './Placement';
@@ -19,6 +19,11 @@ export function useObjectPointer(view:View,items:Item[],keys:string[],multi:bool
     if(marquee.current)marquee.current.hidden=true;
     drag.current=undefined;
   }
+  useEffect(()=>{
+    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape')end();};
+    window.addEventListener('keydown',escape);
+    return ()=>window.removeEventListener('keydown',escape);
+  },[view]);
   function pointer(e:PointerEvent){
     if(!(e.target instanceof HTMLCanvasElement))return;
     if(!e.isPrimary){

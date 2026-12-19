@@ -1,4 +1,4 @@
-import { Share, AccountTools, Feedback } from './WorkspaceTools';
+import { Share, AccountTools } from './WorkspaceTools';
 import './workshop.css';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
@@ -148,10 +148,9 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       }}>
         <span>Фигуры</span><ToolIcon name={palette ? 'show' : 'hide'}/></button>
     </div>
-    <WorkStage tool={tool} busy={busy} viewCommand={props.viewCommand} requestView={props.requestView}/>
+    <WorkStage tool={tool} busy={busy} message={state.status==='error'?state.message??'Ошибка построения':busy?'Выполняется…':props.notice} viewCommand={props.viewCommand} requestView={props.requestView}/>
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
     {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} edit={tool.edit} busy={busy}/>}
     {(tool.draft || (!o.active && doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}
-    <Feedback value={state.status === 'error' ? state.message??'Ошибка построения' : busy ? 'Выполняется…' : props.notice}/>
   </main>;
 }

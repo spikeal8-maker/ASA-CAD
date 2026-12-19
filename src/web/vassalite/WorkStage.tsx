@@ -1,3 +1,4 @@
+import {Feedback} from './WorkspaceTools';
 import {SelectionFrame} from './SelectionFrame';
 import { FieldControls } from './Surface';
 import { ResizeHandles } from './ResizeHandles';
@@ -11,6 +12,7 @@ type Tool=ReturnType<typeof useShapeTool>;
 interface StageProps {
   tool:Tool;
   busy:boolean;
+  message:string;
   viewCommand:CadViewportViewCommand;
   requestView(view:CadViewportViewCommand['view']):void;
 }
@@ -55,10 +57,11 @@ export function WorkStage(props:StageProps){
       <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
       {o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
-        !o.chosen.some(i=>i.hidden)&&<SelectionFrame o={o} frame={tool.frame} step={tool.step}/>}
+        !o.chosen.some(i=>i.hidden)&&<SelectionFrame key={JSON.stringify(o.chosen.map(c=>c.id))} o={o} frame={tool.frame} step={tool.step}/>}
       <div className="a3-marquee" ref={o.marquee} hidden/>
       {!busy&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&!o.panel&&
         <QuickTools tool={tool}/>}
+      <Feedback value={props.message}/>
       {tool.ruler.overlay}
       <ViewTools cube={tool.cube} request={props.requestView}/>
       <FieldControls surface={tool.surface}/>
