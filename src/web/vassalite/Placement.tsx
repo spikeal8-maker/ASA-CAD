@@ -1,3 +1,5 @@
+import { elevation } from '../../contracts/objects';
+import { createObjectView, type ObjectPaint } from './ObjectView';
 import { createRuler } from './Ruler';
 import { createCube } from './ViewCube';
 import { createGrips } from './ResizeHandles';
@@ -5,13 +7,18 @@ import { checkPrimitive, heightOf, polygon, turned, type Primitive } from '../..
 import type { SceneTool } from '../ViewportPresentation';
 
 type Three = typeof import('three');
-type Preview = { pending: Primitive | null; tint: string; color: string; grid: boolean };
+type Preview = { pending: Primitive | null; tint: string; color: string; grid: boolean; colors?:ObjectPaint; edit?:string; z?:number };
 type Location = { x: number; y: number };
 
 /** Transient cursor mesh only. The committed geometry comes from the shared runtime. */
 export function previewShape(T: Three, p: Primitive) {
   const r = p.width / 2;
   switch (p.kind) {
+    case 'roof':case 'wedge':case 'arch':case 'lancet':case 'parapet':{
+      const shape=new T.Shape(elevation(p).map(([x,y])=>new T.Vector2(x,y)));
+      return new T.ExtrudeGeometry(shape,{depth:p.length,bevelEnabled:false})
+        .rotateX(Math.PI/2).translate(0,p.length/2,0).rotateZ(p.angle*Math.PI/180);
+    }
     case 'sphere': return new T.SphereGeometry(r, 48, 32).translate(0, 0, r);
     case 'cone': return new T.ConeGeometry(r, p.height, 48).rotateX(Math.PI/2).translate(0, 0, p.height / 2);
     case 'torus': return new T.TorusGeometry(r - p.wall/2, p.wall/2, 24, 64).translate(0, 0, p.wall/2);
@@ -37,12 +44,13 @@ export function previewShape(T: Three, p: Primitive) {
 
 /** One binding per editor. Reattach on viewport replacement without resetting the tool. */
 export function createPlacement() {
-  const ruler = createRuler();
+  const ruler = createRuler(), view=createObjectView();
   const grips = createGrips(), cube = createCube();
   let draw: ((state: Preview) => void) | undefined;
   let locate: ((x: number, y: number) => Location | null) | undefined;
   let latest: Preview | undefined;
   const attach: SceneTool = (T, scene, camera, canvas, records, render, controls) => {
+    const cleanup=view.bind(T,scene,camera,canvas,records,render,controls);
     cube.bind(camera,controls);
     const originalRender = scene.onAfterRender;
     scene.onAfterRender = ()=>{cube.sync(camera);ruler.sync(camera);};
@@ -51,7 +59,7 @@ export function createPlacement() {
     const mat = new T.MeshStandardMaterial({ transparent: true, opacity: .67, depthWrite: false, side: T.DoubleSide });
     const ghost = new T.Mesh(new T.BufferGeometry(), mat);
     ghost.visible = false;
-    ghost.onAfterRender = () => { if (latest?.pending) grips.project(T, camera, latest.pending); };
+    ghost.onAfterRender = () => { if (latest?.pending) grips.project(T, camera, latest.pending,latest.z); };
     ghost.renderOrder = 5;
     scene.add(ghost);
     const grid = scene.getObjectByName('asa-workplane');
@@ -64,22 +72,23 @@ export function createPlacement() {
       const hit = ray.ray.intersectPlane(plane, new T.Vector3());
       return hit && Math.abs(hit.x) <= 100 && Math.abs(hit.y) <= 100 ? { x: hit.x, y: hit.y } : null;
     };
-    draw = ({pending, color, tint, grid: show}) => {
+    draw = ({pending, color, tint, grid: show, colors, edit, z}) => {
       if (grid) grid.visible = show;
       for (const record of records) {
         record.materials[0].color.set(tint);
         record.edgeMaterial.color.set(tint).multiplyScalar(.45);
       }
+      view.paint(colors,edit);
       grips.hide();
       ghost.visible = false;
       if (pending) {
         const p = { ...pending };
-        try { checkPrimitive(p); } catch { render(); return; }
-        if (p.cut && !turned(p.kind)) {
+        try { checkPrimitive(p,!!colors); } catch { render(); return; }
+        if (!colors && p.cut && !turned(p.kind)) {
           const bounds = new T.Box3();
           for (const record of records) bounds.expandByObject(record.mesh);
           if (!bounds.isEmpty()) { p.height = bounds.max.z - bounds.min.z + 2; ghost.position.z = bounds.min.z - 1; }
-        } else ghost.position.z = 0;
+        } else ghost.position.z = z??0;
         const key = JSON.stringify({ ...p, x: 0, y: 0 });
         if (key !== last) {
           ghost.geometry.dispose();
@@ -99,6 +108,7 @@ export function createPlacement() {
     return () => {
       grips.hide();
       scene.onAfterRender = originalRender;
+      cleanup?.();
       cube.unbind();
       ruler.sync();
       draw = locate = undefined;
@@ -108,7 +118,7 @@ export function createPlacement() {
     };
   };
   return {
-    attach, grips, cube, ruler,
+    attach, grips, cube, ruler, view,
     update(state: Preview) { latest = state; draw?.(state); },
     pick(x: number, y: number, step: number) {
       const hit = locate?.(x, y);

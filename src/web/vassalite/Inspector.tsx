@@ -6,7 +6,7 @@ import { BoxDimensions } from './BoxDimensions';
 import type { ShapeProps } from './ShapePanel';
 import './inspector.css';
 
-export type Draft = { value: Primitive; color: string };
+export type Draft = { value: Primitive; color: string; z?:number; edit?:string; name?:string };
 interface Props extends ShapeProps {
   draft?: Draft;
   tint: string;
@@ -16,7 +16,7 @@ interface Props extends ShapeProps {
   submit(): void;
 }
 
-function Swatches({ color, paint }: { color: string; paint(hex: string): void }) {
+export function Swatches({ color, paint }: { color: string; paint(hex: string): void }) {
   const [open, toggle] = useState(false);
   return <div className="a3-colors">
     <button type="button" aria-label="Цвет тела" aria-expanded={open} onClick={()=>toggle(!open)}
@@ -30,7 +30,7 @@ function Swatches({ color, paint }: { color: string; paint(hex: string): void })
   </div>;
 }
 
-type Field = Exclude<keyof Primitive,'kind'|'cut'>;
+type Field = Exclude<keyof Primitive,'kind'|'cut'|'flip'>;
 export function Inspector(props: Props) {
   const { draft, model, busy, modify } = props;
   const b = model?.bounds;
@@ -45,7 +45,8 @@ export function Inspector(props: Props) {
   const { value: p, color } = draft;
   const { kind, cut } = p;
   const lathe = turned(kind);
-  const patch = (next: Partial<Primitive>) => modify({ color, value: { ...p, ...next } });
+  const free=draft.z!==undefined;
+  const patch = (next: Partial<Primitive>) => modify({ ...draft, value: { ...p, ...next } });
   const field = (key: Field, label: string, min = .01) => <label>{label}
     <input type="number" aria-label={label} name={key} min={min} max={100000} step="any" required
       value={Number.isFinite(p[key]) ? p[key] : ''} onChange={e=>patch({[key]:e.target.valueAsNumber})}/>
@@ -59,23 +60,29 @@ export function Inspector(props: Props) {
         <button type="button" aria-pressed={cut} onClick={()=>patch({cut:true})}>
           <i className="a3-stripe"/>Отверстие</button>
       </div>
-      {!cut && <Swatches color={color} paint={hex=>modify({value:p, color:hex})}/>}
+      {!cut && <Swatches color={color} paint={hex=>modify({...draft, color:hex})}/>}
+      {free && <label className="a3-name">Имя объекта<input aria-label="Имя объекта" required maxLength={80}
+        value={draft.name} onChange={e=>modify({...draft,name:e.target.value})}/></label>}
       <div className="a3-fields">
         {field('width', round(kind) ? 'Диаметр' : 'Ширина X')}
         {!round(kind) && field('length','Длина Y')}
-        {(!cut || lathe) && (!lathe || kind === 'cone') && field('height','Высота Z')}
+        {(free || !cut || lathe) && (!lathe || kind === 'cone') && field('height','Высота Z')}
         {(kind === 'tube' || kind === 'torus') && field('wall','Толщина')}
         {!round(kind) && field('angle','Поворот, °',-100000)}
         {field('x','Центр X',-100000)}
-        {!lathe && field('y','Центр Y',-100000)}
+        {(!lathe || free) && field('y','Центр Y',-100000)}
+        {kind==='parapet' && field('wall','Число зубцов',1)}
+        {free && <label>Подъём Z<input aria-label="Подъём Z" type="number" min={-100000} max={100000}
+          required step="any" value={Number.isFinite(draft.z)?draft.z:''}
+          onChange={e=>modify({...draft,z:e.target.valueAsNumber})}/></label>}
       </div>
-      <div className="a3-origin"><small>{lathe ? 'Ось XZ · Y = 0 мм' : cut ? 'Насквозь · мм' : 'Размеры в мм'}</small>
+      <div className="a3-origin"><small>{free ? 'Размеры в мм' : lathe ? 'Ось XZ · Y = 0 мм' : cut ? 'Насквозь · мм' : 'Размеры в мм'}</small>
         <button type="button" onClick={()=>patch({x:0,y:0})}><ToolIcon name="focus"/>В центр</button>
       </div>
-      {cut && !props.doc.bodies.length && <small>Сначала добавьте тело</small>}
+      {!free && cut && !props.doc.bodies.length && <small>Сначала добавьте тело</small>}
       <div className="a3-apply">
         <button type="button" onClick={props.close}>Отмена</button>
-        <button type="submit" disabled={cut && !props.doc.bodies.length}>{cut ? 'Вырезать' : 'Добавить'}</button>
+        <button type="submit" disabled={!free && cut && !props.doc.bodies.length}>{draft.edit ? 'Применить' : !free && cut ? 'Вырезать' : 'Добавить'}</button>
       </div>
     </fieldset>
   </form>;

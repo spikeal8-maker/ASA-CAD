@@ -181,8 +181,7 @@ export function CadViewport({
         controls.touches.ONE = THREE.TOUCH.ROTATE;
         controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
 
-        // The first body after an untouched empty scene is framed exactly as a
-        // fresh B-Rep scene; otherwise the user's camera continues unchanged.
+        // Preserve a user-adjusted camera when the model changes.
         const fitFirstModel = meshes.length > 0 && !sceneHadMeshesRef.current && !cameraTouchedRef.current;
         sceneHadMeshesRef.current = meshes.length > 0;
         if (fitFirstModel) appliedViewSequenceRef.current = null;
@@ -254,7 +253,7 @@ export function CadViewport({
 
         const cameraController = new ViewportCameraController({
           center: [center.x, center.y, center.z],
-          diagonal: mode === 'vassalite' ? diagonal * (meshes.length ? 1.5 : 1.38) : diagonal,
+          diagonal: mode === 'vassalite' ? diagonal * (meshes.length > 1 ? .94 : meshes.length ? 1.5 : 1.38) : diagonal,
           readState: () => ({
             position: [camera.position.x, camera.position.y, camera.position.z],
             target: [controls.target.x, controls.target.y, controls.target.z],

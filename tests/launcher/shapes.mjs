@@ -21,6 +21,7 @@ export async function verifyShapes(page, { stored, atHome, homeButton, leave, ar
   const id = new URL(page.url()).pathname.split('/').pop();
   const original = await stored(id);
   await canvas.waitFor();
+  await button('Деталь').click();
   await button('Брусок').click();
   await size('Высота Z').fill('0');
   await button('Добавить').click();

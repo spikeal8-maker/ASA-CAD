@@ -1,7 +1,8 @@
 /** Input to the primitive tool. Only its resolved sketch and feature are persisted. */
 export const primitiveKinds = ['box', 'cylinder', 'sphere', 'cone', 'hexagon', 'star', 'triangle',
   'tube', 'heart', 'torus', 'dome', 'cross', 'octagon'] as const;
-export type PrimitiveKind = typeof primitiveKinds[number];
+export const architectureKinds = ['roof','arch','wedge','lancet','parapet'] as const;
+export type PrimitiveKind = typeof primitiveKinds[number] | typeof architectureKinds[number];
 export interface Primitive {
   kind: PrimitiveKind;
   cut: boolean;
@@ -12,6 +13,7 @@ export interface Primitive {
   height: number;
   angle: number;
   wall: number;
+  flip?: boolean;
 }
 export function turned(kind: PrimitiveKind) {
   return kind === 'sphere' || kind === 'cone' || kind === 'dome' || kind === 'torus';
@@ -24,12 +26,15 @@ export function heightOf(p: Primitive) {
   if (p.kind === 'sphere') return p.width;
   return p.kind === 'dome' ? p.width / 2 : p.height;
 }
-export function checkPrimitive(p: Primitive) {
-  if (!primitiveKinds.includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
+export function checkPrimitive(p: Primitive, free = false) {
+  if (!(free ? [...primitiveKinds,...architectureKinds] : primitiveKinds as readonly PrimitiveKind[]).includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
   if (![p.width, p.length, p.height, p.wall].every(n => Number.isFinite(n) && n >= .01 && n <= 100000)
     || ![p.x, p.y, p.angle].every(n => Number.isFinite(n) && Math.abs(n) <= 100000))
     throw Error('Проверьте размеры и координаты фигуры');
-  if (turned(p.kind) && p.y !== 0) throw Error('Ось вращения должна лежать на плоскости XZ');
+  if(p.flip!==undefined && (typeof p.flip!=='boolean'||p.kind!=='wedge'))throw Error('Проверьте отражение фигуры');
+  if(p.kind==='parapet'&&(!Number.isInteger(p.wall)||p.wall>60))throw Error('Укажите от 1 до 60 зубцов');
+  if(p.kind==='arch'&&p.width/2>p.height)throw Error('Высота арки должна быть не меньше радиуса');
+  if (!free && turned(p.kind) && p.y !== 0) throw Error('Ось вращения должна лежать на плоскости XZ');
   if ((p.kind === 'tube' || p.kind === 'torus') && p.wall * 2 >= p.width)
     throw Error('Толщина должна быть меньше половины диаметра');
 }
