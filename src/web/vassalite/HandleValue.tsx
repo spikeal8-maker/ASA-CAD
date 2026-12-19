@@ -24,8 +24,9 @@ export function GripSymbol({k}:{k:number}){
   if(k<7||k>10)return null;
   return <svg viewBox="0 0 24 24" aria-hidden="true">
     {k===7?<path d="M12 3 4.5 18Q12 22 19.5 18Z"/>:
-      <g transform={'rotate('+[58,-58,0][k-8]+' 12 12)'}>
-        <path d="M2 15 5 8l1 2Q12 6 18 10l1-2 3 7-8-1 2-2Q12 10 8 12l2 2Z"/>
+      <g stroke="currentColor" strokeLinejoin="round">
+        <path d="M4 10.5a9.2 9.2 0 0 0 16 0" strokeWidth="1.8" strokeLinecap="round" fill="none"/>
+        <path d="M2.6 6.8 1 12.7 7.1 11.1Z M21.4 6.8 23 12.7 16.9 11.1Z" strokeWidth=".45"/>
       </g>}
   </svg>;
 }

@@ -1,3 +1,4 @@
+import {checkFreePlane} from './free-plane.mjs';
 import {checkGrips} from './handle-gestures.mjs';
 import {checkDirect} from './direct-placement.mjs';
 import {measureWall,checkProjection,checkMat,checkLandscape} from './plane-gestures.mjs';
@@ -156,8 +157,10 @@ try{
     if(!phone)await checkProjection({page,click,ready,field});
     await checkMat({page,click,field});
     if(phone)await checkLandscape({page,click});
-    await checkDirect({page,phone,canvas,ready,click,btn,field});
-    await checkGrips({page,phone,canvas,ready,click,btn,field});
+    const surface={page,phone,canvas,ready,click,btn,field};
+    await checkDirect(surface);
+    await checkGrips(surface);
+    await checkFreePlane(surface);
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));

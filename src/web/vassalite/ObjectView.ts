@@ -15,6 +15,7 @@ export function createObjectView(){
   let show:((colors?:ObjectPaint,edit?:string)=>void)|undefined;
   let move:((ids:string[],pose:Motion)=>void)|undefined;
   let pose=still;
+  let restore=()=>{};
   const bind:SceneTool=(T,scene,camera,canvas,records,render)=>{
     // Don't let a gesture that is moving a shape start browser kinetic scrolling.
     const prevent=(e:TouchEvent)=>{if(e.cancelable)e.preventDefault();};
@@ -104,6 +105,7 @@ export function createObjectView(){
       const [u,v,w]=identity.map(a=>new T.Vector3(...minus(transform(a),origin)));
       const matrix=new T.Matrix4().makeBasis(u,v,w).setPosition(...origin);
       pose=still;
+      restore=transform===still?()=>{}:()=>move?.(selected,still);
       for(const r of records){
         const paint=map?.get(r.source.meshId);
         if(!paint||!selected.includes(paint.root))continue;
@@ -148,7 +150,7 @@ export function createObjectView(){
   return {bind,over(x:number,y:number){return !!over?.(x,y);},
     inside(l:number,t:number,w:number,h:number){return inside?.(l,t,w,h)??[];},plane(n:V3){normal=n;},select(x:number,y:number){return hit?.(x,y);},
     paint(colors?:ObjectPaint,edit?:string){show?.(colors,edit);},
-    pose:()=>pose,
+    pose:()=>pose,restore(){if(pose!==still)restore();},
     preview(ids:string[],change:Motion=still){move?.(ids,change);},
     slide(ids:string[],x:number,y:number,z=0){move?.(ids,x||y||z?p=>plus(p,[x,y,z]):still);}};
 }
