@@ -29,7 +29,8 @@ export async function loadViewportPresentation(mode: CadEditorMode) {
   const [three, controls] = await Promise.all([import('three'), import('three/examples/jsm/controls/OrbitControls.js')]);
   if (mode === 'vassalite') {
     const { workplane } = await import('./vassalite/Workplane');
-    return [three, controls, workplane] as const;
+    const { FusionProjectionCamera }=await import('./fusion/ProjectionCamera');
+    return [{...three,PerspectiveCamera:FusionProjectionCamera}, controls, workplane] as const;
   }
   return [three, controls, createViewportReferenceLayer] as const;
 }
@@ -91,4 +92,10 @@ export function viewportMarkers(THREE: typeof import('three'), scene: import('th
   scene.add(selectedMarker);
 
   return { hoverMarker, selectedMarker };
+}
+
+/** Fit the mat on narrow screens, and allow more space for a single editable body. */
+export function viewportSpan(mode:CadEditorMode,span:number,count:number,width:number){
+  if(mode!=='vassalite')return span;
+  return span*(count>1?.94:count?1.5:width<580?1.58:1.38);
 }

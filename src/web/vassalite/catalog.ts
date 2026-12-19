@@ -1,3 +1,4 @@
+import {lettering} from './Lettering';
 import type { Primitive, PrimitiveKind } from '../../contracts/primitive';
 
 export const colors = [
@@ -22,7 +23,7 @@ const shapes: [PrimitiveKind, string, number, number, number, number][] = [
   ['cross', 'Крест', 17, 30, 30, 8],
   ['octagon', 'Восьмигранник', 30, 30, 30, 16],
 ];
-export interface Tile { name: string; color: string; value: Primitive }
+export interface Tile { extra?:boolean; name: string; color: string; value: Primitive }
 function tile([kind, name, index, width, length, height]: typeof shapes[number], cut = false): Tile {
   return { name: cut ? kind === 'box' ? 'Прямоугольный вырез' : kind === 'sphere' ? 'Сферический вырез' : 'Круглое отверстие' : name,
     color: colors[index], value: { kind, cut, x: 0, y: 0, width: cut ? 12 : width, length: cut ? 12 : length,
@@ -35,7 +36,26 @@ export const architecture:Tile[]=[
   tile(['wedge','Клин',18,24,20,12]),tile(['lancet','Стрельчатая арка',19,8,12,18]),
   tile(['parapet','Стена с зубцами',22,60,5,24]),
 ];
-export const allTiles=[...catalog,...architecture];
+const newest:[PrimitiveKind,string,number,number,number,number][]=[
+  ['pyramid','Пирамида',14,20,20,22],['text','Текст',12,42,14,5],
+  ['roundRoof','Круглая крыша',16,20,20,10],['quarter','Четверть цилиндра',30,20,20,20],
+  ['crystal','Икосаэдр',12,23,23,26],['pointStar','Объёмная звезда',5,22,22,7],
+  ['pentagon','Пятиугольник',19,20,20,20],['diamond','Ромб',16,20,24,12],
+  ['gear','Шестерня',17,22,22,6],['chevron','Стрелка',15,20,24,7],
+  ['drop','Капля',7,18,24,12],['trapezoid','Трапеция',13,26,20,16],
+  ['frustum','Усечённая пирамида',31,24,24,18],['capsule','Продолговатая пластина',9,36,18,5],
+];
+const more=newest.map(t=>tile(t));
+const [pyramid,text,roundRoof,quarter,crystal,pointStar,...others]=more;
+text.value.text='ТЕКСТ';
+text.value.outlines=lettering(text.value.text);
+const cube={...catalog[3],value:{...catalog[3].value,width:20,height:20,length:20}};
+const ring=tile(['tube','Кольцо',33,24,24,4]);
+ring.value.wall=1.5;
+export const allTiles=[...catalog.slice(0,3),cube,catalog[4],catalog[5],
+  catalog[6],pyramid,architecture[0],text,roundRoof,catalog[13],catalog[12],catalog[10],ring,
+  architecture[2],catalog[7],crystal,pointStar,catalog[8],catalog[11],catalog[9],catalog[15],quarter,...others,
+  ...[catalog[14],architecture[1],architecture[3],architecture[4]].map(t=>({...t,extra:true}))];
 export const titleFor = (p: Primitive) => allTiles.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
 
 export function tintFor(documentId: string, bodyId?: string) {
