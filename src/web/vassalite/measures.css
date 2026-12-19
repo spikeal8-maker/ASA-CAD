@@ -42,3 +42,5 @@
  font:12px 'Segoe UI',Arial,sans-serif;background:#fffffff0;white-space:nowrap;padding:3px 6px;pointer-events:none;
  border-radius:3px;box-shadow:0 1px 3px #22344b22}
 .a3-editor .a3-frame .a3-axis b{font-weight:650}
+
+.a3-editor .a3-frame:has(button[data-measure]:not([hidden])) .turn{visibility:hidden}

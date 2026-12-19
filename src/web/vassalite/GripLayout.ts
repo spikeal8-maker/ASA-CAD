@@ -57,5 +57,5 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
       button.style.setProperty('--tangent',(bearing-Math.PI/2)+'rad');
     }
   });
-  return {points,anchor,actualTop};
+  return [...corners,points[6]];
 }
