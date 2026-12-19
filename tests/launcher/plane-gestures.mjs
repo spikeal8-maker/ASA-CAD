@@ -59,3 +59,27 @@ export async function checkMat({page,click,field}){
   await click('Сбросить');
   assert.equal(await field('Шаг сетки').inputValue(),'1');
 }
+
+export async function checkLandscape({page,click}){
+  await page.setViewportSize({width:667,height:375});
+  await click('Изометрия');
+  const box=await page.locator('.a3-stage').boundingBox();
+  const tile=await page.getByRole('button',{name:'Брусок',exact:true}).boundingBox();
+  assert.ok(box.height>275&&box.width>430&&tile.x>=box.x+box.width-1,'Side palette covered the grid');
+  await click('Брусок');
+  await click('Цвет тела');
+  const panel=page.locator('.a3-inspector');
+  const colors=panel.locator('.a3-colors>div button');
+  await colors.first().waitFor();
+  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth),'Color controls overflow the inspector');
+  assert.ok(await colors.evaluateAll(buttons=>buttons.every(b=>{
+    const r=b.closest('.a3-inspector').getBoundingClientRect();
+    const c=b.getBoundingClientRect();
+    return c.left>=r.left&&c.right<=r.right;
+  })),'Clipped swatches');
+  for(const item of [colors.first(),colors.last()]){
+    await item.tap();
+    assert.equal(await item.getAttribute('aria-pressed'),'true');
+  }
+  await click('Отмена');
+}

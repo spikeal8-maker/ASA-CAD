@@ -112,4 +112,4 @@
 .a3-grips button[data-grip=height] span {top:auto;bottom:27px}
 .a3-grips button:active {z-index:1}
 .a3-grips button:active span {color:white;background:#086bc7}
-@media(max-width:800px) { .a3-grips span {display:none} .a3-grips button:active span {display:block} }
+@media(max-width:800px),(max-height:520px) { .a3-grips span {display:none} .a3-grips button:active span {display:block} }

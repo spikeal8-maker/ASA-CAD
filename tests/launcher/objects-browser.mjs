@@ -1,4 +1,4 @@
-import {measureWall,checkProjection,checkMat} from './plane-gestures.mjs';
+import {measureWall,checkProjection,checkMat,checkLandscape} from './plane-gestures.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 const browser=await chromium.launch();
@@ -150,6 +150,7 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(!phone)await checkProjection({page,click,ready,field});
     await checkMat({page,click,field});
+    if(phone)await checkLandscape({page,click});
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));
