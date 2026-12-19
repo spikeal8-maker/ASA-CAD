@@ -59,7 +59,7 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
     </header>
     {o.page==='members'&&one?.children?<GroupMembers o={o} group={one} edit={edit}
       disabled={!o.allowed} back={()=>o.tab('move')}/>:<fieldset disabled={busy}>
-      {one?.shape&&one.shape.kind==='text'&&!o.locked&&<EditText item={one} key={one.id}
+      {one?.shape&&one.shape.kind==='text'&&!o.locked&&<EditText item={one}
         wrap={wrap} preview={preview} commit={o.setText}/>}
       {one&&<div className="a3-appearance">
         {one.shape?<div className="a3-kind">

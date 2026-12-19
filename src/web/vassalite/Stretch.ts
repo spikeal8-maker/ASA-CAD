@@ -52,11 +52,16 @@ export function sizing(chosen:Item[],exact:Measurements,meshes=new Map<string,Ca
  * Preserve the opposite local edge, including any previous shear. */
 export function resizeProfile(item:Block,i:number,value:number):Block{
   const p=item.shape,axes=orientation(p);
-  const source={...item,shape:{...p,deform:undefined,wrapRadius:undefined}};
+  // Wrapped width is arc length. A tangential translation would change the
+  // cylinder's axis, breaking both the raised and the engraved contact.
+  if(p.wrapRadius){
+    const [width,length,height]=dimensionsOf(p).map((v,k)=>i===k?value:v);
+    return {...item,shape:{...p,width,length,height}};
+  }
+  const source={...item,shape:{...p,deform:undefined}};
   const s=sizing([source],new Map()),size=dimensionsOf(p);
   size[i]=value;
   const out=stretching(s,4+i,size).resize(source) as Block;
-  if(p.wrapRadius)out.shape.wrapRadius=p.wrapRadius;
   if(!p.deform)return out;
   const shift=minus([out.shape.x,out.shape.y,out.z],s.base);
   const [x,y,z]=plus(s.base,apply(axes,apply(p.deform,project(axes,shift))));

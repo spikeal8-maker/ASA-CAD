@@ -25,7 +25,7 @@ export function useWrapText(o:Objects,view:ReturnType<typeof createObjectView>,p
   function start(shape:Primitive){
     if(o.one?.shape&&o.allowed){
       say('Укажите стенку цилиндра или трубы');
-      preview();requestWrap({item:o.one,shape});o.open(false);
+      preview();requestWrap({item:o.one,shape});
     }
   }
   function point(e:PointerEvent){

@@ -17,7 +17,7 @@ export function TextControls({p,original=p,change,apply,cancel,error,wrap}:Props
   }
   const set=(patch:Partial<LetterStyle>)=>write(p.text??'',{...style,...patch});
   return <div className="a3-text" onBlur={e=>{
-    if(!e.currentTarget.closest('.a3-stage')?.querySelector('.a3-wrap')&&!e.currentTarget.contains(e.relatedTarget as Node|null))apply?.();
+    if(!e.currentTarget.closest('.a3-editor')?.querySelector('.a3-wrap')&&!e.currentTarget.contains(e.relatedTarget as Node|null))apply?.();
   }} onKeyDown={e=>{
     if(!apply||e.nativeEvent.isComposing)return;
     if(e.key==='Enter'){e.preventDefault();apply();}
@@ -62,7 +62,11 @@ export function TextControls({p,original=p,change,apply,cancel,error,wrap}:Props
 }
 
 interface Edit {wrap(p:Primitive):void;item:Block;preview(d?:Draft):void;commit(p:Primitive):void}
-export function EditText({item,preview,commit,wrap}:Edit){
+export function EditText(props:Edit){
+  // A partially entered value must never undo a later move, material change or undo.
+  return <TextDraft key={JSON.stringify(props.item)} {...props}/>;
+}
+function TextDraft({item,preview,commit,wrap}:Edit){
   const [next,set]=useState<Primitive>();
   const [error,warn]=useState('');
   const changed=useRef(false);
