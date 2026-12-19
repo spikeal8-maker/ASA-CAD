@@ -1,3 +1,4 @@
+import { useDirectDrop } from './useDirectDrop';
 import {useTileDrag} from './useTileDrag';
 import { useSurface } from './Surface';
 import { floor, world } from '../../contracts/spatial';
@@ -34,8 +35,9 @@ export function useShapeTool(props:ShapeProps) {
   useLayoutEffect(()=>{
     if(!free&&(field.selecting||field.plane!==floor))field.reset();
   },[free,field.plane,field.selecting]);
-  const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane);
-  const live=drag.hover??draft;
+  const direct=useDirectDrop(props,tool,objects,step,surface.plane,modify);
+  const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane,tool.float);
+  const live=draft;
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
   const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane);
   const grid=surface.mat.visible;
@@ -44,13 +46,13 @@ export function useShapeTool(props:ShapeProps) {
   const [tint, color] = useState(() => tintFor(doc.documentId, body));
   useLayoutEffect(()=>color(tintFor(doc.documentId, body)),[doc.documentId, body]);
   useLayoutEffect(()=>{
-    tool.update({mat:surface.mat,plane:surface.plane, pending: busy ? null : live?.value ?? null, tint, color: live?.color ?? tint, grid,
+    tool.update({waiting:direct.waiting,mat:surface.mat,plane:surface.plane, pending: busy ? null : live?.value ?? null, tint, color: live?.color ?? tint, grid,
       colors:objects.colors,z:live?.z,edit:live?.edit });
-  }, [tool,live,tint,busy,grid,surface.mat,surface.plane,objects.colors]);
+  }, [tool,direct.waiting,live,tint,busy,grid,surface.mat,surface.plane,objects.colors]);
   function close() { modify(undefined); select(''); inspect(false); }
   useEffect(()=>{
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy && !document.querySelector('dialog[open]')) { surface.pick(false);surface.show(false);if (draft) close(); if (ruler.active) ruler.stop(); }
+      if (e.key === 'Escape' && (!busy||direct.waiting.length>0) && !document.querySelector('dialog[open]')) { surface.pick(false);surface.show(false);if (draft) close(); direct.cancel(); drag.cancelDrag(); if (ruler.active) ruler.stop(); }
     };
     window.addEventListener('keydown', escape);
     return ()=>window.removeEventListener('keydown', escape);
@@ -60,21 +62,28 @@ export function useShapeTool(props:ShapeProps) {
     color(hex);
   }
   function choose(tile: Tile, x?: number, y?: number) {
-    if (busy) return;
+    if (busy&&!direct.waiting.length) return;
+    if(free){
+      if(draft){setNotice('Завершите изменение фигуры или закройте параметры');return;}
+      ruler.stop();surface.pick(false);
+      direct.begin(tile,x,y);
+      return;
+    }
     const hit = x !== undefined && y !== undefined ? tool.pick(x, y, step) : { x: 0, y: 0 };
     if (!hit) { setNotice('Перетащите фигуру внутрь рабочей плоскости'); return; }
     ruler.stop();
     surface.pick(false);
-    const [cx,cy,z]=world(surface.plane,[hit.x,hit.y,0]);
-    const value = { ...tile.value, x: cx, y: !free&&turned(tile.value.kind) ? 0 : cy,
-      ...(free&&surface.plane!==floor&&{basis:surface.plane.axes}) };
-    if(free)objects.pick();
-    modify(free?{value,color:tile.color,z,name:tile.name+' '+(objects.items.length+1)}:{ value, color: body ? tint : tile.color });
+    const value={...tile.value,x:hit.x,y:turned(tile.value.kind)?0:hit.y};
+    modify({value,color:body?tint:tile.color});
     select(tile.name);
     setNotice(!free&&turned(value.kind) ? 'Выберите положение вдоль оси X' : 'Укажите центр на сетке или введите координаты');
   }
   function place(e: PointerEvent) {
     if (busy || !draft || !e.isPrimary || !(e.target instanceof HTMLCanvasElement)) return;
+    if(free){
+      if(e.type==='pointerdown'&&e.button===0){e.stopPropagation();close();objects.pick();}
+      return;
+    }
     if (e.type === 'pointerdown') {
       if (e.button !== 0) return;
       e.target.setPointerCapture(e.pointerId);
@@ -82,9 +91,9 @@ export function useShapeTool(props:ShapeProps) {
     e.stopPropagation();
     const hit = tool.pick(e.clientX,e.clientY,step);
     if (!hit) { setNotice('Выберите точку на сетке. Для вида сверху нажмите «Верх»'); return; }
-    const [x,y,z]=world(surface.plane,[hit.x,hit.y,0]);
+    const [x,y]=world(surface.plane,[hit.x,hit.y,0]);
     const value = { ...draft.value, x, y: !free&&turned(draft.value.kind) ? 0 : y };
-    modify({...draft,value,...(free&&surface.plane!==floor&&{z})});
+    modify({...draft,value});
     setNotice('Центр X ' + value.x + ' · Y ' + value.y + ' мм');
   }
   async function commit(current: Draft) {
@@ -129,12 +138,13 @@ export function useShapeTool(props:ShapeProps) {
   function edit(member?:Block){
     const root=objects.one;
     if(!root||!objects.allowed)return;
+    direct.cancel();
     const item=member??root;
     if(item.children){objects.tab('members');objects.open(true);return;}
     ruler.stop();
     modify({value:item.shape,color:item.color,z:item.z,edit:item.id,name:item.name,source:JSON.stringify(root)});
   }
-  return { ...drag,surface,objects,scene,free,edit,draft, modify, choose, selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
+  return { ...drag,direct,surface,objects,scene,free,edit,draft, modify, choose, selected:direct.armed?.name??selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
     ruler, frame:tool.frame,cube: tool.cube, grips: tool.grips, attach: tool.attach, place, duplicate, canRepeat: !!previous,
     submit: () => { if (draft) void run(()=>commit(draft)); } };
 }

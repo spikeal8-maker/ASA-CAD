@@ -2,7 +2,7 @@
 .a3-actions>button{flex:none}
 .a3-editor .a3-actions .a3-switch{width:auto;min-width:78px;font-size:13px;background:white;color:#0068b6;border-color:#9dc9eb}
 .a3-actions:has(.a3-switch) .a3-switch[aria-pressed=true]{background:#086bc7;color:white}
-.a3-editor .a3-objects{width:270px;max-height:calc(100% - 30px);overscroll-behavior:contain}
+.a3-editor .a3-objects{width:248px;max-height:min(54dvh,460px);overscroll-behavior:contain}
 .a3-name{display:grid;gap:4px;margin:10px}
 .a3-name input,.a3-row input{padding:6px;min-width:0;width:100%}
 .a3-row,.a3-tree{display:flex;align-items:center;gap:4px;margin:8px 10px}
@@ -48,7 +48,7 @@
 .a3-objects .a3-measure{font-variant-numeric:tabular-nums}
 .a3-objects .a3-appearance button[aria-pressed=true]{color:#0770ba}
 @media(max-width:800px),(max-height:520px){
- .a3-editor .a3-inspector.a3-objects{padding:2px;max-height:min(42dvh,355px)}
+ .a3-editor .a3-inspector.a3-objects{padding:2px;max-height:min(34dvh,290px)}
  .a3-appearance{padding:4px 2px;margin:3px 0}
  .a3-objects .a3-row{margin-block:5px}
  .a3-appearance .a3-kind button{min-height:34px}
@@ -59,6 +59,6 @@
 .a3-editor .a3-objects .a3-more{margin-right:5px}
 .a3-editor .a3-objects[data-compact=true]{max-height:min(36dvh,286px);scrollbar-width:thin}
 @media(min-width:801px) and (min-height:521px){
-  .a3-editor .a3-inspector.a3-objects[data-compact=true]{max-height:202px;width:258px;margin:10px}
+  .a3-editor .a3-inspector.a3-objects[data-compact=true]{max-height:202px;width:242px;margin:10px}
   .a3-editor .a3-objects[data-compact=true] .a3-appearance{padding-block:14px}
 }

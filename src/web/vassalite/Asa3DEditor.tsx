@@ -1,13 +1,11 @@
-import {SelectionFrame} from './SelectionFrame';
 import { Share, AccountTools, Feedback } from './WorkspaceTools';
 import './workshop.css';
-import { FieldControls } from './Surface';
-import { ResizeHandles } from './ResizeHandles';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
 import type { CadDocument } from '../../contracts/document';
 import type { CadRenderModel } from '../../contracts/render';
-import { CadViewport, type CadViewportViewCommand } from '../CadViewport';
+import { WorkStage } from './WorkStage';
+import type { CadViewportViewCommand } from '../CadViewport';
 import type { CadUiAction } from '../CadUiAction';
 import { useCadGoHome } from '../launcher/CadNavigation';
 import { PartEditorSelect } from '../launcher/PartEditorSelect';
@@ -15,7 +13,7 @@ import { ShapePanel } from './ShapePanel';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
 import { serializeCadDocument, type CadPartDocument } from '../../contracts/document';
 import { useShapeTool } from './useShapeTool';
-import { ToolIcon, ViewTools, type Icon } from './ToolIcon';
+import { ToolIcon, type Icon } from './ToolIcon';
 import { Inspector } from './Inspector';
 import { ConstructionMode, ObjectBar, ObjectPanel } from './ObjectControls';
 import './editor.css';
@@ -89,7 +87,6 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
   const state = app.getState().recompute;
   const tool = useShapeTool(props);
   const o=tool.objects;
-  const pointer=tool.surface.selecting?tool.surface.place:tool.ruler.active?tool.ruler.measure:tool.draft?tool.place:o.active?o.pointer:undefined;
   const button = (id: string, label: string, icon: Icon) => {
     const command = action(id);
     return <button aria-label={label} title={label} data-command-id={id} disabled={busy || !command.enabled}
@@ -105,7 +102,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
   };
   return <main className="cad-app a3-editor" data-document-kind="part" data-sketch-count={doc.sketches.length}
     data-feature-count={doc.features.length} data-recompute-status={state.status} data-document-dirty={dirty}
-    data-palette={palette}>
+    data-palette={palette} data-objects={o.items.length} data-selected={o.chosen.length}>
     <header>
       <button className="a3-home" aria-label="ASA CAD — на главную" onClick={home ?? undefined}>
         <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
@@ -129,8 +126,8 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       {button('system.undo','Отменить','undo')}
       {button('system.redo','Повторить','redo')}
       <hr/>
-      {o.available && !doc.features.length && !tool.draft && <ConstructionMode o={o} busy={busy}/>}
-      {o.active && <ObjectBar o={o} busy={busy||!!tool.draft} edit={tool.edit}/>}
+      {o.available && !doc.features.length && !tool.draft && !tool.direct.armed && <ConstructionMode o={o} busy={busy}/>}
+      {o.active && <ObjectBar o={o} busy={busy||!!tool.draft||!!tool.direct.armed} edit={tool.edit}/>}
       {!o.active&&<button disabled={busy || !tool.canRepeat} title="Повторить последнюю фигуру" aria-label="Повторить последнюю фигуру"
         onClick={tool.duplicate}><ToolIcon name="duplicate"/></button>}
       <button title="Показать сетку" aria-label="Показать сетку" aria-pressed={tool.grid}
@@ -143,6 +140,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         onClick={download}><ToolIcon name="download"/><span>Экспорт</span></button>
       <button className="a3-send" title="Отправить копию" onClick={()=>share(true)}><ToolIcon name="send"/><span>Отправить</span></button>
       <button className="a3-collapse" aria-label="Каталог фигур" aria-expanded={palette} onClick={()=>{
+        tool.direct.cancel();
         if(o.active&&o.panel&&!tool.draft){o.open(false);reveal(true);return;}
         if ((tool.draft || (!o.active&&doc.bodies.length && tool.show)) && matchMedia('(max-width:800px),(max-height:520px)').matches) {
           tool.close(); reveal(true);
@@ -150,21 +148,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       }}>
         <span>Фигуры</span><ToolIcon name={palette ? 'show' : 'hide'}/></button>
     </div>
-    <section className="a3-stage" aria-label="Рабочая плоскость"
-      onPointerDownCapture={pointer} onPointerMoveCapture={tool.surface.selecting||tool.ruler.active?undefined:pointer}
-        onPointerUpCapture={o.pointer} onPointerCancelCapture={o.pointer}
-        onClickCapture={e=>{if((o.active || tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
-      <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
-      {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
-      {o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
-        !o.chosen.some(i=>i.hidden)&&<SelectionFrame o={o} frame={tool.frame} step={tool.step}/>}
-      {tool.ruler.overlay}
-      <ViewTools cube={tool.cube} request={props.requestView}/>
-      <FieldControls surface={tool.surface}/>
-      <label className="a3-snap"><span>Сетка шаговой привязки</span><select aria-label="Шаг сетки" value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
-        <option value={0}>Откл.</option>{[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n.toLocaleString("ru-RU",{minimumFractionDigits:1})} мм</option>)}
-      </select></label>
-    </section>
+    <WorkStage tool={tool} busy={busy} viewCommand={props.viewCommand} requestView={props.requestView}/>
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
     {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} edit={tool.edit} busy={busy}/>}
     {(tool.draft || (!o.active && doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}

@@ -1,3 +1,5 @@
+import {pendingShapes} from './PendingShapes';
+import type { Draft } from './Inspector';
 import { tableView } from './TableView';
 import { frameBinding } from './SelectionFrame';
 import { solidFacets } from '../../contracts/formProfiles';
@@ -12,7 +14,7 @@ import { checkPrimitive, heightOf, polygon, turned, type Primitive } from '../..
 import type { SceneTool } from '../ViewportPresentation';
 
 type Three = typeof import('three');
-type Preview = { plane:Frame;mat:Mat;pending: Primitive | null; tint: string; color: string; grid: boolean; colors?:ObjectPaint; edit?:string; z?:number };
+type Preview = { waiting:Draft[]; plane:Frame;mat:Mat;pending: Primitive | null; tint: string; color: string; grid: boolean; colors?:ObjectPaint; edit?:string; z?:number };
 type Location = { x: number; y: number };
 
 /** Transient cursor mesh only. The committed geometry comes from the shared runtime. */
@@ -71,6 +73,7 @@ export function createPlacement() {
   let locate: ((x: number, y: number) => Location | null) | undefined;
   let latest: Preview | undefined;
   const attach: SceneTool = (T, scene, camera, canvas, records, render, controls) => {
+    const pendingTools=pendingShapes(T,scene,previewShape);
     const cleanup=view.bind(T,scene,camera,canvas,records,render,controls);
     const table=tableView([T,scene,camera,canvas,records,render,controls],()=>latest!.mat);
     cube.bind(camera,controls,render);
@@ -81,7 +84,7 @@ export function createPlacement() {
       if('syncDistance' in camera&&typeof camera.syncDistance==='function')
         camera.syncDistance(camera.position.distanceTo(controls.target));
     };
-    scene.onAfterRender = ()=>{cube.sync(camera);frame.sync(camera);ruler.sync(camera);};
+    scene.onAfterRender = ()=>{cube.sync(camera);frame.sync(camera,view.pose());ruler.sync(camera);};
     const plane = new T.Plane(new T.Vector3(0,0,1), 0);
     const ray = new T.Raycaster();
     const mat = new T.MeshStandardMaterial({ transparent: true, opacity: .67, depthWrite: false, side: T.DoubleSide });
@@ -105,6 +108,7 @@ export function createPlacement() {
       const [u,v]=project(f.axes,minus(hit.toArray() as V3,f.origin));
       return Math.abs(u)<=latest.mat.width/2&&Math.abs(v)<=latest.mat.depth/2?{x:u,y:v}:null;
     };
+    let painted:Preview|undefined;
     draw = ({pending, color, tint, grid: show, colors, edit, z}) => {
       if(grid&&latest){
         grid.visible=show;
@@ -135,7 +139,7 @@ export function createPlacement() {
         }
         mat.color.set(p.cut ? '#526477' : color);
         mat.depthTest = !p.cut;
-        mat.opacity = p.cut ? .38 : .7;
+        mat.opacity = p.cut ? .38 : .88;
         ghost.position.x = p.x;
         ghost.position.y = p.y;
         ghost.quaternion.identity();
@@ -152,6 +156,7 @@ export function createPlacement() {
       grips.hide();
       scene.onAfterRender = originalRender;
       scene.onBeforeRender=before;
+      pendingTools([]);
       cleanup?.();
       cube.unbind();table.dispose();
       ruler.sync();
@@ -163,6 +168,9 @@ export function createPlacement() {
   };
   return {
     attach, frame, grips, cube, ruler, view,
+    float(next?:Draft){
+      if(latest)draw?.(next?{...latest,pending:next.value,z:next.z,color:next.color}:latest);
+    },
     update(state: Preview) { latest = state; draw?.(state); },
     pick(x: number, y: number, step: number) {
       const hit = locate?.(x, y);
