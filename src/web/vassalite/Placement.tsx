@@ -78,13 +78,18 @@ export function createPlacement() {
     const pendingTools=pendingShapes(T,scene,previewShape);
     const cleanup=view.bind(T,scene,camera,canvas,records,render,controls);
     const table=tableView([T,scene,camera,canvas,records,render,controls],()=>latest!.mat);
+    const sceneNear=camera.near;
     cube.bind(camera,controls,render);
     const originalRender = scene.onAfterRender;
     const before=scene.onBeforeRender;
     scene.onBeforeRender=renderer=>{
+      // Recover the original depth precision when zooming back out.
+      const distance=camera.position.distanceTo(controls.target);
+      const near=Math.min(sceneNear,Math.max(.00001,distance*.01));
+      if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
       table.before(renderer);
       if('syncDistance' in camera&&typeof camera.syncDistance==='function')
-        camera.syncDistance(camera.position.distanceTo(controls.target));
+        camera.syncDistance(distance);
     };
     scene.onAfterRender = ()=>{cube.sync(camera);frame.sync(camera,view.pose());ruler.sync(camera);};
     const plane = new T.Plane(new T.Vector3(0,0,1), 0);
