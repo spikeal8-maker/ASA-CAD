@@ -45,7 +45,8 @@ export function stretching(s:Sizing,k:number,target:V3){
       return clean(lengths[i]*scale);
     });
     const wall=p.kind==='tube'||p.kind==='torus'?clean(p.wall*width/p.width):p.wall;
-    return {...item,z,shape:{...p,width,length,height,wall,x,y,...(round(p.kind)&&{independent:true as const})}};
+    const arch=p.kind==='arch'?{archRatio:p.archRatio??p.width/(2*p.height)}:{};
+    return {...item,z,shape:{...p,...arch,width,length,height,wall,x,y,...(round(p.kind)&&{independent:true as const})}};
   }
   return {move,resize};
 }

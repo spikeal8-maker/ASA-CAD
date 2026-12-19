@@ -64,12 +64,13 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   await expect(2,1);
   await click('Показать всё');
   await click('Изменить X');
+  await click('Ширина X на поле');
   await field('Изменить X · значение').fill('36');
   // Fit centers the pair. Mirror the projected box center to find the cylinder at any aspect ratio.
   const outline=await page.locator('.a3-frame polyline').first().boundingBox();
   await tap(point(1-(outline.x+outline.width/2-surface.x)/surface.width,.49));
   await expect(2,1);
-  assert.equal(await btn('Применить значение').count(),0,'A stale dimension followed selection');
+  assert.equal(await field('Изменить X · значение').count(),0,'A stale dimension followed selection');
   await click('Изометрия');
   await click('Шар');
   await tap(point(.5,.42));
@@ -80,8 +81,9 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   await click('Показать всё');
   await btn('Изменить X').waitFor();
   await click('Изменить X');
+  await click('Ширина X на поле');
   await field('Изменить X · значение').fill('35');
-  await click('Применить значение');
+  await field('Изменить X · значение').press('Enter');
   await expect(3,1);
   await click('Изометрия');
   await tap(point(.5,.63));

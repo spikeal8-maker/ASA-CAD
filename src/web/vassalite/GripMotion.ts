@@ -64,14 +64,15 @@ export function targetSize(s:Sizing,k:number,d:V3,step:number,shift:boolean,alt:
 
 /** Project a protractor in the rotation plane; keep the short diameter usable edge-on. */
 export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number){
-  const center=map(s.center);
-  const project=(i:number)=>delta(map(plus(s.center,identity[i%3])),center);
+  const pivot:V3=k===10?[s.center[0],s.center[1],s.base[2]]:s.center;
+  const center=map(pivot);
+  const project=(i:number)=>delta(map(plus(pivot,identity[i%3])),center);
   let u=project(k-7),v=project(k-6);
   const a=length(u),b=length(v);
   const scale=Math.max(a,b,Math.sqrt((a*a+b*b+Math.hypot(a*a-b*b,2*(u[0]*v[0]+u[1]*v[1])))/2));
   const cap=Math.max(48,Math.min(w,h)*.43);
   const corners=grips.slice(0,4).map(g=>length(delta(map(atGrip(s,g)),center)));
-  const radius=Math.min(cap,Math.max(w<600?81:103,...corners)+24);
+  const radius=Math.min(cap,Math.max(w<600?105:127,Math.max(...corners)*1.48));
   const ratio=det(u,v)/(scale*scale);
   if(Math.abs(ratio)<.38){
     const side=(ratio>0?1:-1)*.38;

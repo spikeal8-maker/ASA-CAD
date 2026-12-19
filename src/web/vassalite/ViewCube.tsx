@@ -119,7 +119,7 @@ export function ViewCube({cube, request}: ViewProps) {
         onClick={e=>{if (!e.detail) request(view);}}>{Array.from({length:9},(_,j)=>
           <i key={j} data-zone={j} title={j===4?title:j%2?'Ребро':'Угол'}/>)}</button>)}</div>
     <section className="a3-captions" aria-hidden="true">
-      {['Верх','Низ','Перед','Сзади','Слева','Справа'].map(title=><span key={title}>{title}</span>)}
+      {['Сверху','Снизу','Спереди','Сзади','Слева','Справа'].map(title=><span key={title}>{title}</span>)}
     </section>
   </div>;
 }

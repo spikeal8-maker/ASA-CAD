@@ -62,7 +62,7 @@ export function createObjectView(){
         const point=new T.Vector3();
         rim.onBeforeRender=()=>{
           const distance=point.copy(sphere.center).applyMatrix4(r.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
-          const scale=6.3*(camera.projectionMatrix.elements[15]===1?1:Math.abs(distance))/
+          const scale=8*(camera.projectionMatrix.elements[15]===1?1:Math.abs(distance))/
             Math.max(1,canvas.clientHeight*camera.projectionMatrix.elements[5]*sphere.radius);
           rim!.scale.setScalar(1+scale);
           rim!.position.copy(sphere.center).multiplyScalar(-scale);
