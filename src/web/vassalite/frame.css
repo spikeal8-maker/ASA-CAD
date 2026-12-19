@@ -26,7 +26,6 @@
 .a3-editor .a3-frame .a3-inline input{width:58px;font-size:15px;padding:1px 3px;border:0;text-align:center;outline:none}
 @media(max-width:800px){.a3-editor .a3-frame button{min-width:26px;min-height:26px}}
 
-.a3-editor .a3-frame .a3-volume{fill:none;stroke:#183d54;stroke-dasharray:4 3;stroke-width:1;stroke-opacity:.68}
 .a3-editor .a3-frame[data-dense] button.corner::before,
 .a3-editor .a3-frame[data-dense] button.side[data-handle="6"]::before{width:9px;height:9px;border-width:1.4px}
 .a3-editor .a3-frame[data-dense] button.side:not([data-handle="6"])::before{width:6px;height:6px}

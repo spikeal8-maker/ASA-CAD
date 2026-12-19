@@ -1,34 +1,66 @@
-import type {Item} from '../../contracts/objects';
+import type {Item,Block} from '../../contracts/objects';
 import {support} from './PlaneContact';
 import type {CadRenderMesh} from '../../contracts/render';
 import {round,dimensionsOf} from '../../contracts/primitive';
-import {identity,orientation,apply,project,plus,minus,times,type V3,type Basis} from '../../contracts/spatial';
+import {identity,orientation,apply,project,plus,minus,times,dot,cross,unit,type V3,type Basis} from '../../contracts/spatial';
 import {bounds,mid,type Measurements} from './arrange';
 
 export type Sizing={base:V3;size:V3;center:V3;axes:Basis};
+/** The field uses the active workplane. Pull its directions back through
+ * a pending rotation to measure the actual solids before the kernel commits.
+ * No mesh is copied and no axis-aligned box is rotated a second time. */
+export function planeBounds(items:Item[],meshes:Map<string,CadRenderMesh>,axes:Basis,
+  turn?:{rotation:Basis;center:V3}):Sizing{
+  const min=(n:V3)=>{
+    const v=turn?project(turn.rotation,n):n;
+    const offset=turn?dot(turn.center,minus(n,v)):0;
+    return Math.min(...items.map(c=>support(c,v,meshes)))+offset;
+  };
+  const lo=axes.map(min) as V3;
+  const hi=axes.map(n=>-min(times(n,-1))) as V3;
+  const size=minus(hi,lo);
+  const middle=times(plus(lo,hi),.5);
+  return {axes,size,center:apply(axes,middle),base:apply(axes,[middle[0],middle[1],lo[2]])};
+}
+
+/** Keep a separate local reference for placing the workplane on the object
+ * and for attaching its bottom face to another solid with the magnet. */
 export function sizing(chosen:Item[],exact:Measurements,meshes=new Map<string,CadRenderMesh>()):Sizing{
   const b=bounds(chosen,exact);
   const center:V3=[mid(b.x),mid(b.y),mid(b.z)];
   const one=chosen.length===1?chosen[0]:undefined;
   const p=one?.shape;
+  if(one&&p?.deform){
+    const dirs=p.deform.map(a=>apply(orientation(p),a));
+    const x=unit(dirs[0]),z=unit(cross(x,dirs[1]));
+    return {center,base:[p.x,p.y,one.z],axes:[x,cross(z,x),z],
+      size:[p.width*Math.hypot(...dirs[0]),dimensionsOf(p)[1]*dot(dirs[1],cross(z,x)),dimensionsOf(p)[2]*dot(z,dirs[2])]};
+  }
   if(p)return {center,base:[p.x,p.y,one.z],size:dimensionsOf(p),axes:orientation(p)};
   // The first solid supplies stable local axes across a rigid move, including
   // nested selections. Measure the resulting solids, not the tools of a cut.
   let seed=chosen.find(c=>!c.shape?.cut)??chosen[0];
   while(seed?.children)seed=seed.children.find(c=>!c.shape?.cut)??seed.children[0];
   if(seed?.shape){
-    const axes=orientation(seed.shape);
-    const min=(axis:V3)=>Math.min(...chosen.map(c=>support(c,axis,meshes)));
-    const lo=axes.map(min) as V3;
-    const hi=axes.map(v=>-min(times(v,-1))) as V3;
-    const size=minus(hi,lo);
-    if(size.every(v=>Number.isFinite(v)&&v>1e-8)){
-      const middle=times(plus(lo,hi),.5);
-      return {axes,size,center:apply(axes,middle),base:apply(axes,[middle[0],middle[1],lo[2]])};
-    }
+    const local=planeBounds(chosen,meshes,orientation(seed.shape));
+    if(local.size.every(v=>Number.isFinite(v)&&v>1e-8))return local;
   }
   return {center,base:[center[0],center[1],b.z[0]],axes:identity,
     size:[b.x[1]-b.x[0],b.y[1]-b.y[0],b.z[1]-b.z[0]]};
+}
+/** The properties card edits the generator before the field transform.
+ * Preserve the opposite local edge, including any previous shear. */
+export function resizeProfile(item:Block,i:number,value:number):Block{
+  const p=item.shape,axes=orientation(p);
+  const source={...item,shape:{...p,deform:undefined,wrapRadius:undefined}};
+  const s=sizing([source],new Map()),size=dimensionsOf(p);
+  size[i]=value;
+  const out=stretching(s,4+i,size).resize(source) as Block;
+  if(p.wrapRadius)out.shape.wrapRadius=p.wrapRadius;
+  if(!p.deform)return out;
+  const shift=minus([out.shape.x,out.shape.y,out.z],s.base);
+  const [x,y,z]=plus(s.base,apply(axes,apply(p.deform,project(axes,shift))));
+  return {...out,z,shape:{...out.shape,x,y,deform:p.deform}};
 }
 export const grips:V3[]=[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[1,0,0],[0,1,0],[0,0,2],
   [0,0,0],[0,0,0],[0,0,0],[0,0,0],[-1,0,0],[0,-1,0]];
@@ -55,15 +87,16 @@ export function stretching(s:Sizing,k:number,target:V3){
     const p=item.shape;
     const [x,y,z]=move([p.x,p.y,item.z]).map(clean);
     const lengths=dimensionsOf(p);
-    const [width,length,height]=orientation(p).map((axis,i)=>{
-      const v=vector(axis),scale=Math.hypot(...v);
-      if(Math.hypot(...v.map((n,j)=>n-axis[j]*scale))>1e-6)
-        throw Error('Размеры повёрнутых тел в группе меняйте по отдельности');
-      return clean(lengths[i]*scale);
-    });
+    // A stretch along the workplane can shear a tilted primitive. Rigid
+    // axes stay orthonormal, the remaining map acts in primitive coordinates.
+    const axes=orientation(p);
+    const local=(p.deform??identity).map(v=>project(axes,vector(apply(axes,v)))) as Basis;
+    const diagonal=local.every((v,i)=>v.every((n,j)=>i===j?n>0:Math.abs(n)<1e-9));
+    if(!diagonal||p.wrapRadius)return {...item,z,shape:{...p,x,y,deform:local}};
+    const [width,length,height]=local.map((axis,i)=>clean(lengths[i]*axis[i]));
     const wall=p.kind==='tube'||p.kind==='torus'?clean(p.wall*width/p.width):p.wall;
     const arch=p.kind==='arch'?{archRatio:p.archRatio??p.width/(2*p.height)}:{};
-    return {...item,z,shape:{...p,...arch,width,length,height,wall,x,y,...(round(p.kind)&&{independent:true as const})}};
+    return {...item,z,shape:{...p,...(p.deform&&{deform:undefined}),...arch,width,length,height,wall,x,y,...(round(p.kind)&&{independent:true as const})}};
   }
   return {move,resize};
 }

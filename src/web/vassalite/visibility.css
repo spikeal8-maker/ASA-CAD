@@ -1,0 +1,14 @@
+.a3-editor.a3-editor .a3-actions .a3-visibility-toggle{
+  width:21px;padding:0;border-left:1px solid #d3dae1;border-radius:0;margin:0 3px 0 -1px
+}
+.a3-visibility{position:fixed;z-index:300;box-sizing:border-box;background:white;border:1px solid #d8e0e7;
+  border-radius:7px;box-shadow:0 4px 18px #23374922;padding:5px;width:min(292px,calc(100vw - 12px));
+  max-height:calc(100dvh - 120px);overflow:auto;font:14px "Segoe UI",sans-serif;color:#23374e}
+.a3-visibility button{width:100%;min-height:41px;padding:6px 9px;display:grid;grid-template-columns:23px 1fr auto;
+  align-items:center;text-align:left;gap:9px;background:white;color:inherit;border:0;border-radius:4px;font:inherit;cursor:pointer}
+.a3-visibility button:hover:enabled,.a3-visibility button:focus-visible{background:#e9f5ff}
+.a3-visibility button:disabled{opacity:.4;cursor:default}
+.a3-visibility kbd{font:12px "Segoe UI",sans-serif;background:#edf4fa;color:#375777;padding:2px 6px;border-radius:4px}
+.a3-visibility strong{display:block;border-top:1px solid #dfe6ee;padding:10px 9px 1px;font-size:12px;font-weight:600;color:#526984}
+.a3-visibility i{width:15px;height:15px;border:1px solid #0001;border-radius:50%;margin:auto}
+.a3-visibility span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

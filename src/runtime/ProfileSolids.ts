@@ -1,3 +1,4 @@
+import {cylindricalLetter} from './CylindricalLetters';
 import { solidFacets } from '../contracts/formProfiles';
 import type { Primitive,XY } from '../contracts/primitive';
 import type { V3 } from '../contracts/spatial';
@@ -32,6 +33,12 @@ export function profileSolid(oc:any,p:Primitive,keep:(object:any)=>any){
     builder.MakeCompound(text);
     const depth=keep(new oc.gp_Vec_4(0,0,p.height));
     for(const g of p.outlines!){
+      if(p.wrapRadius){
+        const wrapped=cylindricalLetter(oc,p,g,keep);
+        if(!keep(new oc.BRepCheck_Analyzer(wrapped,true,false)).IsValid_2())throw Error('Проверьте форму букв на цилиндре');
+        builder.Add(text,wrapped);
+        continue;
+      }
       const profile=keep(new oc.BRepBuilderAPI_MakeFace_15(ring(g.outline),true));
       for(const hole of g.holes)profile.Add(ring(hole));
       if(!profile.IsDone())throw Error('Ошибка контура символа');

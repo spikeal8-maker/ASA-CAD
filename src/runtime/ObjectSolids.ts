@@ -1,6 +1,6 @@
 import { profileSolid } from './ProfileSolids';
 import { frontKinds } from '../contracts/formProfiles';
-import { orientation } from '../contracts/spatial';
+import { compose,identity,orientation } from '../contracts/spatial';
 import type { Block, Item } from '../contracts/objects';
 import { elevation } from '../contracts/objects';
 import { axialScale, architectureKinds, polygon, type XY } from '../contracts/primitive';
@@ -67,13 +67,14 @@ function block(oc:any,{shape:p,z}:Block){
       }
     }
     let shape=keep(local());
-    if(p.independent||p.archRatio){
-      const [sx,sy,sz]=p.archRatio?[p.width/(2*r),1,1]:axialScale(p);
-      if(sx!==1||sy!==1||sz!==1){
+    if(p.independent||p.archRatio||p.deform){
+      const [sx,sy,sz]=p.archRatio?[p.width/(2*r),1,1]:p.independent?axialScale(p):[1,1,1];
+      if(p.deform||sx!==1||sy!==1||sz!==1){
         const g=keep(new oc.gp_GTrsf_1());
-        g.SetValue(1,1,sx);
-        g.SetValue(2,2,sy);
-        g.SetValue(3,3,sz);
+        const columns=p.deform??identity;
+        for(const [col,scale] of [sx,sy,sz].entries()){
+          for(let row=0;row<3;row++)g.SetValue(row+1,col+1,columns[col][row]*scale);
+        }
         const stretch=keep(new oc.BRepBuilderAPI_GTransform_2(shape,g,true));
         if(!stretch.IsDone())throw Error('Не удалось растянуть тело');
         shape=keep(stretch.Shape());
@@ -82,8 +83,9 @@ function block(oc:any,{shape:p,z}:Block){
     const tr=keep(new oc.gp_Trsf_1());
     const [u,v,w]=orientation(p);
     const lift=kind==='sphere'||kind==='torus'?(p.independent?h:kind==='sphere'?p.width:p.wall)/2:0;
-    tr.SetValues(u[0],v[0],w[0],p.x+w[0]*lift,
-      u[1],v[1],w[1],p.y+w[1]*lift,u[2],v[2],w[2],z+w[2]*lift);
+    const up=p.deform?compose([u,v,w],p.deform)[2]:w;
+    tr.SetValues(u[0],v[0],w[0],p.x+up[0]*lift,
+      u[1],v[1],w[1],p.y+up[1]*lift,u[2],v[2],w[2],z+up[2]*lift);
     return keep(new oc.BRepBuilderAPI_Transform_2(shape,tr,false)).Shape();
   });
 }
@@ -118,7 +120,7 @@ export class ObjectSolids {
     this.entries=[];
   }
   build(oc:any,items:Item[]){
-    const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):!!(item.shape.independent||item.shape.archRatio);
+    const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):!!(item.shape.independent||item.shape.archRatio||item.shape.deform);
     this.adaptive=items.some(stretched);
     const present=new Map(this.entries.map(e=>[e.id,e]));
     const next:typeof this.entries=[];

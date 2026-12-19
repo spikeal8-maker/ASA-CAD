@@ -3,6 +3,15 @@ import {plus,times} from '../../contracts/spatial';
 import type {useShapeTool} from './useShapeTool';
 import type {CadViewportViewName} from '../CadViewport';
 
+export function objectPlane(tool:ReturnType<typeof useShapeTool>,top=false){
+  const o=tool.objects;
+  if(!o.selection)return;
+  const s=o.localFrame();
+  tool.ruler.stop();tool.toggle(true);o.tab('move');
+  const origin=top?plus(s.base,times(s.axes[2],s.size[2])):s.base;
+  tool.surface.setPlane({axes:s.axes,origin});
+}
+
 export function useWorkKeys(tool:ReturnType<typeof useShapeTool>,busy:boolean,request:(v:CadViewportViewName)=>void){
   useEffect(()=>{
     function press(e:KeyboardEvent){
@@ -15,11 +24,7 @@ export function useWorkKeys(tool:ReturnType<typeof useShapeTool>,busy:boolean,re
       }else if(e.code==='Equal'||e.code==='NumpadAdd')request('zoom-in');
       else if(e.code==='Minus'||e.code==='NumpadSubtract')request('zoom-out');
       else if(e.code==='KeyE'||(e.code==='KeyW'&&e.shiftKey)){
-        const s=o.selection;
-        if(!s)return;
-        tool.ruler.stop();tool.toggle(true);o.tab('move');
-        const origin=e.code==='KeyE'?s.base:plus(s.base,times(s.axes[2],s.size[2]));
-        tool.surface.setPlane({axes:s.axes,origin});
+        objectPlane(tool,e.code==='KeyW');
       }else if(e.code==='KeyR'||e.code==='KeyW'||e.code==='KeyN'){
         const name=e.code==='KeyR'?'Линейка на плоскости':e.code==='KeyN'?'Примечания':'Рабочая плоскость';
         document.querySelector<HTMLButtonElement>('.a3-library-tools [aria-label="'+name+'"]')?.click();

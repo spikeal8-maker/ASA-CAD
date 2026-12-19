@@ -1,3 +1,5 @@
+import {EditText} from './TextControls';
+import type {Draft} from './Inspector';
 import {useState} from 'react';
 import {colors,titleFor} from './catalog';
 import {dimensionsOf} from '../../contracts/primitive';
@@ -5,7 +7,7 @@ import type {Objects} from './useObjects';
 import {ToolIcon} from './ToolIcon';
 import './selectionCard.css';
 
-export function SelectionCard({o,edit,busy}:{o:Objects;busy:boolean;edit():void}){
+export function SelectionCard({o,edit,busy,preview,wrap}:{wrap(p:Draft['value']):void;o:Objects;busy:boolean;edit():void;preview(d?:Draft):void}){
   const [fold,toggle]=useState(()=>matchMedia('(max-width:1059px),(max-height:679px)').matches);
   const [swatches,color]=useState(false);
   const [properties,expand]=useState(false);
@@ -18,9 +20,11 @@ export function SelectionCard({o,edit,busy}:{o:Objects;busy:boolean;edit():void}
       <button aria-label="Свойства выделения" title="Свойства выделения" onClick={()=>o.open(true)}>{title}</button>
       <button title={o.locked?'Разблокировать':'Заблокировать'} aria-label={o.locked?'Разблокировать выделение':'Заблокировать выделение'}
         onClick={o.lock}><ToolIcon name={o.locked?'lock':'unlock'}/></button>
-      {o.chosen.some(c=>c.hidden)?<button title="Показать все" aria-label="Показать скрытые" onClick={o.reveal}><ToolIcon name="hideBody"/></button>:
+      {o.chosen.some(c=>c.hidden)?<button title="Показать все" aria-label="Показать скрытые" onClick={()=>o.reveal()}><ToolIcon name="reveal"/></button>:
         <button title="Скрыть" aria-label="Скрыть выделение" disabled={o.locked} onClick={o.hide}><ToolIcon name="hideBody"/></button>}
     </div>
+    {item?.shape&&item.shape.kind==='text'&&!o.locked&&<EditText key={JSON.stringify([p?.text,p?.lettering,p?.width,p?.length,p?.height,p?.wrapRadius,p?.basis])}
+      item={item} preview={preview} commit={o.setText} wrap={wrap}/>}
     {!fold&&<div className="a3-info-body">
       <div className="a3-kind-select">
         <button aria-label="Цвет и материал" disabled={o.locked} aria-pressed={!cut}
@@ -38,7 +42,7 @@ export function SelectionCard({o,edit,busy}:{o:Objects;busy:boolean;edit():void}
       {!o.locked&&<div className="a3-basic">
         <button aria-expanded={properties} onClick={()=>expand(!properties)}>Свойства<ToolIcon name="show"/></button>
         {properties&&p&&dimensionsOf(p).map((n,i)=><Measure key={i+':'+n} i={i} n={n} change={next=>{
-          const size=dimensionsOf(p);size[i]=next;o.stretch(4+i,size);
+          o.profile(i,next);
         }}/>)}
         {properties&&<button onClick={()=>item?edit():o.open(true)}>{p?'Изменить фигуру…':'Состав группы…'}</button>}
       </div>}

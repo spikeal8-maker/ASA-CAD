@@ -1,6 +1,6 @@
 import './field-geometry';
 import {dialAt} from '../../src/web/vassalite/GripMotion';
-import {atGrip,grips,sizing,stretching} from '../../src/web/vassalite/Stretch';
+import {atGrip,grips,planeBounds,sizing,stretching} from '../../src/web/vassalite/Stretch';
 import { support } from '../../src/web/vassalite/PlaneContact';
 import { solidKinds } from '../../src/contracts/formProfiles';
 import { spin,identity,faceFrame,apply } from '../../src/contracts/spatial';
@@ -66,6 +66,28 @@ mark.shape.text='О';
 mark.shape.outlines=[{outline:[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],
  holes:[[[-.25,-.25],[-.25,.25],[.25,.25],[.25,-.25]]]}];
 assert.ok(Math.abs(await build(mark)-2400)<.001);
+{
+// V = area at the contact radius × depth × (1 ± depth / 2R).
+const shell={...mark,shape:{...mark.shape,height:2,wrapRadius:30}};
+assert.ok(Math.abs(await build(shell)-248)<.001);
+const cylinder=obj('cylinder','base');
+cylinder.shape.width=60;
+const relief={...shell,z:15,shape:{...shell.shape,y:-25,basis:faceFrame([0,0,0],[0,-1,0]).axes}};
+const drum=await build(cylinder);
+const embossed:Collection={id:'tag',name:'Оттиск',color:'#009fd7',children:[cylinder,relief],mode:'union'};
+assert.ok(Math.abs(await build(embossed)-drum-248)<.01);
+const reopened=create();
+await reopened.replaceDocument(parseCadDocument(serializeCadDocument(app.getDocument())));
+assert.ok(Math.abs(reopened.getModelVolume()!-drum-248)<.01);
+reopened.dispose();
+relief.shape.cut=true;
+assert.ok(Math.abs(await build(embossed)-drum+232)<.01);
+const turnedBox=obj('box','tilted');
+turnedBox.shape.basis=spin(identity[1],45);
+const world=planeBounds([turnedBox],new Map(),identity);
+const longer=stretching(world,4,[40,8,world.size[2]]).resize(turnedBox);
+assert.ok(Math.abs(await build(longer)-3200*Math.SQRT2)<.001);
+}
 for(const part of [mark,obj('crystal','stone'),obj('quarter','segment')]){
   const flipped=reshape(part,{x:0,y:0,z:0},1,'x');
   assert.equal(flipped.shape?.flip,true);
@@ -148,7 +170,7 @@ for(const [i,dimensions] of [[0,[60,10,40]],[1,[10,40,60]],[2,[40,60,10]]] as co
 }
 const row=regenerate({...group,id:'row',mode:'group',children:[stock]},
   {kind:'linear',step:[70,0,0],count:2,stride:1});
-// Neither a multiselection nor a linked group should snap to world bounds on release.
+// The local contact frame of a linked group turns with its source.
 for(const picked of [[row],row.children]){
   const start=sizing(picked,new Map());
   const rotation=spin(identity[2],30);
