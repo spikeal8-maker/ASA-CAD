@@ -101,19 +101,21 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
     [...el.points].flatMap(p=>[p.x,p.y]));
   for(const [axis,dx,dy] of [['Z',68,-34],['X',25,-43],['Y',-30,42]]){
     const start=await footprint();
-    let preview;
+    let preview,previewSize;
     await drag(btn('Вращать '+axis),dx,dy,async()=>{
       await page.locator('.a3-dial').waitFor();
       await page.waitForFunction(()=>/^[−-]?[1-9]/.test(document.querySelector('.a3-degrees')?.textContent??''));
       preview=await footprint();
+      previewSize=await dimensions();
       assert.ok(preview.some((v,i)=>Math.abs(v-start[i])>.1),'Selection did not follow the turn');
     });
     await page.locator('.a3-dial').waitFor({state:'hidden'});
     await btn('Изменить X').waitFor();
-    assert.deepEqual(await dimensions(),expected);
+    assert.deepEqual(await dimensions(),previewSize);
     const after=await footprint();
     assert.ok(preview.every((v,i)=>Math.abs(v-after[i])<1),'Footprint jumped after releasing '+axis);
   }
+  const bounds=await dimensions();
   await click('Сохранить');
   await page.locator('[data-document-dirty="false"]').waitFor();
   await page.reload();
@@ -124,6 +126,10 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
   const p=doc.features[0].parameters.objects[0].shape;
   assert.deepEqual([p.width,p.length,p.height],expected);
   assert.ok(Math.abs(p.angle)>0&&Math.abs(p.basis[2][0])>.001&&Math.abs(p.basis[2][1])>.001);
+  const rad=p.angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+  const [u,v,w]=p.basis;
+  const projected=w.map((n,i)=>Math.abs(c*u[i]+s*v[i])*p.width+Math.abs(c*v[i]-s*u[i])*p.length+Math.abs(n)*p.height);
+  assert.deepEqual(bounds,projected.map(n=>+n.toFixed(2)));
   await touch?.detach();
   console.log('PASS manual resize and rotation '+(phone?'touch':'desktop'));
 }

@@ -53,7 +53,7 @@ export function targetSize(s:Sizing,k:number,d:V3,step:number,shift:boolean,alt:
   const snap=(n:number)=>Math.max(step||.01,step?Math.round(n/step)*step:+n.toFixed(2));
   for(let i=0;i<3;i++){
     const sign=Math.sign(grips[k][i]);
-    if(sign)out[i]=snap(s.size[i]+d[i]*sign*(alt?2:1));
+    if(sign&&Math.abs(d[i])>1e-7)out[i]=snap(s.size[i]+d[i]*sign*(alt?2:1));
   }
   if(shift){
     const ratios=out.map((n,i)=>n/s.size[i]);

@@ -12,7 +12,7 @@ interface Props{entry:Entry;apply(k:number,value:number,peer?:number):void;close
 export function HandleValue({entry,apply,close}:Props){
   const fields=entry.peer?[entry,entry.peer]:[entry];
   const [values,change]=useState(()=>fields.map(f=>String(+f.value.toFixed(6))));
-  const numbers=values.map(v=>v.trim()?Number(v.replace(',','.')):NaN);
+  const numbers=values.map((v,i)=>v===String(+fields[i].value.toFixed(6))?fields[i].value:v.trim()?Number(v.replace(',','.')):NaN);
   const valid=numbers.map(n=>Number.isFinite(n)&&Math.abs(n)<=100000&&(entry.k>=7||n>=.01));
   return <form className="a3-field-inputs"
     onSubmit={e=>{e.preventDefault();if(valid.every(Boolean)){close();apply(entry.k,numbers[0],numbers[1]);}}}
@@ -37,9 +37,9 @@ export function GripSymbol({k}:{k:number}){
   if(k<7||k>10)return null;
   return <svg viewBox="0 0 24 24" aria-hidden="true">
     {k===7?<path d="M12 3 4.5 18Q12 22 19.5 18Z"/>:
-      <g stroke="currentColor" strokeLinejoin="round">
-        <path d="M4.2 10.6Q12 22 19.8 10.6" strokeWidth="1.8" strokeLinecap="round" fill="none"/>
-        <path d="M2 6.2 1.8 13 7.7 10.3Z M22 6.2 22.2 13 16.3 10.3Z" strokeWidth=".45"/>
+      <g stroke="none" fill="currentColor">
+        <path d="M4.2 12.4a10 10 0 0 0 15.6 0l-1.35-1.1a8.25 8.25 0 0 1-12.9 0Z"/>
+        <path d="M2.1 7.8 1 14l6.4-2.1ZM21.9 7.8 23 14l-6.4-2.1Z"/>
       </g>}
   </svg>;
 }

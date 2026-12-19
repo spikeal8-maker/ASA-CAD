@@ -1,4 +1,7 @@
+import {EditText} from './TextControls';
+import type {Draft} from './Inspector';
 import type { Block } from '../../contracts/objects';
+import {Visibility} from './Visibility';
 import { GroupMembers } from './GroupMembers';
 import { pivot } from './arrange';
 import {useFieldKeys} from './useFieldKeys';
@@ -28,7 +31,7 @@ export function ObjectBar({o,busy,edit}:Props){
     {button('duplicate','Дублировать',o.duplicate,o.allowed)}
     {button('trash','Удалить объекты',o.remove,o.allowed)}
     <hr/>
-    {button('reveal','Показать скрытые формы',o.reveal,o.items.some(c=>c.hidden))}
+    <Visibility o={o} busy={busy}/>
     {button('group','Сгруппировать',()=>o.group('group'),many)}
     {button('union','Слияние',combine,many)}
     {button('common','Пересечение',()=>o.group('common'),many)}
@@ -37,11 +40,10 @@ export function ObjectBar({o,busy,edit}:Props){
     {button('mirror','Отразить',()=>o.guides('field-mirror'),o.allowed,o.field&&o.page==='field-mirror')}
     {button('magnet','Магнит',()=>o.guides('cruise'),o.allowed&&o.items.some(c=>!c.hidden&&!o.chosen.includes(c)),o.field&&o.page==='cruise')}
     {button('array','Создать массив',()=>{o.open(true);o.tab('array');},o.allowed)}
-    {button('down','Опустить на плоскость',o.drop,o.allowed)}
   </>;
 }
 
-export function ObjectPanel({o,busy,edit}:Props){
+export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['value']):void;preview(d?:Draft):void}){
   const {one,chosen,items}=o;
   const [expanded,expand]=useState(false);
   return <section className="a3-inspector a3-objects" data-compact={!!one?.shape&&!expanded&&o.page==='move'}>
@@ -57,6 +59,8 @@ export function ObjectPanel({o,busy,edit}:Props){
     </header>
     {o.page==='members'&&one?.children?<GroupMembers o={o} group={one} edit={edit}
       disabled={!o.allowed} back={()=>o.tab('move')}/>:<fieldset disabled={busy}>
+      {one?.shape&&one.shape.kind==='text'&&!o.locked&&<EditText item={one} key={one.id}
+        wrap={wrap} preview={preview} commit={o.setText}/>}
       {one&&<div className="a3-appearance">
         {one.shape?<div className="a3-kind">
           <button disabled={!o.allowed} aria-pressed={!one.shape.cut} onClick={()=>o.kind(false)}>
@@ -74,7 +78,7 @@ export function ObjectPanel({o,busy,edit}:Props){
       <div className="a3-row a3-selection-buttons">
         <button onClick={o.selectAll}>Все</button>
         <button onClick={()=>{o.pick();o.open(true);}}>Снять выбор</button>
-        {items.some(c=>c.hidden)&&<button onClick={o.reveal}>Показать</button>}
+        {items.some(c=>c.hidden)&&<button onClick={()=>o.reveal()}>Показать</button>}
       </div>
       {one?.note&&<p className="a3-comment">{one.note}</p>}
       <div className="a3-tree" aria-label="Состав модели">

@@ -1,6 +1,6 @@
 import {fieldGeometry} from './FieldGeometry';
 import {useRepeat} from './useRepeat';
-import {sizing,stretching} from './Stretch';
+import {planeBounds,resizeProfile,sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
 import { useObjectPointer } from './useObjectPointer';
 import { useMemo, useState } from 'react';
@@ -31,7 +31,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   const locked=chosen.some(c=>c.locked);
   const exact=useMemo(()=>measurements(props.model),[props.model]);
   const meshes=useMemo(()=>new Map([...props.model?.meshes??[],...props.model?.objectTools??[]].map(m=>[m.meshId,m])),[props.model]);
-  const selection=useMemo(()=>chosen.length?sizing(chosen,exact,meshes):undefined,[chosen,exact,meshes]);
+  const selection=useMemo(()=>chosen.length?planeBounds(chosen,meshes,plane.axes):undefined,[chosen,meshes,plane.axes]);
   const colors=useMemo(()=>active?appearances(items,keys):undefined,[active,items,keys]);
   const other=items.filter(c=>!keys.includes(c.id));
   const allowed=!!chosen.length&&!locked&&!busy;
@@ -158,6 +158,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       if(next.every((c,i)=>c===chosen[i])){tab('move');return;}
       change(next,page==='cruise'?'На грани':page==='field-align'?'Выровнено':'Отражение');
     },
+    localFrame:()=>sizing(chosen,exact,meshes),
     selection,workAxes:plane.axes,preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
     apply,move,array,rotate,detach,copy,group,ungroup,pointer,
     duplicate(){
@@ -170,6 +171,12 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
     paste(){if(clip.length)change(clip.map(item=>({...transform(item,{x:10},0,undefined,true),locked:false,hidden:false})),
       'Вставлено',items);},
+    setText(shape:Block['shape']){
+      if(allowed&&one?.shape&&one.shape.kind==='text')change([{...one,shape}],'Надпись изменена');
+    },
+    profile(i:number,value:number){
+      if(allowed&&one?.shape)change([resizeProfile(one,i,value)],'Изменён размер фигуры');
+    },
     stretch(k:number,target:V3){
       if(!allowed)return;
       try{
@@ -208,7 +215,10 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       });
       change(moved,'На рабочей плоскости');
     },
-    reveal(){if(items.some(c=>c.hidden))void props.run(()=>save(items.map(c=>({...c,hidden:false})),[],'Показаны все объекты'));},
+    reveal(id?:string){
+      const show=(c:Item)=>c.hidden&&(!id||c.id===id);
+      if(items.some(show))void props.run(()=>save(items.map(c=>show(c)?{...c,hidden:false}:c),[],id?'Фигура показана':'Показаны все объекты'));
+    },
     lock(){if(chosen.length)change(chosen.map(c=>({...c,locked:!locked})),'Блокировка изменена');},
     hide(){if(allowed)void props.run(()=>save([...other,...chosen.map(c=>({...c,hidden:true}))],[],'Скрыто'));},
     transparent(){if(allowed)change(chosen.map(c=>({...c,transparent:!c.transparent})),'Прозрачность изменена');},
