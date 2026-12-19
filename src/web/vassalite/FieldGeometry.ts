@@ -25,7 +25,10 @@ export function reflect(item:Item,origin:V3,S:Basis):Item{
   const [x,y,z]=point([p.x,p.y,item.z]);
   const basis=compose(S,compose(p.basis??identity,flipX));
   const stretch=p.deform&&{deform:compose(flipX,compose(p.deform,flipX))};
-  return {...item,z,shape:{...p,...stretch,x,y,basis,angle:-p.angle,...(asymmetric(p.kind)&&{flip:!p.flip})}};
+  // The mirrored host keeps right-handed axes by reversing local X.
+  // The contact's azimuth is measured from that same axis.
+  const contact=p.wrapLink&&{wrapLink:{...p.wrapLink,azimuth:Math.PI-p.wrapLink.azimuth}};
+  return {...item,z,shape:{...p,...stretch,...contact,x,y,basis,angle:-p.angle,...(asymmetric(p.kind)&&{flip:!p.flip})}};
 }
 
 export function fieldGeometry(items:Item[],axes:Basis,meshes:Map<string,CadRenderMesh>,anchor?:string){

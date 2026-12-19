@@ -97,6 +97,13 @@ export function stretching(s:Sizing,k:number,target:V3){
     const axes=orientation(p);
     const local=(p.deform??identity).map(v=>project(axes,vector(apply(axes,v)))) as Basis;
     const diagonal=local.every((v,i)=>v.every((n,j)=>i===j?n>0:Math.abs(n)<1e-9));
+    if(p.wrapLink){
+      if(!diagonal)throw Error('Измените ширину надписи в свойствах или снимите привязку перед наклонным растяжением');
+      // The wall is solved again on commit. Keep the new dimensions in the
+      // letter generator rather than in a transient affine deformation.
+      const [width,length,height]=local.map((a,i)=>clean(lengths[i]*a[i]));
+      return {...item,z,shape:{...p,x,y,width,length,height,wrapRadius:p.wrapRadius!*local[0][0]}};
+    }
     if(!diagonal||p.wrapRadius)return {...item,z,shape:{...p,x,y,deform:local}};
     const [width,length,height]=local.map((axis,i)=>clean(lengths[i]*axis[i]));
     const wall=p.kind==='tube'||p.kind==='torus'?clean(p.wall*width/p.width):p.wall;
