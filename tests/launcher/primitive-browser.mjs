@@ -64,22 +64,25 @@ try {
     await press('Закрыть линейку');
     if (!phone) await button('Брусок').dragTo(canvas);
     else await press('Брусок');
-    const grip = page.locator('[data-grip="height"]');
-    await grip.waitFor();
-    const bounds = await grip.boundingBox();
-    const start = {x:bounds.x+bounds.width/2, y:bounds.y+bounds.height/2};
-    if (phone) {
-      const touch = await page.context().newCDPSession(page);
-      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
-      await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...start, y:start.y-28}]});
-      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      await touch.detach();
-    } else {
-      await page.mouse.move(start.x,start.y);
-      await page.mouse.down();
-      await page.mouse.move(start.x,start.y-28,{steps:4});
-      await page.mouse.up();
+    async function drag(locator,dx,dy) {
+      await locator.waitFor();
+      const b = await locator.boundingBox();
+      const start = {x:b.x+b.width/2, y:b.y+b.height/2};
+      const end = {x:start.x+dx,y:start.y+dy};
+      if (phone) {
+        const touch = await page.context().newCDPSession(page);
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
+        await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[end]});
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await touch.detach();
+      } else {
+        await page.mouse.move(start.x,start.y);
+        await page.mouse.down();
+        await page.mouse.move(end.x,end.y,{steps:4});
+        await page.mouse.up();
+      }
     }
+    await drag(page.locator('[data-grip="height"]'),0,-28);
     assert.ok(Number(await field('Высота Z').inputValue())>10);
     await field('Высота Z').fill('10');
     await press('В центр');
@@ -89,7 +92,12 @@ try {
     await press('#009fd7');
     await press('Закрыть параметры');
     await press('Круглое отверстие');
+    const cube = page.locator('.a3-cube>div');
+    const initial = await cube.evaluate(el=>new DOMMatrix(el.style.transform).m32);
+    await drag(cube,23,15);
+    await page.waitForFunction(prev=>Math.abs(new DOMMatrix(document.querySelector('.a3-cube>div').style.transform).m32-prev)>.04,initial);
     await press('Сверху');
+    await page.waitForFunction(()=>new DOMMatrix(document.querySelector('.a3-cube>div').style.transform).m32>.999);
     await page.getByLabel('Шаг сетки').selectOption('5');
     const box = await canvas.boundingBox();
     const x = box.x + box.width/2 + Math.min(box.width,box.height)*.12, y = box.y + box.height/2;
