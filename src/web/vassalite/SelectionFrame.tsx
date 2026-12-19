@@ -125,6 +125,7 @@ export function SelectionFrame({o,frame,step}:Props){
       hint.hidden=false;hint.value=d.value+' мм';
     }else{
       d.target=targetSize(s,k,d.delta(end),step,e.shiftKey,e.altKey);
+      if(o.cylinder)d.target=o.cylinder.dimensions(size,d.target);
       d.anchor=e.altKey?7:k;
       el.dataset.sizing=k<4?'xy':String(axisIndex(k)-4);
       o.preview(ids,stretching(s,d.anchor,d.target).move);
@@ -167,7 +168,7 @@ export function SelectionFrame({o,frame,step}:Props){
       const target=[...size] as V3;
       target[k-4]=value;
       if(peer!==undefined)target[5-k]=peer;
-      if(target.some((v,i)=>Math.abs(v-size[i])>1e-6))o.stretch(entry?.anchor??k,target);
+      if(target.some((v,i)=>Math.abs(v-size[i])>1e-6))o.stretch(entry?.anchor??k,o.cylinder?.dimensions(size,target)??target);
     }else if(k===7){
       const [x,y,z]=times(o.workAxes[2],value);o.move({x,y,z});
     }

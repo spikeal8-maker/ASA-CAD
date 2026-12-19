@@ -1,14 +1,15 @@
-import {fieldGeometry} from './FieldGeometry';
+import {objectChanges} from './ObjectChanges';
+import {cylinderControl} from './Diameter';
+import {fieldGeometry,mirrorReason} from './FieldGeometry';
 import {useRepeat} from './useRepeat';
 import {planeBounds,resizeProfile,sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
 import { useObjectPointer } from './useObjectPointer';
 import { useMemo, useState } from 'react';
 import { objectsOf, type Block, type Item, type Join } from '../../contracts/objects';
-import { rigid, regenerate, replaceSource } from './spatialItems';
-import { floor,dot,times,type Frame, compose, spin, identity, type V3, type Pattern } from '../../contracts/spatial';
-import { align, appearances, extent, fresh, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
-import type { Draft } from './Inspector';
+import { rigid } from './spatialItems';
+import { floor,dot,times,type Frame, compose, spin, identity, type V3 } from '../../contracts/spatial';
+import { align, appearances, extent, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
 import type { ShapeProps } from './ShapePanel';
 import type { createPlacement } from './Placement';
 
@@ -42,43 +43,9 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     const next=add||multi?keys.includes(id)?keys.filter(k=>k!==id):[...keys,id]:[id];
     select(next);
   }
-  async function save(objects:Item[],selected:Item[],message:string,details=panel){
-    const result=await app.execute({id:'feature.objects',payload:{objects}});
-    if(!result.ok)throw Error(result.error?.message??'Не удалось изменить объекты');
-    const owner=app.getDocument();
-    const rebuilt=await app.execute({id:'document.rebuild',payload:{}});
-    if(owner!==app.getDocument())return;
-    if(!rebuilt.ok){
-      if(!(await app.discardLastChange?.())?.ok)throw Error('Ошибка перестроения. Отмените операцию');
-      throw Error(rebuilt.error?.message??'Проверьте пересечение выбранных фигур');
-    }
-    tab('move');
-    select(selected.map(item=>item.id));open(details&&!!selected.length);toggle(true);
-    setNotice(message);
-  }
-  async function apply(d:Draft,details=true){
-    const fields={color:d.color,shape:d.value,z:d.z??0,name:d.name!.trim()};
-    if(!d.edit){
-      const latest=app.getDocument();
-      if(latest.kind!=='part'||latest.documentId!==doc.documentId)throw Error('Документ изменился');
-      const current=objectsOf(latest)??[];
-      if(!details)fields.name=fields.name.replace(/ \d+$/, ' '+(current.length+1));
-      const item:Block={id:fresh(),...fields};
-      await save([...current,item],[item],details?item.name:'',details);
-      return;
-    }
-    // The whole branch is one undo step. Reject stale drafts after undo or a lock change.
-    if(!one||d.source!==JSON.stringify(one))throw Error('Выберите объект повторно');
-    const root=replaceSource(one,d.edit,source=>{
-      if(source.children)throw Error('Выберите фигуру');
-      return {...source,...fields};
-    });
-    await save(items.map(c=>c===one?root:c),[root],fields.name,details);
-  }
-  function change(next:Item[],label:string,rest=other){
-    if(busy)return;
-    void props.run(()=>save([...rest,...next],next,label));
-  }
+  const {save,apply,change,array,detach}=objectChanges(props,items,chosen,other,panel,allowed,(ids,details)=>{
+    tab('move');select(ids);open(details);toggle(true);
+  });
   function group(mode:Join) {
     if(!allowed||chosen.length<2)return;
     const title={group:'Группа',union:'Слияние',common:'Пересечение'}[mode];
@@ -95,24 +62,6 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   function copy(delta:Partial<Vector>={x:10}){
     if(!allowed)return;
     change(chosen.map(c=>({...transform(c,delta,0,undefined,true),name:c.name.slice(0,75)+' · копия'})),'Копия',items);
-  }
-  function array(pattern:Pattern,linked:boolean,target?:string){
-    if(!allowed)return;
-    try{
-      const edit=(c:Item)=>{
-        if(!c.children)throw Error('Сначала выберите массив');
-        const result=regenerate(c,pattern);
-        if(!linked)delete result.pattern;
-        return result;
-      };
-      if(target&&one)change([replaceSource(one,target,edit)],'Массив перестроен');
-      else change([edit(join(chosen,'group',(pattern.kind==='circular'?'По кругу':'Массив')+' × '+pattern.count))],'Массив создан');
-    }catch(e){setNotice((e as Error).message);}
-  }
-  function detach(){
-    if(!allowed||!one?.children||!one.pattern)return;
-    const {pattern,...group}=one;
-    change([group],'Связь между копиями снята');
   }
   function rotate(x:number,y:number,z:number,duplicate=false){
     if(!allowed)return;
@@ -134,19 +83,25 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
         const originals=items.filter(c=>ids.includes(c.id));
         const next=originals.map(c=>transform(c,{x,y,z},0,undefined,true));
         repeat.remember(originals[0],next);
-        change(next,'Копия',items);return;
+        change(next,'Копия',items,originals);return;
       }
       void props.run(async()=>{
         const next=items.map(c=>ids.includes(c.id)?transform(c,{x,y,z}):c);
         await save(next,next.filter(c=>ids.includes(c.id)),'',false);
       });
     });
-  const field=allowed&&!panel&&((page==='field-align'&&chosen.length>1)||page==='field-mirror'||page==='cruise');
+  const field=allowed&&!panel&&((page==='field-align'&&chosen.length>1)||(page==='field-mirror'&&!mirrorReason(chosen))||page==='cruise');
   function guides(mode:'field-align'|'field-mirror'|'cruise'){
     if(!allowed||chosen.some(c=>c.hidden)||(mode==='field-align'&&chosen.length<2))return;
+    const reason=mode==='field-mirror'&&mirrorReason(chosen);
+    if(reason){setNotice(reason);return;}
     pin(undefined);open(false);tab(page===mode?'move':mode);
   }
-  return {field,guides,meshes,anchor,step,ghost:tool.view.ghost,
+  const cylinder=useMemo(()=>cylinderControl(items,one,plane.axes),[items,one,plane.axes]);
+  return {field,guides,meshes,cylinder,
+    diameter(value:number){
+      if(allowed&&cylinder&&one)change([cylinder.resize(one,value)],'Диаметр изменён');
+    },anchor,step,ghost:tool.view.ghost,
     destination(x:number,y:number){return tool.view.select(x,y,chosen.map(c=>c.id))?.frame;},
     reference(x:number,y:number){
       const id=tool.view.select(x,y)?.id;
@@ -170,7 +125,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     clipboard:clip.length>0,
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
     paste(){if(clip.length)change(clip.map(item=>({...transform(item,{x:10},0,undefined,true),locked:false,hidden:false})),
-      'Вставлено',items);},
+      'Вставлено',items,clip);},
     setText(shape:Block['shape']){
       if(allowed&&one?.shape&&one.shape.kind==='text')change([{...one,shape}],'Надпись изменена');
     },
@@ -187,6 +142,8 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     resize(scale:number,mirror?:Axis){
       if(!allowed)return;
       if(mirror){
+        const reason=mirrorReason(chosen);
+        if(reason){setNotice(reason);return;}
         const plan=fieldGeometry(chosen,plane.axes,meshes).plan(true,'xyz'.indexOf(mirror),.5);
         change(plan.next,'Отражение');return;
       }

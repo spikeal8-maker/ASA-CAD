@@ -42,8 +42,6 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   points[10]=[limit(anchor[0],width),limit(low+reach+4,height)];
   if(distance(points[10],anchor)<reach+44)
     points[10]=[limit(left-reach,width),limit(anchor[1],height)];
-  const topRight=right+reach>=width-Math.min(277,width*.5)&&Math.min(rise,front[1])<Math.min(325,height*.48);
-  el.toggleAttribute('data-clear-top',topRight);
   el.toggleAttribute('data-outside',left>width||right<0||high>height||low<0);
   const visible:Pixel[]=[];
   el.querySelectorAll<HTMLButtonElement>('[data-handle]').forEach((button,k)=>{

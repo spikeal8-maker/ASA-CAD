@@ -1,6 +1,6 @@
 .a3-editor .a3-text{
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-  gap:5px;padding:6px;background:#fff;border-top:1px solid #e1e8ef
+  gap:2px 5px;padding:4px 6px;background:#fff;border-top:1px solid #e1e8ef
 }
 .a3-editor .a3-text label{
   display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
@@ -17,7 +17,7 @@
 .a3-text output{font-variant-numeric:tabular-nums;text-align:right}
 .a3-text small{color:#a83532}
 @media(max-width:800px),(max-height:590px){
- .a3-editor .a3-text{gap:3px;padding:4px}
+ .a3-editor .a3-text{gap:2px 3px;padding:3px 4px}
  .a3-editor .a3-text input:not([type=range]){height:30px;font-size:16px}
  .a3-editor .a3-text label{font-size:11px}
  .a3-editor .a3-text label:has(output){grid-template-columns:auto minmax(28px,1fr) 31px}
@@ -30,10 +30,13 @@
 .a3-editor .a3-text .a3-wrap-row label{min-width:0;flex:1;gap:2px;font-size:11px}
 .a3-editor .a3-text .a3-wrap-row input[type=number]{padding:0;font-size:12px;text-align:center}
 .a3-editor .a3-wrap-row button:last-child{font-size:18px;width:20px}
+.a3-editor .a3-text .a3-wrap-row button.a3-linked{flex:1;width:auto;min-width:0;display:flex;gap:2px;
+  font:600 12px "Segoe UI";background:#d9f6f2;color:#07665c;justify-content:center;padding:0}
+.a3-editor .a3-text .a3-wrap-row button.a3-linked svg{flex:none}
 .a3-editor:has(.a3-wrap) :is(.a3-info,.a3-objects){display:none}
 .a3-editor .a3-stage:has(.a3-wrap) canvas{cursor:crosshair}
 .a3-editor .a3-stage .a3-wrap{max-width:calc(100% - 16px);white-space:normal;text-align:center}
 @media(max-width:620px){
- .a3-editor .a3-wrap-row svg{display:none}
+ .a3-editor .a3-wrap-row button:not(.a3-linked) svg{display:none}
  .a3-editor .a3-stage .a3-wrap{max-width:calc(100% - 76px);left:auto;right:8px;transform:none;min-width:min(225px,72%)}
 }

@@ -1,3 +1,4 @@
+import {remapWalls} from '../../contracts/WallLinks';
 import type { Item, Collection } from '../../contracts/objects';
 import { createCadId } from '../../contracts/ids';
 import { apply, checkPattern, compose, identity, minus, plus, spin, times,
@@ -34,12 +35,14 @@ export function regenerate(group:Collection,p:Pattern):Collection{
     throw Error('Слишком много элементов в массиве');
   const children=source.slice();
   for(let i=1;i<p.count;i++){
+    const batch:Item[]=[];
     for(const seed of source){
       const duplicate=p.kind==='linear'?rigid(seed,[0,0,0],identity,times(p.step,i),false,0):
         rigid(seed,p.origin,spin(p.axis,p.angle*i),[0,0,0],false,
           p.axis[2]===1&&p.axis[0]===0&&p.axis[1]===0?p.angle*i:undefined);
-      children.push(retainIds(duplicate,group.children[children.length]));
+      batch.push(retainIds(duplicate,group.children[children.length+batch.length]));
     }
+    children.push(...remapWalls(source,batch));
   }
   return {...group,pattern:p,children};
 }

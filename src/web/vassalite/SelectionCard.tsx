@@ -23,14 +23,12 @@ export function SelectionCard({o,edit,busy,preview,wrap}:{wrap(p:Draft['value'])
       {o.chosen.some(c=>c.hidden)?<button title="Показать все" aria-label="Показать скрытые" onClick={()=>o.reveal()}><ToolIcon name="reveal"/></button>:
         <button title="Скрыть" aria-label="Скрыть выделение" disabled={o.locked} onClick={o.hide}><ToolIcon name="hideBody"/></button>}
     </div>
-    {item?.shape&&item.shape.kind==='text'&&!o.locked&&<EditText item={item} preview={preview} commit={o.setText} wrap={wrap}/>}
-    {!fold&&<div className="a3-info-body">
-      <div className="a3-kind-select">
-        <button aria-label="Цвет и материал" disabled={o.locked} aria-pressed={!cut}
+    <div className="a3-kind-select">
+        <button data-mode="solid" aria-label="Цвет и материал" disabled={o.locked} aria-pressed={!cut}
           onClick={()=>{if(cut)o.kind(false);else color(!swatches);}}>
           <i style={{backgroundColor:item?.color??o.chosen[0].color}}/>Тело
         </button>
-        {p&&<button aria-label="Сделать отверстием" disabled={o.locked} aria-pressed={cut} onClick={()=>o.kind(true)}>
+        {p&&<button data-mode="cut" aria-label="Сделать отверстием" disabled={o.locked} aria-pressed={cut} onClick={()=>o.kind(true)}>
           <i className="a3-stripe"/>Отверстие
         </button>}
       </div>
@@ -38,9 +36,14 @@ export function SelectionCard({o,edit,busy,preview,wrap}:{wrap(p:Draft['value'])
         {colors.slice(12,36).map(c=><button key={c} aria-label={'Цвет '+c} disabled={o.locked}
           style={{background:c}} onClick={()=>{color(false);o.paint(c);}}/>)}
       </div>}
+    {item?.shape&&item.shape.kind==='text'&&!o.locked&&<EditText item={item} preview={preview} commit={o.setText} wrap={wrap}/>}
+    {o.cylinder&&!o.locked&&<div className="a3-basic a3-diameter">
+      <Measure key={'d'+o.cylinder.width} i={3} n={o.cylinder.width} change={o.diameter}/>
+    </div>}
+    {!fold&&<div className="a3-info-body">
       {!o.locked&&<div className="a3-basic">
         <button aria-expanded={properties} onClick={()=>expand(!properties)}>Свойства<ToolIcon name="show"/></button>
-        {properties&&p&&dimensionsOf(p).map((n,i)=><Measure key={i+':'+n} i={i} n={n} change={next=>{
+        {properties&&p&&dimensionsOf(p).map((n,i)=>o.cylinder?.linked&&i<2?null:<Measure key={i+':'+n} i={i} n={n} change={next=>{
           o.profile(i,next);
         }}/>)}
         {properties&&<button onClick={()=>item?edit():o.open(true)}>{p?'Изменить фигуру…':'Состав группы…'}</button>}
@@ -51,7 +54,7 @@ export function SelectionCard({o,edit,busy,preview,wrap}:{wrap(p:Draft['value'])
 
 function Measure({n,i,change}:{n:number;i:number;change(value:number):void}){
   const [value,set]=useState(n);
-  const label=['Ширина','Длина','Высота'][i];
+  const label=['Ширина','Длина','Высота','Диаметр'][i];
   function apply(){
     if(value!==n&&value>=.01&&value<=100000)change(value);
     else set(n);

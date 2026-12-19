@@ -1,4 +1,5 @@
 import './field-geometry';
+import {verifyWalls} from './wall-links';
 import {dialAt} from '../../src/web/vassalite/GripMotion';
 import {atGrip,grips,planeBounds,resizeProfile,sizing,stretching} from '../../src/web/vassalite/Stretch';
 import { support } from '../../src/web/vassalite/PlaneContact';
@@ -83,6 +84,7 @@ const reopened=create();
 await reopened.replaceDocument(parseCadDocument(serializeCadDocument(app.getDocument())));
 assert.ok(Math.abs(reopened.getModelVolume()!-drum-372)<.01);
 reopened.dispose();
+await verifyWalls(cylinder,relief,build);
 relief.shape.cut=true;
 assert.ok(Math.abs(await build(embossed)-drum+348)<.01);
 const turnedBox=obj('box','tilted');

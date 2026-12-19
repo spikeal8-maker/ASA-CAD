@@ -1,3 +1,4 @@
+import {wallLinks} from './WallLinks';
 import { checkPattern, type Pattern } from './spatial';
 import type { CadPartDocument } from './document';
 import { checkPrimitive, type Primitive, type XY } from './primitive';
@@ -21,7 +22,7 @@ export function objectsOf(doc:CadPartDocument):Item[] | undefined {
   if(feature?.type==='objects') return feature.parameters.objects as Item[];
 }
 
-export function validateObjects(items:Item[]) {
+export function validateObjects(items:Item[],previous?:Item[]) {
   const ids=new Set<string>();
   function walk(nodes:Item[],level:number) {
     if(!Array.isArray(nodes)||!nodes.length||nodes.length>600||level>12)throw Error('Недопустимый состав группы');
@@ -49,6 +50,7 @@ export function validateObjects(items:Item[]) {
     }
   }
   walk(items,0);
+  wallLinks(items,previous);
 }
 
 export function elevation(p:Primitive):XY[] {
