@@ -65,7 +65,9 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   await click('Показать всё');
   await click('Изменить X');
   await field('Изменить X · значение').fill('36');
-  await tap(point(.755,.49));
+  // Fit centers the pair. Mirror the projected box center to find the cylinder at any aspect ratio.
+  const outline=await page.locator('.a3-frame polyline').first().boundingBox();
+  await tap(point(1-(outline.x+outline.width/2-surface.x)/surface.width,.49));
   await expect(2,1);
   assert.equal(await btn('Применить значение').count(),0,'A stale dimension followed selection');
   await click('Изометрия');
