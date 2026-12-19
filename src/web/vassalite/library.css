@@ -48,3 +48,21 @@
  .a3-editor .a3-tile span{font-size:10px;min-height:12px}
 }
 @media(max-height:440px){.a3-editor.a3-editor .a3-card .a3-tile{width:60px}.a3-editor .a3-tile :is(img,svg,canvas){width:37px}}
+
+.a3-editor .a3-edge{display:none}
+@media(min-width:801px) and (min-height:521px){
+ .a3-editor .a3-edge{display:block;position:absolute;right:calc(var(--catalog) - 4px);width:8px;
+  top:calc(var(--title-height,42px) + var(--tool-height,39px));bottom:0;cursor:col-resize;touch-action:none;z-index:2}
+ .a3-edge:is(:hover,:active,:focus-visible){background:linear-gradient(90deg,transparent 34%,#00a3cb 34% 65%,transparent 65%)}
+ .a3-editor.a3-editor .a3-actions .a3-collapse{z-index:3}
+ .a3-editor.a3-editor>aside{scrollbar-width:thin;overflow-x:hidden;background:#eff1f4}
+ .a3-editor.a3-editor .a3-library-tools{padding:11px 3px}
+ .a3-editor.a3-editor .a3-library-tools>button svg{width:41px;height:41px}
+ .a3-editor.a3-editor .a3-filter{padding:10px 9px 10px;grid-template-columns:minmax(0,1fr) 43px}
+ .a3-editor.a3-editor .a3-filter :is(select,input,button){height:44px;font-size:14px}
+ .a3-editor.a3-editor .a3-filter button svg{width:24px;height:24px}
+ .a3-editor.a3-editor .a3-list{gap:7px 5px;padding:0 10px 11px 9px}
+ .a3-editor.a3-editor .a3-card .a3-tile{aspect-ratio:82/92;background:#f6f7f9;border-radius:3px}
+ .a3-editor.a3-editor .a3-tile :is(img,svg,canvas){width:86%;max-width:86px}
+ .a3-editor.a3-editor .a3-card .a3-tile:hover{background:white}
+}

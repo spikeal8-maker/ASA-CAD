@@ -64,16 +64,16 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const diagnostics: CadRuntimeDiagnostic[] = [];
     try {
       if(document.features[0]?.type!=='objects')this.objects.clear();
-      let currentShape: any | null = null;
+      let shape: any | null = null;
       for (const feature of document.features) {
         if (feature.suppressed) continue;
-        currentShape = this.evaluateFeature(document, feature, currentShape);
-        this.featureShapes.set(feature.id, currentShape);
+        shape = this.evaluateFeature(document, feature, shape);
+        this.featureShapes.set(feature.id, shape);
       }
-      this.finalShape = currentShape;
+      this.finalShape = shape;
       this.runtimeRevision++;
-      this.lastAnalysis = currentShape ? {
-        bounds: shapeBounds(this.oc,currentShape), volume: shapeVolume(this.oc,currentShape),
+      this.lastAnalysis = shape ? {
+        bounds: shapeBounds(this.oc,shape), volume: shapeVolume(this.oc,shape,this.objects.adaptive),
         featureCount: document.features.filter((feature) => !feature.suppressed).length,
         runtimeRevision: this.runtimeRevision,
       } : null;

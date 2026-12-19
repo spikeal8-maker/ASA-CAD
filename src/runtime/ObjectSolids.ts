@@ -3,7 +3,7 @@ import { frontKinds } from '../contracts/formProfiles';
 import { orientation } from '../contracts/spatial';
 import type { Block, Item } from '../contracts/objects';
 import { elevation } from '../contracts/objects';
-import { architectureKinds, polygon, type XY } from '../contracts/primitive';
+import { axialScale, architectureKinds, polygon, type XY } from '../contracts/primitive';
 
 function scoped(make:(keep:(item:any)=>any)=>any){
   const temporaries:any[]=[];
@@ -66,10 +66,21 @@ function block(oc:any,{shape:p,z}:Block){
         default:return prism();
       }
     }
-    const shape=keep(local());
+    let shape=keep(local());
+    if(p.independent){
+      const [,sy,sz]=axialScale(p);
+      if(sy!==1||sz!==1){
+        const g=keep(new oc.gp_GTrsf_1());
+        g.SetValue(2,2,sy);
+        g.SetValue(3,3,sz);
+        const stretch=keep(new oc.BRepBuilderAPI_GTransform_2(shape,g,true));
+        if(!stretch.IsDone())throw Error('Не удалось растянуть тело');
+        shape=keep(stretch.Shape());
+      }
+    }
     const tr=keep(new oc.gp_Trsf_1());
     const [u,v,w]=orientation(p);
-    const lift=kind==='sphere'?r:kind==='torus'?p.wall/2:0;
+    const lift=kind==='sphere'||kind==='torus'?(p.independent?h:kind==='sphere'?p.width:p.wall)/2:0;
     tr.SetValues(u[0],v[0],w[0],p.x+w[0]*lift,
       u[1],v[1],w[1],p.y+w[1]*lift,u[2],v[2],w[2],z+w[2]*lift);
     return keep(new oc.BRepBuilderAPI_Transform_2(shape,tr,false)).Shape();
@@ -98,12 +109,16 @@ function flattened(nodes:Item[]):Item[]{
 
 /** Native solids belong to the runtime only. Moving one object keeps its neighbours' triangulations. */
 export class ObjectSolids {
+  adaptive=false;
   entries:{id:string;key:string;shape:any;tool:boolean}[]=[];
   clear(){
+    this.adaptive=false;
     for(const e of this.entries)e.shape.delete();
     this.entries=[];
   }
   build(oc:any,items:Item[]){
+    const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):!!item.shape.independent;
+    this.adaptive=items.some(stretched);
     const present=new Map(this.entries.map(e=>[e.id,e]));
     const next:typeof this.entries=[];
     const output=new oc.TopoDS_Compound();

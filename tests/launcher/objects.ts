@@ -33,6 +33,14 @@ async function build(...objects:Item[]){
 for(const kind of [...primitiveKinds,...architectureKinds]){
  console.log(kind,await build(obj(kind,'a')));
 }
+for(const kind of ['cylinder','sphere','cone','tube','dome','torus'] as const){
+  const solid=obj(kind,'oval');
+  const original=await build(solid);
+  const h=kind==='torus'?4:kind==='dome'?10:20;
+  const next=await build({...solid,shape:{...solid.shape,independent:true,length:30,height:h*2}});
+  console.log('axial',kind,next/original);
+  assert.ok(Math.abs(next/original-3)<.00001);
+}
 for(const kind of solidKinds){
  if(kind!=='text')assert.ok(await build(obj(kind,'p'))>0);
 }

@@ -1,3 +1,4 @@
+import {sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
 import { useObjectPointer } from './useObjectPointer';
 import { useMemo, useState } from 'react';
@@ -132,10 +133,12 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
     paste(){if(clip.length)change(clip.map(item=>({...transform(item,{x:10},0,undefined,true),locked:false,hidden:false})),
       'Вставлено',items);},
-    dimension(index:number,n:number){
-      if(!one?.shape||!allowed)return;
-      const field=['width','length','height'][index];
-      change([{...one,shape:{...one.shape,[field]:n}}],'Размер обновлён');
+    stretch(k:number,target:V3){
+      if(!allowed)return;
+      try{
+        const {resize}=stretching(sizing(chosen,exact),k,target);
+        change(chosen.map(resize),'Размер обновлён');
+      }catch(error){setNotice((error as Error).message);}
     },
     resize(scale:number,mirror?:'x'|'y'){
       if(!allowed)return;

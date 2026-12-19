@@ -1,5 +1,6 @@
 .asa-editor-root[data-mode=vassalite] .a3-editor.a3-editor{
-  grid-template:42px 39px minmax(0,1fr)/minmax(0,1fr) clamp(187px,14vw,216px);
+  grid-template:var(--title-height,42px) var(--tool-height,39px) minmax(0,1fr)/minmax(0,1fr) var(--catalog);
+  --catalog:min(31vw,var(--catalog-user,clamp(226px,23vw,276px)));
   --ink:#314359;--line:#dfe2e7;background:#fafafa;font:14px/1.4 'Segoe UI',Arial,sans-serif;position:relative
 }
 .asa-editor-root[data-mode=vassalite] .a3-editor.a3-editor[data-palette=false]{grid-template-columns:minmax(0,1fr) 0}
@@ -27,7 +28,7 @@
 .a3-editor.a3-editor .a3-actions :is(.a3-export,.a3-import,.a3-send){width:auto;background:#fafafc;border:1px solid #e1e3e7;padding:5px 10px;margin:0 2px}
 .a3-editor .a3-actions :is(.a3-export,.a3-import,.a3-send) svg,.a3-editor .a3-actions .a3-collapse span{display:none}
 .a3-editor .a3-actions:not(:has(.a3-import)) .a3-export{margin-left:auto}
-.a3-editor .a3-actions .a3-collapse{position:absolute;right:clamp(187px,14vw,216px);top:50%;width:19px!important;min-height:48px!important;background:#f0f1f4;border:1px solid var(--line);padding:0!important}
+.a3-editor .a3-actions .a3-collapse{position:absolute;right:var(--catalog);top:50%;width:19px!important;min-height:48px!important;background:#f0f1f4;border:1px solid var(--line);padding:0!important}
 .a3-editor[data-palette=false] .a3-actions .a3-collapse{right:0}
 .a3-editor.a3-editor .a3-stage{background:#fafafa}
 .a3-editor .a3-stage nav{top:10px;left:9px;align-items:flex-start;gap:1px;flex-direction:column;pointer-events:none}
@@ -118,4 +119,10 @@ body:has(.a3-editor) .mobile-ui-settings-launcher{display:none}
 }
 @media(max-width:800px){
   .a3-snap span{font-size:0}.a3-snap span:after{content:'Шаг привязки';font-size:11px}
+}
+
+@media(min-width:801px) and (min-height:721px){
+  .a3-editor{--title-height:clamp(44px,5.8vh,48px);--tool-height:var(--title-height)}
+  .a3-editor.a3-editor .a3-actions button{min-height:35px;width:36px}
+  .a3-editor .a3-actions button svg{width:25px;height:25px}
 }

@@ -17,6 +17,8 @@ export interface Primitive {
   wall: number;
   flip?: boolean;
   basis?: Basis;
+  /** Round bodies in object documents may have independent X, Y and Z extents. */
+  independent?: true;
   text?:string;
   outlines?:Glyph[];
 }
@@ -28,15 +30,23 @@ export function round(kind: PrimitiveKind) {
   return turned(kind) || kind === 'cylinder' || kind === 'tube';
 }
 export function heightOf(p: Primitive) {
+  if(p.independent)return p.height;
   if (p.kind === 'torus') return p.wall;
   if (p.kind === 'sphere') return p.width;
   return p.kind === 'dome' ? p.width / 2 : p.height;
+}
+export function dimensionsOf(p:Primitive):[number,number,number]{
+  return [p.width,round(p.kind)&&!p.independent?p.width:p.length,heightOf(p)];
+}
+export function axialScale(p:Primitive){
+  return [1,p.length/p.width,p.height/heightOf({...p,independent:undefined})] as const;
 }
 export function checkPrimitive(p: Primitive, free = false) {
   if (!(free ? [...primitiveKinds,...architectureKinds,...solidKinds] : primitiveKinds as readonly PrimitiveKind[]).includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
   if (![p.width, p.length, p.height, p.wall].every(n => Number.isFinite(n) && n >= .01 && n <= 100000)
     || ![p.x, p.y, p.angle].every(n => Number.isFinite(n) && Math.abs(n) <= 100000))
     throw Error('Проверьте размеры и координаты фигуры');
+  if(p.independent!==undefined&&(!free||p.independent!==true||!round(p.kind)))throw Error('Недопустимые осевые размеры');
   validateText(p);
   if(p.basis!==undefined&&(!free||!frameOK(p.basis)))throw Error('Недопустимая ориентация фигуры');
   if(p.flip!==undefined && (typeof p.flip!=='boolean'||!asymmetric(p.kind)))throw Error('Проверьте отражение фигуры');

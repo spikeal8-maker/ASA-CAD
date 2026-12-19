@@ -28,7 +28,7 @@ export function extent(item:Item,exact:Measurements):Bounds {
   const p=item.shape;
   let xs:number[],ys:number[];
   if(round(p.kind)){
-    xs=ys=[-p.width/2,p.width/2];
+    xs=[-p.width/2,p.width/2];ys=p.independent?[-p.length/2,p.length/2]:xs;
   }else{
     const pts=polygon(architectureKinds.some(kind=>kind===p.kind)?{...p,kind:'box'}:p);
     xs=pts.map(v=>v[0]);ys=pts.map(v=>v[1]);
