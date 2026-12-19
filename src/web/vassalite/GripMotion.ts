@@ -1,5 +1,5 @@
 import type {PerspectiveCamera} from 'three';
-import {dot,minus,plus,times,identity,type V3} from '../../contracts/spatial';
+import {dot,minus,plus,times,identity,type Basis,type V3} from '../../contracts/spatial';
 import {atGrip,grips,type Sizing} from './Stretch';
 
 export const axisIndex=(k:number)=>k>10?k-7:k;
@@ -63,10 +63,10 @@ export function targetSize(s:Sizing,k:number,d:V3,step:number,shift:boolean,alt:
 }
 
 /** Project a protractor in the rotation plane; keep the short diameter usable edge-on. */
-export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number){
-  const pivot:V3=k===10?[s.center[0],s.center[1],s.base[2]]:s.center;
+export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number,axes:Basis=identity){
+  const pivot=k===10?plus(s.center,times(axes[2],dot(minus(s.base,s.center),axes[2]))):s.center;
   const center=map(pivot);
-  const project=(i:number)=>delta(map(plus(pivot,identity[i%3])),center);
+  const project=(i:number)=>delta(map(plus(pivot,axes[i%3])),center);
   let u=project(k-7),v=project(k-6);
   const a=length(u),b=length(v);
   const scale=Math.max(a,b,Math.sqrt((a*a+b*b+Math.hypot(a*a-b*b,2*(u[0]*v[0]+u[1]*v[1])))/2));
@@ -80,11 +80,16 @@ export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number){
   }
   const norm=(p:Pixel):Pixel=>[p[0]*radius/scale,p[1]*radius/scale];
   const x=norm(u),y=norm(v);
+  const shaft=norm(project(k-8));
   function read(p:Pixel){
     const r=delta(p,center);
     const l=det(r,y)/det(x,y),m=det(x,r)/det(x,y);
     return {angle:Math.atan2(m,l)*180/Math.PI,distance:Math.hypot(l,m)};
   }
-  return {center,x,y,read};
+  const limits=grips.slice(0,4).flatMap(([i,j])=>[0,2].map(z=>map(atGrip(s,[i,j,z]))[1]));
+  const reach=w<600||h<600?32:26;
+  const above=Math.min(...limits)-reach-21;
+  const below=Math.max(...limits)+reach+24;
+  return {center,x,y,shaft,above,below,read};
 }
 export type Dial=ReturnType<typeof dialAt>;

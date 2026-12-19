@@ -92,14 +92,22 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
     }
     await click('Свойства');
   }
+  const footprint=()=>page.locator('.a3-frame polyline').first().evaluate(el=>
+    [...el.points].flatMap(p=>[p.x,p.y]));
   for(const [axis,dx,dy] of [['Z',68,-34],['X',25,-43],['Y',-30,42]]){
+    const start=await footprint();
+    let preview;
     await drag(btn('Вращать '+axis),dx,dy,async()=>{
       await page.locator('.a3-dial').waitFor();
       await page.waitForFunction(()=>/^[−-]?[1-9]/.test(document.querySelector('.a3-degrees')?.textContent??''));
+      preview=await footprint();
+      assert.ok(preview.some((v,i)=>Math.abs(v-start[i])>.1),'Selection did not follow the turn');
     });
     await page.locator('.a3-dial').waitFor({state:'hidden'});
     await btn('Изменить X').waitFor();
     assert.deepEqual(await dimensions(),expected);
+    const after=await footprint();
+    assert.ok(preview.every((v,i)=>Math.abs(v-after[i])<1),'Footprint jumped after releasing '+axis);
   }
   await click('Сохранить');
   await page.locator('[data-document-dirty="false"]').waitFor();
