@@ -12,6 +12,7 @@ import { ToolIcon, ViewTools } from './ToolIcon';
 import type { useShapeTool } from './useShapeTool';
 import './direct.css';
 import './landscape.css';
+import './fieldControls.css';
 
 type Tool=ReturnType<typeof useShapeTool>;
 interface StageProps {
@@ -32,7 +33,7 @@ function QuickTools({tool,busy}:Pick<StageProps,'tool'|'busy'>){
     <button aria-label="Отменить размещение" title="Отмена · Esc" onClick={direct.cancel}><ToolIcon name="close"/></button>
   </div>;
   if(!o.active||!o.chosen.length)return null;
-  return <SelectionCard busy={busy} key={JSON.stringify(o.chosen.map(c=>c.id))} o={o} edit={()=>tool.edit()}/>;
+  return <SelectionCard wrap={tool.wrap.start} preview={tool.previewText} busy={busy} key={JSON.stringify(o.chosen.map(c=>c.id))} o={o} edit={()=>tool.edit()}/>;
 }
 
 export function WorkStage(props:StageProps){
@@ -40,6 +41,7 @@ export function WorkStage(props:StageProps){
   const o=tool.objects;
   useWorkKeys(tool,busy,props.requestView);
   const armed=tool.direct.armed;
+  const wrap=tool.wrap;
   const field=o.field&&!armed&&!tool.draft&&!tool.surface.selecting&&!tool.ruler.active&&!o.chosen.some(i=>i.hidden);
   const finish=armed||tool.direct.waiting.length?tool.direct.point:o.pointer;
   const pointer=tool.surface.selecting?tool.surface.place:tool.ruler.active?tool.ruler.measure:tool.draft?tool.place:
@@ -47,17 +49,18 @@ export function WorkStage(props:StageProps){
   return (
     <section className="a3-stage" aria-label="Рабочая плоскость"
       data-placing={!!armed} onPointerDownCapture={e=>{
+        if(wrap.active){wrap.point(e);return;}
         if(field&&e.button===0&&e.target instanceof HTMLCanvasElement){
           e.stopPropagation();o.reference(e.clientX,e.clientY);return;
         }
         pointer?.(e);
-      }} onPointerMoveCapture={tool.surface.selecting||tool.ruler.active?undefined:pointer}
+      }} onPointerMoveCapture={wrap.active?wrap.point:tool.surface.selecting||tool.ruler.active?undefined:pointer}
         onPointerUpCapture={finish} onPointerCancelCapture={finish} onLostPointerCapture={finish}
         onPointerLeave={tool.direct.leave}
         onClickCapture={e=>{if((o.active || tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
       <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
-      {field&&o.page==='cruise'?<Cruise o={o} frame={tool.frame}/>:field?<FieldGuides key={o.page} o={o} frame={tool.frame}/>:o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
+      {wrap.active?wrap.overlay:field&&o.page==='cruise'?<Cruise o={o} frame={tool.frame}/>:field?<FieldGuides key={o.page} o={o} frame={tool.frame}/>:o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
         !o.chosen.some(i=>i.hidden)&&<SelectionFrame key={JSON.stringify(o.chosen.map(c=>c.id))} o={o} frame={tool.frame} step={tool.step}/>}
       <div className="a3-marquee" ref={o.marquee} hidden/>
       {!field&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&!o.panel&&
@@ -67,10 +70,11 @@ export function WorkStage(props:StageProps){
       {tool.ruler.datum&&o.active&&!field&&!tool.surface.selecting&&!tool.draft&&!armed&&
         <Coordinates o={o} datum={tool.ruler.datum} close={tool.ruler.clear}/>}
       <ViewTools cube={tool.cube} request={props.requestView}/>
-      <FieldControls surface={tool.surface}/>
+      <FieldControls surface={tool.surface}>
       <label className="a3-snap"><span>Сетка шаговой привязки</span><select aria-label="Шаг сетки" value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
         <option value={0}>Откл.</option>{[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n.toLocaleString("ru-RU",{minimumFractionDigits:1})} мм</option>)}
       </select></label>
+      </FieldControls>
     </section>
   );
 }

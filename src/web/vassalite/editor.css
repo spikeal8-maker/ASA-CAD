@@ -36,10 +36,8 @@
 .a3-stage nav {position:absolute;top:18px;left:14px;display:flex;align-items:center;flex-direction:column;gap:6px}
 .a3-stage nav>button {border-radius:50%;width:39px;height:39px;box-shadow:0 2px 4px #1c48661a}
 .a3-stage nav>button svg {flex:none}
-.a3-snap,.a3-plane {position:absolute;bottom:14px;background:#fffffff2;border:1px solid var(--line);border-radius:6px;font-size:12px;box-shadow:0 1px 3px #1258970f}
+.a3-plane {position:absolute;bottom:14px;background:#fffffff2;border:1px solid var(--line);border-radius:6px;font-size:12px;box-shadow:0 1px 3px #1258970f}
 .a3-plane {left:15px;color:#1a79ae;padding:7px 11px;pointer-events:none}
-.a3-snap {right:15px;padding-left:11px}
-.a3-snap select {border:none;padding:7px 3px;margin:0 4px}
 .a3-editor > aside {grid-area:3/2;min-height:0;overflow:auto;background:#eff1f4;border-left:1px solid var(--line)}
 .a3-filter {display:grid;gap:10px;padding:16px 13px 12px;position:sticky;top:0;background:#f7f9fb;z-index:1}
 .a3-filter select {height:40px;padding-inline:9px;font-size:16px}
@@ -81,7 +79,6 @@
   .a3-stage nav {left:4px;top:5px;gap:4px}
   .a3-stage nav>button {height:35px;width:35px}
   .a3-plane {left:6px;bottom:5px}
-  .a3-snap {right:6px;bottom:5px}
   .a3-editor > footer {grid-row:5;padding-right:8px}
   .a3-editor > aside {grid-area:4/1;overflow:hidden;border-top:1px solid var(--line)}
   .a3-filter {grid-template-columns:1fr 1fr;gap:6px;padding:6px}

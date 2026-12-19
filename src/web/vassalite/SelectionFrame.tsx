@@ -5,7 +5,7 @@ import type { PerspectiveCamera } from 'three';
 import { apply,plus,minus,spin,times,type V3 } from '../../contracts/spatial';
 import type { Objects } from './useObjects';
 import {axisIndex,mapping,travel,targetSize,dialAt,type Pixel} from './GripMotion';
-import {stretching} from './Stretch';
+import {planeBounds,stretching,type Sizing} from './Stretch';
 import {placeFrame} from './FrameLayout';
 import {Protractor,type Rotation} from './Protractor';
 import './frame.css';
@@ -17,7 +17,7 @@ export function frameBinding(){
   return {sync(c:PerspectiveCamera,current:Motion){pose=current;camera=c;draw?.(c,pose);},
     set(fn?:Draw){draw=fn;if(camera)draw?.(camera,pose);}};
 }
-type Drag={pointer:number;k:number;start:Pixel;delta:ReturnType<typeof travel>;turn?:Rotation;
+type Drag={pointer:number;k:number;start:Pixel;delta:ReturnType<typeof travel>;turn?:Rotation;bounds?:Sizing;
   moved:boolean;duplicate:boolean;value:number;target:V3;anchor:number};
 interface Props {o:Objects;frame:ReturnType<typeof frameBinding>;step:number}
 export function SelectionFrame({o,frame,step}:Props){
@@ -47,7 +47,10 @@ export function SelectionFrame({o,frame,step}:Props){
   useLayoutEffect(()=>{
     frame.set((camera,pose)=>{
       view.current=camera;
-      if(root.current)placeFrame(root.current,camera,pose,s,drag.current?.target??size,active);
+      if(!root.current)return;
+      const live=drag.current?.bounds;
+      if(live)placeFrame(root.current,camera,p=>p,live,live.size,active);
+      else placeFrame(root.current,camera,pose,s,drag.current?.target??size,active);
     });
     const stop=(e:KeyboardEvent)=>{if(e.key==='Escape'){reset();enter(undefined);}};
     window.addEventListener('keydown',stop);
@@ -111,6 +114,7 @@ export function SelectionFrame({o,frame,step}:Props){
       d.value=Math.round(((angle-turn.zero+540)%360-180)/tick)*tick;
       show({...turn,angle:d.value});
       const rot=spin(o.workAxes[turn.axis],d.value);
+      d.bounds=planeBounds(o.chosen,o.meshes,o.workAxes,{rotation:rot,center});
       o.preview(ids,t=>plus(center,apply(rot,minus(t,center))));
     }else if(k===7){
       const z=d.delta(end)[2];
@@ -170,7 +174,7 @@ export function SelectionFrame({o,frame,step}:Props){
     else o.rotate(k===8?value:0,k===9?value:0,k===10?value:0);
   }
   return <div ref={root} className="a3-frame" data-active={active}>
-    <svg><polyline/><polyline/><path className="a3-volume"/><g className="a3-spans">{[0,1,2].map(i=><g key={i}><path/><path/></g>)}</g></svg>
+    <svg><polyline/><polyline/><g className="a3-spans">{[0,1,2].map(i=><g key={i}><path/><path/></g>)}</g></svg>
     {labels.map((label,k)=><button key={k} aria-label={label} title={k>=8&&k<=10?undefined:label} data-handle={k}
       className={k<4?'corner':k<7||k>10?'side':k===7?'lift':'turn'}
       data-lit={active===k}

@@ -12,7 +12,7 @@ export function Cruise({o,frame}:{o:Objects;frame:ReturnType<typeof frameBinding
   const handle=useRef<HTMLButtonElement>(null);
   const drag=useRef<number|undefined>(undefined);
   const [miss,warn]=useState(false);
-  const s=o.selection!;
+  const s=o.localFrame();
   useLayoutEffect(()=>{
     frame.set(cam=>{
       const b=handle.current!,r=b.parentElement!.getBoundingClientRect();

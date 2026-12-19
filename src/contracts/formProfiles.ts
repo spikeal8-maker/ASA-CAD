@@ -4,11 +4,21 @@ export const solidKinds=['pyramid','crystal','pointStar','pentagon','diamond','c
 export type Glyph={outline:XY[];holes:XY[][]};
 export function validateText(p:Primitive){
   if(p.kind!=='text'){
-    if(p.outlines||p.text)throw Error('Неожиданные контуры');
+    if(p.outlines||p.text||p.lettering!==undefined||p.wrapRadius!==undefined)throw Error('Неожиданные контуры');
     return;
   }
   const error=()=>{throw Error('Введите текст до 24 знаков');};
   if(typeof p.text!=='string'||!p.text.trim()||p.text.length>24||!Array.isArray(p.outlines)||!p.outlines.length||p.outlines.length>80)error();
+  const r=p.wrapRadius;
+  if(r!==undefined){
+    if(!Number.isFinite(r)||r<.1||r>100000)throw Error('Проверьте радиус надписи');
+    if(p.width>=2*Math.PI*r-.001)throw Error('Надпись длиннее окружности. Уменьшите ширину или увеличьте радиус');
+    if(p.cut&&p.height>=r-.001)throw Error('Глубина выреза должна быть меньше радиуса');
+  }
+  const style=p.lettering;
+  if(style!==undefined&&(!style||!['sans','serif','mono'].includes(style.font)||
+     !Number.isFinite(style.arc)||Math.abs(style.arc)>180||
+     !Number.isFinite(style.rounding)||style.rounding<0||style.rounding>100))error();
   let total=0;
   for(const g of p.outlines!){
     if(!Array.isArray(g.holes)||g.holes.length>16)error();

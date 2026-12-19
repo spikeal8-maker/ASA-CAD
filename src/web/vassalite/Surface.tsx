@@ -111,11 +111,14 @@ function FieldSettings({surface:s}:Props){
     </form>
   </dialog>;
 }
-export function FieldControls({surface:s}:Props){
+export function FieldControls({surface:s,children}:Props&{children:import('react').ReactNode}){
   return <>
     {s.selecting&&<button className="a3-reading" onClick={()=>s.pick(false)}>Выберите грань · Отмена</button>}
+    <div className="a3-field-controls">
     {s.plane!==floor&&<button className="a3-flat" onClick={s.reset}>Вернуться к XY</button>}
     <button className="a3-config" aria-label="Параметры поля" onClick={()=>s.show(true)}>Параметры</button>
+    {children}
+    </div>
     {s.settings&&<FieldSettings surface={s}/>}
   </>;
 }

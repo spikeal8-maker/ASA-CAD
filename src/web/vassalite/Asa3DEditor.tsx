@@ -1,3 +1,4 @@
+import {objectPlane} from './useWorkKeys';
 import { PaletteEdge } from './PaletteEdge';
 import { Share, AccountTools } from './WorkspaceTools';
 import './workshop.css';
@@ -134,6 +135,13 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       {o.active&&<button aria-label="Измерить расстояние" title="Измерить расстояние" disabled={busy||!!tool.draft}
         aria-pressed={tool.ruler.active} onClick={()=>{tool.direct.cancel();tool.surface.pick(false);o.tab('move');o.open(false);tool.ruler.toggle();}}>
         <ToolIcon name="tape"/></button>}
+      {o.active&&<>
+        <button aria-label="Плоскость на фигуре" title="Рабочая плоскость по основанию · E · Shift для верха"
+          disabled={busy||!o.selection||!!tool.draft||!!tool.direct.armed} onClick={e=>objectPlane(tool,e.shiftKey)}>
+          <ToolIcon name="shapePlane"/></button>
+        <button aria-label="Опустить на плоскость" title="Опустить на плоскость · D" data-command-id="feature.objects"
+          disabled={busy||!o.allowed||!!tool.draft||!!tool.direct.armed} onClick={o.drop}><ToolIcon name="down"/></button>
+      </>}
       <button title="Показать сетку" aria-label="Показать сетку" aria-pressed={tool.grid}
         onClick={()=>tool.toggle(!tool.grid)}><ToolIcon name="grid"/></button>
       {!o.active && doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
@@ -155,7 +163,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
     <WorkStage tool={tool} busy={busy} message={state.status==='error'?state.message??'Ошибка построения':busy?'Выполняется…':props.notice} viewCommand={props.viewCommand} requestView={props.requestView}/>
     {palette && <PaletteEdge/>}
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
-    {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} edit={tool.edit} busy={busy}/>}
+    {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} wrap={tool.wrap.start} preview={tool.previewText} edit={tool.edit} busy={busy}/>}
     {(tool.draft || (!o.active && doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}
   </main>;
 }

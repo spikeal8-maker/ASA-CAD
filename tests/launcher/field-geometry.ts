@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import type {Block,Collection} from '../../src/contracts/objects';
-import {identity,orientation,spin,type V3} from '../../src/contracts/spatial';
+import {onCylinder} from '../../src/web/vassalite/CylinderContact';
+import {apply,plus,identity,orientation,spin,type V3} from '../../src/contracts/spatial';
 import {targetSize} from '../../src/web/vassalite/GripMotion';
-import {sizing,stretching} from '../../src/web/vassalite/Stretch';
+import {planeBounds,resizeProfile,sizing,stretching} from '../../src/web/vassalite/Stretch';
 import {fieldGeometry,reflect} from '../../src/web/vassalite/FieldGeometry';
 import {regenerate} from '../../src/web/vassalite/spatialItems';
 
@@ -15,6 +16,33 @@ for(const [k,d] of [[4,[6,0,0]],[5,[0,8,0]],[6,[0,0,10]]] as [number,V3][]){
   const out=stretching(selection,7,next).resize(stock);
   assert.deepEqual(sizing([out],new Map()).center,selection.center);
 }
+// Local generator dimensions stay intact while the grips follow the workplane.
+const flat:Block={...stock,shape:{...stock.shape,width:20,length:20}};
+const tilt=spin(identity[1],45);
+const tilted:Block={...flat,shape:{...flat.shape,basis:tilt}};
+const extent=planeBounds([tilted],new Map(),identity);
+const approx=(a:V3,b:V3)=>assert.ok(a.every((x,i)=>Math.abs(x-b[i])<1e-6),a+' / '+b);
+approx(extent.size,[Math.sqrt(800),20,Math.sqrt(800)]);
+approx(planeBounds([flat],new Map(),identity,{rotation:tilt,center:[9,2,3]}).base,extent.base);
+approx(planeBounds([tilted],new Map(),tilt).size,[20,20,20]);
+const wide=stretching(extent,4,[40,20,extent.size[2]]).resize(tilted) as Block;
+assert.ok(wide.shape.deform);
+const widened=planeBounds([wide],new Map(),identity);
+approx(widened.size,[40,20,Math.sqrt(800)]);
+assert.ok(Math.abs(widened.base[0]-20-extent.base[0]+extent.size[0]/2)<1e-7);
+assert.deepEqual(resizeProfile(wide,1,24).shape.deform,wide.shape.deform);
+
+const drum:Block={...tilted,shape:{...tilted.shape,kind:'tube'}};
+const point=plus([9,2,3],apply(tilt,[9.99,0,13]));
+const text={...flat.shape,kind:'text' as const,text:'Т',length:8,height:2,
+  outlines:[{outline:[[-.5,-.5],[.5,-.5],[0,.5]] as [number,number][],holes:[]}]};
+const stamp=onCylinder(text,drum,point,tilt[0]);
+assert.equal(stamp.value.wrapRadius,10);
+approx([stamp.value.x,stamp.value.y,stamp.z],plus([9,2,3],apply(tilt,[10,0,13])));
+approx(stamp.value.basis![1],tilt[2]);
+approx(stamp.value.basis![2],tilt[0]);
+assert.throws(()=>onCylinder(text,drum,point,tilt[2]),/стенку/);
+assert.throws(()=>onCylinder(text,drum,point,[-1,0,0]),/стенку/);
 const wedge:Block={...stock,shape:{...stock.shape,kind:'wedge',angle:27,basis:spin(identity[0],34)}};
 const center:V3=[-4,10,12];
 for(let i=0;i<3;i++){

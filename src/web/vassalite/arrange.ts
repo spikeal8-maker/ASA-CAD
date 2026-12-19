@@ -91,7 +91,7 @@ export function reshape(item:Item,center:Vector,factor:number,mirror?:'x'|'y'):I
   const angle=mirror?((mirror==='x'?0:180)-p.angle)%360:p.angle;
   const basis=p.basis&&mirror?p.basis.map((v,i)=>
     v.map((n,j)=>n*((i===(mirror==='x'?0:1))!==(j===(mirror==='x'?0:1))?-1:1)) as V3) as Basis:p.basis;
-  return {...item,z,shape:{...p,...(basis&&{basis}),x,y,angle,width:scale(p.width),height:scale(p.height),length:scale(p.length),
+  return {...item,z,shape:{...p,...(basis&&{basis}),...(p.wrapRadius&&{wrapRadius:scale(p.wrapRadius)}),x,y,angle,width:scale(p.width),height:scale(p.height),length:scale(p.length),
     wall:p.kind==='tube'||p.kind==='torus'?scale(p.wall):p.wall,
     ...(asymmetric(p.kind)&&mirror?{flip:!p.flip}:{})}};
 }

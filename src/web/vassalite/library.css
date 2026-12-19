@@ -23,8 +23,7 @@
 
 .a3-editor.a3-editor .a3-library-tools{padding:6px 3px;justify-content:space-around;background:#f0f1f4}
 .a3-editor.a3-editor .a3-library-tools>button{color:#0088bd;border:0;background:transparent;padding:3px 9px;min-height:32px}
-.a3-editor .a3-library-tools>button svg{width:34px;height:34px;stroke-width:1.25;fill:#effaff}
-.a3-editor .a3-library-tools>button[aria-label="Рабочая плоскость"] svg{stroke-width:.8;transform:perspective(50px) rotateY(-11deg)}
+.a3-editor .a3-library-tools>button svg{width:34px;height:34px;stroke-width:1.25;fill:none}
 .a3-editor.a3-editor .a3-library-tools>button[aria-pressed=true]{background:#c3ebfb}
 .a3-editor.a3-editor .a3-filter{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:4px;padding:2px 6px 7px}
 .a3-editor .a3-filter :is(select,input,button){height:33px;min-height:30px;font-size:12px;min-width:0;padding:2px 4px;border-radius:2px;background:#fafbfd;font-weight:400;box-shadow:0 1px 4px #32455314}
