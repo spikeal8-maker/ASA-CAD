@@ -59,13 +59,11 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
     </header>
     {o.page==='members'&&one?.children?<GroupMembers o={o} group={one} edit={edit}
       disabled={!o.allowed} back={()=>o.tab('move')}/>:<fieldset disabled={busy}>
-      {one?.shape&&one.shape.kind==='text'&&!o.locked&&<EditText item={one}
-        wrap={wrap} preview={preview} commit={o.setText}/>}
       {one&&<div className="a3-appearance">
         {one.shape?<div className="a3-kind">
-          <button disabled={!o.allowed} aria-pressed={!one.shape.cut} onClick={()=>o.kind(false)}>
+          <button data-mode="solid" disabled={!o.allowed} aria-pressed={!one.shape.cut} onClick={()=>o.kind(false)}>
             <i style={{background:one.color}}/>Тело</button>
-          <button disabled={!o.allowed} aria-pressed={one.shape.cut} onClick={()=>o.kind(true)}>
+          <button data-mode="cut" disabled={!o.allowed} aria-pressed={one.shape.cut} onClick={()=>o.kind(true)}>
             <i className="a3-stripe"/>Отверстие</button>
         </div>:one.pattern?<button onClick={()=>o.tab('array')}>Связанный массив · {one.pattern.count}</button>:<>
           <small>Тип группы</small><div className="a3-row">
@@ -75,6 +73,8 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
               aria-pressed={one.mode===mode} onClick={()=>o.combine(mode)}><ToolIcon name={mode}/>{label}</button>;
           })}</div></>}
       </div>}
+      {one?.shape&&one.shape.kind==='text'&&!o.locked&&<EditText item={one}
+        wrap={wrap} preview={preview} commit={o.setText}/>}
       <div className="a3-row a3-selection-buttons">
         <button onClick={o.selectAll}>Все</button>
         <button onClick={()=>{o.pick();o.open(true);}}>Снять выбор</button>
