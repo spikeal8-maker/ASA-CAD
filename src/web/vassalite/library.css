@@ -1,0 +1,22 @@
+.a3-library-tools {display:flex;align-items:center;justify-content:space-around;padding:6px}
+.a3-library-tools button {color:#007fac;background:transparent;border-color:transparent;padding:3px 14px}
+.a3-library-tools button[aria-pressed=true] {background:#e1f3fa}
+.a3-library-tools svg {width:33px;height:33px;stroke-width:1.35}
+.a3-editor .a3-filter {padding:4px 10px 10px;background:#eff1f4;gap:6px}
+.a3-card {position:relative}
+.a3-card .a3-tile {width:100%}
+.a3-editor .a3-fav {position:absolute;right:0;top:0;min-height:25px;padding:3px;border:0;background:transparent;opacity:0;color:#63788f}
+.a3-fav svg {width:16px;height:16px}
+.a3-card:hover .a3-fav,.a3-card:focus-within .a3-fav,.a3-editor .a3-fav[aria-pressed=true] {opacity:1}
+.a3-editor .a3-fav[aria-pressed=true] svg {fill:#ffcd22;stroke:#96720e}
+.a3-distance {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:#095cc0;stroke-width:2;fill:white}
+.a3-stage .a3-reading {position:absolute;top:8px;left:50%;transform:translateX(-50%);color:#095cc0;box-shadow:0 2px 8px #16345220}
+.a3-stage:has(.a3-reading) canvas {cursor:crosshair!important}
+@media(max-width:800px),(max-height:520px){
+  .a3-editor .a3-filter {padding:4px 6px}
+  .a3-card {flex:none}
+  .a3-editor .a3-fav {opacity:.65;padding:2px;min-height:22px}
+  .a3-library-tools {padding:0}
+  .a3-library-tools svg {height:24px;width:24px}
+  .a3-stage .a3-reading {font-size:11px;left:auto;right:5px;transform:none}
+}

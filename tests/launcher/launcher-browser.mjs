@@ -170,3 +170,5 @@ try {
 }
 assert.equal(report.status, 'PASS', report.error ?? JSON.stringify(report));
 console.log(`ASA-CAD launcher real-browser PASS (${report.cases.length} scenarios)`);
+
+await import('./primitive-browser.mjs');

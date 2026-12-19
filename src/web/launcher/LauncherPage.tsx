@@ -91,7 +91,7 @@ export function LauncherPage(props: LauncherPageProps) {
                 {mode.id==='kompas'?<Blueprint/>:<LauncherArt mode={mode.id} />}
               </button>
               <div className="asa-launcher-card-body">
-                <span className="workshop-kind">{mode.id==='kompas'?'01  /  ЧЕРЧЕНИЕ И 3D':mode.id==='fusion'?'02  /  МОДЕЛИРОВАНИЕ':'03  /  ДЛЯ НАЧИНАЮЩИХ'}</span>
+                <span className="workshop-kind">{mode.id==='kompas'?'01  /  ЧЕРЧЕНИЕ И 3D':mode.id==='fusion'?'02  /  МОДЕЛИРОВАНИЕ':'03  /  ФИГУРЫ И ВЫРЕЗЫ'}</span>
                 <h2 id={`asa-mode-${mode.id}`}><button disabled={!mode.available} onClick={() => props.onCreate(mode.id)}>{mode.title}</button></h2>
                 <p className="asa-launcher-description">{mode.description}</p>
                 {!mode.available && <p className="asa-launcher-unavailable">{mode.status}</p>}

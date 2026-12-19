@@ -4,16 +4,23 @@ import type { ShapeProps } from './ShapePanel';
 import { boxControls } from './boxControls';
 
 export function BoxDimensions(props: ShapeProps) {
-  const [editing, edit] = useState<'x' | 'y' | null>(null);
+  const [editing, edit] = useState<string | null>(null);
   const controls = boxControls(props.doc);
-  if (!controls || !props.model || props.app.getState().recompute.status !== 'clean') {
+  if (!props.model || props.app.getState().recompute.status !== 'clean') {
     return <p>Откройте эскиз в Компасе или Fusion для изменения этой детали.</p>;
   }
-  const axes = [['x', 'Ширина X'], ['y', 'Длина Y']] as const;
+  const fields = controls ? [{field:controls.x,label:'Ширина X'}, {field:controls.y,label:'Длина Y'}]
+    : props.doc.dimensions.filter(d=>d.driving && (d.type==='linear' || d.type==='diameter')).map(field=>{
+      const sketch = props.doc.sketches.findIndex(s=>s.dimensionIds.includes(field.id));
+      const name = field.type === 'diameter' ? 'Диаметр' : field.name === 'width' ? 'Ширина' :
+        field.name === 'height' ? 'Длина' : field.name || 'Размер';
+      return { field, label: 'Э' + (sketch + 1) + ' · ' + name };
+    });
+  if (!fields.length) return <p>Операций в детали · {props.doc.features.length}</p>;
 
-  return <section className="a3-sizes" aria-label="Размеры бруска">
-    {axes.map(([axis, label]) => {
-      const field = controls[axis];
+  return <section className="a3-sizes" aria-label="Управляющие размеры">
+    {fields.map(({field, label}) => {
+      const axis = field.id;
       const id = 'part.dimension.setValue';
       const [action] = createCadUiActions([
         { id, labelRu: label, status: 'implemented', milestone: 'D1', backendCommand: id },
@@ -30,7 +37,10 @@ export function BoxDimensions(props: ShapeProps) {
           const result = await props.app.execute({ id, payload: { dimensionId: field.id, value } });
           if (!result.ok) { props.setNotice(result.error?.message ?? 'Не удалось изменить размер'); return; }
           edit(null);
+          const part = props.app.getDocument();
           const rebuild = await props.app.execute({ id: 'document.rebuild', payload: {} });
+          if (!rebuild.ok && part === props.app.getDocument() && part.kind === 'part' &&
+            part.dimensions.find(d=>d.id === field.id)?.value === value) await props.app.discardLastChange?.();
           props.setNotice(rebuild.ok ? 'Размер изменён' : rebuild.error?.message ?? 'Не удалось перестроить деталь');
         });
       }} onKeyDown={event => { if (!props.busy && event.key === 'Escape') edit(null); }}>
@@ -40,6 +50,6 @@ export function BoxDimensions(props: ShapeProps) {
           <button type="submit" disabled={props.busy}>Применить</button></div>
       </form>;
     })}
-    <span>Высота Z <b>{controls.distance} мм</b></span>
+    {controls && <span>Высота Z <b>{controls.distance} мм</b></span>}
   </section>;
 }

@@ -1,59 +1,115 @@
-.asa-editor-root[data-mode="vassalite"] .a3-editor {
-  display:grid; grid-template:56px minmax(0,1fr) 32px / minmax(0,1fr) 274px;
-  height:100%; min-width:0; color:#203650; background:#f6fafc; font:14px/1.45 system-ui,sans-serif;
+@import './library.css';
+.asa-editor-root[data-mode=vassalite] .a3-editor {
+  --line:#d6dfe6;--blue:#086bc7;--ink:#273b52;
+  display:grid;grid-template:58px 48px minmax(0,1fr) 28px/minmax(0,1fr) 276px;
+  height:100%;min-width:0;color:var(--ink);background:white;font:14px/1.4 system-ui,sans-serif;
 }
+.asa-editor-root[data-mode=vassalite] .a3-editor[data-palette=false] {grid-template-columns:minmax(0,1fr) 0}
 .a3-editor * {box-sizing:border-box}
-.a3-editor button {border:1px solid #d5e0e9;background:white;border-radius:8px;color:#203650;cursor:pointer;font:inherit;font-weight:600;min-height:34px;padding:4px 11px}
-.a3-editor button:disabled {opacity:.42;cursor:default}
-.a3-editor button:not(:disabled):hover,.a3-editor .a3-tile[aria-pressed=true] {border-color:#1682dc;background:#eff9ff}
-.a3-editor :focus-visible {outline:3px solid #5ec0ff;outline-offset:1px}
-.a3-editor > header,.a3-editor > footer {display:flex;align-items:center;gap:14px;grid-column:1/-1;background:white;padding:0 16px}
-.a3-editor > header {border-bottom:1px solid #d5e0e9;z-index:2}
-.a3-editor > header strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
-.a3-editor > header .part-editor-select {height:32px;border-color:#c8d6e5}
-.a3-editor .a3-home {display:flex;align-items:center;gap:7px;border:0;padding:0;color:#145ea9;font-weight:800;font-size:18px}
-.a3-home b {width:31px;height:31px;display:grid;place-items:center;background:#126dcf;color:white;border-radius:8px}
-.a3-actions,.a3-editor form div {display:flex;align-items:center;gap:6px}
-.a3-actions button:not(:last-child),.a3-stage nav button {font:22px/1 system-ui;width:36px;padding:0}
-.a3-editor button[type=submit],.a3-actions button:last-child {color:white;background:#096ac6;border-color:#096ac6}
-.a3-editor button[type=submit]:hover,.a3-actions button:last-child:not(:disabled):hover {background:#07539b}
-.a3-stage {min-height:0;min-width:0;position:relative;overflow:hidden;background:linear-gradient(#e9f4fc,#fff)}
-.a3-editor .a3-stage .cad-viewport {position:absolute;z-index:0;inset:0;width:100%;height:100%;background:none;border:0;border-radius:0}
-.a3-stage nav {position:absolute;z-index:2;top:18px;left:16px;display:grid;gap:4px}
-.a3-stage nav button:nth-child(4) {margin-top:8px}
-.a3-plane {position:absolute;z-index:2;left:16px;bottom:12px;background:#ffffffdb;border:1px solid #b4ddee;border-radius:5px;font-size:12px;color:#086589;padding:4px 9px;pointer-events:none}
-.a3-editor > aside {padding:18px;min-height:0;overflow:auto;background:white;border-left:1px solid #d5e0e9}
-.a3-editor h2 {font:700 18px system-ui;margin:0 0 16px}
-.a3-editor aside p,.a3-editor footer {color:#516780;font-size:13px}
-.a3-editor .a3-tile {width:108px;padding:6px 6px 10px}
-.a3-tile svg {display:block;width:90px;margin:0 auto 6px}
-.a3-editor form {display:grid;gap:12px;margin:18px 0}
-.a3-editor form div {justify-content:flex-end}
-.a3-editor form label {display:grid;align-items:center;grid-template-columns:1fr 90px 22px;gap:6px}
-.a3-editor input {min-width:0;color:#203650;background:white;font:inherit;height:34px;border:1px solid #b1c8da;border-radius:6px;padding:4px 6px}
-.a3-editor > footer {padding-right:110px;border-top:1px solid #d5e0e9;justify-content:space-between;font-size:12px}
-.a3-editor > footer span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.a3-editor .a3-measure {font-weight:600;color:#1372b4}
-.a3-sizes {display:grid;gap:8px;flex:1 1 100%;min-width:0}
-.a3-sizes > button,.a3-sizes > span {display:flex;align-items:center;justify-content:space-between;padding:9px 11px;font-size:13px;font-weight:500}
-.a3-sizes > span {color:#516780}
-.a3-sizes > button b {color:#1372b4}
-.a3-editor .a3-sizes form {margin:0}
-@media (max-width:760px) {
-  .asa-editor-root[data-mode="vassalite"] .a3-editor {grid-template:84px minmax(0,1fr) auto 29px / minmax(0,1fr)}
-  .a3-editor > header {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 6px;padding:3px 10px}
-  .a3-editor .a3-home span,.a3-editor footer span:last-child {display:none}
-  .a3-actions {grid-column:1/-1;justify-content:flex-end}
-  .a3-editor > aside {display:flex;align-items:center;gap:8px;padding:10px;max-height:34vh;border-top:1px solid #d5e0e9;border-left:0;flex-wrap:wrap}
-  .a3-editor h2 {font-size:14px;margin:0}
-  .a3-editor .a3-tile {width:84px;padding:4px;font-size:12px}
-  .a3-editor .a3-tile svg {width:56px;margin:0 auto 2px}
-  .a3-editor aside p {margin:0;flex:1 1 124px;font-size:12px}
-  .a3-editor aside:has(form) h2 {display:none}
-  .a3-editor form {margin:0;gap:5px;flex:1 1 186px;font-size:12px}
-  .a3-editor form label {grid-template-columns:1fr 78px 20px}
-  .a3-editor form input {height:30px}
-  .a3-stage nav {display:flex;flex-wrap:wrap;gap:3px;top:6px;left:6px}
-  .a3-stage nav button:nth-child(4) {margin:0}
-  .a3-plane {left:6px;bottom:6px;font-size:11px}
+.a3-editor button,.a3-editor select,.a3-editor input {
+  color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:6px;background:white;
 }
+.a3-editor button,.a3-editor select {cursor:pointer;font-weight:600}
+.a3-editor button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:35px;padding:5px 9px}
+.a3-editor button:disabled {opacity:.36;cursor:default}
+.a3-editor button:enabled:hover,.a3-editor button[aria-pressed=true] {background:#e7f5ff;border-color:#4aa8e5;color:#065fa7}
+.a3-editor :focus-visible {outline:3px solid #52abff;outline-offset:1px}
+.a3-editor > header,.a3-actions,.a3-editor > footer {
+  grid-column:1/-1;display:flex;align-items:center;gap:14px;padding-inline:16px;border-bottom:1px solid var(--line);
+}
+.a3-editor > header strong {font-size:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.a3-editor > header > span,.a3-editor > footer {color:#5c7285;font-size:12px}
+.a3-editor > header .part-editor-select {height:34px;font-size:13px;margin:0}
+.a3-editor .a3-home {font-weight:800;font-size:19px;color:#1265ae;padding:0 16px 0 0;border:0;border-radius:0;border-right:1px solid var(--line)}
+.a3-editor button[type=submit],.a3-editor button[data-command-id="system.save"] {background:var(--blue);color:white;border:0;padding-inline:15px}
+.a3-editor button[type=submit]:enabled:hover,.a3-editor button[data-command-id="system.save"]:enabled:hover {color:white;background:#065ba7}
+.a3-actions {background:#f4f6f8;gap:4px;padding-inline:12px;z-index:2;box-shadow:0 1px 3px #234d7211}
+.a3-actions button {background:transparent;border-color:transparent;color:#42586c}
+.a3-actions hr {margin:0 7px;height:25px;border:0;border-left:1px solid #ccd6df}
+.a3-editor .a3-export {margin-left:auto;border-color:#b7c7d5;background:white}
+.a3-actions button:last-child {width:104px}
+.a3-editor i {display:block;width:21px;height:21px;border-radius:50%;box-shadow:inset 0 0 0 1px #233e562b}
+.a3-editor > footer {grid-row:4;padding-right:110px;justify-content:space-between;border-top:1px solid var(--line);white-space:nowrap}
+.a3-editor > footer span:first-child {overflow:hidden;text-overflow:ellipsis}
+.a3-stage {grid-area:3/1;min-height:0;min-width:0;position:relative;overflow:hidden;background:linear-gradient(#f6faff,#fff 48%)}
+.a3-editor .a3-stage .cad-viewport {position:absolute;z-index:0;inset:0;width:100%;height:100%;background:none;border:0;border-radius:0}
+.a3-stage nav {position:absolute;top:18px;left:14px;display:flex;align-items:center;flex-direction:column;gap:6px}
+.a3-stage nav>button {border-radius:50%;width:39px;height:39px;box-shadow:0 2px 4px #1c48661a}
+.a3-stage nav>button svg {flex:none}
+.a3-snap,.a3-plane {position:absolute;bottom:14px;background:#fffffff2;border:1px solid var(--line);border-radius:6px;font-size:12px;box-shadow:0 1px 3px #1258970f}
+.a3-plane {left:15px;color:#1a79ae;padding:7px 11px;pointer-events:none}
+.a3-snap {right:15px;padding-left:11px}
+.a3-snap select {border:none;padding:7px 3px;margin:0 4px}
+.a3-editor > aside {grid-area:3/2;min-height:0;overflow:auto;background:#eff1f4;border-left:1px solid var(--line)}
+.a3-filter {display:grid;gap:10px;padding:16px 13px 12px;position:sticky;top:0;background:#f7f9fb;z-index:1}
+.a3-filter select {height:40px;padding-inline:9px;font-size:16px}
+.a3-filter label {position:relative}
+.a3-filter svg {position:absolute;top:9px;left:10px;color:#7990a4}
+.a3-filter input {width:100%;height:38px;padding:5px 9px 5px 37px}
+.a3-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 5px;padding:0 10px 14px}
+.a3-list>span {grid-column:1/-1;text-align:center;color:#617c93}
+.a3-editor .a3-tile {flex-direction:column;gap:3px;padding:7px 1px 6px;font-size:11px;font-weight:500;line-height:1.16;user-select:none;cursor:grab}
+.a3-tile svg,.a3-tile img {width:76%;max-width:70px;aspect-ratio:1;pointer-events:none;transition:transform .15s}
+.a3-tile:hover svg,.a3-tile:hover img {transform:translateY(-2px)}
+.a3-tile span {min-height:25px;display:grid;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.a3-editor .a3-tile {background:#f8f9fb;border:1px solid transparent;border-radius:4px;position:relative;min-height:92px}
+.a3-tile img {filter:drop-shadow(0 3px 4px #2b39452b)}
+@media(min-width:801px) and (min-height:521px) {
+  .a3-tile span {display:none;position:absolute;bottom:calc(100% - 2px);background:#34475c;color:white;
+    border-radius:5px;font:600 12px system-ui;max-width:134px;width:max-content;padding:5px 8px;pointer-events:none}
+  .a3-card:nth-child(3n+1) span {left:0}
+  .a3-card:nth-child(3n) span {right:0}
+  .a3-card:is(:hover,:focus-within) {z-index:2}
+  .a3-tile:is(:hover,:focus-visible) span {display:block}
+  .a3-card:nth-child(-n+3) span {top:calc(100% - 2px);bottom:auto}
+}
+@media(max-width:1050px) {
+  .asa-editor-root[data-mode=vassalite] .a3-editor {grid-template-columns:minmax(0,1fr) 255px}
+  .a3-editor > header>span,.a3-editor >footer span:last-child {display:none}
+  .a3-list {gap:5px;padding:0 6px 8px}
+}
+@media(max-width:800px),(max-height:520px) {
+  .asa-editor-root[data-mode=vassalite] .a3-editor,.asa-editor-root[data-mode=vassalite] .a3-editor[data-palette=false] {
+    grid-template:48px 43px minmax(0,1fr) auto 26px/minmax(0,1fr);
+  }
+  .a3-editor > header,.a3-editor > footer {gap:6px;padding-inline:8px}
+  .a3-editor > header strong {font-size:13px}
+  .a3-editor .a3-home {border:none;padding:0}
+  .a3-editor > header button span,.a3-actions span,.a3-actions hr {display:none}
+  .a3-editor button[data-command-id="system.save"],.a3-actions button,.a3-actions button:last-child {padding:4px;width:36px;flex:none}
+  .a3-actions {gap:1px;padding-inline:4px;overflow:auto}
+  .a3-stage nav {left:4px;top:5px;gap:4px}
+  .a3-stage nav>button {height:35px;width:35px}
+  .a3-plane {left:6px;bottom:5px}
+  .a3-snap {right:6px;bottom:5px}
+  .a3-editor > footer {grid-row:5;padding-right:8px}
+  .a3-editor > aside {grid-area:4/1;overflow:hidden;border-top:1px solid var(--line)}
+  .a3-filter {grid-template-columns:1fr 1fr;gap:6px;padding:6px}
+  .a3-filter select,.a3-filter input {font-size:13px;min-width:0;height:34px}
+  .a3-filter svg {top:7px}
+  .a3-list {display:flex;overflow:auto;scroll-snap-type:x proximity}
+  .a3-editor .a3-tile {width:88px;flex:none;scroll-snap-align:start;padding-block:3px}
+  .a3-tile svg,.a3-tile img {width:56px}
+  .a3-editor:has(.a3-inspector) > aside {display:none}
+}
+@media(max-height:520px) {
+  .a3-stage nav {flex-direction:row}
+  .a3-plane,.a3-filter {display:none}
+}
+
+.a3-editor:has(form.a3-inspector) canvas {cursor:crosshair!important}
+
+.a3-grips {position:absolute;inset:0;pointer-events:none;visibility:hidden}
+.a3-grips button {position:absolute;transform:translate(-50%,-50%);touch-action:none;pointer-events:auto;
+  width:32px;height:32px;min-height:0;cursor:move;user-select:none}
+.a3-grips button,.a3-grips button:enabled:hover {background:transparent;border:0}
+.a3-grips button::before {content:'';background:white;border:1.5px solid #162e41;width:10px;height:10px;
+  flex:none;box-shadow:0 1px 3px #143f5e33}
+.a3-grips button[data-grip=height]::before {background:#183751;border-color:white}
+.a3-grips button:active::before,.a3-grips button:hover::before {background:#03b5f5}
+.a3-grips span {position:absolute;top:27px;pointer-events:none;font:600 11px system-ui;padding:2px 5px;
+  color:#13334e;background:white;border-radius:3px;white-space:nowrap;box-shadow:0 1px 4px #10365235}
+.a3-grips button[data-grip=height] span {top:auto;bottom:27px}
+.a3-grips button:active {z-index:1}
+.a3-grips button:active span {color:white;background:#086bc7}
+@media(max-width:800px) { .a3-grips span {display:none} .a3-grips button:active span {display:block} }
