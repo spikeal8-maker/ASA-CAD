@@ -33,6 +33,15 @@ try{
     await page.waitForFunction(()=>new DOMMatrix(document.querySelector('.a3-cube>div').style.transform).m32>.999);
     const area=await canvas.boundingBox();
     const at={x:area.x+area.width/2,y:area.y+area.height/2};
+    const tap=()=>phone?page.touchscreen.tap(at.x,at.y):page.mouse.click(at.x,at.y);
+    await click('Рабочая плоскость');
+    await tap();
+    await click('Линейка на плоскости');
+    await tap();
+    await click('Вернуться к XY');
+    await tap();
+    assert.match(await btn('Закрыть линейку').innerText(),/3D · 17[.,]28 мм/);
+    await click('Закрыть линейку');
     const end={x:at.x+42,y:at.y-21};
     if(phone){
       const touch=await page.context().newCDPSession(page);

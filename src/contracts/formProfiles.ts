@@ -37,6 +37,17 @@ export function specialPolygon(p:Primitive):XY[]|undefined {
     });
   }
 }
+/** Fit the complete profile, including off-centre peaks, to the nominal XY box. */
+function fitXY(paths:V3[][],p:Primitive):V3[][]{
+  const pts=paths.flat();
+  const fit=(axis:0|1,size:number)=>{
+    const coords=pts.map(pt=>pt[axis]);
+    const lo=Math.min(...coords),hi=Math.max(...coords);
+    return (n:number)=>((n-lo)/(hi-lo)-.5)*size;
+  };
+  const x=fit(0,p.width),y=fit(1,p.length);
+  return paths.map(path=>path.map(([u,v,h])=>[x(u),y(v),h]));
+}
 export const solidFacets=(p:Primitive):V3[][]|undefined=>{
   const w=p.width/2,d=p.length/2,h=p.height;
   if(p.kind==='pyramid'||p.kind==='pointStar'||p.kind==='frustum'){
@@ -49,7 +60,7 @@ export const solidFacets=(p:Primitive):V3[][]|undefined=>{
       const j=(i+1)%r.length;
       return p.kind==='frustum'?[a,r[j],cap[j],cap[i]]:[a,r[j],[0,0,h]];
     });
-    return [[...r].reverse(),...sides,...(p.kind==='frustum'?[cap]:[])];
+    return fitXY([[...r].reverse(),...sides,...(p.kind==='frustum'?[cap]:[])],p);
   }
   if(p.kind==='crystal'){
     const lower:V3[]=[],upper:V3[]=[],faces:V3[][]=[];
@@ -62,7 +73,7 @@ export const solidFacets=(p:Primitive):V3[][]|undefined=>{
       faces.push([[0,0,h],upper[i],upper[j]],[[0,0,0],lower[j],lower[i]],
         [lower[i],lower[j],upper[i]],[upper[i],lower[j],upper[j]]);
     }
-    return p.flip?faces.map(face=>face.map(([x,y,z]):V3=>[-x,y,z]).reverse()):faces;
+    return fitXY(p.flip?faces.map(face=>face.map(([x,y,z]):V3=>[-x,y,z]).reverse()):faces,p);
   }
 };
 export const frontKinds=['roundRoof','quarter','trapezoid'];

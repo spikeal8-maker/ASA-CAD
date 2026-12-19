@@ -1,3 +1,4 @@
+import { support } from './PlaneContact';
 import { useRef, useState, type PointerEvent } from 'react';
 import { objectsOf, type Block, type Item, type Join } from '../../contracts/objects';
 import { rigid, regenerate, replaceSource } from './spatialItems';
@@ -170,13 +171,9 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
         change(chosen.map(c=>transform(c,{z:-extent(c,exact).z[0]})),'На плоскости XY');return;
       }
       const n=plane.axes[2];
+      const meshes=new Map([...props.model?.meshes??[],...props.model?.objectTools??[]].map(m=>[m.meshId,m]));
       const moved=chosen.map(item=>{
-        let min=Infinity;
-        for(const mesh of [...props.model?.meshes??[],...props.model?.objectTools??[]]){
-          if(colors?.get(mesh.meshId)?.root!==item.id)continue;
-          const p=mesh.positions;
-          for(let k=0;k<p.length;k+=3)min=Math.min(min,n[0]*p[k]+n[1]*p[k+1]+n[2]*p[k+2]);
-        }
+        const min=support(item,n,meshes);
         if(!Number.isFinite(min))return item;
         const [x,y,z]=times(n,dot(n,plane.origin)-min);
         return transform(item,{x,y,z});
