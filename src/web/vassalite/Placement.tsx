@@ -1,3 +1,4 @@
+import {bendPreview} from './WrappedMesh';
 import {pendingShapes} from './PendingShapes';
 import type { Draft } from './Inspector';
 import { tableView } from './TableView';
@@ -19,6 +20,11 @@ type Location = { x: number; y: number };
 
 /** Transient cursor mesh only. The committed geometry comes from the shared runtime. */
 export function previewShape(T: Three, p: Primitive):import('three').BufferGeometry {
+  if(p.deform){
+    const [u,v,w]=p.deform.map(axis=>new T.Vector3(...axis));
+    return previewShape(T,{...p,deform:undefined,angle:0})
+      .applyMatrix4(new T.Matrix4().makeBasis(u,v,w)).rotateZ(p.angle*Math.PI/180);
+  }
   if(p.independent)return previewShape(T,{...p,independent:undefined,angle:0})
     .scale(...axialScale(p)).rotateZ(p.angle*Math.PI/180);
   const r = p.width / 2;
@@ -36,7 +42,8 @@ export function previewShape(T: Three, p: Primitive):import('three').BufferGeome
       for(const hole of g.holes)shape.holes.push(new T.Path(hole.map(xy)));
       return shape;
     });
-    return new T.ExtrudeGeometry(letters,{depth:p.height,bevelEnabled:false}).rotateZ(p.angle*Math.PI/180);
+    const mesh=new T.ExtrudeGeometry(letters,{depth:p.height,bevelEnabled:false});
+    return (p.wrapRadius?bendPreview(T,mesh,p):mesh).rotateZ(p.angle*Math.PI/180);
   }
   switch (p.kind) {
     case 'roundRoof':case 'quarter':case 'trapezoid':case 'roof':case 'wedge':case 'arch':case 'lancet':case 'parapet':{

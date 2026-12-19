@@ -1,9 +1,11 @@
 import type { Glyph } from '../../contracts/formProfiles';
-import type { XY } from '../../contracts/primitive';
+import type { Primitive, XY } from '../../contracts/primitive';
 
 // Trace the half-coverage contour of the browser font once. Save the outlines so a
 // document rebuilt by the kernel on a different device never needs the typeface.
-const cache=new Map<string,Glyph[]>();
+export type LetterStyle=NonNullable<Primitive['lettering']>;
+export const plain:LetterStyle={font:'sans',arc:0,rounding:0};
+const cache=new Map<string,{glyphs:Glyph[];aspect:number}>();
 function simplify(path:XY[]):XY[]{
   if(path.length<3)return path;
   const [x,y]=path[0],[u,v]=path[path.length-1];
@@ -24,12 +26,17 @@ function inside([x,y]:XY,path:XY[]){
   });
   return hit;
 }
-export function lettering(value:string):Glyph[]{
-  if(!value.trim()||typeof document==='undefined')return [];
-  if(cache.has(value))return cache.get(value)!;
+export function lettering(value:string){return trace(value,plain.font).glyphs;}
+export function trace(value:string,fontName:LetterStyle['font']){
+  const key=fontName+' / '+value;
+  const previous=cache.get(key);
+  if(previous)return previous;
+  const empty={glyphs:[],aspect:1};
+  if(!value.trim()||typeof document==='undefined')return empty;
   const sheet=document.createElement('canvas');
   const ctx=sheet.getContext('2d',{willReadFrequently:true})!;
-  const font='bold 92px Arial, sans-serif';
+  const family={sans:'Arial, sans-serif',serif:'Georgia, serif',mono:'Consolas, monospace'};
+  const font='bold 92px '+family[fontName];
   ctx.font=font;
   const w=sheet.width=Math.ceil(ctx.measureText(value).width+30),h=sheet.height=145;
   ctx.font=font;ctx.fillText(value,12,103);
@@ -70,11 +77,15 @@ export function lettering(value:string):Glyph[]{
     else result.push({outline:area(path)>0?path:path.reverse(),holes:[]});
   }
   const vertices=rings.flat();
+  if(!vertices.length)return empty;
+  let aspect=1;
   for(const i of [0,1]){
     const coords=vertices.map(v=>v[i]),low=Math.min(...coords),size=Math.max(...coords)-low;
+    aspect*=i===0?size:1/size;
     for(const v of vertices)v[i]=+((v[i]-low)/size-.5).toFixed(6);
   }
   if(cache.size>60)cache.clear();
-  cache.set(value,result);
-  return result;
+  const line={glyphs:result,aspect};
+  cache.set(key,line);
+  return line;
 }

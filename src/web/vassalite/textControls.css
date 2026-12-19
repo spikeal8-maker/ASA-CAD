@@ -1,0 +1,39 @@
+.a3-editor .a3-text{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:5px;padding:6px;background:#fff;border-top:1px solid #e1e8ef
+}
+.a3-editor .a3-text label{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+  color:#344b5e;gap:6px;font-size:12px;line-height:1.3;margin:0;min-width:0
+}
+.a3-editor .a3-text label:not(:first-child),.a3-text:not(:has(button)) label:first-child,.a3-text small{grid-column:1/-1}
+.a3-editor .a3-text label:has(output){grid-template-columns:70px minmax(34px,1fr) 37px;gap:4px}
+.a3-editor .a3-text :is(input,select){
+  width:100%;min-width:0;box-sizing:border-box;min-height:0;height:27px;padding:2px 5px;
+  font:13px "Segoe UI",sans-serif;border:1px solid #c1cfdb;border-radius:4px;color:#15334d;background:white
+}
+.a3-editor .a3-text input[type=range]{height:21px;accent-color:#097eaf;border:0;padding:0;margin:0;touch-action:pan-y}
+.a3-editor .a3-text button{display:grid;place-items:center;min-height:28px;width:29px;background:#e1f3fc;color:#066797;border-radius:4px}
+.a3-text output{font-variant-numeric:tabular-nums;text-align:right}
+.a3-text small{color:#a83532}
+@media(max-width:800px),(max-height:590px){
+ .a3-editor .a3-text{gap:3px;padding:4px}
+ .a3-editor .a3-text input:not([type=range]){height:30px;font-size:16px}
+ .a3-editor .a3-text label{font-size:11px}
+ .a3-editor .a3-text label:has(output){grid-template-columns:auto minmax(28px,1fr) 31px}
+ .a3-editor .a3-stage .a3-info:has(.a3-text){width:min(201px,56%);top:6px;bottom:auto;max-height:calc(100% - var(--field-gap) - 10px)}
+ .a3-editor .a3-info:has(.a3-text:focus-within){z-index:4}
+}
+.a3-editor .a3-wrap-row{grid-column:1/-1;display:flex;align-items:center;gap:5px;min-width:0}
+.a3-editor .a3-text .a3-wrap-row button[aria-label="Нанести на цилиндр"]{
+ display:flex;width:auto;padding:2px 5px;gap:3px;font:600 12px "Segoe UI";white-space:nowrap;color:#035993;background:#e1f3fc}
+.a3-editor .a3-text .a3-wrap-row label{min-width:0;flex:1;gap:2px;font-size:11px}
+.a3-editor .a3-text .a3-wrap-row input[type=number]{padding:0;font-size:12px;text-align:center}
+.a3-editor .a3-wrap-row button:last-child{font-size:18px;width:20px}
+.a3-editor:has(.a3-wrap) :is(.a3-info,.a3-objects){display:none}
+.a3-editor .a3-stage:has(.a3-wrap) canvas{cursor:crosshair}
+.a3-editor .a3-stage .a3-wrap{max-width:calc(100% - 16px);white-space:normal;text-align:center}
+@media(max-width:620px){
+ .a3-editor .a3-wrap-row svg{display:none}
+ .a3-editor .a3-stage .a3-wrap{max-width:calc(100% - 76px);left:auto;right:8px;transform:none;min-width:min(225px,72%)}
+}

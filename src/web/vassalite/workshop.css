@@ -16,8 +16,10 @@
 .a3-editor.a3-editor .part-editor-select{border-radius:20px;color:#1068b4;border:1px solid #819ecb;padding-inline:9px}
 .a3-editor.a3-editor .a3-actions{height:100%;gap:2px;background:#f0f1f4;box-shadow:none;padding:0 7px}
 .a3-editor.a3-editor .a3-actions button{width:32px;min-height:30px;padding:4px;border-radius:4px;font-weight:500}
-.a3-editor .a3-actions button svg,.a3-stage nav>button svg{width:23px;height:23px;stroke-width:1.55;stroke:#253c54;fill:#a7d1ef}
-.a3-actions button:disabled svg{opacity:.62}
+.a3-editor .a3-actions button svg,.a3-stage nav>button svg{width:23px;height:23px;stroke-width:1.55;stroke:#253c54;fill:none}
+.a3-editor .a3-actions button:disabled{opacity:.24}
+.a3-editor .a3-actions button:disabled svg{filter:grayscale(.35)}
+.a3-editor .a3-actions button:enabled:hover{background:#e0e9f2}
 .a3-editor .a3-actions [aria-label=Копировать]{order:-8}
 .a3-editor .a3-actions [aria-label=Вставить]{order:-7}
 .a3-editor .a3-actions [aria-label=Дублировать]{order:-6}
@@ -41,10 +43,6 @@
 .a3-cube button span{position:absolute;pointer-events:none;inset:0;display:grid;place-items:center}
 .a3-cube button i{height:100%;border-radius:2px}
 .a3-cube button i:hover{background:#36a4f099}
-.a3-editor.a3-editor .a3-snap,.a3-editor.a3-editor .a3-config,.a3-editor.a3-editor .a3-flat{position:absolute;right:12px;bottom:8px;background:#ffffffdb;font-size:12px;border:0;min-height:23px;box-shadow:none;color:#495a6a}
-.a3-editor .a3-snap select{border:1px solid #d8dce1;padding:3px 7px;min-width:98px;border-radius:2px}
-.a3-editor.a3-editor .a3-config{bottom:33px;border:1px solid #e5e6e9;padding:3px 13px;min-width:121px}
-.a3-editor.a3-editor .a3-flat{bottom:36px;right:150px;color:#a64b0f}
 .a3-editor .a3-mat{position:absolute;right:12px;bottom:68px;padding:16px;background:white;box-shadow:0 6px 28px #15294325;border:1px solid #d2dae1;border-radius:8px;display:grid;gap:10px;z-index:8;width:min(280px,95%);max-height:80%;overflow:auto}
 .a3-mat div,.a3-mat label{display:flex;justify-content:space-between;gap:6px;align-items:center}
 .a3-mat input,.a3-mat select{width:87px;height:31px;padding:5px}
@@ -77,24 +75,19 @@
  .a3-editor .a3-cube{transform:scale(.62);margin:-16px -15px -14px}
  .a3-editor .a3-stage nav>button{width:28px;height:28px;min-height:28px;padding:3px}
  .a3-editor .a3-stage nav>button svg{width:17px;height:17px}
- .a3-editor .a3-stage .a3-snap,.a3-editor .a3-stage .a3-config,.a3-editor .a3-stage .a3-flat{font-size:11px;right:7px;bottom:6px}
- .a3-editor .a3-stage .a3-config{bottom:34px}
- .a3-editor .a3-stage .a3-flat{bottom:34px;right:135px}
  .a3-editor .a3-feedback{bottom:auto;top:81px;left:80px;max-width:67%}
  .a3-editor .a3-notes{top:10%}
- .a3-editor .a3-snap select{min-width:60px}
 }
 @media(max-height:440px){.a3-editor .a3-stage nav{flex-direction:row;align-items:center}.a3-editor .a3-cube{margin-right:-6px}}
 
 .a3-editor.a3-editor .a3-cube button i{background:transparent;border:0;width:100%;height:100%;display:block}
 .a3-editor.a3-editor .a3-cube button i:hover{background:#68c5f786}
-.a3-editor.a3-editor .a3-actions button:is([aria-label="Удалить объекты"],[aria-label="Список объектов"],[aria-label="Приблизить"]) svg{fill:none}
 .a3-editor .a3-cube button span{font-stretch:condensed;letter-spacing:-.35px}
 .asa-editor-root[data-mode=vassalite]~.ui-scale-status,body:has(.a3-editor) .ui-scale-status{display:none}
 body:has(.a3-editor) .mobile-ui-settings-launcher{width:30px;min-height:30px;height:30px;font-size:15px;right:7px;bottom:6px}
 .a3-editor.a3-editor .a3-inspector header{background:#f6f8fa}
 .a3-editor .a3-kind button{border-color:transparent;font-weight:500;font-size:12px}
-.a3-editor .a3-kind button i{width:37px;height:37px;border-radius:50%}
+.a3-editor .a3-kind button i{width:25px;height:25px;border-radius:50%}
 .a3-editor .a3-kind button[aria-pressed=true] i{outline:2px solid #6aa7de;outline-offset:3px}
 .a3-editor .a3-kind button[aria-pressed=true]{background:white;border-color:transparent}
 .a3-editor .a3-inspector input{border-color:#d7dfe6}
@@ -118,7 +111,6 @@ body:has(.a3-editor) .mobile-ui-settings-launcher{display:none}
  .a3-editor:has(.a3-inspector) .a3-actions .a3-collapse{display:none}
 }
 @media(max-width:800px){
-  .a3-snap span{font-size:0}.a3-snap span:after{content:'Шаг привязки';font-size:11px}
 }
 
 @media(min-width:801px) and (min-height:721px){

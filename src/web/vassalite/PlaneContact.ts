@@ -1,7 +1,7 @@
 import { axialScale } from '../../contracts/primitive';
 import type { Item } from '../../contracts/objects';
 import type { CadRenderMesh } from '../../contracts/render';
-import { dot, orientation, project, type V3 } from '../../contracts/spatial';
+import { compose, dot, orientation, project, type V3 } from '../../contracts/spatial';
 
 /** Minimum signed coordinate on the normal. Axis-aligned planes can use exact
  * kernel bounds even for cuts. Avoid tessellation error on curved primitives. */
@@ -15,7 +15,7 @@ export function support(item:Item,n:V3,meshes:Map<string,CadRenderMesh>):number{
   }
   if(!item.children){
     const p=item.shape;
-    const [x,u,v]=project(orientation(p),n);
+    const [x,u,v]=project(p.deform?compose(orientation(p),p.deform):orientation(p),n);
     const [,sy,sz]=p.independent?axialScale(p):[1,1,1];
     const y=u*sy,z=v*sz,norm=Math.hypot(x,y,z);
     const base=dot(n,[p.x,p.y,item.z]),r=p.width/2,d=Math.hypot(x,y);

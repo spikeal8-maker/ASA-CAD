@@ -1,5 +1,5 @@
 import { solidKinds,specialPolygon,validateText,type Glyph } from './formProfiles';
-import { frameOK, type Basis } from './spatial';
+import { cross, dot, frameOK, vectorOK, type Basis } from './spatial';
 /** Input to the primitive tool. Only its resolved sketch and feature are persisted. */
 export const primitiveKinds = ['box', 'cylinder', 'sphere', 'cone', 'hexagon', 'star', 'triangle',
   'tube', 'heart', 'torus', 'dome', 'cross', 'octagon'] as const;
@@ -17,11 +17,16 @@ export interface Primitive {
   wall: number;
   flip?: boolean;
   basis?: Basis;
+  /** Affine stretch in local coordinates, before rigid rotation. */
+  deform?: Basis;
   /** Round bodies in object documents may have independent X, Y and Z extents. */
   independent?: true;
   /** Rise of an affinely resized arch as a fraction of its height. */
   archRatio?: number;
   text?:string;
+  /** Cylinder radius at the text baseline, in mm. */
+  wrapRadius?:number;
+  lettering?:{font:'sans'|'serif'|'mono';rounding:number;arc:number};
   outlines?:Glyph[];
 }
 export const asymmetric=(kind:PrimitiveKind)=>['wedge','quarter','text','crystal'].includes(kind);
@@ -49,6 +54,9 @@ export function checkPrimitive(p: Primitive, free = false) {
     || ![p.x, p.y, p.angle].every(n => Number.isFinite(n) && Math.abs(n) <= 100000))
     throw Error('Проверьте размеры и координаты фигуры');
   if(p.independent!==undefined&&(!free||p.independent!==true||!round(p.kind)))throw Error('Недопустимые осевые размеры');
+  const d=p.deform;
+  if(d!==undefined&&(!free||!Array.isArray(d)||d.length!==3||!d.every(vectorOK)||
+    dot(d[0],cross(d[1],d[2]))<=1e-12))throw Error('Проверьте растяжение фигуры');
   validateText(p);
   if(p.basis!==undefined&&(!free||!frameOK(p.basis)))throw Error('Недопустимая ориентация фигуры');
   if(p.flip!==undefined && (typeof p.flip!=='boolean'||!asymmetric(p.kind)))throw Error('Проверьте отражение фигуры');

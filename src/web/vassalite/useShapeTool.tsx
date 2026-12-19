@@ -1,3 +1,4 @@
+import {useWrapText} from './WrapText';
 import { useDirectDrop } from './useDirectDrop';
 import {useTileDrag} from './useTileDrag';
 import { useSurface } from './Surface';
@@ -37,9 +38,12 @@ export function useShapeTool(props:ShapeProps) {
   },[free,field.plane,field.selecting]);
   const direct=useDirectDrop(props,tool,objects,step,surface.plane,modify);
   const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane,tool.float);
-  const live=draft;
+  const [inline,previewText]=useState<Draft>();
+  const live=draft??(inline?.edit===objects.one?.id?inline:undefined);
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
   const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane,free);
+  const wrap=useWrapText(objects,tool.view,props,previewText,
+    free&&!draft&&!direct.armed&&!ruler.active&&!surface.selecting&&!objects.field);
   const grid=surface.mat.visible;
   const toggle=(visible:boolean)=>surface.save({...surface.mat,visible});
   const body = doc.bodies[0]?.id;
@@ -146,7 +150,7 @@ export function useShapeTool(props:ShapeProps) {
     ruler.stop();
     modify({value:item.shape,color:item.color,z:item.z,edit:item.id,name:item.name,source:JSON.stringify(root)});
   }
-  return { ...drag,direct,surface,objects,scene,free,edit,draft, modify, choose, selected:direct.armed?.name??selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
+  return { ...drag,direct,surface,objects,wrap,scene,free,edit,draft,previewText,modify, choose, selected:direct.armed?.name??selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
     ruler, frame:tool.frame,cube: tool.cube, grips: tool.grips, attach: tool.attach, place, duplicate, canRepeat: !!previous,
     submit: () => { if (draft) void run(()=>commit(draft)); } };
 }

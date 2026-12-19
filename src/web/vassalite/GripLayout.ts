@@ -6,7 +6,7 @@ import {type Pixel,type MapPoint,axisIndex} from './GripMotion';
 const distance=(a:Pixel,b:Pixel)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const limit=(v:number,n:number)=>Math.max(17,Math.min(v,n-17));
 
-/** The eight vertices use the very same model transform as the preview mesh.
+/** Project the current workplane box. A turn supplies new bounds in these axes.
  * Reduce the hit regions at a distance instead of inflating the footprint. */
 export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing,width:number,height:number,active:number){
   const xy=(v:V3)=>map(pose(v));
@@ -17,9 +17,6 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   const actualTop=points[6];
   const [outline,line]=Array.from(el.querySelectorAll('polyline'));
   outline.setAttribute('points',[...base,base[0]].join(' '));
-  const box=el.querySelector<SVGPathElement>('.a3-volume')!;
-  box.setAttribute('d','M'+crown.join('L')+'Z'+base.map((p,i)=>'M'+p+'L'+crown[i]).join(''));
-  box.style.display=(active>=8&&active<=10)||Math.abs(s.axes[2][2])<.9999?'':'none';
   const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
   const left=Math.min(...xs),right=Math.max(...xs),high=Math.min(...ys),low=Math.max(...ys);
   const short=Math.min(width,height)<600;
@@ -30,18 +27,21 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   const collision=[anchor,...base,points[4],points[5],points[11],points[12]].some(p=>distance(p,actualTop)<(dense?13:20));
   // Only an occluded height grip gets a leader, never move a dimension endpoint.
   if(collision)points[6]=[actualTop[0],high-18];
-  const lift=points[7]=[limit(actualTop[0],width),limit(Math.min(high,points[6][1])-reach,height)];
+  const top=Math.min(high,points[6][1]);
+  const lift=points[7]=[limit(actualTop[0],width),limit(top-reach*2-4,height)];
   line.setAttribute('points',[lift,points[6],actualTop].join(' '));
-  // The vertical rings start above the two upper shoulders. Keep the lift
-  // distinct and put the horizontal ring on the near edge of the footprint.
-  const rise=limit(high-reach,height);
-  points[8]=[limit(lift[0]+reach+7,width),rise];
-  points[9]=[limit(lift[0]-reach-7,width),rise];
-  if(distance(points[8],lift)<reach)points[8]=[limit(right+reach,width),limit(front[1],height)];
-  if(distance(points[9],lift)<reach)points[9]=[limit(left-reach,width),limit(front[1],height)];
+  // Fixed screen positions while hovering a size grip. Keep the upper arc
+  // and the lift vertically separated and put the second arc to one side.
+  const rise=limit(top-reach,height);
+  const room=left>reach+16;
+  points[8]=[limit(room?left+4:right-4,width),rise];
+  if(Math.abs(points[8][0]-lift[0])<reach+5)points[8][0]=limit(lift[0]+(room?-1:1)*(reach+6),width);
+  points[9]=[lift[0],rise];
+  if(distance(points[9],lift)<reach)points[9]=[limit(lift[0]+reach+6,width),rise];
+  if(distance(points[8],points[9])<reach)points[8]=[limit(left-reach,width),limit(front[1],height)];
   points[10]=[limit(anchor[0],width),limit(low+reach+4,height)];
-  if(active>=0&&active<7&&distance(points[10],anchor)<reach+42)
-    points[10]=[limit(left-reach,width),limit(low+reach,height)];
+  if(distance(points[10],anchor)<reach+44)
+    points[10]=[limit(left-reach,width),limit(anchor[1],height)];
   const topRight=right+reach>=width-Math.min(277,width*.5)&&Math.min(rise,front[1])<Math.min(325,height*.48);
   el.toggleAttribute('data-clear-top',topRight);
   el.toggleAttribute('data-outside',left>width||right<0||high>height||low<0);
