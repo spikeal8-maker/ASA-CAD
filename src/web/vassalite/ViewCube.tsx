@@ -7,6 +7,7 @@ import './cube.css';
 type Orbit = { target: Vector3; update(): unknown };
 export function createCube() {
   let node: HTMLDivElement | null = null;
+  let focus:((s:import('./Stretch').Sizing)=>void)|undefined;
   let aim:((v:number[])=>void)|undefined;
   let projection:((on:boolean)=>void)|undefined;
   let ortho=false;
@@ -16,6 +17,7 @@ export function createCube() {
   return {
     ref(el: HTMLDivElement | null) { node=el; },
     drag(dx: number,dy: number) { rotate?.(dx,dy); },
+    focus(s:import('./Stretch').Sizing){focus?.(s);},
     aim(v:number[]){aim?.(v);},
     ortho(){return ortho;},
     toggle(){ortho=!ortho;projection?.(ortho);},
@@ -31,6 +33,14 @@ export function createCube() {
         if(saved?.actualProjection==='orthographic')cam.restoreScale(saved,cam.position.distanceTo(controls.target));
         controls.update();render();
       }
+      focus=s=>{
+        const radius=Math.hypot(...s.size)*.54;
+        const distance=radius/Math.sin(Math.atan(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect)));
+        const offset=camera.position.clone().sub(controls.target).setLength(distance);
+        controls.target.set(...s.center);
+        camera.position.copy(controls.target).add(offset);
+        cam.fitScale(distance);controls.update();render();
+      };
       aim=([x,y,z])=>{
         const r=camera.position.distanceTo(controls.target);
         camera.position.set(x,y,z).setLength(r).add(controls.target);
@@ -50,7 +60,7 @@ export function createCube() {
         controls.update();
       };
     },
-    unbind() { saved=capture?.();capture=undefined;rotate=null;aim=projection=undefined; },
+    unbind() { saved=capture?.();capture=undefined;rotate=null;focus=undefined;aim=projection=undefined; },
     sync(camera: PerspectiveCamera) {
       if (!node) return;
       const m=camera.matrixWorldInverse.elements;

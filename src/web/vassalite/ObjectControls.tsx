@@ -1,7 +1,8 @@
 import type { Block } from '../../contracts/objects';
 import { GroupMembers } from './GroupMembers';
 import { pivot } from './arrange';
-import { useEffect,useState } from 'react';
+import {useFieldKeys} from './useFieldKeys';
+import { useState } from 'react';
 import { ToolIcon, type Icon } from './ToolIcon';
 import { Swatches } from './Inspector';
 import { TransformPanel } from './TransformPanel';
@@ -13,23 +14,7 @@ interface Props {o:Objects; busy:boolean;edit(member?:Block):void}
 export function ObjectBar({o,busy,edit}:Props){
   const many=o.chosen.length>1&&o.allowed;
   const combine=()=>o.group('union');
-  useEffect(()=>{
-    function handle(e:KeyboardEvent){
-      if(busy||e.defaultPrevented||e.isComposing||e.altKey||document.querySelector('dialog[open]')||
-        (e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable]')))return;
-      const ctrl=e.ctrlKey||e.metaKey;
-      const actions:Record<string,()=>void>=ctrl?{
-        KeyC:o.copyTo,KeyV:o.paste,KeyA:o.selectAll,KeyD:()=>o.copy(),KeyG:e.shiftKey?o.ungroup:combine,KeyB:()=>o.group('group'),KeyI:()=>o.group('common')
-      }:{Escape:()=>o.pick(),Delete:o.remove,Backspace:o.remove,KeyD:o.drop,KeyH:o.hide,
-        ArrowUp:()=>o.move({y:1}),ArrowDown:()=>o.move({y:-1}),ArrowLeft:()=>o.move({x:-1}),ArrowRight:()=>o.move({x:1})};
-      if(actions[e.code]){
-        e.preventDefault();
-        if(!e.repeat)actions[e.code]();
-      }
-    }
-    window.addEventListener('keydown',handle);
-    return ()=>window.removeEventListener('keydown',handle);
-  });
+  useFieldKeys(o,busy);
   function button(icon:Icon,label:string,action:()=>void,allow=true,pressed?:boolean){
     return <button aria-label={label} title={label} aria-pressed={pressed} disabled={busy||!allow}
       data-command-id="feature.objects" onClick={action}><ToolIcon name={icon}/></button>;
@@ -40,14 +25,17 @@ export function ObjectBar({o,busy,edit}:Props){
     {button('edit','Изменить фигуру',()=>edit(),!!o.one&&o.allowed)}
     {button('copy','Копировать',o.copyTo,!!o.chosen.length)}
     {button('paste','Вставить',o.paste,o.clipboard)}
-    {button('duplicate','Дублировать',()=>o.copy(),o.allowed)}
+    {button('duplicate','Дублировать',o.duplicate,o.allowed)}
     {button('trash','Удалить объекты',o.remove,o.allowed)}
     <hr/>
+    {button('reveal','Показать скрытые формы',o.reveal,o.items.some(c=>c.hidden))}
     {button('group','Сгруппировать',()=>o.group('group'),many)}
     {button('union','Слияние',combine,many)}
     {button('common','Пересечение',()=>o.group('common'),many)}
     {button('apart','Разгруппировать',o.ungroup,!!o.one?.children&&o.allowed)}
-    {button('align','Выровнять',()=>{o.open(true);o.tab('align');},many)}
+    {button('align','Выровнять',()=>o.guides('field-align'),many,o.field&&o.page==='field-align')}
+    {button('mirror','Отразить',()=>o.guides('field-mirror'),o.allowed,o.field&&o.page==='field-mirror')}
+    {button('magnet','Магнит',()=>o.guides('cruise'),o.allowed&&o.items.some(c=>!c.hidden&&!o.chosen.includes(c)),o.field&&o.page==='cruise')}
     {button('array','Создать массив',()=>{o.open(true);o.tab('array');},o.allowed)}
     {button('down','Опустить на плоскость',o.drop,o.allowed)}
   </>;

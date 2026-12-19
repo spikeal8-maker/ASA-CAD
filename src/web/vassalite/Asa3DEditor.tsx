@@ -131,6 +131,9 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       {o.active && <ObjectBar o={o} busy={busy||!!tool.draft||!!tool.direct.armed} edit={tool.edit}/>}
       {!o.active&&<button disabled={busy || !tool.canRepeat} title="Повторить последнюю фигуру" aria-label="Повторить последнюю фигуру"
         onClick={tool.duplicate}><ToolIcon name="duplicate"/></button>}
+      {o.active&&<button aria-label="Измерить расстояние" title="Измерить расстояние" disabled={busy||!!tool.draft}
+        aria-pressed={tool.ruler.active} onClick={()=>{tool.direct.cancel();tool.surface.pick(false);o.tab('move');o.open(false);tool.ruler.toggle();}}>
+        <ToolIcon name="tape"/></button>}
       <button title="Показать сетку" aria-label="Показать сетку" aria-pressed={tool.grid}
         onClick={()=>tool.toggle(!tool.grid)}><ToolIcon name="grid"/></button>
       {!o.active && doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"

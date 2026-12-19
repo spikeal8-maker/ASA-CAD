@@ -40,9 +40,10 @@ export function createRuler() {
   };
 }
 export function useRuler(guide:ReturnType<typeof createRuler>,
-  pick:(x:number,y:number,step:number)=>Point|null|undefined, step:number, plane:Frame) {
+  pick:(x:number,y:number,step:number)=>Point|null|undefined, step:number, plane:Frame,free:boolean) {
+  const [datum,pin]=useState<Frame>();
   const [points,update] = useState<Point[] | null>(null);
-  const set = (p:Point[]|null)=>{update(p);guide.change(p??[]);};
+  const set = (p:Point[]|null)=>{pin(undefined);update(p);guide.change(p??[]);};
   const [a,b] = points??[];
   function measure(e:PointerEvent) {
     if (!points || !e.isPrimary || e.button!==0 || !(e.target instanceof HTMLCanvasElement)) return;
@@ -50,12 +51,16 @@ export function useRuler(guide:ReturnType<typeof createRuler>,
     const hit = pick(e.clientX,e.clientY,step);
     if (hit) set(!a||b?[{...hit,plane}]:[a,{...hit,plane}]);
   }
-  const overlay=points && <>
+  const overlay=(points||datum) && <>
     <svg className="a3-distance" ref={guide.ref} aria-hidden="true"><line/><circle r="5"/><circle r="5"/></svg>
-    <button type="button" className="a3-reading" aria-label="Закрыть линейку" onClick={()=>set(null)}>
+    {points&&<button type="button" className="a3-reading" aria-label="Закрыть линейку" onClick={()=>set(null)}>
       {b?distance(a,b):a?'Укажите вторую точку':'Укажите первую точку на сетке'}
       <ToolIcon name="close"/>
-    </button>
+    </button>}
+    {free&&points&&a&&!b&&<button className="a3-zero" onClick={()=>{
+      const p=a.plane??floor;
+      pin({origin:world(p,[a.x,a.y,0]),axes:p.axes});update(null);
+    }}>Установить ноль здесь</button>}
   </>;
-  return {overlay,active:!!points, measure, stop:()=>set(null), toggle:()=>set(points?null:[])};
+  return {overlay,datum,clear:()=>set(null),active:!!points,measure,stop:()=>{if(points)set(null);}, toggle:()=>set(points?null:[])};
 }

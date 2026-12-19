@@ -52,6 +52,7 @@ export function TransformPanel({o}:{o:Objects}){
       <div className="a3-row">
         <button type="button" onClick={()=>o.resize(1,'x')}>Отразить X</button>
         <button type="button" onClick={()=>o.resize(1,'y')}>Отразить Y</button>
+        <button type="button" onClick={()=>o.resize(1,'z')}>Отразить Z</button>
       </div>
       <form className="a3-row" onSubmit={e=>{e.preventDefault();o.resize(Number(scale)/100);setScale('100');}}>
         <input type="number" min=".1" max="10000" step="any" required aria-label="Масштаб, %"

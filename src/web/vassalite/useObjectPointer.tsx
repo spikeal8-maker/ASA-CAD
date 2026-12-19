@@ -5,17 +5,17 @@ import type { createPlacement } from './Placement';
 
 type View=ReturnType<typeof createPlacement>['view'];
 type Gesture={
-  id:number; x:number; y:number; ids:string[]; add:boolean; hit:ReturnType<View['select']>;
+  id:number; x:number; y:number; ids:string[]; add:boolean; duplicate:boolean; hit:ReturnType<View['select']>;
   orbit:boolean; moved:boolean; delta:V3;
 };
 
 export function useObjectPointer(view:View,items:Item[],keys:string[],multi:boolean,step:number,plane:Frame,
-  enabled:boolean,select:(ids:string[])=>void,move:(ids:string[],delta:V3)=>void){
+  enabled:boolean,select:(ids:string[])=>void,move:(ids:string[],delta:V3,duplicate:boolean)=>void){
   const drag=useRef<Gesture|undefined>(undefined);
   const marquee=useRef<HTMLDivElement>(null);
   function end(){
     const g=drag.current;
-    if(g?.hit&&g.moved)view.slide(g.ids,0,0);
+    if(g?.hit&&g.moved){view.slide(g.ids,0,0);if(g.duplicate)view.ghost();}
     if(marquee.current)marquee.current.hidden=true;
     drag.current=undefined;
   }
@@ -46,7 +46,7 @@ export function useObjectPointer(view:View,items:Item[],keys:string[],multi:bool
         canvas.setPointerCapture(e.pointerId);
         e.stopPropagation();
       }
-      drag.current={id:e.pointerId,x,y,ids,add,hit,orbit,moved:false,delta:[0,0,0]};
+      drag.current={id:e.pointerId,x,y,ids,add,duplicate:e.altKey,hit,orbit,moved:false,delta:[0,0,0]};
       return;
     }
     const g=drag.current;
@@ -69,7 +69,7 @@ export function useObjectPointer(view:View,items:Item[],keys:string[],multi:bool
       return;
     }
     if(!g.moved){
-      if(up){end();select(g.ids);}
+      if(up){end();select(!g.add&&g.hit?[g.hit.id]:g.ids);}
       return;
     }
     if(!g.hit){
@@ -85,6 +85,9 @@ export function useObjectPointer(view:View,items:Item[],keys:string[],multi:bool
       }
       return;
     }
+    if(g.add&&e.shiftKey&&!multi){
+      g.add=false;g.ids=keys.includes(g.hit.id)?keys:[g.hit.id];
+    }
     if(g.add||items.some(item=>g.ids.includes(item.id)&&item.locked)){
       if(up){end();select(g.ids);}
       return;
@@ -92,13 +95,17 @@ export function useObjectPointer(view:View,items:Item[],keys:string[],multi:bool
     const pos=g.hit.offset(x,y);
     if(pos){
       const snap=(v:number)=>step?Math.round(v/step)*step:v;
-      const delta=apply(plane.axes,project(plane.axes,[pos.x,pos.y,pos.z]).map(snap) as V3);
+      const local=project(plane.axes,[pos.x,pos.y,pos.z]).map(snap) as V3;
+      if(e.shiftKey)local[Math.abs(local[0])>Math.abs(local[1])?1:0]=0;
+      const delta=apply(plane.axes,local);
+      if(!up&&g.duplicate&&!g.delta.some(Boolean)&&delta.some(Boolean))
+        view.ghost(new Map(g.ids.map(id=>[id,(p:V3)=>p])));
       if(!up&&delta.some((n,i)=>n!==g.delta[i]))view.slide(g.ids,...delta);
       g.delta=delta;
     }
     if(up){
       end();
-      if(g.delta.some(n=>n))move(g.ids,g.delta);
+      if(g.delta.some(n=>n))move(g.ids,g.delta,g.duplicate);
       else select(g.ids);
     }
   }

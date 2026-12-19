@@ -38,7 +38,7 @@ export function atGrip(s:Sizing,g:V3){
 export function stretching(s:Sizing,k:number,target:V3){
   const factors=target.map((n,i)=>n/s.size[i]) as V3;
   const [x,y]=grips[k];
-  const fixed=atGrip(s,[-x,-y,0]);
+  const fixed=k===7?plus(s.base,times(s.axes[2],s.size[2]/2)):atGrip(s,[-x,-y,0]);
   function vector(v:V3){
     return apply(s.axes,project(s.axes,v).map((n,i)=>n*factors[i]) as V3);
   }
