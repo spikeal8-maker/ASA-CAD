@@ -7,10 +7,10 @@ import type { FusionProjectionCamera } from '../fusion/ProjectionCamera';
 export function tableView(args:Parameters<SceneTool>,read:()=>Mat){
   const [T,scene,camera,canvas,records,,orbit]=args;
   const cam=camera as FusionProjectionCamera;
-  const controls=orbit as typeof orbit & {zoomSpeed:number};
+  const controls=orbit as typeof orbit & {zoomSpeed:number;maxDistance:number};
   camera.fov=45;
   camera.updateProjectionMatrix();
-  let first=true;
+  const minLimit=controls.maxDistance;
   const frame=()=>{
     const {width,depth}=read();
     const h=canvas.clientHeight||1;
@@ -26,14 +26,14 @@ export function tableView(args:Parameters<SceneTool>,read:()=>Mat){
     camera.position.set(0,-d*c,d*s);
     camera.up.set(0,0,1);
     controls.target.set(0,0,0);
-    camera.far=Math.max(camera.far,4*d);
+    controls.maxDistance=Math.max(controls.maxDistance,2*d);
+    camera.far=Math.max(camera.far,2*controls.maxDistance);
     cam.fitScale(d);
     camera.lookAt(controls.target);
     controls.update();
   };
   camera.userData.workplaneView=(view:string)=>{
-    const home=view==='isometric'||(view==='fit'&&(!records.length||first));
-    first=false;
+    const home=view==='isometric'||(view==='fit'&&!records.length);
     if(home)frame();
     return home;
   };
@@ -55,11 +55,16 @@ export function tableView(args:Parameters<SceneTool>,read:()=>Mat){
     },
     apply(mat:Mat){
       const {width,depth,background:color}=mat;
+      const size=Math.max(width,depth);
+      if(previous!==width+'x'+depth){
+        controls.maxDistance=Math.max(minLimit,20*size,camera.position.distanceTo(controls.target)*2);
+        camera.far=Math.max(camera.far,2*controls.maxDistance);
+        camera.updateProjectionMatrix();
+      }
       if(previous&&previous!==width+'x'+depth)frame();
       previous=width+'x'+depth;
       scene.background=background.set(color);
       controls.zoomSpeed=mat.speed;
-      const size=Math.max(width,depth);
       sun.position.set(-size*.44,size*.32,size*2);
       const span=size*.68;
       Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:size*6});

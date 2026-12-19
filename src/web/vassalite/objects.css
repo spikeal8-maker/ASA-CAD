@@ -30,7 +30,7 @@
 .a3-members details fieldset{border-left:2px solid #bdd8ee;padding-left:5px}
 .a3-members small{display:block;font-weight:400}
 
-.a3-editor .a3-inspector.a3-objects{contain:paint;background:#f4f5f7;padding:6px;border-color:#e4e7eb;border-radius:5px}
+.a3-editor .a3-inspector.a3-objects{contain:paint;transform:translateZ(0);background:#f4f5f7fc;padding:6px;border-color:#e4e7eb;border-radius:5px}
 .a3-editor .a3-inspector.a3-objects header{padding:0 6px 0 12px;background:white;border:0;min-height:39px;position:sticky;top:-6px;z-index:2}
 .a3-quick{display:flex;margin-left:auto}
 .a3-quick button svg{width:19px;height:19px}

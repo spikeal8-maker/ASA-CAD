@@ -96,7 +96,7 @@ export function viewportMarkers(THREE: typeof import('three'), scene: import('th
 }
 
 /** Fit the mat on narrow screens, and allow more space for a single editable body. */
-export function viewportSpan(mode:CadEditorMode,span:number,count:number,width:number){
+export function viewportSpan(mode:CadEditorMode,span:number,count:number){
   if(mode!=='vassalite')return span;
-  return span*(count>1?.94:count?1.5:width<580?1.58:1.38);
+  return span*(count>1?.94:count?1.5:1.38);
 }
