@@ -1,0 +1,63 @@
+/** Input to the primitive tool. Only its resolved sketch and feature are persisted. */
+export const primitiveKinds = ['box', 'cylinder', 'sphere', 'cone', 'hexagon', 'star', 'triangle',
+  'tube', 'heart', 'torus', 'dome', 'cross', 'octagon'] as const;
+export type PrimitiveKind = typeof primitiveKinds[number];
+export interface Primitive {
+  kind: PrimitiveKind;
+  cut: boolean;
+  x: number;
+  y: number;
+  width: number;
+  length: number;
+  height: number;
+  angle: number;
+  wall: number;
+}
+export function turned(kind: PrimitiveKind) {
+  return kind === 'sphere' || kind === 'cone' || kind === 'dome' || kind === 'torus';
+}
+export function round(kind: PrimitiveKind) {
+  return turned(kind) || kind === 'cylinder' || kind === 'tube';
+}
+export function heightOf(p: Primitive) {
+  if (p.kind === 'torus') return p.wall;
+  if (p.kind === 'sphere') return p.width;
+  return p.kind === 'dome' ? p.width / 2 : p.height;
+}
+export function checkPrimitive(p: Primitive) {
+  if (!primitiveKinds.includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
+  if (![p.width, p.length, p.height, p.wall].every(n => Number.isFinite(n) && n >= .01 && n <= 100000)
+    || ![p.x, p.y, p.angle].every(n => Number.isFinite(n) && Math.abs(n) <= 100000))
+    throw Error('Проверьте размеры и координаты фигуры');
+  if (turned(p.kind) && p.y !== 0) throw Error('Ось вращения должна лежать на плоскости XZ');
+  if ((p.kind === 'tube' || p.kind === 'torus') && p.wall * 2 >= p.width)
+    throw Error('Толщина должна быть меньше половины диаметра');
+}
+
+export type XY = [number, number];
+/** Local XY vertices shared by the live outline and the sketch command. */
+export function polygon(p: Primitive): XY[] {
+  const { kind } = p;
+  let points: XY[];
+  if (kind === 'box') points = [[-1,-1],[1,-1],[1,1],[-1,1]];
+  else if (kind === 'cross') points = [[-1,-.33],[-.33,-.33],[-.33,-1],[.33,-1],[.33,-.33],[1,-.33],
+    [1,.33],[.33,.33],[.33,1],[-.33,1],[-.33,.33],[-1,.33]];
+  else {
+    const count = kind === 'triangle' ? 3 : kind === 'hexagon' ? 6 : kind === 'octagon' ? 8 : kind === 'star' ? 10 : 40;
+    points = Array.from({ length: count }, (_, i) => {
+      const t = i * Math.PI * 2 / count;
+      if (kind === 'heart') return [-16 * Math.sin(t) ** 3,
+        13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)];
+      const r = kind === 'star' && i % 2 ? .46 : 1;
+      return [-Math.sin(t) * r, Math.cos(t) * r];
+    });
+  }
+  const scale = (index: number, size: number) => {
+    const values = points.map(point => point[index]);
+    const min = Math.min(...values), max = Math.max(...values);
+    return (v: number) => ((v - min) / (max - min) - .5) * size;
+  };
+  const sx = scale(0, p.width), sy = scale(1, p.length);
+  const s = Math.sin(p.angle * Math.PI / 180), c = Math.cos(p.angle * Math.PI / 180);
+  return points.map(([x, y]) => [sx(x) * c - sy(y) * s, sx(x) * s + sy(y) * c]);
+}

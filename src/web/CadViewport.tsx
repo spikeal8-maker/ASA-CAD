@@ -2,12 +2,11 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CadPlaneName } from '../contracts/commands';
 import type { CadRenderModel, CadViewportPick } from '../contracts/render';
 import type { CadBodyId } from '../contracts/ids';
-import { VIEWPORT_VISUAL_TOKENS } from './viewportTokens';
 import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
-import { applyViewportCameraPose, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { viewportMarkers, type SceneTool, applyViewportCameraPose, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -48,6 +47,7 @@ export interface CadViewportProps {
   selectedBodyId?: CadBodyId | null;
   onBodySelect?: (bodyId: CadBodyId | null) => void;
   /** Document origin planes; when given, the scene exists without any B-Rep. */
+  sceneTool?: SceneTool;
   referencePlanes?: readonly CadPlaneName[] | null;
   selectedPlane?: CadPlaneName | null;
   onPlaneSelect?: (plane: CadPlaneName) => void;
@@ -70,6 +70,7 @@ export function CadViewport({
   viewCommand,
   selectedBodyId = null,
   onBodySelect,
+  sceneTool,
   referencePlanes = null,
   selectedPlane = null,
   onPlaneSelect,
@@ -207,27 +208,7 @@ export function CadViewport({
         raycaster.params.Line.threshold = Math.max(diagonal * 0.012, 0.25);
         const pointer = new THREE.Vector2();
 
-        const hoverMarker = new THREE.Mesh(
-          new THREE.SphereGeometry(Math.max(diagonal * 0.007, 0.28), 14, 8),
-          new THREE.MeshBasicMaterial({
-            color: VIEWPORT_VISUAL_TOKENS.markerPreselection,
-            depthTest: false,
-          }),
-        );
-        hoverMarker.visible = false;
-        hoverMarker.renderOrder = 19;
-        scene.add(hoverMarker);
-
-        const selectedMarker = new THREE.Mesh(
-          new THREE.SphereGeometry(Math.max(diagonal * 0.009, 0.35), 16, 10),
-          new THREE.MeshBasicMaterial({
-            color: VIEWPORT_VISUAL_TOKENS.markerSelection,
-            depthTest: false,
-          }),
-        );
-        selectedMarker.visible = false;
-        selectedMarker.renderOrder = 20;
-        scene.add(selectedMarker);
+        const { hoverMarker, selectedMarker } = viewportMarkers(THREE, scene, diagonal);
 
         const selection = new ViewportSelectionController(
           selectionModeRef.current,
@@ -251,6 +232,7 @@ export function CadViewport({
             project(size.x, size.y);
           }
         };
+        const detachTool = sceneTool?.(THREE, scene, camera, renderer.domElement, meshRecords, render);
         const onCameraChange = () => {
           viewChangeCount += 1;
           lighting.sync(camera, controls.target);
@@ -273,7 +255,7 @@ export function CadViewport({
 
         const cameraController = new ViewportCameraController({
           center: [center.x, center.y, center.z],
-          diagonal: mode === 'vassalite' ? diagonal * (meshes.length ? 1.16 : 1.95) : diagonal,
+          diagonal: mode === 'vassalite' ? diagonal * (meshes.length ? 1.5 : 1.38) : diagonal,
           readState: () => ({
             position: [camera.position.x, camera.position.y, camera.position.z],
             target: [controls.target.x, controls.target.y, controls.target.z],
@@ -618,6 +600,7 @@ export function CadViewport({
           (hoverMarker.material as InstanceType<typeof THREE.MeshBasicMaterial>).dispose();
           selectedMarker.geometry.dispose();
           (selectedMarker.material as InstanceType<typeof THREE.MeshBasicMaterial>).dispose();
+          detachTool?.();
           meshLayer.dispose();
           referenceLayer?.dispose();
           disposeViewport(renderer);
@@ -631,7 +614,7 @@ export function CadViewport({
       disposed = true;
       cleanup();
     };
-  }, [model, referenceKey, mode, sketchPlane]);
+  }, [model, referenceKey, mode, sketchPlane, sceneTool]);
 
   const bounds = model
     ? [model.bounds.minX, model.bounds.minY, model.bounds.minZ, model.bounds.maxX, model.bounds.maxY, model.bounds.maxZ].join(',')
