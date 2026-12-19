@@ -53,6 +53,7 @@ export function applyViewportCameraPose(
   view: CadViewportViewName,
   pose: ViewportCameraPose, mode?: CadEditorMode,
 ): void {
+  if(mode==='vassalite'&&camera.userData.workplaneView?.(view))return;
   camera.position.set(...pose.position);
   if (mode === 'vassalite' && view === 'isometric') camera.position.y = 2 * pose.target[1] - camera.position.y;
   controls.target.set(...pose.target);

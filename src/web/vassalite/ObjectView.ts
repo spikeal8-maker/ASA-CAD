@@ -63,7 +63,7 @@ export function createObjectView(){
         mat.depthWrite=!mat.transparent;
         r.edgeMaterial.color.set(style.selected?'#00b7fd':'#263c55');
         r.edgeMaterial.opacity=style.selected?1:.76;
-        if(style.selected)mat.color.lerp(new T.Color('#00b7fd'),.24);
+        if(style.selected)mat.emissive.multiplyScalar(1.3);
       }
     };
     return ()=>{canvas.removeEventListener('touchmove',prevent);show=hit=slide=undefined;};

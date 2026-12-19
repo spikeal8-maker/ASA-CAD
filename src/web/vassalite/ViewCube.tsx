@@ -10,6 +10,8 @@ export function createCube() {
   let aim:((v:number[])=>void)|undefined;
   let projection:((on:boolean)=>void)|undefined;
   let ortho=false;
+  let capture:(()=>ReturnType<FusionProjectionCamera['captureScale']>)|undefined;
+  let saved:ReturnType<FusionProjectionCamera['captureScale']>|undefined;
   let rotate: ((dx: number,dy: number)=>void) | null = null;
   return {
     ref(el: HTMLDivElement | null) { node=el; },
@@ -23,7 +25,12 @@ export function createCube() {
         cam.setProjection(on?'orthographic':'perspective',controls.target);
         controls.update();render();
       };
-      if(ortho)projection(true);
+      capture=()=>cam.captureScale();
+      if(ortho){
+        cam.setProjection('orthographic',controls.target);
+        if(saved?.actualProjection==='orthographic')cam.restoreScale(saved,cam.position.distanceTo(controls.target));
+        controls.update();render();
+      }
       aim=([x,y,z])=>{
         const r=camera.position.distanceTo(controls.target);
         camera.position.set(x,y,z).setLength(r).add(controls.target);
@@ -43,7 +50,7 @@ export function createCube() {
         controls.update();
       };
     },
-    unbind() { rotate=null;aim=projection=undefined; },
+    unbind() { saved=capture?.();capture=undefined;rotate=null;aim=projection=undefined; },
     sync(camera: PerspectiveCamera) {
       if (!node) return;
       const m=camera.matrixWorldInverse.elements;

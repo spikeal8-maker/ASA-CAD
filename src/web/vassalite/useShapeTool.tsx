@@ -19,15 +19,24 @@ export function useShapeTool(props:ShapeProps) {
   const [previous, repeat] = useState<Draft>();
   const [selected, select] = useState('');
   const [show, inspect] = useState(true);
-  const [step, snap] = useState(1);
-  const surface=useSurface(tool,'asa-mat:'+doc.documentId);
+  const field=useSurface(tool,'asa-mat:'+doc.documentId);
+  const surface={...field,reset(){
+    if(draft&&!draft.edit){
+      const {basis,...value}=draft.value;
+      modify({...draft,value,z:0});
+    }
+    field.reset();
+  }};
+  const step=field.mat.snap;
+  const snap=(snap:number)=>field.save({...field.mat,snap});
   const objects=useObjects(props,tool,step,surface.plane);
   const free=objects.active;
   const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane);
   const live=drag.hover??draft;
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
   const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane);
-  const [grid, toggle] = useState(true);
+  const grid=surface.mat.visible;
+  const toggle=(visible:boolean)=>surface.save({...surface.mat,visible});
   const body = doc.bodies[0]?.id;
   const [tint, color] = useState(() => tintFor(doc.documentId, body));
   useLayoutEffect(()=>color(tintFor(doc.documentId, body)),[doc.documentId, body]);

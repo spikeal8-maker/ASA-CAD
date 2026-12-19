@@ -1,3 +1,4 @@
+import {measureWall,checkProjection,checkMat} from './plane-gestures.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 const browser=await chromium.launch();
@@ -33,15 +34,7 @@ try{
     await page.waitForFunction(()=>new DOMMatrix(document.querySelector('.a3-cube>div').style.transform).m32>.999);
     const area=await canvas.boundingBox();
     const at={x:area.x+area.width/2,y:area.y+area.height/2};
-    const tap=()=>phone?page.touchscreen.tap(at.x,at.y):page.mouse.click(at.x,at.y);
-    await click('Рабочая плоскость');
-    await tap();
-    await click('Линейка на плоскости');
-    await tap();
-    await click('Вернуться к XY');
-    await tap();
-    assert.match(await btn('Закрыть линейку').innerText(),/3D · 17[.,]28 мм/);
-    await click('Закрыть линейку');
+    await measureWall({page,phone,click,at,btn,field});
     const end={x:at.x+42,y:at.y-21};
     if(phone){
       const touch=await page.context().newCDPSession(page);
@@ -155,6 +148,8 @@ try{
     assert.equal(orbit.pattern.angle,90);
     assert.ok(Math.abs(orbit.children[0].children[0].children[0].shape.basis[1][2]-.5)<1e-6);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(!phone)await checkProjection({page,click,ready,field});
+    await checkMat({page,click,field});
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));

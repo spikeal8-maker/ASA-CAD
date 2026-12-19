@@ -44,9 +44,11 @@ export function SelectionFrame({o,frame,step}:Props){
       const stretch=Math.max(1,Math.min(12,reach/Math.max(1,radius)));
       for(const pt of points.slice(0,6))for(let i=0;i<2;i++)pt[i]=anchor[i]+stretch*(pt[i]-anchor[i]);
       const top=points[6];
+      const roof=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>
+        xy(plus(base,apply(axes,[size[0]*x/2,size[1]*y/2,size[2]]))));
       const xs=points.map(q=>q[0]),ys=points.map(q=>q[1]);
       const left=Math.min(...xs),right=Math.max(...xs),low=Math.max(...ys),high=Math.min(...ys);
-      points.push([top[0],Math.min(high,top[1])-reach],[left-reach,(low+high)/2],
+      points.push([top[0],Math.min(high,...roof.map(v=>v[1]))-reach],[left-reach,(low+high)/2],
         [right+reach,(low+high)/2],[(left+right)/2,low+reach]);
       const [outline,line]=Array.from(el.querySelectorAll('polyline'));
       outline.setAttribute('points',[...points.slice(0,4),points[0]].join(' '));

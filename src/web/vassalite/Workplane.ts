@@ -1,15 +1,20 @@
 import type { ViewportReferenceLayer } from '../viewport/ViewportReferenceLayer';
 import type { Frame } from '../../contracts/spatial';
 
-export interface Mat { width:number; depth:number; interval:number }
-export const defaultMat:Mat={width:200,depth:200,interval:1};
+export interface Mat {
+  width:number; depth:number; interval:number; background:string; shadows:boolean;
+  snap:number; speed:number; economy:boolean; units:'mm'|'cm'|'in'; visible:boolean;
+}
+export const defaultMat:Mat={width:200,depth:200,interval:1,background:'#fafafa',
+  snap:1,speed:1,shadows:true,economy:false,units:'mm',visible:true};
+export const unitNames={mm:'Миллиметры',cm:'Сантиметры',in:'Дюймы'};
+export const unitSize={mm:1,cm:10,in:25.4};
 
-/** The scale, ticks and three line weights share one mipmapped texture. */
+/** Draw the whole mat as one mipmapped surface so fine lines fade out at a distance. */
 export function workplane(T:typeof import('three')):ViewportReferenceLayer {
   const group=new T.Group();
   group.name='asa-workplane';
   const sheet=document.createElement('canvas');
-  sheet.width=sheet.height=2048;
   const pen=sheet.getContext('2d')!;
   const map=new T.CanvasTexture(sheet);
   map.colorSpace=T.SRGBColorSpace;
@@ -25,41 +30,54 @@ export function workplane(T:typeof import('three')):ViewportReferenceLayer {
     group.position.set(...plane.origin);
     group.setRotationFromMatrix(new T.Matrix4().makeBasis(u,v,w));
     pad.position.z=active?.045:-.035;
-    const compact=window.matchMedia("(max-width: 800px)").matches;
-    const key=JSON.stringify([mat,active,compact]);
+    const compact=window.matchMedia('(max-width: 800px)').matches;
+    const key=JSON.stringify([mat.width,mat.depth,mat.interval,mat.economy,mat.units,active,compact]);
     if(key===previous)return;
     previous=key;
     const {width:a,depth:b,interval}=mat;
-    const font=a/(compact?16:26);
-    const margin=font*1.34;
-    const width=a+2*margin,depth=b+2*margin;
+    const size=Math.min(a,b),edge=size*.0125;
+    const width=a+2*edge,depth=b+2*edge;
     pad.scale.set(width,depth,1);
-    pen.resetTransform();pen.clearRect(0,0,2048,2048);
-    pen.scale(2048/width,2048/depth);
-    pen.translate(margin,margin);
-    const ink=active?'#b85b0e':'#147fa8';
-    pen.fillStyle=active?'#ffedc999':'#caedf8';
-    pen.fillRect(0,0,a,b);
-    for(let n=0;n<3;n++){
-      const step=interval*[1,5,10][n];
-      const thickness=Math.min(interval*.4,Math.max(a,b)*[.00052,.0011,.00186][n]);
-      pen.fillStyle=(active?['#e3bf815c','#d08c417d','#bf6d1fa8']:['#96d6e9','#77c5de','#42a4cc'])[n];
-      for(let x=0;x<=a+.0001;x+=step)pen.fillRect(x-thickness/2,0,thickness,b);
-      for(let y=0;y<=b+.0001;y+=step)pen.fillRect(0,b-y-thickness/2,a,thickness);
+    const res=mat.economy?1024:2048;
+    if(sheet.width!==res){map.dispose();sheet.width=sheet.height=res;}
+    pen.resetTransform();pen.clearRect(0,0,res,res);
+    pen.scale(res/width,res/depth);
+    pen.fillStyle=active?'#ffd797aa':'#c9e9f5';
+    pen.fillRect(0,0,width,depth);
+    pen.fillStyle=active?'#fffbf5ad':'#f1f8fa';
+    pen.fillRect(edge,edge,a,b);
+    const s=Math.min(interval,size/200);
+    const colors=active?['#dfb681','#dca562','#c77e38','#b7651f']:['#c7e1e9','#b1d5e1','#a6cfdd','#82bbd1'];
+    // Each tier starts at the centre, on the same lattice as point placement.
+    pen.save();
+    pen.translate(width/2,depth/2);
+    for(let i=0;i<4;i++){
+      const step=interval*[1,5,10,100][i];
+      const thick=s*(compact?[.12,.2,.34,.55]:[.088,.097,.137,.245])[i];
+      pen.fillStyle=colors[i];
+      const limit=[a,b];
+      for(let k=0;k<2;k++){
+        const end=Math.floor(limit[k]/(2*step));
+        const span=limit[1-k]+2*edge;
+        for(let j=-end;j<=end;j++){
+          if(i<3&&j%[5,2,10][i]===0)continue;
+          const n=j*step-thick/2;
+          if(k===0)pen.fillRect(n,-span/2,thick,span);
+          else pen.fillRect(-span/2,n,span,thick);
+        }
+      }
     }
-    pen.strokeStyle=pen.fillStyle=ink;
-    const k=Math.min(a,b)/200;
-    pen.lineWidth=.58*k;pen.strokeRect(0,0,a,b);
-    pen.lineWidth=.18*k;pen.strokeRect(-k,-k,a+2*k,b+2*k);
-    for(let i=0;i<=Math.max(a,b);i++){
-      const tick=(i%10===0?2:i%5===0?1.35:.6)*k;
-      if(i<=a)pen.fillRect(i,-k-tick,.19*k,tick);
-      if(i<=b)pen.fillRect(-k-tick,b-i,tick,.19*k);
-    }
-    pen.font='600 '+font+'px Segoe UI, Arial';
-    pen.fillText('Рабочая плоскость',0,b+font*1.02,a*.64);
+    pen.restore();
+    pen.strokeStyle=colors[3];
+    pen.lineWidth=size*.0017;
+    pen.strokeRect(0,0,width,depth);
+    const baseline=depth-edge*2;
+    pen.fillStyle=active?'#bd6a21a9':'#83c6dfb5';
+    pen.font='bold '+Math.min(b*.13,a*(compact?.075:.061))+'px Arial';
+    pen.fillText('Рабоч. плоск-ть',edge*2,baseline,a*.55);
+    pen.font='bold '+Math.min(b*.09,a*(compact?.048:.026))+'px Arial';
     pen.textAlign='right';
-    pen.fillText(a+' × '+b+' мм',a,b+font*1.02,a*.35);
+    pen.fillText(unitNames[mat.units],width-edge*2,baseline,a*.36);
     pen.textAlign='left';
     map.needsUpdate=true;
   };

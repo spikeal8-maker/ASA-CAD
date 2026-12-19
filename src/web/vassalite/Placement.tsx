@@ -1,3 +1,4 @@
+import { tableView } from './TableView';
 import { frameBinding } from './SelectionFrame';
 import { solidFacets } from '../../contracts/formProfiles';
 import { floor, project, minus, type Frame, type V3 } from '../../contracts/spatial';
@@ -71,10 +72,12 @@ export function createPlacement() {
   let latest: Preview | undefined;
   const attach: SceneTool = (T, scene, camera, canvas, records, render, controls) => {
     const cleanup=view.bind(T,scene,camera,canvas,records,render,controls);
+    const table=tableView([T,scene,camera,canvas,records,render,controls],()=>latest!.mat);
     cube.bind(camera,controls,render);
     const originalRender = scene.onAfterRender;
     const before=scene.onBeforeRender;
-    scene.onBeforeRender=()=>{
+    scene.onBeforeRender=renderer=>{
+      table.before(renderer);
       if('syncDistance' in camera&&typeof camera.syncDistance==='function')
         camera.syncDistance(camera.position.distanceTo(controls.target));
     };
@@ -113,6 +116,7 @@ export function createPlacement() {
         record.edgeMaterial.color.set(tint).multiplyScalar(.45);
       }
       view.paint(colors,edit);
+      if(latest)table.apply(latest.mat);
       grips.hide();
       ghost.visible = false;
       if (pending) {
@@ -149,7 +153,7 @@ export function createPlacement() {
       scene.onAfterRender = originalRender;
       scene.onBeforeRender=before;
       cleanup?.();
-      cube.unbind();
+      cube.unbind();table.dispose();
       ruler.sync();
       draw = locate = undefined;
       scene.remove(ghost);
