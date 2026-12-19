@@ -19,6 +19,8 @@ export interface Primitive {
   basis?: Basis;
   /** Round bodies in object documents may have independent X, Y and Z extents. */
   independent?: true;
+  /** Rise of an affinely resized arch as a fraction of its height. */
+  archRatio?: number;
   text?:string;
   outlines?:Glyph[];
 }
@@ -51,7 +53,9 @@ export function checkPrimitive(p: Primitive, free = false) {
   if(p.basis!==undefined&&(!free||!frameOK(p.basis)))throw Error('Недопустимая ориентация фигуры');
   if(p.flip!==undefined && (typeof p.flip!=='boolean'||!asymmetric(p.kind)))throw Error('Проверьте отражение фигуры');
   if(p.kind==='parapet'&&(!Number.isInteger(p.wall)||p.wall>60))throw Error('Укажите от 1 до 60 зубцов');
-  if(p.kind==='arch'&&p.width/2>p.height)throw Error('Высота арки должна быть не меньше радиуса');
+  if(p.archRatio!==undefined&&(!free||p.kind!=='arch'||!Number.isFinite(p.archRatio)||p.archRatio<=0||p.archRatio>1))
+    throw Error('Проверьте высоту свода');
+  if(p.kind==='arch'&&!p.archRatio&&p.width/2>p.height)throw Error('Высота арки должна быть не меньше радиуса');
   if (!free && turned(p.kind) && p.y !== 0) throw Error('Ось вращения должна лежать на плоскости XZ');
   if ((p.kind === 'tube' || p.kind === 'torus') && p.wall * 2 >= p.width)
     throw Error('Толщина должна быть меньше половины диаметра');

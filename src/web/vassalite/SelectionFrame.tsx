@@ -22,6 +22,8 @@ type Drag={pointer:number;k:number;start:Pixel;delta:ReturnType<typeof travel>;t
 interface Props {o:Objects;frame:ReturnType<typeof frameBinding>;step:number}
 export function SelectionFrame({o,frame,step}:Props){
   const [entry,enter]=useState<Entry>();
+  const [active,highlight]=useState(-1);
+  const pinned=useRef(-1);
   const [dial,show]=useState<Rotation>();
   const root=useRef<HTMLDivElement>(null);
   const drag=useRef<Drag|undefined>(undefined);
@@ -34,7 +36,7 @@ export function SelectionFrame({o,frame,step}:Props){
     const d=drag.current;
     drag.current=undefined;
     if(d?.moved)o.preview(ids);
-    show(undefined);
+    show(undefined);pinned.current=-1;highlight(-1);
     if(root.current){
       root.current.querySelector<HTMLOutputElement>('.a3-lift-value')!.hidden=true;
       delete root.current.dataset.sizing;
@@ -43,7 +45,7 @@ export function SelectionFrame({o,frame,step}:Props){
   useLayoutEffect(()=>{
     frame.set((camera,pose)=>{
       view.current=camera;
-      if(root.current)placeFrame(root.current,camera,pose,s,drag.current?.target??size);
+      if(root.current)placeFrame(root.current,camera,pose,s,drag.current?.target??size,active);
     });
     const stop=(e:KeyboardEvent)=>{if(e.key==='Escape'){reset();enter(undefined);}};
     window.addEventListener('keydown',stop);
@@ -55,8 +57,14 @@ export function SelectionFrame({o,frame,step}:Props){
     const handle=(e:TouchEvent)=>{
       if(e.cancelable&&e.target instanceof Element&&e.target.closest('[data-handle]'))e.preventDefault();
     };
+    const outside=(e:globalThis.PointerEvent)=>{
+      if(e.target instanceof HTMLCanvasElement&&!drag.current){reset();enter(undefined);}
+    };
+    const parent=el.parentElement;
+    parent?.addEventListener('pointerdown',outside,true);
     el.addEventListener('touchstart',handle,{passive:false});
     return ()=>{
+      parent?.removeEventListener('pointerdown',outside,true);
       el.removeEventListener('touchstart',handle);
       if(drag.current?.moved)o.preview(ids);
     };
@@ -72,7 +80,7 @@ export function SelectionFrame({o,frame,step}:Props){
     enter(undefined);
     const start:Pixel=[e.clientX,e.clientY];
     const turn=rotation(k,e);
-    show(turn);
+    show(turn);highlight(k);pinned.current=k;
     const delta=travel(k,s,view.current,root.current!.getBoundingClientRect(),start);
     drag.current={pointer:e.pointerId,k,start,delta,turn,moved:false,value:0,target:size,anchor:k};
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -114,18 +122,24 @@ export function SelectionFrame({o,frame,step}:Props){
     if(up)move(e);
     reset();
     if(!up)return;
-    if(!d.moved){edit(e.currentTarget,d.k);return;}
+    if(!d.moved){
+      pinned.current=d.k;highlight(d.k);
+      if(d.turn)show(d.turn);
+      if(d.k===7)edit(e.currentTarget,7);
+      return;
+    }
     if(d.k>=7&&d.k<=10)commit(d.k,d.value);
     else if(d.target.some((v,i)=>v!==size[i]))o.stretch(d.anchor,d.target);
   }
   function edit(target:HTMLButtonElement,k:number){
     const {clientWidth:w,clientHeight:h}=root.current!;
-    const left=Math.min(w-90,Math.max(90,target.offsetLeft));
-    const top=Math.min(h-24,Math.max(24,target.offsetTop+(target.hasAttribute('data-measure')?0:target.offsetTop<70?46:-46)));
-    const axis=k<4?4:axisIndex(k);
-    enter({k:axis,left,top,value:axis<7?size[axis-4]:0,anchor:k});
+    const left=Math.min(w-42,Math.max(42,target.offsetLeft));
+    const top=Math.min(h-18,Math.max(18,target.offsetTop));
+    pinned.current=active;
+    enter({k,left,top,value:k<7?size[k-4]:0,anchor:active<0?k:active});
   }
   function commit(k:number,value:number){
+    reset();
     if(value===(k<7?size[k-4]:0))return;
     if(k<7){
       const target=[...size] as V3;
@@ -134,20 +148,27 @@ export function SelectionFrame({o,frame,step}:Props){
     }else if(k===7)o.move({z:value});
     else o.rotate(k===8?value:0,k===9?value:0,k===10?value:0);
   }
-  return <div ref={root} className="a3-frame">
-    <svg><polyline/><polyline/><g className="a3-spans"><path/><path/><path/></g></svg>
+  return <div ref={root} className="a3-frame" data-active={active}>
+    <svg><polyline/><polyline/><g className="a3-spans">{[0,1,2].map(i=><g key={i}><path/><path/></g>)}</g></svg>
     {labels.map((label,k)=><button key={k} aria-label={label} title={label} data-handle={k}
       className={k<4?'corner':k<7||k>10?'side':k===7?'lift':'turn'}
-      onClick={e=>{if(e.detail===0)edit(e.currentTarget,k);}}
-      onPointerEnter={e=>{if(!drag.current&&e.pointerType==='mouse')show(rotation(k,e));}}
-      onPointerLeave={()=>{if(!drag.current)show(undefined);}}
+      data-lit={active===k}
+      onClick={e=>{if(e.detail===0){
+        if(k>=7&&k<=10)edit(e.currentTarget,k);
+        else{show(undefined);enter(undefined);pinned.current=k;highlight(k);}
+      }}}
+      onPointerEnter={e=>{
+        if(drag.current||entry||pinned.current>=0||e.pointerType!=='mouse')return;
+        highlight(k);show(rotation(k,e));
+      }}
+      onPointerLeave={()=>{if(!drag.current&&pinned.current<0&&!entry){highlight(-1);show(undefined);}}}
       onPointerDown={e=>down(e,k)} onPointerMove={move} onPointerCancel={finish} onPointerUp={finish} onLostPointerCapture={finish}>
       <GripSymbol k={k}/>
     </button>)}
     {['Ширина X','Длина Y','Высота Z'].map((name,i)=><button key={name} data-measure={i}
       aria-label={name+' на поле'} title={name+', мм'} onClick={e=>edit(e.currentTarget,4+i)}/>)}
     <output className="a3-lift-value" hidden/>
-    {dial&&<Protractor {...dial}/>}
+    {dial&&<Protractor {...dial} open={button=>edit(button,dial.axis+8)}/>}
     {entry&&<HandleValue key={entry.k} entry={entry} close={()=>enter(undefined)} apply={commit}/>}
   </div>;
 }

@@ -31,7 +31,7 @@ export function Swatches({ color, paint, persisted }: { color: string; paint(hex
   </div>;
 }
 
-type Field = Exclude<keyof Primitive,'independent'|'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
+type Field = Exclude<keyof Primitive,'archRatio'|'independent'|'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
 export function Inspector(props: Props) {
   const { draft, model, busy, modify } = props;
   const b = model?.bounds;

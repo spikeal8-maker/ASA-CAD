@@ -71,6 +71,7 @@ export function elevation(p:Primitive):XY[] {
     return [...path,[-a,h]];
   }
   if(p.kind==='lancet') return [[-a,0],[a,0],[a,h*.64],[a*.74,h*.84],[0,h],[-a*.74,h*.84],[-a,h*.64]];
-  const arc:XY[]=Array.from({length:33},(_,i)=>[a*Math.cos(i*Math.PI/32),h-a+a*Math.sin(i*Math.PI/32)]);
-  return h===a ? arc : [[-a,0],[a,0],...arc];
+  const rise=p.archRatio?h*p.archRatio:a;
+  const arc:XY[]=Array.from({length:33},(_,i)=>[a*Math.cos(i*Math.PI/32),h-rise+rise*Math.sin(i*Math.PI/32)]);
+  return h===rise ? arc : [[-a,0],[a,0],...arc];
 }

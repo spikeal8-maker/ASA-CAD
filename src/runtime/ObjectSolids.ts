@@ -27,7 +27,7 @@ function combine(oc:any,op:'Cut'|'Fuse'|'Common',a:any,b:any){
 
 function block(oc:any,{shape:p,z}:Block){
   return scoped(keep=>{
-    const r=p.width/2,h=p.height,d=p.length,kind=p.kind;
+    const h=p.height,r=p.archRatio?h*p.archRatio:p.width/2,d=p.length,kind=p.kind;
     function prism(){
       const front=frontKinds.includes(kind)||architectureKinds.some(k=>kind===k);
       const path=front?elevation(p):polygon({...p,angle:0});
@@ -67,10 +67,11 @@ function block(oc:any,{shape:p,z}:Block){
       }
     }
     let shape=keep(local());
-    if(p.independent){
-      const [,sy,sz]=axialScale(p);
-      if(sy!==1||sz!==1){
+    if(p.independent||p.archRatio){
+      const [sx,sy,sz]=p.archRatio?[p.width/(2*r),1,1]:axialScale(p);
+      if(sx!==1||sy!==1||sz!==1){
         const g=keep(new oc.gp_GTrsf_1());
+        g.SetValue(1,1,sx);
         g.SetValue(2,2,sy);
         g.SetValue(3,3,sz);
         const stretch=keep(new oc.BRepBuilderAPI_GTransform_2(shape,g,true));
@@ -117,7 +118,7 @@ export class ObjectSolids {
     this.entries=[];
   }
   build(oc:any,items:Item[]){
-    const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):!!item.shape.independent;
+    const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):!!(item.shape.independent||item.shape.archRatio);
     this.adaptive=items.some(stretched);
     const present=new Map(this.entries.map(e=>[e.id,e]));
     const next:typeof this.entries=[];

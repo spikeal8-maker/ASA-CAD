@@ -60,25 +60,45 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
       expected[axis]=live[axis];
       assert.deepEqual(live,expected);
     });
-    await btn('Ширина X на поле').waitFor();
+    await btn('Изменить X').waitFor();
     assert.deepEqual(await dimensions(),expected);
   }
   await resize('Угол справа спереди',0,phone?26:54,0);
   await resize('Изменить Y',1,0,-19);
   await resize('Изменить высоту',2,0,-18);
+  await click('Угол справа спереди');
+  assert.equal(await btn('Длина Y на поле').isVisible(),true);
+  assert.equal(await btn('Высота Z на поле').isVisible(),false);
+  await click('Изменить X');
+  assert.equal(await btn('Длина Y на поле').isVisible(),false);
   await click('Ширина X на поле');
   await field('Изменить X · значение').fill('29,5');
-  await click('Применить значение');
+  await field('Изменить X · значение').press('Enter');
   await ready();
   expected[0]=29.5;
   assert.deepEqual(await dimensions(),expected);
+  if(!phone){
+    await click('Свойства');
+    for(const [i,handle,measure] of [[0,'Изменить X слева','Ширина X'],[1,'Изменить Y спереди','Длина Y']]){
+      await btn(handle).press('Enter');
+      await btn(measure+' на поле').press('Enter');
+      const input=field('Изменить '+'XY'[i]+' · значение');
+      expected[i]=34+i;
+      await input.fill(String(expected[i]));
+      await input.press('Enter');
+      await ready();
+      assert.deepEqual(await dimensions(),expected);
+      assert.equal(await field('Ширина в свойствах').isVisible(),true);
+    }
+    await click('Свойства');
+  }
   for(const [axis,dx,dy] of [['Z',68,-34],['X',25,-43],['Y',-30,42]]){
     await drag(btn('Вращать '+axis),dx,dy,async()=>{
       await page.locator('.a3-dial').waitFor();
-      await page.waitForFunction(()=>/ [−-]?[1-9]/.test(document.querySelector('.a3-degrees')?.textContent??''));
+      await page.waitForFunction(()=>/^[−-]?[1-9]/.test(document.querySelector('.a3-degrees')?.textContent??''));
     });
     await page.locator('.a3-dial').waitFor({state:'hidden'});
-    await btn('Ширина X на поле').waitFor();
+    await btn('Изменить X').waitFor();
     assert.deepEqual(await dimensions(),expected);
   }
   await click('Сохранить');

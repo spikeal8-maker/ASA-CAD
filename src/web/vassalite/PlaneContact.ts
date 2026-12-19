@@ -1,3 +1,4 @@
+import { axialScale } from '../../contracts/primitive';
 import type { Item } from '../../contracts/objects';
 import type { CadRenderMesh } from '../../contracts/render';
 import { dot, orientation, project, type V3 } from '../../contracts/spatial';
@@ -14,15 +15,20 @@ export function support(item:Item,n:V3,meshes:Map<string,CadRenderMesh>):number{
   }
   if(!item.children){
     const p=item.shape;
-    const [x,y,z]=project(orientation(p),n);
+    const [x,u,v]=project(orientation(p),n);
+    const [,sy,sz]=p.independent?axialScale(p):[1,1,1];
+    const y=u*sy,z=v*sz,norm=Math.hypot(x,y,z);
     const base=dot(n,[p.x,p.y,item.z]),r=p.width/2,d=Math.hypot(x,y);
     switch(p.kind){
-      case 'sphere':return base+r*(z-1);
+      case 'sphere':return base+r*(z-norm);
       case 'cone':return base+Math.min(-d*r,z*p.height);
-      case 'dome':return base-r*(z<0?1:d);
+      case 'dome':return base-r*(z<0?norm:d);
       case 'cylinder':case 'tube':return base-r*d+Math.min(0,z*p.height);
-      case 'torus':return base+(z-1)*p.wall/2-d*(r-p.wall/2);
-      case 'arch':return base-Math.abs(y)*p.length/2+(z<0?z*(p.height-r)-r*Math.hypot(x,z):-r*Math.abs(x));
+      case 'torus':return base+(z-norm)*p.wall/2-d*(r-p.wall/2);
+      case 'arch':{
+        const rise=p.archRatio?p.height*p.archRatio:r;
+        return base-Math.abs(y)*p.length/2+(z<0?z*(p.height-rise)-Math.hypot(r*x,rise*z):-r*Math.abs(x));
+      }
     }
   }
   // Inclined plane against a resolved boolean or a faceted solid.
