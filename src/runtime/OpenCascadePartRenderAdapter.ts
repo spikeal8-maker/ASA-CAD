@@ -73,13 +73,9 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
     const bounds={...analysis.bounds};
     const sourceFeature = [...part.features].reverse().find((feature) => !feature.suppressed);
     const body = part.bodies.find((item) => item.visible) ?? part.bodies[0];
-    const meshes:CadRenderMesh[]=[];
+    const material:CadRenderMesh[]=[],objectTools:CadRenderMesh[]=[];
     for(const entry of parts) {
-      if(entry.tool){
-        const b=shapeBounds(internals.oc,entry.shape);
-        for(const k of ['minX','minY','minZ'] as const)bounds[k]=Math.min(bounds[k],b[k]);
-        for(const k of ['maxX','maxY','maxZ'] as const)bounds[k]=Math.max(bounds[k],b[k]);
-      }
+      const meshes=entry.tool?objectTools:material;
       const cached=this.objects.get(entry.shape);
       if(cached && cached.deflection===deflection){meshes.push({...cached.mesh,bodyId:body?.id,sourceFeatureId:sourceFeature?.id});continue;}
       const geometry=OccConverter.shapeToThreeGeometry(internals.oc,entry.shape,deflection,relTol);
@@ -88,7 +84,6 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         const normal = geometry.getAttribute('normal');
         const index = geometry.getIndex();
         if (!position || !normal || !index) return null;
-
 
         const rawGroups = Array.isArray(geometry.userData.faceGroups)
           ? geometry.userData.faceGroups as Array<{ start: number; count: number; face: number }>
@@ -100,7 +95,7 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         }));
 
         const mesh:CadRenderMesh={
-          ...(entry.tool?{objectTool:true}:{}),
+          ...(separate?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),
           meshId:entry.id||String(body?.id??sourceFeature?.id??document.documentId),
           bodyId: body?.id,
           sourceFeatureId: sourceFeature?.id,
@@ -113,7 +108,8 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         meshes.push(mesh);
       } finally { geometry.dispose(); }
     }
-    const model={runtimeRevision:'occ-'+analysis.runtimeRevision,bounds,meshes};
+    const model={runtimeRevision:'occ-'+analysis.runtimeRevision,bounds,meshes:material,
+      ...(objectTools.length?{objectTools}:{})};
     this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, relTol, model };
     return model;
   }

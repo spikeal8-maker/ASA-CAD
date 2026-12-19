@@ -1,6 +1,7 @@
+import { objectScene } from './arrange';
 import { useObjects } from './useObjects';
 import { useRuler } from './Ruler';
-import { useEffect, useLayoutEffect, useState, type PointerEvent } from 'react';
+import { useMemo, useEffect, useLayoutEffect, useState, type PointerEvent } from 'react';
 import { turned } from '../../contracts/primitive';
 import type { ShapeProps } from './ShapePanel';
 import type { Draft } from './Inspector';
@@ -17,6 +18,7 @@ export function useShapeTool(props:ShapeProps) {
   const [step, snap] = useState(1);
   const objects=useObjects(props,tool,step);
   const free=objects.active;
+  const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
   const ruler = useRuler(tool.ruler,tool.pick,step);
   const [grid, toggle] = useState(true);
   const body = doc.bodies[0]?.id;
@@ -107,7 +109,7 @@ export function useShapeTool(props:ShapeProps) {
     ruler.stop();
     modify({value:item.shape,color:item.color,z:item.z,edit:item.id,name:item.name});
   }
-  return { objects,free,edit,draft, modify, choose, selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
+  return { objects,scene,free,edit,draft, modify, choose, selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
     ruler, cube: tool.cube, grips: tool.grips, attach: tool.attach, place, duplicate, canRepeat: !!previous,
     submit: () => { if (draft) void run(()=>commit(draft)); } };
 }

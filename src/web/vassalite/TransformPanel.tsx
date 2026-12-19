@@ -6,7 +6,7 @@ const axes=['x','y','z'] as const;
 const anchors=[['Лево','Центр','Право'],['Перед','Центр','Зад'],['Низ','Центр','Верх']];
 export function TransformPanel({o}:{o:Objects}){
   const {chosen,page,tab}=o;
-  const size=bounds(chosen),at=pivot(chosen);
+  const size=bounds(chosen,o.exact),at=pivot(chosen,o.exact);
   const [scale,setScale]=useState('100');
   const [circle,setCircle]=useState(false);
   const [name,rename]=useState(o.one?.name??'');

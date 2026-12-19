@@ -24,7 +24,6 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
   const fusion = mode === 'fusion';
 
   for (const source of meshes) {
-    if(source.objectTool && mode!=='vassalite')continue;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(source.positions, 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(source.normals, 3));

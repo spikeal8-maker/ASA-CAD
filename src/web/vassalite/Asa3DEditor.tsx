@@ -78,7 +78,7 @@ export function Asa3DEditor(props: Props) {
 }
 
 function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(operation: () => void | Promise<void>): Promise<void> }) {
-  const { doc, app, model, dirty, action, busy, run } = props;
+  const { doc, app, dirty, action, busy, run } = props;
   const home = useCadGoHome();
   const local = useContext(LocalEditorContext);
   const [palette, reveal] = useState(true);
@@ -151,7 +151,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       }} onPointerDownCapture={pointer} onPointerMoveCapture={tool.ruler.active?undefined:pointer}
         onPointerUpCapture={o.pointer} onPointerCancelCapture={o.pointer}
         onClickCapture={e=>{if((o.active || tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
-      <CadViewport model={model} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
+      <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
       {tool.ruler.overlay}
       <ViewTools cube={tool.cube} request={props.requestView}/>
