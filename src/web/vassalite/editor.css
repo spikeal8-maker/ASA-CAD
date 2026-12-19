@@ -1,6 +1,7 @@
+@import './library.css';
 .asa-editor-root[data-mode=vassalite] .a3-editor {
   --line:#d6dfe6;--blue:#086bc7;--ink:#273b52;
-  display:grid;grid-template:58px 48px minmax(0,1fr) 28px/minmax(0,1fr) 306px;
+  display:grid;grid-template:58px 48px minmax(0,1fr) 28px/minmax(0,1fr) 276px;
   height:100%;min-width:0;color:var(--ink);background:white;font:14px/1.4 system-ui,sans-serif;
 }
 .asa-editor-root[data-mode=vassalite] .a3-editor[data-palette=false] {grid-template-columns:minmax(0,1fr) 0}
@@ -35,27 +36,33 @@
 .a3-stage nav {position:absolute;top:18px;left:14px;display:flex;align-items:center;flex-direction:column;gap:6px}
 .a3-stage nav>button {border-radius:50%;width:39px;height:39px;box-shadow:0 2px 4px #1c48661a}
 .a3-stage nav>button svg {flex:none}
-.a3-cube {position:relative;width:78px;height:80px;margin-bottom:10px;filter:drop-shadow(1px 3px 2px #13376321)}
-.a3-cube button {position:absolute;min-height:0;font-size:10px;text-transform:uppercase;padding:0;border-radius:2px;border-color:#9bafc0}
-.a3-cube button:nth-child(1) {left:14px;top:5px;transform:matrix(1,.31,-.65,.6,0,0);width:50px;height:36px}
-.a3-cube button:nth-child(2) {left:2px;top:30px;width:51px;height:42px;transform:skewY(17deg);background:#f2f7fa}
-.a3-cube button:nth-child(3) {left:41px;top:27px;width:47px;height:42px;transform:matrix(.5,-.45,0,1,0,0);background:#d4e1eb}
 .a3-snap,.a3-plane {position:absolute;bottom:14px;background:#fffffff2;border:1px solid var(--line);border-radius:6px;font-size:12px;box-shadow:0 1px 3px #1258970f}
 .a3-plane {left:15px;color:#1a79ae;padding:7px 11px;pointer-events:none}
 .a3-snap {right:15px;padding-left:11px}
 .a3-snap select {border:none;padding:7px 3px;margin:0 4px}
-.a3-editor > aside {grid-area:3/2;min-height:0;overflow:auto;background:#f7f9fb;border-left:1px solid var(--line)}
+.a3-editor > aside {grid-area:3/2;min-height:0;overflow:auto;background:#eff1f4;border-left:1px solid var(--line)}
 .a3-filter {display:grid;gap:10px;padding:16px 13px 12px;position:sticky;top:0;background:#f7f9fb;z-index:1}
 .a3-filter select {height:40px;padding-inline:9px;font-size:16px}
 .a3-filter label {position:relative}
 .a3-filter svg {position:absolute;top:9px;left:10px;color:#7990a4}
 .a3-filter input {width:100%;height:38px;padding:5px 9px 5px 37px}
-.a3-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 12px 14px}
+.a3-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 5px;padding:0 10px 14px}
 .a3-list>span {grid-column:1/-1;text-align:center;color:#617c93}
 .a3-editor .a3-tile {flex-direction:column;gap:3px;padding:7px 1px 6px;font-size:11px;font-weight:500;line-height:1.16;user-select:none;cursor:grab}
-.a3-tile svg {width:90%;max-width:82px;pointer-events:none;transition:transform .15s}
-.a3-tile:hover svg {transform:translateY(-2px)}
+.a3-tile svg,.a3-tile img {width:76%;max-width:70px;aspect-ratio:1;pointer-events:none;transition:transform .15s}
+.a3-tile:hover svg,.a3-tile:hover img {transform:translateY(-2px)}
 .a3-tile span {min-height:25px;display:grid;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.a3-editor .a3-tile {background:#f8f9fb;border:1px solid transparent;border-radius:4px;position:relative;min-height:92px}
+.a3-tile img {filter:drop-shadow(0 3px 4px #2b39452b)}
+@media(min-width:801px) and (min-height:521px) {
+  .a3-tile span {display:none;position:absolute;bottom:calc(100% - 2px);background:#34475c;color:white;
+    border-radius:5px;font:600 12px system-ui;max-width:134px;width:max-content;padding:5px 8px;pointer-events:none}
+  .a3-card:nth-child(3n+1) span {left:0}
+  .a3-card:nth-child(3n) span {right:0}
+  .a3-card:is(:hover,:focus-within) {z-index:2}
+  .a3-tile:is(:hover,:focus-visible) span {display:block}
+  .a3-card:nth-child(-n+3) span {top:calc(100% - 2px);bottom:auto}
+}
 @media(max-width:1050px) {
   .asa-editor-root[data-mode=vassalite] .a3-editor {grid-template-columns:minmax(0,1fr) 255px}
   .a3-editor > header>span,.a3-editor >footer span:last-child {display:none}
@@ -73,7 +80,6 @@
   .a3-actions {gap:1px;padding-inline:4px;overflow:auto}
   .a3-stage nav {left:4px;top:5px;gap:4px}
   .a3-stage nav>button {height:35px;width:35px}
-  .a3-cube {transform:scale(.78);transform-origin:left top;width:61px;height:57px}
   .a3-plane {left:6px;bottom:5px}
   .a3-snap {right:6px;bottom:5px}
   .a3-editor > footer {grid-row:5;padding-right:8px}
@@ -83,7 +89,7 @@
   .a3-filter svg {top:7px}
   .a3-list {display:flex;overflow:auto;scroll-snap-type:x proximity}
   .a3-editor .a3-tile {width:88px;flex:none;scroll-snap-align:start;padding-block:3px}
-  .a3-tile svg {width:56px}
+  .a3-tile svg,.a3-tile img {width:56px}
   .a3-editor:has(.a3-inspector) > aside {display:none}
 }
 @media(max-height:520px) {

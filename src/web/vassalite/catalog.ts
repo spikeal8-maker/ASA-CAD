@@ -1,31 +1,34 @@
 import type { Primitive, PrimitiveKind } from '../../contracts/primitive';
 
-export const colors = ['#f0443c','#ff8423','#ffcf24','#8bd530','#19bd8b','#00bfcb',
-  '#188bef','#505bea','#924fe7','#ef5b9a','#a26542','#333943','#919eae','#f7f7f7'];
+export const colors = [
+  '#e9968c', '#fbc59a', '#f8e6b7', '#c8e4bd', '#b0e8ef', '#85cde6', '#aebeed', '#d3bfe5', '#efb1d4', '#e2c095', '#fafafa', '#a7adb1',
+  '#e91d2d', '#f5831f', '#ffdd1a', '#46b749', '#75cedb', '#009fd7', '#3b55a3', '#7e3f98', '#d70b8c', '#a97b50', '#dde2e4', '#61676a',
+  '#951a21', '#e35b22', '#e1ad34', '#126936', '#1c505a', '#0076a9', '#192e62', '#492e72', '#901c53', '#603913', '#bfc7cc', '#2b2e31',
+];
 
 /** Palette and tool defaults. Dimensions are in millimetres. */
 const shapes: [PrimitiveKind, string, number, number, number, number][] = [
-  ['box', 'Брусок', 0, 60, 40, 10],
-  ['cylinder', 'Цилиндр', 1, 24, 24, 24],
-  ['sphere', 'Шар', 6, 30, 30, 30],
-  ['cone', 'Конус', 4, 28, 28, 32],
-  ['hexagon', 'Шестигранник', 5, 30, 34, 20],
-  ['star', 'Звезда', 2, 36, 34, 8],
-  ['triangle', 'Призма', 7, 36, 30, 22],
-  ['tube', 'Труба', 8, 30, 30, 24],
-  ['heart', 'Сердце', 9, 32, 30, 8],
-  ['torus', 'Тор', 4, 32, 32, 8],
-  ['dome', 'Полусфера', 5, 32, 32, 16],
-  ['cross', 'Крест', 6, 30, 30, 8],
-  ['octagon', 'Восьмигранник', 1, 30, 30, 16],
+  ['box', 'Брусок', 12, 60, 40, 10],
+  ['cylinder', 'Цилиндр', 13, 24, 24, 24],
+  ['sphere', 'Шар', 17, 30, 30, 30],
+  ['cone', 'Конус', 19, 28, 28, 32],
+  ['hexagon', 'Шестигранник', 30, 30, 34, 20],
+  ['star', 'Звезда', 14, 36, 34, 8],
+  ['triangle', 'Призма', 15, 36, 30, 22],
+  ['tube', 'Труба', 13, 30, 30, 24],
+  ['heart', 'Сердце', 32, 32, 30, 8],
+  ['torus', 'Тор', 17, 32, 32, 8],
+  ['dome', 'Полусфера', 20, 32, 32, 16],
+  ['cross', 'Крест', 17, 30, 30, 8],
+  ['octagon', 'Восьмигранник', 30, 30, 30, 16],
 ];
 export interface Tile { name: string; color: string; value: Primitive }
 function tile([kind, name, index, width, length, height]: typeof shapes[number], cut = false): Tile {
-  return { name: cut ? kind === 'box' ? 'Прямоугольный вырез' : 'Круглое отверстие' : name,
+  return { name: cut ? kind === 'box' ? 'Прямоугольный вырез' : kind === 'sphere' ? 'Сферический вырез' : 'Круглое отверстие' : name,
     color: colors[index], value: { kind, cut, x: 0, y: 0, width: cut ? 12 : width, length: cut ? 12 : length,
       height, angle: 0, wall: kind === 'torus' ? 8 : 4 } };
 }
-export const catalog = [tile(shapes[0], true), tile(shapes[1], true), ...shapes.map(shape => tile(shape))];
+export const catalog = [tile(shapes[0], true), tile(shapes[1], true), tile(shapes[2], true), ...shapes.map(shape => tile(shape))];
 
 export const titleFor = (p: Primitive) => catalog.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
 
@@ -34,7 +37,7 @@ export function tintFor(documentId: string, bodyId?: string) {
     const color = bodyId && localStorage.getItem('asa-3d-tint:' + JSON.stringify([documentId, bodyId]));
     if (color && /^#[0-9a-f]{6}$/i.test(color)) return color;
   } catch { /* Private mode */ }
-  return colors[0];
+  return colors[12];
 }
 export function rememberTint(documentId: string, bodyId: string, color: string) {
   try { localStorage.setItem('asa-3d-tint:' + JSON.stringify([documentId, bodyId]), color); } catch { /* Current view only */ }

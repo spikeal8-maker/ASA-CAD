@@ -142,17 +142,18 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         e.preventDefault();
         const tile = catalog.find(t=>t.name === e.dataTransfer.getData('application/x-asa-shape'));
         if (tile) tool.choose(tile,e.clientX,e.clientY);
-      }} onPointerDownCapture={tool.place} onPointerMoveCapture={tool.place}
-        onClickCapture={e=>{if(tool.draft && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
+      }} onPointerDownCapture={tool.ruler.active ? tool.ruler.measure : tool.place} onPointerMoveCapture={tool.place}
+        onClickCapture={e=>{if((tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
       <CadViewport model={model} onBodySelect={id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
-      {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step}/>}
-      <ViewTools request={props.requestView}/>
+      {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
+      {tool.ruler.overlay}
+      <ViewTools cube={tool.cube} request={props.requestView}/>
       <span className="a3-plane">XY · 200 × 200 мм</span>
       <label className="a3-snap">Шаг сетки<select value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
-        {[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n} мм</option>)}
+        <option value={0}>Откл.</option>{[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n} мм</option>)}
       </select></label>
     </section>
-    {palette && <ShapePanel {...props} selected={tool.selected} choose={tool.choose}/>}
+    {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
     {(tool.draft || (doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}
     <footer><span role="status">{state.status === 'error' ? state.message : busy ? 'Выполняется…' : props.notice}</span>
       <span>Правая кнопка — вращение · Колесо — масштаб</span>

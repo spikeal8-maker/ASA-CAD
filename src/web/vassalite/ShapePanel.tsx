@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
 import type { CadPartDocument } from '../../contracts/document';
 import type { CadRenderModel } from '../../contracts/render';
 import { createCadUiActions } from '../CadUiAction';
 import { catalog, type Tile } from './catalog';
+import { studio } from './ShapeStudio';
 import { Thumbnail } from './Thumbnail';
 import { ToolIcon } from './ToolIcon';
 
@@ -18,40 +19,73 @@ export interface ShapeProps {
 }
 
 interface Props extends ShapeProps {
+  tool: ReturnType<typeof import('./useShapeTool').useShapeTool>;
   selected?: string;
   choose(tile: Tile, x?: number, y?: number): void;
 }
 
 export function ShapePanel(props: Props) {
+  const [images, setImages] = useState<Map<string,string>>();
+  useEffect(()=>{
+    let live = true;
+    void studio().then(data=>{if(live)setImages(data);});
+    return ()=>{live=false;};
+  },[]);
+  const { tool } = props;
+  const [favorites, setFavorites] = useState<string[]>(()=>{
+    try {
+      const values = JSON.parse(localStorage.getItem('asa-3d-favorites')??'[]');
+      if (Array.isArray(values)) return values.filter(value=>typeof value==='string');
+    } catch { /* Browser settings are optional. */ }
+    return [];
+  });
   const [query, search] = useState('');
   const [group, filter] = useState('all');
-  const items = catalog.filter(t => (group === 'all' || (group === 'cut') === t.value.cut) &&
+  const items = catalog.filter(t => (group === 'all' || (group === 'favorites' ? favorites.includes(t.name) : (group === 'cut') === t.value.cut)) &&
     t.name.toLowerCase().includes(query.trim().toLowerCase()));
   const availability = props.app.getCommandAvailability('feature.primitive');
   return <aside aria-label="Фигуры">
+    <div className="a3-library-tools">
+      <button aria-label="Рабочая сетка" title="Рабочая сетка" aria-pressed={tool.grid} onClick={()=>tool.toggle(!tool.grid)}>
+        <ToolIcon name="plane"/></button>
+      <button disabled={props.busy || !!tool.draft} aria-label="Линейка на плоскости" title="Линейка на плоскости"
+        aria-pressed={tool.ruler.active} onClick={()=>{tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
+      <button aria-label="Избранное" title="Избранное" aria-pressed={group==='favorites'}
+        onClick={()=>filter(group==='favorites'?'all':'favorites')}><ToolIcon name="star"/></button>
+    </div>
     <div className="a3-filter">
       <select aria-label="Категория фигур" value={group} onChange={e=>filter(e.target.value)}>
-        <option value="all">Основные фигуры</option>
+        <option value="all">Основные формы</option>
+        <option value="favorites">Избранное</option>
         <option value="solid">Тела</option><option value="cut">Отверстия</option>
       </select>
       <label><ToolIcon name="search"/><input type="search" aria-label="Поиск фигур"
         placeholder="Поиск фигур" value={query} onChange={e=>search(e.target.value)}/></label>
     </div>
     <div className="a3-list">
-      {!items.length && <span>Фигуры не найдены</span>}
+      {!items.length && <span>{group==='favorites'?'Отметьте фигуру звёздочкой в каталоге':'Фигуры не найдены'}</span>}
       {items.map(tile => {
         const id = 'feature.primitive';
         const [action] = createCadUiActions([
           { id, labelRu: tile.name, milestone: 'U2', status: 'implemented', backendCommand: id },
         ], { [id]: { enabled: !props.busy && availability.enabled, execute: () => props.choose(tile) } });
-        return <button key={tile.name} className="a3-tile" disabled={!action.enabled} data-command-id={id}
+        const starred = favorites.includes(tile.name);
+        return <div key={tile.name} className="a3-card">
+        <button className="a3-tile" disabled={!action.enabled} data-command-id={id}
           aria-pressed={props.selected === tile.name} aria-label={tile.name} title={tile.name} onClick={()=>action.execute()}
           draggable onDragStart={e=>{
             e.dataTransfer.effectAllowed = 'copy';
             e.dataTransfer.setData('application/x-asa-shape', tile.name);
           }}>
-          <Thumbnail tile={tile}/><span>{tile.name === 'Прямоугольный вырез' ? 'Вырез' : tile.name}</span>
-        </button>;
+          {images?.has(tile.name) ? <img alt="" draggable={false} src={images.get(tile.name)}/> : <Thumbnail tile={tile}/>}
+          <span>{tile.name}</span>
+        </button>
+        <button className="a3-fav" aria-label={'В избранное · '+tile.name} aria-pressed={starred} onClick={()=>{
+          const next=starred?favorites.filter(n=>n!==tile.name):[...favorites,tile.name];
+          setFavorites(next);
+          try { localStorage.setItem('asa-3d-favorites',JSON.stringify(next)); } catch { /* Current session. */ }
+        }}><ToolIcon name="star"/></button>
+        </div>;
       })}
     </div>
   </aside>;

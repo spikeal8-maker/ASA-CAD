@@ -24,7 +24,7 @@ function Swatches({ color, paint }: { color: string; paint(hex: string): void })
     {open && <div>
       {colors.map(c=><button key={c} type="button" aria-label={c} aria-pressed={color === c}
         style={{background:c}} onClick={()=>paint(c)}/>)}
-      <label>Свой цвет<input aria-label="Свой цвет" type="color" value={color} onChange={e=>paint(e.target.value)}/></label>
+      <label>Свой цвет · {color.toUpperCase()}<input aria-label="Свой цвет" type="color" value={color} onChange={e=>paint(e.target.value)}/></label>
       <small>Цвет детали хранится в этом браузере</small>
     </div>}
   </div>;

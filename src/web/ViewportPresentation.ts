@@ -50,9 +50,10 @@ export function applyViewportCameraPose(
   camera: ProjectionScaleCamera,
   controls: { target: Vector3; update(): unknown },
   view: CadViewportViewName,
-  pose: ViewportCameraPose,
+  pose: ViewportCameraPose, mode?: CadEditorMode,
 ): void {
   camera.position.set(...pose.position);
+  if (mode === 'vassalite' && view === 'isometric') camera.position.y = 2 * pose.target[1] - camera.position.y;
   controls.target.set(...pose.target);
   camera.up.set(...pose.up);
   if (view === 'fit') camera.fitScale?.(camera.position.distanceTo(controls.target));
@@ -63,6 +64,7 @@ export function applyViewportCameraPose(
 export type SceneTool = (
   three: typeof import('three'), scene: import('three').Scene, camera: PerspectiveCamera,
   canvas: HTMLCanvasElement, records: import('./viewport/ViewportMeshLayer').ViewportMeshRecord[], render: () => void,
+  controls: { target: Vector3; update(): unknown },
 ) => () => void;
 
 export function viewportMarkers(THREE: typeof import('three'), scene: import('three').Scene, diagonal: number) {
