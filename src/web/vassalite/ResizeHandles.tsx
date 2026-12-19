@@ -20,7 +20,8 @@ export function createGrips() {
     const rect = root.getBoundingClientRect();
     const angle = p.angle * Math.PI / 180;
     const origin = new T.Vector3(p.x, p.y, z??0);
-    const eye = camera.position.clone().sub(origin);
+    const eye = 'isOrthographicCamera' in camera&&camera.isOrthographicCamera
+      ? camera.getWorldDirection(new T.Vector3()).negate() : camera.position.clone().sub(origin);
     const ray = new T.Raycaster();
     for (const axis of axes) {
       const control = root.querySelector<HTMLElement>('[data-grip="' + axis + '"]');

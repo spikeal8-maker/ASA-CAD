@@ -1,3 +1,4 @@
+import { support } from '../../src/web/vassalite/PlaneContact';
 import { solidKinds } from '../../src/contracts/formProfiles';
 import { spin,identity,faceFrame } from '../../src/contracts/spatial';
 import { rigid,regenerate,replaceSource } from '../../src/web/vassalite/spatialItems';
@@ -77,6 +78,19 @@ async function frame(...objects:Item[]){
   assert.ok((await editor.execute({id:'document.rebuild',payload:{}})).ok);
   return render.getRenderModel(editor.getDocument())!;
 }
+for(const kind of solidKinds){
+  const sample=kind==='text'?{...mark,shape:{...mark.shape,basis:identity}}:obj(kind,'span');
+  const b=(await frame(sample)).bounds;
+  const xyz=[b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ].map(n=>+n.toFixed(4));
+  assert.deepEqual(xyz,[-7,1,5,13,9,25],kind);
+}
+const ball=obj('sphere','ball');
+Object.assign(ball.shape,{width:90,x:80,y:0});
+ball.z=15;
+const meshes=new Map((await frame(ball)).meshes.map(m=>[m.meshId,m]));
+assert.equal(support(ball,[1,0,0],meshes),35);
+assert.equal(support(ball,[-1,0,0],meshes),-125);
+assert.equal(support(ball,[.6,0,.8],meshes),51);
 const stock=obj('box','stock'),tool=obj('box','tool');
 stock.z=tool.z=0;
 Object.assign(stock.shape,{x:0,y:0,width:60,length:40,height:10});

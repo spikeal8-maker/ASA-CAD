@@ -1,9 +1,14 @@
-import { floor, world, type Frame } from '../../contracts/spatial';
+import { floor, minus, world, type Frame } from '../../contracts/spatial';
 import { useState, type PointerEvent } from 'react';
 import type { PerspectiveCamera } from 'three';
 import { ToolIcon } from './ToolIcon';
 
 type Point = {x:number;y:number;plane?:Frame};
+function distance(a:Point,b:Point){
+  const position=(p:Point)=>world(p.plane??floor,[p.x,p.y,0]);
+  const label=a.plane!==b.plane?'3D':a.plane===floor?'XY':'Грань';
+  return label+' · '+ +Math.hypot(...minus(position(a),position(b))).toFixed(3)+' мм';
+}
 export function createRuler() {
   let element: SVGSVGElement | null = null;
   let camera: PerspectiveCamera | undefined;
@@ -48,7 +53,7 @@ export function useRuler(guide:ReturnType<typeof createRuler>,
   const overlay=points && <>
     <svg className="a3-distance" ref={guide.ref} aria-hidden="true"><line/><circle r="5"/><circle r="5"/></svg>
     <button type="button" className="a3-reading" aria-label="Закрыть линейку" onClick={()=>set(null)}>
-      {b?(plane===floor?'XY · ':'Грань · ')+ +Math.hypot(a.x-b.x,a.y-b.y).toFixed(3)+' мм':a?'Укажите вторую точку':'Укажите первую точку на сетке'}
+      {b?distance(a,b):a?'Укажите вторую точку':'Укажите первую точку на сетке'}
       <ToolIcon name="close"/>
     </button>
   </>;
