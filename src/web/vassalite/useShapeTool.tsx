@@ -49,6 +49,8 @@ export function useShapeTool(props:ShapeProps) {
     tool.update({waiting:direct.waiting,mat:surface.mat,plane:surface.plane, pending: busy ? null : live?.value ?? null, tint, color: live?.color ?? tint, grid,
       colors:objects.colors,z:live?.z,edit:live?.edit });
   }, [tool,direct.waiting,live,tint,busy,grid,surface.mat,surface.plane,objects.colors]);
+  // Keep the released rotation visible while the solid rebuilds. Clear it on rollback, too.
+  useLayoutEffect(()=>{if(!busy)tool.view.restore();},[tool,busy]);
   function close() { modify(undefined); select(''); inspect(false); }
   useEffect(()=>{
     const escape = (e: KeyboardEvent) => {
@@ -70,7 +72,7 @@ export function useShapeTool(props:ShapeProps) {
       return;
     }
     const hit = x !== undefined && y !== undefined ? tool.pick(x, y, step) : { x: 0, y: 0 };
-    if (!hit) { setNotice('Перетащите фигуру внутрь рабочей плоскости'); return; }
+    if (!hit) { setNotice('Разверните вид к рабочей плоскости'); return; }
     ruler.stop();
     surface.pick(false);
     const value={...tile.value,x:hit.x,y:turned(tile.value.kind)?0:hit.y};
@@ -90,7 +92,7 @@ export function useShapeTool(props:ShapeProps) {
     } else if (!(e.buttons & 1) || !e.target.hasPointerCapture(e.pointerId)) return;
     e.stopPropagation();
     const hit = tool.pick(e.clientX,e.clientY,step);
-    if (!hit) { setNotice('Выберите точку на сетке. Для вида сверху нажмите «Верх»'); return; }
+    if (!hit) { setNotice('Разверните вид к рабочей плоскости или нажмите «Сверху»'); return; }
     const [x,y]=world(surface.plane,[hit.x,hit.y,0]);
     const value = { ...draft.value, x, y: !free&&turned(draft.value.kind) ? 0 : y };
     modify({...draft,value});

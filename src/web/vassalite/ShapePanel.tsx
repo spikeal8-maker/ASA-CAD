@@ -82,7 +82,7 @@ export function ShapePanel(props: Props) {
           aria-pressed={props.selected === tile.name} aria-label={tile.name} title={tile.name} onClick={()=>{if(!tool.skipClick())void action.execute();}}
           onPointerEnter={e=>{if(e.pointerType==='mouse'&&!e.buttons)void animateTile(e.currentTarget,tile);}}
           onPointerLeave={leaveTile} draggable={false} onPointerDown={e=>tool.beginDrag(e,tile)}
-          onPointerMove={tool.dragTile} onPointerUp={tool.endDrag} onPointerCancel={tool.cancelDrag}>
+          onPointerMove={tool.dragTile} onPointerUp={tool.endDrag} onPointerCancel={tool.cancelDrag} onLostPointerCapture={tool.cancelDrag}>
           {images?.has(tile.name) ? <img alt="" draggable={false} src={images.get(tile.name)}/> : <Thumbnail tile={tile}/>}
           <span>{tile.value.cut?({box:'Куб',cylinder:'Цилиндр',sphere:'Шар'} as Record<string,string>)[tile.value.kind]??tile.name:tile.name}</span>
         </button>

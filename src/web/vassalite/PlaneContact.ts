@@ -20,6 +20,7 @@ export function support(item:Item,n:V3,meshes:Map<string,CadRenderMesh>):number{
     const y=u*sy,z=v*sz,norm=Math.hypot(x,y,z);
     const base=dot(n,[p.x,p.y,item.z]),r=p.width/2,d=Math.hypot(x,y);
     switch(p.kind){
+      case 'box':return base-r*Math.abs(x)-p.length/2*Math.abs(y)+Math.min(0,z*p.height);
       case 'sphere':return base+r*(z-norm);
       case 'cone':return base+Math.min(-d*r,z*p.height);
       case 'dome':return base-r*(z<0?norm:d);

@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { objectsOf, type Block, type Item, type Join } from '../../contracts/objects';
 import { rigid, regenerate, replaceSource } from './spatialItems';
 import { floor,dot,times,type Frame, compose, spin, identity, type V3, type Pattern } from '../../contracts/spatial';
-import { align, bounds, mid, appearances, extent, fresh, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
+import { align, appearances, extent, fresh, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
 import type { Draft } from './Inspector';
 import type { ShapeProps } from './ShapePanel';
 import type { createPlacement } from './Placement';
@@ -22,10 +22,12 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   const available=app.getCommandAvailability('feature.objects').enabled;
   const active=available&&(nodes!==undefined||wanted);
   const items=useMemo(()=>nodes??[],[nodes]);
-  const chosen=items.filter(item=>keys.includes(item.id));
+  const chosen=useMemo(()=>items.filter(item=>keys.includes(item.id)),[items,keys]);
   const one=chosen.length===1?chosen[0]:undefined;
   const locked=chosen.some(c=>c.locked);
   const exact=useMemo(()=>measurements(props.model),[props.model]);
+  const meshes=useMemo(()=>new Map([...props.model?.meshes??[],...props.model?.objectTools??[]].map(m=>[m.meshId,m])),[props.model]);
+  const selection=useMemo(()=>chosen.length?sizing(chosen,exact,meshes):undefined,[chosen,exact,meshes]);
   const colors=useMemo(()=>active?appearances(items,keys):undefined,[active,items,keys]);
   const other=items.filter(c=>!keys.includes(c.id));
   const allowed=!!chosen.length&&!locked&&!busy;
@@ -110,10 +112,10 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   }
   function rotate(x:number,y:number,z:number){
     if(!allowed)return;
-    const b=bounds(chosen,exact);
-    const center:V3=[mid(b.x),mid(b.y),mid(b.z)];
-    const m=compose(spin(identity[2],z),compose(spin(identity[1],y),spin(identity[0],x)));
-    change(chosen.map(c=>rigid(c,center,m,[0,0,0],false,x||y?undefined:z)),'Поворот применён');
+    const {center}=selection!;
+    const axes=plane.axes;
+    const m=compose(spin(axes[2],z),compose(spin(axes[1],y),spin(axes[0],x)));
+    change(chosen.map(c=>rigid(c,center,m,[0,0,0],false,x||y||axes!==identity?undefined:z)),'Поворот применён');
   }
 
   const {pointer,marquee}=useObjectPointer(tool.view,items,keys,multi,step,plane,active&&!busy,
@@ -127,7 +129,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
         await save(next,next.filter(c=>ids.includes(c.id)),'',false);
       });
     });
-  return {preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
+  return {selection,workAxes:plane.axes,preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
     apply,move,array,rotate,detach,copy,group,ungroup,pointer,
     clipboard:clip.length>0,
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
@@ -136,7 +138,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     stretch(k:number,target:V3){
       if(!allowed)return;
       try{
-        const {resize}=stretching(sizing(chosen,exact),k,target);
+        const {resize}=stretching(selection!,k,target);
         change(chosen.map(resize),'Размер обновлён');
       }catch(error){setNotice((error as Error).message);}
     },
@@ -154,7 +156,6 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
         change(chosen.map(c=>transform(c,{z:-extent(c,exact).z[0]})),'На плоскости XY');return;
       }
       const n=plane.axes[2];
-      const meshes=new Map([...props.model?.meshes??[],...props.model?.objectTools??[]].map(m=>[m.meshId,m]));
       const moved=chosen.map(item=>{
         const min=support(item,n,meshes);
         if(!Number.isFinite(min))return item;

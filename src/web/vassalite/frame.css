@@ -25,3 +25,11 @@
 .a3-editor .a3-frame .a3-inline button[type=submit]{background:#007fc4;color:white;margin-left:5px;border-radius:4px}
 .a3-editor .a3-frame .a3-inline input{width:58px;font-size:15px;padding:1px 3px;border:0;text-align:center;outline:none}
 @media(max-width:800px){.a3-editor .a3-frame button{min-width:26px;min-height:26px}}
+
+.a3-editor .a3-frame .a3-volume{fill:none;stroke:#183d54;stroke-dasharray:4 3;stroke-width:1;stroke-opacity:.68}
+.a3-editor .a3-frame[data-dense] button.corner::before,
+.a3-editor .a3-frame[data-dense] button.side[data-handle="6"]::before{width:9px;height:9px;border-width:1.4px}
+.a3-editor .a3-frame[data-dense] button.side:not([data-handle="6"])::before{width:6px;height:6px}
+.a3-editor .a3-frame .turn{min-width:30px;min-height:30px;filter:drop-shadow(0 0 1px #fff)}
+.a3-editor .a3-frame:has(.a3-dial) .turn:not([data-lit=true]){opacity:.35}
+.a3-editor .a3-frame[data-turning] button[data-handle]{pointer-events:none}

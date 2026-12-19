@@ -11,14 +11,14 @@ export function leaveTile(){
   clearTimeout(timer);
   timer=window.setTimeout(()=>{shared?.dispose();shared?.forceContextLoss();shared=undefined;},12000);
 }
-export async function animateTile(host:HTMLElement,tile:Tile){
+export async function animateTile(host:HTMLElement,tile:Tile,carry=false){
   leaveTile();clearTimeout(timer);
   const job=generation;
   const T=await import('three');
   if(job!==generation||!host.isConnected)return;
   const p={...tile.value};
-  if(p.kind==='box')p.width=p.height=p.length=22;
-  if(p.kind==='cylinder')p.width=p.height;
+  if(!carry&&p.kind==='box')p.width=p.height=p.length=22;
+  if(!carry&&p.kind==='cylinder')p.width=p.height;
   if(!shared){
     try{shared=new T.WebGLRenderer({alpha:true,antialias:true});}catch{return;}
     shared.setSize(176,176,false);
@@ -43,9 +43,10 @@ export async function animateTile(host:HTMLElement,tile:Tile){
     if(job!==generation||!host.isConnected){leaveTile();return;}
     if(t-rendered<31){current=requestAnimationFrame(draw);return;}
     rendered=t;
-    mesh.rotation.z=(t-start)*.0015;
+    mesh.rotation.z=carry?0:(t-start)*.0015;
     mesh.rotation.x=Math.sin(mesh.rotation.z)*.24;
     renderer.render(scene,eye);
+    if(carry)return;
     current=requestAnimationFrame(draw);
   }
   stop=()=>{cancelAnimationFrame(current);canvas.remove();mesh.material.dispose();g.dispose();edge.geometry.dispose();edge.material.dispose();};
