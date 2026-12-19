@@ -26,6 +26,7 @@ export interface Primitive {
   text?:string;
   /** Cylinder radius at the text baseline, in mm. */
   wrapRadius?:number;
+  wrapLink?:import('./WallLinks').WallLink;
   lettering?:{font:'sans'|'serif'|'mono';rounding:number;arc:number};
   outlines?:Glyph[];
 }
@@ -57,6 +58,7 @@ export function checkPrimitive(p: Primitive, free = false) {
   const d=p.deform;
   if(d!==undefined&&(!free||!Array.isArray(d)||d.length!==3||!d.every(vectorOK)||
     dot(d[0],cross(d[1],d[2]))<=1e-12))throw Error('Проверьте растяжение фигуры');
+  if(p.wrapLink!==undefined&&(!free||p.kind!=='text'||!p.wrapRadius))throw Error('Проверьте опору надписи');
   validateText(p);
   if(p.basis!==undefined&&(!free||!frameOK(p.basis)))throw Error('Недопустимая ориентация фигуры');
   if(p.flip!==undefined && (typeof p.flip!=='boolean'||!asymmetric(p.kind)))throw Error('Проверьте отражение фигуры');

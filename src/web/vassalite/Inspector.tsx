@@ -31,7 +31,7 @@ export function Swatches({ color, paint, persisted }: { color: string; paint(hex
   </div>;
 }
 
-type Field = Exclude<keyof Primitive,'wrapRadius'|'lettering'|'deform'|'archRatio'|'independent'|'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
+type Field = Exclude<keyof Primitive,'wrapLink'|'wrapRadius'|'lettering'|'deform'|'archRatio'|'independent'|'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
 export function Inspector(props: Props) {
   const { draft, model, busy, modify } = props;
   const b = model?.bounds;
@@ -55,13 +55,13 @@ export function Inspector(props: Props) {
   return <form className="a3-inspector" onSubmit={e=>{e.preventDefault();props.submit();}}>
     <header>{titleFor(p)}{close}</header>
     <fieldset disabled={busy}>
-      {kind==='text'&&<TextControls p={p} change={patch}/>}
       <div className="a3-kind">
         <button type="button" aria-pressed={!cut} onClick={()=>patch({cut:false})}>
           <i style={{ background: color }}/>Тело</button>
         <button type="button" aria-pressed={cut} onClick={()=>patch({cut:true})}>
           <i className="a3-stripe"/>Отверстие</button>
       </div>
+      {kind==='text'&&<TextControls p={p} change={patch}/>}
       {!cut && <Swatches persisted={free} color={color} paint={hex=>modify({...draft, color:hex})}/>}
       {free && <label className="a3-name">Имя объекта<input aria-label="Имя объекта" required maxLength={80}
         value={draft.name} onChange={e=>modify({...draft,name:e.target.value})}/></label>}

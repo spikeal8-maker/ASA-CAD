@@ -28,6 +28,9 @@ export async function checkBounds({page,phone,canvas,ready,click,btn,field}){
   await place(.5,.49);
   await selected(1);
   await measure([20,20,20]);
+  const top=async()=>Math.round((await page.locator('.a3-info').boundingBox()).y);
+  const initial=await top();
+  assert.ok(await btn('Сделать отверстием').isVisible());
   await click('Вращать Y');
   await click('Угол Y');
   const angle=field('Вращать Y · значение');
@@ -41,6 +44,7 @@ export async function checkBounds({page,phone,canvas,ready,click,btn,field}){
   await width.fill('40');
   await width.press('Enter');
   await measure([40,20,28.28]);
+  assert.equal(await top(),initial);
   await ready();
   const grid=await field('Шаг сетки').boundingBox(),settings=await btn('Параметры поля').boundingBox();
   assert.ok(Math.max(grid.y-settings.y-settings.height,grid.x-settings.x-settings.width)>5);
@@ -102,6 +106,7 @@ export async function checkBounds({page,phone,canvas,ready,click,btn,field}){
   await click('Скачать деталь');
   const [base,stamp]=JSON.parse(await readFile(await (await next).path(),'utf8')).features[0].parameters.objects;
   const p=stamp.shape;
+  assert.equal(p.wrapLink.host,base.id);
   assert.equal(p.text,'АСА 3D');
   assert.equal(p.width,54);
   assert.equal(p.height,2);
