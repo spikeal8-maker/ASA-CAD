@@ -16,7 +16,7 @@ export function tableView(args:Parameters<SceneTool>,read:()=>Mat){
     const h=canvas.clientHeight||1;
     const w=canvas.clientWidth||1;
     const a=Math.max(.01,w/h);
-    const pitch=w<610&&h>w?.98:Math.PI/4;
+    const pitch=w<610&&h>w ? .98 : h<450&&a>1.65 ? .63 : Math.PI/4;
     const c=Math.cos(pitch),s=Math.sin(pitch);
     const length=depth*.5125;
     const focal=.5/Math.tan(camera.fov*Math.PI/360);

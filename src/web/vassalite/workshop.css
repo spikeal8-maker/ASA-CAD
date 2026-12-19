@@ -120,3 +120,39 @@ body:has(.a3-editor) .mobile-ui-settings-launcher{display:none}
 @media(max-width:800px){
   .a3-snap span{font-size:0}.a3-snap span:after{content:'Шаг привязки';font-size:11px}
 }
+/* In landscape the short edge belongs to the canvas. Reuse the side column for the inspector. */
+@media(min-width:640px) and (max-height:520px) and (orientation:landscape){
+  .asa-editor-root[data-mode=vassalite] .a3-editor.a3-editor{
+    --rail:clamp(188px,24vw,236px);
+    grid-template:38px 36px minmax(0,1fr)/minmax(0,1fr) var(--rail)
+  }
+  .asa-editor-root[data-mode=vassalite] .a3-editor.a3-editor[data-palette=false]{grid-template-columns:minmax(0,1fr) 0}
+  .asa-editor-root[data-mode=vassalite] .a3-editor.a3-editor:has(.a3-inspector){
+    grid-template-columns:minmax(0,1fr) clamp(248px,33vw,300px)
+  }
+  .asa-editor-root .a3-editor.a3-editor>aside{
+    grid-area:3/2;grid-template:38px 42px minmax(0,1fr)/minmax(0,1fr);min-height:0;overflow:hidden
+  }
+  .a3-editor.a3-editor .a3-list{display:grid;grid-area:3/1;grid-template-columns:repeat(2,minmax(0,1fr));
+    overflow-y:auto;overflow-x:hidden;padding:3px 6px;scrollbar-width:thin;scroll-snap-type:y proximity}
+  .a3-editor.a3-editor .a3-list .a3-card .a3-tile{width:100%;touch-action:pan-y;aspect-ratio:1.04;min-height:82px}
+  .a3-editor .a3-list .a3-tile :is(img,svg,canvas){width:47px}
+  .a3-editor .a3-filter select{padding-inline:5px;font-size:12px}
+  .a3-editor.a3-editor .a3-inspector,.a3-editor.a3-editor .a3-inspector.a3-objects{
+    grid-area:3/2;min-height:0;height:100%;max-height:100%;margin:0;overflow-y:auto;overflow-x:hidden
+  }
+  .a3-editor .a3-inspector .a3-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .a3-editor .a3-inspector .a3-colors>div{grid-template-columns:repeat(6,minmax(0,34px))}
+  .a3-editor .a3-inspector .a3-colors>div button{width:100%}
+  .a3-editor .a3-inspector .a3-kind{max-width:none}
+  .a3-editor.a3-editor .a3-actions .a3-collapse{right:var(--rail);bottom:auto;top:51%}
+  .a3-editor.a3-editor[data-palette=false] .a3-actions .a3-collapse{right:0}
+  .a3-editor.a3-editor .a3-stage .a3-snap span{font-size:0}
+  .a3-editor.a3-editor .a3-stage .a3-snap span:after{content:'Шаг';font-size:11px}
+  .a3-editor .a3-stage nav{flex-direction:row;align-items:center}
+  .a3-editor.a3-editor .a3-stage .a3-config{right:129px;bottom:5px;min-height:26px;min-width:100px}
+  .a3-editor.a3-editor .a3-stage .a3-flat{left:5px;right:auto;bottom:5px;min-height:26px}
+  .a3-editor.a3-editor .a3-feedback{left:248px;top:81px;max-width:min(312px,calc(67vw - 256px),calc(100vw - 503px));font-size:11px}
+  .a3-editor.a3-editor .a3-mat{max-height:calc(100% - 56px);bottom:42px}
+  .a3-editor.a3-editor .a3-mat:is(.a3-share,.a3-account,.a3-notes){top:42px;bottom:auto}
+}
