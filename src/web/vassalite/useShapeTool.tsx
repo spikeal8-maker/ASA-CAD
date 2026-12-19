@@ -1,3 +1,4 @@
+import type { Block } from '../../contracts/objects';
 import { objectScene } from './arrange';
 import { useObjects } from './useObjects';
 import { useRuler } from './Ruler';
@@ -103,11 +104,13 @@ export function useShapeTool(props:ShapeProps) {
     modify({value, color:tint});
     select(titleFor(value));
   }
-  function edit(){
-    const item=objects.one;
-    if(!item?.shape||!objects.allowed)return;
+  function edit(member?:Block){
+    const root=objects.one;
+    if(!root||!objects.allowed)return;
+    const item=member??root;
+    if(item.children){objects.tab('members');objects.open(true);return;}
     ruler.stop();
-    modify({value:item.shape,color:item.color,z:item.z,edit:item.id,name:item.name});
+    modify({value:item.shape,color:item.color,z:item.z,edit:item.id,name:item.name,source:JSON.stringify(root)});
   }
   return { objects,scene,free,edit,draft, modify, choose, selected, close, paint, tint, inspect, show, step, snap, grid, toggle,
     ruler, cube: tool.cube, grips: tool.grips, attach: tool.attach, place, duplicate, canRepeat: !!previous,
