@@ -44,6 +44,22 @@ export function viewportFrame(three: typeof import('three'), camera: Perspective
   return { center, diagonal };
 }
 
+/** Restore the requested distance before OrbitControls can clamp it against the
+ * new model. A workplane can be much larger than the geometry it holds. */
+export function restoreCamera(
+  camera:PerspectiveCamera, controls:{ target:Vector3; maxDistance:number },
+  pose:ViewportCameraPose, mode?:CadEditorMode,
+){
+  camera.position.set(...pose.position);
+  controls.target.set(...pose.target);
+  camera.up.set(...pose.up);
+  if(mode==='vassalite'){
+    const distance=camera.position.distanceTo(controls.target);
+    controls.maxDistance=Math.max(controls.maxDistance,distance);
+    camera.far=Math.max(camera.far,2*distance);
+  }
+}
+
 type ProjectionScaleCamera = PerspectiveCamera & { fitScale?(distance: number): void };
 
 /** Apply shared view commands to the concrete presentation camera without changing CAD state. */
