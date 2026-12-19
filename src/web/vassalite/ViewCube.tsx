@@ -4,7 +4,7 @@ import type { PerspectiveCamera, Vector3 } from 'three';
 import type { CadViewportViewName } from '../CadViewport';
 import './cube.css';
 
-type Orbit = { target: Vector3; update(): unknown };
+type Orbit = { target: Vector3; minDistance?: number; update(): unknown };
 export function createCube() {
   let node: HTMLDivElement | null = null;
   let focus:((s:import('./Stretch').Sizing)=>void)|undefined;
@@ -39,6 +39,9 @@ export function createCube() {
         const offset=camera.position.clone().sub(controls.target).setLength(distance);
         controls.target.set(...s.center);
         camera.position.copy(controls.target).add(offset);
+        // Other objects can be kilometres away. Keep a small selection reachable.
+        if(controls.minDistance!==undefined)controls.minDistance=Math.min(controls.minDistance,distance*.1);
+        cam.near=Math.min(cam.near,distance*.01);
         cam.fitScale(distance);controls.update();render();
       };
       aim=([x,y,z])=>{

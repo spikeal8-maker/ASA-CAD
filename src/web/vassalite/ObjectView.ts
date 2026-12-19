@@ -79,8 +79,14 @@ export function createObjectView(){
     function cast(x:number,y:number,skip?:string[]){
       const rect=canvas.getBoundingClientRect();
       ray.setFromCamera(new T.Vector2(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),camera);
-      const target=ray.intersectObjects(records.filter(r=>r.mesh.visible&&!skip?.includes(map?.get(r.source.meshId)?.root??'')).map(r=>r.mesh),false)[0];
-      const id=target&&map?.get(ids.get(target.object as typeof records[number]['mesh'])!)?.root;
+      const visible=records.filter(r=>r.mesh.visible&&!skip?.includes(map?.get(r.source.meshId)?.root??''));
+      const hits=ray.intersectObjects(visible.map(r=>r.mesh),false);
+      if(!hits.length)return;
+      const style=(h:typeof hits[number])=>map?.get(ids.get(h.object as typeof records[number]['mesh'])!);
+      // A fresh duplicate is exactly on top of the source. Break depth ties
+      // in favour of the selection, never pick through an intervening solid.
+      const target=hits.find(h=>h.distance-hits[0].distance<1e-7&&style(h)?.selected)??hits[0];
+      const id=style(target)?.root;
       if(target&&id)return {target,id,rect};
     }
     over=(x,y)=>!!cast(x,y);

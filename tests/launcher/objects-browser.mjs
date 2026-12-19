@@ -1,3 +1,4 @@
+import {checkRepeat} from './repeat-copy.mjs';
 import {checkOnField} from './on-field.mjs';
 import {checkFreePlane} from './free-plane.mjs';
 import {checkGrips} from './handle-gestures.mjs';
@@ -163,6 +164,7 @@ try{
     await checkGrips(surface);
     await checkFreePlane(surface);
     await checkOnField(surface);
+    await checkRepeat(surface);
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));
