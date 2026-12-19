@@ -60,6 +60,11 @@ export function ViewCube({cube, request}: ViewProps) {
   }}>
     <div ref={cube.ref}>{faces.map(([view,title,rotation])=>
       <button key={view} title={title} aria-label={title} style={{transform:rotation+' translateZ(26px)'}}
-        onClick={e=>{if (!last.current.moved || !e.detail) request(view);}}>{title}</button>)}</div>
+        onPointerUp={e=>{
+          // On touch screens the first synthetic click after a drag can be suppressed.
+          if (e.isPrimary && e.button===0 && !last.current.moved &&
+              Math.hypot(e.clientX-last.current.x,e.clientY-last.current.y)<3) request(view);
+        }}
+        onClick={e=>{if (!e.detail) request(view);}}>{title}</button>)}</div>
   </div>;
 }
