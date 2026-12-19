@@ -20,13 +20,18 @@ export function createGrips() {
     const rect = root.getBoundingClientRect();
     const angle = p.angle * Math.PI / 180;
     const origin = new T.Vector3(p.x, p.y, z??0);
-    const eye = camera.position.clone().sub(origin);
+    const eye = 'isOrthographicCamera' in camera&&camera.isOrthographicCamera
+      ? camera.getWorldDirection(new T.Vector3()).negate() : camera.position.clone().sub(origin);
     const ray = new T.Raycaster();
     for (const axis of axes) {
       const control = root.querySelector<HTMLElement>('[data-grip="' + axis + '"]');
       if (!control) continue;
       const direction = axis === 'height' ? new T.Vector3(0,0,1) : axis === 'width'
         ? new T.Vector3(Math.cos(angle),Math.sin(angle),0) : new T.Vector3(-Math.sin(angle),Math.cos(angle),0);
+      if(p.basis){
+        const [x,y,z]=p.basis.map(v=>new T.Vector3(...v));
+        direction.applyMatrix4(new T.Matrix4().makeBasis(x,y,z));
+      }
       const factor = axis === 'height' ? 1 : 2;
       const grip = origin.clone().addScaledVector(direction,p[axis]/factor).project(camera);
       const normal = eye.clone().addScaledVector(direction, -eye.dot(direction));

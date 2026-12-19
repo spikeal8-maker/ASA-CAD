@@ -6,7 +6,7 @@ import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
-import { viewportMarkers, type SceneTool, applyViewportCameraPose, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { viewportMarkers, type SceneTool, restoreCamera, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -186,9 +186,7 @@ export function CadViewport({
         sceneHadMeshesRef.current = meshes.length > 0;
         if (fitFirstModel) appliedViewSequenceRef.current = null;
         if (cameraStateRef.current && !fitFirstModel) {
-          camera.position.set(...cameraStateRef.current.position);
-          controls.target.set(...cameraStateRef.current.target);
-          camera.up.set(...cameraStateRef.current.up);
+          restoreCamera(camera,controls,cameraStateRef.current,mode);
         } else {
           camera.position.set(
             center.x + diagonal * 0.95,
@@ -253,7 +251,7 @@ export function CadViewport({
 
         const cameraController = new ViewportCameraController({
           center: [center.x, center.y, center.z],
-          diagonal: mode === 'vassalite' ? diagonal * (meshes.length > 1 ? .94 : meshes.length ? 1.5 : 1.38) : diagonal,
+          diagonal: viewportSpan(mode,diagonal,meshes.length),
           readState: () => ({
             position: [camera.position.x, camera.position.y, camera.position.z],
             target: [controls.target.x, controls.target.y, controls.target.z],
@@ -570,7 +568,7 @@ export function CadViewport({
           const resized = camera.aspect !== width / height;
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
-          if (mode === 'vassalite' && resized && !cameraTouchedRef.current) setView('fit');
+          if (mode === 'vassalite' && resized && !cameraTouchedRef.current) setView('isometric');
           else render();
         };
         const observer = new ResizeObserver(resize);

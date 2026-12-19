@@ -1,3 +1,6 @@
+import { profileSolid } from './ProfileSolids';
+import { frontKinds } from '../contracts/formProfiles';
+import { orientation } from '../contracts/spatial';
 import type { Block, Item } from '../contracts/objects';
 import { elevation } from '../contracts/objects';
 import { architectureKinds, polygon, type XY } from '../contracts/primitive';
@@ -26,7 +29,7 @@ function block(oc:any,{shape:p,z}:Block){
   return scoped(keep=>{
     const r=p.width/2,h=p.height,d=p.length,kind=p.kind;
     function prism(){
-      const front=architectureKinds.some(k=>kind===k);
+      const front=frontKinds.includes(kind)||architectureKinds.some(k=>kind===k);
       const path=front?elevation(p):polygon({...p,angle:0});
       const pt=([x,y]:XY)=>keep(front?new oc.gp_Pnt_3(x,d/2,y):new oc.gp_Pnt_3(x,y,0));
       const wire=keep(new oc.BRepBuilderAPI_MakeWire_1());
@@ -50,6 +53,8 @@ function block(oc:any,{shape:p,z}:Block){
       return keep(new oc.BRepPrimAPI_MakePrism_1(keep(maker.Shape()),vec,false,true)).Shape();
     }
     function local(){
+      const custom=profileSolid(oc,p,keep);
+      if(custom)return custom;
       switch(kind){
         case 'cylinder':return keep(new oc.BRepPrimAPI_MakeCylinder_1(r,h)).Shape();
         case 'cone':return keep(new oc.BRepPrimAPI_MakeCone_1(r,0,h)).Shape();
@@ -63,9 +68,10 @@ function block(oc:any,{shape:p,z}:Block){
     }
     const shape=keep(local());
     const tr=keep(new oc.gp_Trsf_1());
-    const angle=p.angle*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+    const [u,v,w]=orientation(p);
     const lift=kind==='sphere'?r:kind==='torus'?p.wall/2:0;
-    tr.SetValues(c,-s,0,p.x,s,c,0,p.y,0,0,1,z+lift);
+    tr.SetValues(u[0],v[0],w[0],p.x+w[0]*lift,
+      u[1],v[1],w[1],p.y+w[1]*lift,u[2],v[2],w[2],z+w[2]*lift);
     return keep(new oc.BRepBuilderAPI_Transform_2(shape,tr,false)).Shape();
   });
 }

@@ -29,3 +29,36 @@
 .a3-members summary{display:list-item;background:#eff5fc;border-radius:4px}
 .a3-members details fieldset{border-left:2px solid #bdd8ee;padding-left:5px}
 .a3-members small{display:block;font-weight:400}
+
+.a3-editor .a3-inspector.a3-objects{contain:paint;transform:translateZ(0);background:#f4f5f7fc;padding:6px;border-color:#e4e7eb;border-radius:5px}
+.a3-editor .a3-inspector.a3-objects header{padding:0 6px 0 12px;background:white;border:0;min-height:39px;position:sticky;top:-6px;z-index:2}
+.a3-quick{display:flex;margin-left:auto}
+.a3-quick button svg{width:19px;height:19px}
+.a3-editor .a3-objects>fieldset{display:flex;flex-direction:column}
+.a3-appearance{background:white;padding:10px 3px 3px;border-radius:4px;margin:6px 0}
+.a3-appearance small{padding-left:10px;color:#66798c}
+.a3-appearance .a3-row{margin-inline:3px}
+.a3-editor .a3-appearance>.a3-row button{flex:1;flex-direction:column;font-size:10px;line-height:1.2;padding-inline:3px}
+.a3-appearance .a3-row button svg{fill:#9ccbec;stroke:#293b52;stroke-width:1.5}
+.a3-appearance>.a3-kind{margin:0;display:flex;max-width:none}
+.a3-editor .a3-appearance:has(button[aria-pressed])~.a3-tree,.a3-editor .a3-appearance~.a3-tree{order:9;background:white;border-radius:5px;flex:none}
+.a3-appearance~.a3-selection-buttons{order:8}
+.a3-appearance~.a3-row:has(button:only-child){margin-block:3px}
+.a3-objects .a3-tree:has(button[aria-pressed=true]){min-height:40px}
+.a3-objects .a3-measure{font-variant-numeric:tabular-nums}
+.a3-objects .a3-appearance button[aria-pressed=true]{color:#0770ba}
+@media(max-width:800px),(max-height:520px){
+ .a3-editor .a3-inspector.a3-objects{padding:2px;max-height:min(42dvh,355px)}
+ .a3-appearance{padding:4px 2px;margin:3px 0}
+ .a3-objects .a3-row{margin-block:5px}
+ .a3-appearance .a3-kind button{min-height:34px}
+}
+
+.a3-editor .a3-objects .a3-more svg{transform:rotate(90deg);width:16px}
+.a3-editor .a3-objects .a3-more[aria-expanded=true] svg{transform:rotate(-90deg)}
+.a3-editor .a3-objects .a3-more{margin-right:5px}
+.a3-editor .a3-objects[data-compact=true]{max-height:min(36dvh,286px);scrollbar-width:thin}
+@media(min-width:801px) and (min-height:521px){
+  .a3-editor .a3-inspector.a3-objects[data-compact=true]{max-height:202px;width:258px;margin:10px}
+  .a3-editor .a3-objects[data-compact=true] .a3-appearance{padding-block:14px}
+}

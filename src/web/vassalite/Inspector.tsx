@@ -1,3 +1,4 @@
+import { lettering } from './Lettering';
 import { useState } from 'react';
 import { round, turned, type Primitive } from '../../contracts/primitive';
 import { colors, titleFor } from './catalog';
@@ -30,7 +31,7 @@ export function Swatches({ color, paint, persisted }: { color: string; paint(hex
   </div>;
 }
 
-type Field = Exclude<keyof Primitive,'kind'|'cut'|'flip'>;
+type Field = Exclude<keyof Primitive,'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
 export function Inspector(props: Props) {
   const { draft, model, busy, modify } = props;
   const b = model?.bounds;
@@ -63,6 +64,8 @@ export function Inspector(props: Props) {
       {!cut && <Swatches persisted={free} color={color} paint={hex=>modify({...draft, color:hex})}/>}
       {free && <label className="a3-name">Имя объекта<input aria-label="Имя объекта" required maxLength={80}
         value={draft.name} onChange={e=>modify({...draft,name:e.target.value})}/></label>}
+      {kind==='text'&&<label className="a3-name">Надпись<input aria-label="Текст надписи" value={p.text} maxLength={24} required
+        onChange={e=>patch({text:e.target.value,outlines:lettering(e.target.value)})}/></label>}
       <div className="a3-fields">
         {field('width', round(kind) ? 'Диаметр' : 'Ширина X')}
         {!round(kind) && field('length','Длина Y')}

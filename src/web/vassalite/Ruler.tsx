@@ -1,16 +1,22 @@
+import { floor, minus, world, type Frame } from '../../contracts/spatial';
 import { useState, type PointerEvent } from 'react';
 import type { PerspectiveCamera } from 'three';
 import { ToolIcon } from './ToolIcon';
 
-type Point = {x:number;y:number};
+type Point = {x:number;y:number;plane?:Frame};
+function distance(a:Point,b:Point){
+  const position=(p:Point)=>world(p.plane??floor,[p.x,p.y,0]);
+  const label=a.plane!==b.plane?'3D':a.plane===floor?'XY':'Грань';
+  return label+' · '+ +Math.hypot(...minus(position(a),position(b))).toFixed(3)+' мм';
+}
 export function createRuler() {
   let element: SVGSVGElement | null = null;
   let camera: PerspectiveCamera | undefined;
   let points: Point[] = [];
   function draw() {
     if (!element || !camera) return;
-    const positions = points.map(({x,y})=>{
-      const v = camera!.position.clone().set(x,y,0).project(camera!);
+    const positions = points.map(({x,y,plane})=>{
+      const v = camera!.position.clone().set(...world(plane??floor,[x,y,0])).project(camera!);
       return { x:(v.x+1)*50+'%', y:(1-v.y)*50+'%' };
     });
     const [a,b] = positions;
@@ -34,7 +40,7 @@ export function createRuler() {
   };
 }
 export function useRuler(guide:ReturnType<typeof createRuler>,
-  pick:(x:number,y:number,step:number)=>Point|null|undefined, step:number) {
+  pick:(x:number,y:number,step:number)=>Point|null|undefined, step:number, plane:Frame) {
   const [points,update] = useState<Point[] | null>(null);
   const set = (p:Point[]|null)=>{update(p);guide.change(p??[]);};
   const [a,b] = points??[];
@@ -42,12 +48,12 @@ export function useRuler(guide:ReturnType<typeof createRuler>,
     if (!points || !e.isPrimary || e.button!==0 || !(e.target instanceof HTMLCanvasElement)) return;
     e.stopPropagation();
     const hit = pick(e.clientX,e.clientY,step);
-    if (hit) set(!a||b?[hit]:[a,hit]);
+    if (hit) set(!a||b?[{...hit,plane}]:[a,{...hit,plane}]);
   }
   const overlay=points && <>
     <svg className="a3-distance" ref={guide.ref} aria-hidden="true"><line/><circle r="5"/><circle r="5"/></svg>
     <button type="button" className="a3-reading" aria-label="Закрыть линейку" onClick={()=>set(null)}>
-      {b?'XY · '+ +Math.hypot(a.x-b.x,a.y-b.y).toFixed(3)+' мм':a?'Укажите вторую точку':'Укажите первую точку на сетке'}
+      {b?distance(a,b):a?'Укажите вторую точку':'Укажите первую точку на сетке'}
       <ToolIcon name="close"/>
     </button>
   </>;
