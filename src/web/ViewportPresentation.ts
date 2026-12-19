@@ -47,7 +47,7 @@ export function viewportFrame(three: typeof import('three'), camera: Perspective
 /** Restore the requested distance before OrbitControls can clamp it against the
  * new model. A workplane can be much larger than the geometry it holds. */
 export function restoreCamera(
-  camera:PerspectiveCamera, controls:{ target:Vector3; maxDistance:number },
+  camera:PerspectiveCamera, controls:{ target:Vector3; maxDistance:number; minDistance:number },
   pose:ViewportCameraPose, mode?:CadEditorMode,
 ){
   camera.position.set(...pose.position);
@@ -55,6 +55,8 @@ export function restoreCamera(
   camera.up.set(...pose.up);
   if(mode==='vassalite'){
     const distance=camera.position.distanceTo(controls.target);
+    // Keep F on a small selection when a distant part expands the scene bounds.
+    if(distance>0)controls.minDistance=Math.min(controls.minDistance,distance*.1);
     controls.maxDistance=Math.max(controls.maxDistance,distance);
     camera.far=Math.max(camera.far,2*distance);
   }

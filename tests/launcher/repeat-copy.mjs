@@ -44,4 +44,24 @@ export async function checkRepeat({page,phone,canvas,ready,click,field}){
   assert.equal(last.shape.x,moved.shape.x+dx);
   assert.notEqual(last.id,moved.id);
   console.log('PASS duplicate, drag and repeat '+(phone?'touch':'desktop'),dx);
+
+  // Rebuilding the scene resets OrbitControls. The minimum distance for the
+  // whole scene must never push the camera back away from the focused part.
+  await click('Брусок');
+  await click('Задать размеры');
+  for(const key of ['Ширина X','Длина Y','Высота Z'])await field(key).fill('1');
+  await field('Центр X').fill('9990');
+  await click('Добавить');
+  await read(4);
+  await click('Показать всё');
+  await page.keyboard.press('f');
+  const outline=page.locator('.a3-frame polyline').first();
+  const width=()=>outline.evaluate(p=>p.getBoundingClientRect().width);
+  const before=await width();
+  assert.ok(before>100);
+  await duplicate();
+  await read(5);
+  const after=await width();
+  assert.ok(Math.abs(after-before)<.1,JSON.stringify({before,after}));
+  console.log('PASS focus through recompute',before,after);
 }
