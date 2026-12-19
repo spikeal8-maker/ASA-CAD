@@ -1,3 +1,5 @@
+import {fieldGeometry} from './FieldGeometry';
+import {useRepeat} from './useRepeat';
 import {sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
 import { useObjectPointer } from './useObjectPointer';
@@ -12,8 +14,10 @@ import type { createPlacement } from './Placement';
 
 export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlacement>,step:number,plane:Frame) {
   const {doc,app,busy,setNotice}=props;
+  const repeat=useRepeat();
   const [clip,copyTo]=useState<Item[]>([]);
   const [page,tab]=useState('move');
+  const [anchor,pin]=useState<string>();
   const [wanted,toggle]=useState(!doc.sketches.length&&!doc.features.length);
   const [keys,select]=useState<string[]>([]);
   const [multi,multiple]=useState(false);
@@ -33,7 +37,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   const allowed=!!chosen.length&&!locked&&!busy;
 
   function pick(id?:string,add=false) {
-    tab('move');
+    tab('move');repeat.clear();
     if(!id){select([]);open(false);multiple(false);return;}
     const next=add||multi?keys.includes(id)?keys.filter(k=>k!==id):[...keys,id]:[id];
     select(next);
@@ -110,12 +114,14 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     const {pattern,...group}=one;
     change([group],'Связь между копиями снята');
   }
-  function rotate(x:number,y:number,z:number){
+  function rotate(x:number,y:number,z:number,duplicate=false){
     if(!allowed)return;
     const {center}=selection!;
     const axes=plane.axes;
     const m=compose(spin(axes[2],z),compose(spin(axes[1],y),spin(axes[0],x)));
-    change(chosen.map(c=>rigid(c,center,m,[0,0,0],false,x||y||axes!==identity?undefined:z)),'Поворот применён');
+    const next=chosen.map(c=>rigid(c,center,m,[0,0,0],duplicate,x||y||axes!==identity?undefined:z));
+    if(duplicate)repeat.remember(chosen[0],next);
+    change(next,duplicate?'Копия с поворотом':'Поворот применён',duplicate?items:other);
   }
 
   const {pointer,marquee}=useObjectPointer(tool.view,items,keys,multi,step,plane,active&&!busy,
@@ -123,14 +129,43 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       select(ids);open(false);tab('move');
       if(!ids.length)multiple(false);
     },
-    (ids,[x,y,z])=>{
+    (ids,[x,y,z],duplicate)=>{
+      if(duplicate){
+        const originals=items.filter(c=>ids.includes(c.id));
+        const next=originals.map(c=>transform(c,{x,y,z},0,undefined,true));
+        repeat.remember(originals[0],next);
+        change(next,'Копия',items);return;
+      }
       void props.run(async()=>{
         const next=items.map(c=>ids.includes(c.id)?transform(c,{x,y,z}):c);
         await save(next,next.filter(c=>ids.includes(c.id)),'',false);
       });
     });
-  return {selection,workAxes:plane.axes,preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
+  const field=allowed&&!panel&&((page==='field-align'&&chosen.length>1)||page==='field-mirror'||page==='cruise');
+  function guides(mode:'field-align'|'field-mirror'|'cruise'){
+    if(!allowed||chosen.some(c=>c.hidden)||(mode==='field-align'&&chosen.length<2))return;
+    pin(undefined);open(false);tab(page===mode?'move':mode);
+  }
+  return {field,guides,meshes,anchor,step,ghost:tool.view.ghost,
+    destination(x:number,y:number){return tool.view.select(x,y,chosen.map(c=>c.id))?.frame;},
+    reference(x:number,y:number){
+      const id=tool.view.select(x,y)?.id;
+      if(page==='field-align'&&id&&chosen.some(c=>c.id===id))pin(anchor===id?undefined:id);
+      else tab('move');
+    },
+    arrange(next:Item[]){
+      if(!field||!allowed)return;
+      if(next.every((c,i)=>c===chosen[i])){tab('move');return;}
+      change(next,page==='cruise'?'На грани':page==='field-align'?'Выровнено':'Отражение');
+    },
+    selection,workAxes:plane.axes,preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
     apply,move,array,rotate,detach,copy,group,ungroup,pointer,
+    duplicate(){
+      if(!allowed)return;
+      const next=repeat.repeat(chosen);
+      repeat.remember(chosen[0],next);
+      change(next,'Создана копия',items);
+    },
     clipboard:clip.length>0,
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
     paste(){if(clip.length)change(clip.map(item=>({...transform(item,{x:10},0,undefined,true),locked:false,hidden:false})),
@@ -142,14 +177,23 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
         change(chosen.map(resize),'Размер обновлён');
       }catch(error){setNotice((error as Error).message);}
     },
-    resize(scale:number,mirror?:'x'|'y'){
+    resize(scale:number,mirror?:Axis){
       if(!allowed)return;
+      if(mirror){
+        const plan=fieldGeometry(chosen,plane.axes,meshes).plan(true,'xyz'.indexOf(mirror),.5);
+        change(plan.next,'Отражение');return;
+      }
       const at=pivot(chosen,exact);
-      change(chosen.map(c=>reshape(c,at,scale,mirror)),mirror?'Отражение':'Изменён масштаб');
+      change(chosen.map(c=>reshape(c,at,scale)),'Изменён масштаб');
     },
-    selectAll(){select(items.filter(c=>!c.hidden).map(c=>c.id));},
+    selectAll(){tab('move');select(items.filter(c=>!c.hidden).map(c=>c.id));},
     remove(){if(allowed)change([],'Объекты удалены');},
-    align(axis:Axis,index:number){if(allowed)change(align(chosen,axis,index,exact),'Выровнено по '+axis.toUpperCase());},
+    align(axis:Axis,index:number){
+      if(!allowed)return;
+      const next=plane===floor?align(chosen,axis,index,exact):
+        fieldGeometry(chosen,plane.axes,meshes).plan(false,'xyz'.indexOf(axis),index/2).next;
+      change(next,'Выровнено по '+axis.toUpperCase());
+    },
     drop(){
       if(!allowed)return;
       if(plane===floor){
@@ -164,14 +208,14 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       });
       change(moved,'На рабочей плоскости');
     },
-    reveal(){void props.run(()=>save(items.map(c=>({...c,hidden:false})),[],'Показаны все объекты'));},
+    reveal(){if(items.some(c=>c.hidden))void props.run(()=>save(items.map(c=>({...c,hidden:false})),[],'Показаны все объекты'));},
     lock(){if(chosen.length)change(chosen.map(c=>({...c,locked:!locked})),'Блокировка изменена');},
     hide(){if(allowed)void props.run(()=>save([...other,...chosen.map(c=>({...c,hidden:true}))],[],'Скрыто'));},
     transparent(){if(allowed)change(chosen.map(c=>({...c,transparent:!c.transparent})),'Прозрачность изменена');},
     paint(color:string){if(allowed)change(chosen.map(c=>paint(c,color)),'Цвет изменён');},
     kind(cut:boolean){
-      if(!one?.shape||!allowed||one.shape.cut===cut)return;
-      change([{...one,shape:{...one.shape,cut}}],cut?'Отверстие':'Тело');
+      if(!allowed||!chosen.some(c=>c.shape&&c.shape.cut!==cut))return;
+      change(chosen.map(c=>c.shape?{...c,shape:{...c.shape,cut}}:c),cut?'Отверстие':'Тело');
     },
     combine(mode:Join){
       if(!one?.children||!allowed||one.pattern||one.mode===mode)return;

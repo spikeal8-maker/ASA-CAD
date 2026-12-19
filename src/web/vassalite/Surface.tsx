@@ -1,6 +1,6 @@
 import { useEffect,useRef,useState,type PointerEvent } from 'react';
 import type { createPlacement } from './Placement';
-import { floor, type Frame } from '../../contracts/spatial';
+import { floor,times, type Frame } from '../../contracts/spatial';
 import { defaultMat, unitNames, unitSize, type Mat } from './Workplane';
 import './surface.css';
 
@@ -27,7 +27,11 @@ export function useSurface(tool:ReturnType<typeof createPlacement>,key:string){
     if(!e.isPrimary||e.button!==0||!(e.target instanceof HTMLCanvasElement))return;
     e.stopPropagation();
     const frame=tool.view.select(e.clientX,e.clientY)?.frame;
-    set(frame??floor);pick(false);
+    if(frame&&e.shiftKey){
+      const [x,y,z]=frame.axes;
+      set({origin:frame.origin,axes:[x,times(y,-1),times(z,-1)]});
+    }else set(frame??floor);
+    pick(false);
   }
   function save(value:Mat,remember=false){
     resize(value);show(false);
@@ -36,7 +40,7 @@ export function useSurface(tool:ReturnType<typeof createPlacement>,key:string){
       if(remember)localStorage.setItem(defaults,JSON.stringify(value));
     }catch{/* Session only. */}
   }
-  return {mat,save,plane,selecting,settings,show,reset,pick,place};
+  return {mat,save,plane,setPlane:(f:Frame)=>{set(f);pick(false);},selecting,settings,show,reset,pick,place};
 }
 type Props={surface:ReturnType<typeof useSurface>};
 function FieldSettings({surface:s}:Props){
