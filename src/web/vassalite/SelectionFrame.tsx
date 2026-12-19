@@ -5,7 +5,7 @@ import type { PerspectiveCamera } from 'three';
 import { apply,plus,minus,spin,type V3 } from '../../contracts/spatial';
 import type { Objects } from './useObjects';
 import {axisIndex,mapping,travel,targetSize,dialAt,type Pixel} from './GripMotion';
-import {sizing,stretching} from './Stretch';
+import {stretching} from './Stretch';
 import {placeFrame} from './FrameLayout';
 import {Protractor,type Rotation} from './Protractor';
 import './frame.css';
@@ -28,7 +28,7 @@ export function SelectionFrame({o,frame,step}:Props){
   const root=useRef<HTMLDivElement>(null);
   const drag=useRef<Drag|undefined>(undefined);
   const view=useRef<PerspectiveCamera|undefined>(undefined);
-  const s=sizing(o.chosen,o.exact);
+  const s=o.selection!;
   const ids=o.chosen.map(c=>c.id);
   const {size,center}=s;
 

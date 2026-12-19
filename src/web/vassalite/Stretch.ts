@@ -1,15 +1,32 @@
 import type {Item} from '../../contracts/objects';
+import {support} from './PlaneContact';
+import type {CadRenderMesh} from '../../contracts/render';
 import {round,dimensionsOf} from '../../contracts/primitive';
-import {identity,orientation,apply,project,plus,minus,type V3,type Basis} from '../../contracts/spatial';
+import {identity,orientation,apply,project,plus,minus,times,type V3,type Basis} from '../../contracts/spatial';
 import {bounds,mid,type Measurements} from './arrange';
 
 export type Sizing={base:V3;size:V3;center:V3;axes:Basis};
-export function sizing(chosen:Item[],exact:Measurements):Sizing{
+export function sizing(chosen:Item[],exact:Measurements,meshes=new Map<string,CadRenderMesh>()):Sizing{
   const b=bounds(chosen,exact);
   const center:V3=[mid(b.x),mid(b.y),mid(b.z)];
   const one=chosen.length===1?chosen[0]:undefined;
   const p=one?.shape;
   if(p)return {center,base:[p.x,p.y,one.z],size:dimensionsOf(p),axes:orientation(p)};
+  // The first solid supplies stable local axes across a rigid move, including
+  // nested selections. Measure the resulting solids, not the tools of a cut.
+  let seed=chosen.find(c=>!c.shape?.cut)??chosen[0];
+  while(seed?.children)seed=seed.children.find(c=>!c.shape?.cut)??seed.children[0];
+  if(seed?.shape){
+    const axes=orientation(seed.shape);
+    const min=(axis:V3)=>Math.min(...chosen.map(c=>support(c,axis,meshes)));
+    const lo=axes.map(min) as V3;
+    const hi=axes.map(v=>-min(times(v,-1))) as V3;
+    const size=minus(hi,lo);
+    if(size.every(v=>Number.isFinite(v)&&v>1e-8)){
+      const middle=times(plus(lo,hi),.5);
+      return {axes,size,center:apply(axes,middle),base:apply(axes,[middle[0],middle[1],lo[2]])};
+    }
+  }
   return {center,base:[center[0],center[1],b.z[0]],axes:identity,
     size:[b.x[1]-b.x[0],b.y[1]-b.y[0],b.z[1]-b.z[0]]};
 }

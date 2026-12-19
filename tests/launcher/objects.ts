@@ -1,8 +1,8 @@
 import {dialAt} from '../../src/web/vassalite/GripMotion';
-import {sizing,stretching} from '../../src/web/vassalite/Stretch';
+import {atGrip,grips,sizing,stretching} from '../../src/web/vassalite/Stretch';
 import { support } from '../../src/web/vassalite/PlaneContact';
 import { solidKinds } from '../../src/contracts/formProfiles';
-import { spin,identity,faceFrame } from '../../src/contracts/spatial';
+import { spin,identity,faceFrame,apply } from '../../src/contracts/spatial';
 import { rigid,regenerate,replaceSource } from '../../src/web/vassalite/spatialItems';
 import { OpenCascadePartRenderAdapter } from '../../src/runtime/OpenCascadePartRenderAdapter';
 import { projectDrawing } from '../../src/application/drawingViews';
@@ -147,6 +147,19 @@ for(const [i,dimensions] of [[0,[60,10,40]],[1,[10,40,60]],[2,[40,60,10]]] as co
 }
 const row=regenerate({...group,id:'row',mode:'group',children:[stock]},
   {kind:'linear',step:[70,0,0],count:2,stride:1});
+// Neither a multiselection nor a linked group should snap to world bounds on release.
+for(const picked of [[row],row.children]){
+  const start=sizing(picked,new Map());
+  const rotation=spin(identity[2],30);
+  const next=picked.map(c=>rigid(c,[0,0,0],rotation,[0,0,0]));
+  const scene=await frame(...next);
+  const turned=sizing(next,measurements(scene),new Map(scene.meshes.map(m=>[m.meshId,m])));
+  assert.deepEqual(turned.size.map(Math.round),[130,40,10]);
+  for(const grip of grips.slice(0,4)){
+    const corner=apply(rotation,atGrip(start,grip));
+    assert.ok(atGrip(turned,grip).every((n,i)=>Math.abs(n-corner[i])<1e-5));
+  }
+}
 const matrix=regenerate({...group,id:'matrix',mode:'group',children:[row]},
   {kind:'linear',step:[0,50,0],count:3,stride:1});
 const wide=replaceSource(matrix,stock.id,source=>({...stock,shape:{...stock.shape,width:66}}));

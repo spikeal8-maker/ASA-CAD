@@ -107,6 +107,10 @@ export function createPlacement() {
       if(Math.abs(plane.normal.dot(ray.ray.direction))<.001)return null;
       const hit = ray.ray.intersectPlane(plane, new T.Vector3());
       if(!hit)return null;
+      // In a side view the camera may lie on the workplane. A zero-distance
+      // intersection would drop every object at the camera itself.
+      const depth=hit.clone().project(camera).z;
+      if(!Number.isFinite(depth)||depth< -1||depth>1)return null;
       const [u,v]=project(f.axes,minus(hit.toArray() as V3,f.origin));
       // The grid is a visual reference. Only the ray and the document's coordinate range limit placement.
       return hit.toArray().every(v=>Number.isFinite(v)&&Math.abs(v)<=100000)?{x:u,y:v}:null;
