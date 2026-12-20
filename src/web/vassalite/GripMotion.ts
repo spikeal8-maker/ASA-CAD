@@ -63,25 +63,41 @@ export function targetSize(s:Sizing,k:number,d:V3,step:number,shift:boolean,alt:
   return out;
 }
 
-/** Project a protractor in the rotation plane; keep the short diameter usable edge-on. */
-export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number,axes:Basis=identity){
+/** Use the same ellipse for the handle tangent, the dial and the pointer.
+ * At grazing angles widen only the short principal axis, keeping the
+ * projected long axis and handedness, including oblique workplanes. */
+export function dialPlane(k:number,s:Sizing,map:MapPoint,axes:Basis=s.axes){
   const pivot=k===10?plus(s.center,times(axes[2],dot(minus(s.base,s.center),axes[2]))):s.center;
   const center=map(pivot);
   const project=(i:number)=>delta(map(plus(pivot,axes[i%3])),center);
   let u=project(k-7),v=project(k-6);
-  const a=length(u),b=length(v);
-  const scale=Math.max(a,b,Math.sqrt((a*a+b*b+Math.hypot(a*a-b*b,2*(u[0]*v[0]+u[1]*v[1])))/2));
+  const a=length(u),b=length(v),cross=u[0]*v[0]+u[1]*v[1];
+  const scale=Math.max(1e-6,Math.sqrt((a*a+b*b+Math.hypot(a*a-b*b,2*cross))/2));
+  const ratio=det(u,v)/(scale*scale);
+  if(Math.abs(ratio)<.28){
+    const t=.5*Math.atan2(2*cross,a*a-b*b),c=Math.cos(t),sn=Math.sin(t);
+    const major:Pixel=[c*u[0]+sn*v[0],c*u[1]+sn*v[1]];
+    const sign=ratio>1e-8 ? .28 : -.28;
+    const minor:Pixel=[-major[1]*sign,major[0]*sign];
+    u=[c*major[0]-sn*minor[0],c*major[1]-sn*minor[1]];
+    v=[sn*major[0]+c*minor[0],sn*major[1]+c*minor[1]];
+  }
+  function tangent(point:Pixel){
+    const r=delta(point,center),l=det(r,v),m=det(u,r);
+    return Math.atan2(m*u[1]-l*v[1],m*u[0]-l*v[0]);
+  }
+  return {center,u,v,scale,shaft:project(k-8),tangent};
+}
+
+export function dialAt(k:number,s:Sizing,map:MapPoint,w:number,h:number,axes:Basis=identity){
+  const plane=dialPlane(k,s,map,axes);
+  const {center,u,v,scale}=plane;
   const cap=Math.max(48,Math.min(w,h)*.43);
   const corners=grips.slice(0,4).map(g=>length(delta(map(atGrip(s,g)),center)));
   const radius=Math.min(cap,Math.max(w<600?104:146,Math.max(...corners)*1.34));
-  const ratio=det(u,v)/(scale*scale);
-  if(Math.abs(ratio)<.25){
-    const side=(ratio>0?1:-1)*.25;
-    if(a>=b)v=[-u[1]*side,u[0]*side];else u=[v[1]*side,-v[0]*side];
-  }
   const norm=(p:Pixel):Pixel=>[p[0]*radius/scale,p[1]*radius/scale];
   const x=norm(u),y=norm(v);
-  const shaft=norm(project(k-8));
+  const shaft=norm(plane.shaft);
   function read(p:Pixel){
     const r=delta(p,center);
     const l=det(r,y)/det(x,y),m=det(x,r)/det(x,y);

@@ -14,7 +14,6 @@
 .a3-editor.a3-editor .a3-card .a3-tile[aria-pressed=true]{background:#e8f6ff;border:1px solid #28a0dc}
 .a3-editor .a3-inspector header{position:sticky;top:0;z-index:1}
 .a3-editor .a3-apply{position:sticky;bottom:0;margin-bottom:0;padding:4px;background:white}
-.a3-editor.a3-editor .a3-actions .a3-collapse svg{width:16px}
 .a3-editor .a3-list .a3-card:hover .a3-fav{pointer-events:auto}
 .a3-editor .a3-card .a3-fav svg{width:13px;height:13px}
 .a3-editor .a3-list .a3-fav{min-height:16px;min-width:16px;padding:1px;transform:translate(1px,-1px)}

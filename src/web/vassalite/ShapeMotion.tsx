@@ -4,9 +4,14 @@ import { previewShape } from './Placement';
 /** A single on-demand rotating preview shared between cards. */
 let generation=0,stop:(()=>void)|undefined;
 let shared:import('three').WebGLRenderer|undefined;
-let timer:number|undefined;
+let timer:number|undefined,hover:number|undefined;
+export function hoverTile(host:HTMLElement,tile:Tile){
+  leaveTile();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  hover=window.setTimeout(()=>{if(host.isConnected&&host.matches(':hover'))void animateTile(host,tile);},85);
+}
 export function leaveTile(){
-  generation++;
+  generation++;clearTimeout(hover);
   stop?.();stop=undefined;
   clearTimeout(timer);
   timer=window.setTimeout(()=>{shared?.dispose();shared?.forceContextLoss();shared=undefined;},12000);
@@ -40,7 +45,8 @@ export async function animateTile(host:HTMLElement,tile:Tile,carry=false){
   const start=performance.now();
   let rendered=-Infinity;
   function draw(t:number){
-    if(job!==generation||!host.isConnected){leaveTile();return;}
+    if(job!==generation)return;
+    if(!host.isConnected){leaveTile();return;}
     if(t-rendered<31){current=requestAnimationFrame(draw);return;}
     rendered=t;
     mesh.rotation.z=carry?0:(t-start)*.0015;
