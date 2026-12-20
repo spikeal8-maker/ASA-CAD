@@ -1,3 +1,8 @@
+@media (max-width:599px) and (max-height:740px) and (orientation:portrait) {
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace=sketch] .live-scene {
+    bottom:calc(var(--fp-tl) + 58px)!important;
+  }
+}
 /* The sketch keeps its own footprint between the model and the navigation bar. */
 @media (max-width:599px) and (orientation:portrait), (max-width:899px) and (orientation:landscape) {
   .asa-editor-root[data-mode=fusion] aside.face-condensed .sketch-palette-scroll > :is(.sketch-palette-options,.sketch-palette-status),
@@ -15,6 +20,11 @@
     bottom:calc(var(--fp-tl) + 58px + var(--fp-safe-bottom))!important;
     max-height:var(--palette-room)!important;
     height:auto!important;
+  }
+  /* Keep options scrollable in the expanded palette. Drawing on a face
+     and live parameter input retain the compact area above navigation. */
+  .asa-editor-root[data-mode=fusion] .live-workarea[data-workspace=sketch] aside.live-sketch-palette:not(.face-condensed) {
+    --palette-room:max(190px, 50dvh - 182px - var(--fp-safe-bottom));
   }
   .asa-editor-root[data-mode=fusion] aside.live-sketch-palette::before {display:none!important}
   .asa-editor-root[data-mode=fusion] .cad-app:has(aside.live-sketch-palette) .live-toast {
