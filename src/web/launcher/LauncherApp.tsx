@@ -103,7 +103,7 @@ export function LauncherApp() {
           choose: (kind, reopen) => launch(kind, route.mode, reopen), projects: () => catalog.list(() => undefined),
         } : null}>
           {route.kind === 'editor'
-            ? <LabProject><ProjectEditor route={route} catalog={catalog} /></LabProject>
+            ? <LabProject projectId={route.projectId}><ProjectEditor route={route} catalog={catalog} /></LabProject>
             : <ProjectEditor route={route} catalog={catalog} />}
         </LocalEditorContext.Provider>
       </EditorBoundary>}

@@ -16,6 +16,7 @@ type Panel = {name:string; menu:MenuItem[]; promoted:MenuItem[]};
 const actionItem = (actionId:string,icon?:string): MenuItem => ({id:actionId,kind:'action',actionId,icon});
 const views = ['fit','iso','dim','front','back','top','bottom','left','right'].map(id=>actionItem('view.'+id));
 const drawing = actionItem('part.createDrawing');
+const bodyImport = actionItem('system.importBodies','system.open');
 const solidTools:Record<string,MenuItem[]> = {
   Extrude:[actionItem('part.cutExtrude','part.cutExtrude')],
   Revolve:[actionItem('part.cutRevolve','Revolve')],
@@ -37,13 +38,17 @@ export function modelMenu(sketch:boolean):MenuItem[]{
   if(sketch)return [actionItem('sketch.finish','SketchStop')];
   return [
     actionItem('part.sketch.create','SketchCreate'),drawing,actionItem('system.saveAs','system.save'),
-    {id:meshId,kind:'native',commandId:printId,actionId:meshId},
+    bodyImport,{id:meshId,kind:'native',commandId:printId,actionId:meshId},
     {id:'views',kind:'group',name:'Стандартные виды',children:views},
   ];
 }
 
 export function ribbonCommand(item:MenuItem,get:(id:string)=>CadUiAction,sketch:boolean,promoted=false){
   const nativeId=item.commandId;
+  if(item.id===bodyImport.id){
+    const tool=get(bodyImport.id);
+    return {name:tool.label,icon:item.icon,id:tool.id,enabled:tool.enabled,title:tool.enabled?tool.label:reason(tool),execute:tool.execute};
+  }
   if(nativeId&&isObjectTool(nativeId)){
     const tool=get(nativeId);
     return {name:tool.label,icon:nativeId,id:tool.id,enabled:tool.enabled,title:tool.enabled?tool.label:tool.label+' — '+reason(tool),execute:tool.execute};
@@ -78,7 +83,7 @@ const normalize=(s:string)=>s.trim().toLowerCase().replaceAll('ё','е');
 const nativeCommands=Object.keys(ref.commands).map(commandId=>({
   item:{id:commandId,kind:'native',commandId},label:normalize(nativeLabel(commandId)+(commandId===printId?' '+meshLabel+' экспорт 3d печать':'')),
 }));
-const additional=[drawing,actionItem('system.saveAs','system.save'),...Object.values(solidTools).flat(),...views];
+const additional=[drawing,bodyImport,actionItem('system.saveAs','system.save'),...Object.values(solidTools).flat(),...views];
 export function searchRibbon(value:string,get:(id:string)=>CadUiAction){
   const needle=normalize(value);
   if(!needle)return [];

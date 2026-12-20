@@ -1,10 +1,17 @@
 import {cylindricalLetter} from './CylindricalLetters';
+import {indexedSolid} from './IndexedSolid';
+import {stepSolid} from './StepExchange';
 import { solidFacets } from '../contracts/formProfiles';
 import type { Primitive,XY } from '../contracts/primitive';
 import type { V3 } from '../contracts/spatial';
 
 export function profileSolid(oc:any,p:Primitive,keep:(object:any)=>any){
+  if(p.source?.format==='step')return stepSolid(oc,p,p.source);
   const facets=solidFacets(p);
+  if(p.kind==='imported'){
+    if(!facets)throw Error('Отсутствует исходная геометрия');
+    return indexedSolid(oc,facets,keep);
+  }
   if(!facets&&p.kind!=='text')return;
   function wire(points:V3[]){
     const ring=keep(new oc.BRepBuilderAPI_MakePolygon_1());
@@ -18,6 +25,7 @@ export function profileSolid(oc:any,p:Primitive,keep:(object:any)=>any){
     const sew=keep(new oc.BRepBuilderAPI_Sewing(1e-7,true,true,true,false));
     for(const path of facets){
       const face=keep(new oc.BRepBuilderAPI_MakeFace_15(wire(path),true));
+      if(!face.IsDone())throw Error('Не удалось построить грань');
       sew.Add(keep(face.Shape()));
     }
     sew.Perform(progress);

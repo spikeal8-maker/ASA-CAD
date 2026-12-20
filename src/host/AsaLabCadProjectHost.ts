@@ -15,6 +15,28 @@ interface DraftEnvelope {
   revision: number;
 }
 
+/** Check the complete wire envelope before publishing an assembly edit.
+ * Reserve the longest possible revision and the editor metadata added on Save. */
+export function checkAssemblyDraftSize(document:Extract<CadDocument,{kind:'assembly'}>) {
+  draftMediaType(JSON.stringify({
+    document:{...document,metadata:{...document.metadata,cadEditor:'kompas'}},
+    baseRevision:Number.MAX_SAFE_INTEGER,mutationId:'00000000-0000-4000-8000-000000000000',
+  }));
+}
+
+// Project Core keeps its normal 1 MiB JSON limit. Only CAD draft writes
+// have a larger parser. Count the entire UTF-8 envelope, including Cyrillic.
+function draftMediaType(body: string) {
+  const mib = 1024 * 1024;
+  if (body.length * 3 <= mib) return 'application/json';
+  const bytes = new TextEncoder().encode(body).length;
+  if (bytes > 8 * mib) {
+    throw new CadHostHttpError(413, 'cad_draft_too_large',
+      'Проект превышает лимит ASA Lab в 8 МиБ. Изменения не сохранены на сервере.');
+  }
+  return bytes > mib ? 'application/vnd.asa.cad-draft+json' : 'application/json';
+}
+
 /**
  * Same-origin adapter to ASA Lab Project Core. It performs persistence only;
  * there are intentionally no geometry/recompute/solver endpoints here.
@@ -41,9 +63,15 @@ export class AsaLabCadProjectHost implements CadProjectHost {
       throw new Error('Ответ ASA Lab не соответствует запрошенному проекту CAD');
     }
     const draft = this.readDraft(payload.draft, 'load');
+    if (typeof draft.document === 'string') draft.document = JSON.parse(draft.document);
+    const document = migrateCadDocument(draft.document);
+    const source = draft.document as { schemaVersion: number };
     return {
-      document: migrateCadDocument(draft.document),
+      document,
       revision: draft.revision,
+      ...(source.schemaVersion !== document.schemaVersion ? {requiresExplicitSave: true} : {}),
+      ...(typeof project.title === 'string' && project.title && project.title !== document.title
+        ? {projectTitle: project.title} : {}),
     };
   }
 
@@ -61,7 +89,7 @@ export class AsaLabCadProjectHost implements CadProjectHost {
     const body = JSON.stringify({ document, baseRevision, mutationId });
     const response = await this.request(`${this.projectUrl()}/draft`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': draftMediaType(body) },
       body,
     });
     const payload = await response.json() as Record<string, unknown>;
@@ -79,10 +107,13 @@ export class AsaLabCadProjectHost implements CadProjectHost {
     if (!Number.isSafeInteger(input.sourceRevision) || input.sourceRevision < 1) {
       throw new Error('sourceRevision must be a positive integer');
     }
+    const body = JSON.stringify(input);
     await this.request(`${this.projectUrl()}/snapshot`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
+      // Best effort for a small card image when returning to the portal.
+      keepalive: body.length < 60 * 1024,
+      body,
     });
   }
 
@@ -96,6 +127,8 @@ export class AsaLabCadProjectHost implements CadProjectHost {
       response = await this.fetchImpl(input, {
         ...init,
         credentials: 'same-origin',
+        redirect: 'error',
+        cache: 'no-store',
         headers: {
           Accept: 'application/json',
           ...(init.headers ?? {}),

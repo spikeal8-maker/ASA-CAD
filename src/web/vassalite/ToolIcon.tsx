@@ -12,6 +12,7 @@ const paths = {
   grid: 'M3 3h18v18H3z M9 3v18M15 3v18M3 9h18M3 15h18',
   plus: 'M4 12h16M12 4v16', minus: 'M4 12h16',
   download: 'M12 3v12m-6-6 6 6 6-6M3 15v6h18v-6',
+  upload: 'M12 15V3m-6 6 6-6 6 6M3 15v6h18v-6',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
   close: 'M5 5l14 14M19 5 5 19',
   show: 'M9 5l7 7-7 7', hide: 'M15 5l-7 7 7 7',

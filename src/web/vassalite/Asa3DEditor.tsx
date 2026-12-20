@@ -1,4 +1,5 @@
 import { SheetLink } from '../launcher/PartAssociation';
+import {useFileTools} from './useFileTools';
 import { homeLabel, LabBrand } from '../launcher/LabBrand';
 import { ProjectTabs } from '../launcher/ProjectTabs';
 import {ActionShelf,CatalogToggle} from './ActionShelf';
@@ -17,6 +18,7 @@ import { useCadGoHome } from '../launcher/CadNavigation';
 import { PartEditorSelect } from '../launcher/PartEditorSelect';
 import { ShapePanel } from './ShapePanel';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
+import { LabMode } from '../launcher/LabProject';
 import { serializeCadDocument, type CadPartDocument } from '../../contracts/document';
 import { useShapeTool } from './useShapeTool';
 import { ToolIcon, type Icon } from './ToolIcon';
@@ -89,6 +91,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
   const { doc, app, dirty, action, busy, run } = props;
   const home = useCadGoHome();
   const local = useContext(LocalEditorContext);
+  const title = useContext(LabMode)?.title ?? doc.title;
   const [palette, reveal] = useState(true);
   const [sharing,share]=useState(false);
   const state = app.getState().recompute;
@@ -99,14 +102,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
     return <button aria-label={label} title={label} data-command-id={id} disabled={busy || !command.enabled}
       onClick={() => void run(command.execute)}><ToolIcon name={icon}/>{id === 'system.save' && <span>{label}</span>}</button>;
   };
-  const download = () => {
-    const file = new Blob([serializeCadDocument(doc)], {type:'application/json'});
-    const link = document.createElement('a');
-    link.download = doc.title + '.asa-cad.json';
-    link.href = URL.createObjectURL(file);
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-  };
+  const {download,controls,dialogs}=useFileTools(doc,action,busy,!!tool.draft||!!tool.direct.armed||tool.wrap.active);
   return <main className="cad-app a3-editor" data-document-kind="part" data-sketch-count={doc.sketches.length}
     data-feature-count={doc.features.length} data-recompute-status={state.status} data-document-dirty={dirty}
     data-palette={palette} data-objects={o.items.length} data-selected={o.chosen.length}>
@@ -116,7 +112,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       </button>
       {local && local.session.tabs.length > 1
         ? <div className="a3-documents"><ProjectTabs/></div>
-        : <strong title={doc.title}>{doc.title}{dirty && ' *'}</strong>}
+        : <strong title={title}>{title}{dirty && ' *'}</strong>}
       <span>{dirty ? 'Есть изменения' : local ? 'Проект в браузере' : 'Проект ASA Lab'}</span>
       <PartEditorSelect />
       {button('system.save','Сохранить','save')}
@@ -148,13 +144,11 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         onClick={()=>tool.toggle(!tool.grid)}><ToolIcon name="grid"/></button>
       {!o.active && doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
         aria-pressed={tool.show} onClick={()=>tool.inspect(!tool.show)}><i style={{background:tool.tint}}/><span>Деталь</span></button>}
-      {local ? <button className="a3-import" aria-label="Открыть проект" title="Импорт проекта ASA CAD" disabled={busy}
-        onClick={()=>local.choose('open',()=>{})}><ToolIcon name="open"/><span>Импорт</span></button>
-        : home && button('system.open','Открыть проект','open')}
-      <button className="a3-export" disabled={busy} aria-label="Скачать деталь" title="Скачать деталь ASA-CAD"
-        onClick={download}><ToolIcon name="download"/><span>Экспорт</span></button>
+      {!local&&home&&button('system.open','Открыть проект','open')}
+      {controls}
       <button aria-label="Отправить" className="a3-send" title="Отправить копию" onClick={()=>share(true)}><ToolIcon name="send"/><span>Отправить</span></button>
     </ActionShelf>
+    {dialogs}
     <CatalogToggle open={palette} toggle={()=>{
         tool.direct.cancel();
         if(o.active&&o.panel&&!tool.draft){o.open(false);reveal(true);return;}

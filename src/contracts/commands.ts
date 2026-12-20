@@ -10,10 +10,17 @@ import type {
 
 import type { DraftLayer } from './draftLayers';
 import type { DraftGeometry, SheetSettings } from './drafting';
-import type { CadDocumentReference } from './document';
+import type { CadDocumentReference, CadPartDocument } from './document';
 
 export interface SpecRow { code: string; name: string; quantity: number; note: string }
-export interface ComponentPlacement { name: string; source: CadDocumentReference; translation: readonly [number, number, number] }
+export interface ComponentPlacement { name: string; source: CadDocumentReference; translation: readonly [number, number, number]; part?: CadPartDocument }
+export type ComponentEdit =
+  | { op:'add'; placement:ComponentPlacement }
+  | { op:'remove'|'resetRotation'; id:CadOccurrenceId }
+  | { op:'move'|'duplicate'; id:CadOccurrenceId; translation:ComponentPlacement['translation'] }
+  | { op:'rotate'; id:CadOccurrenceId; axis:'X'|'Y'|'Z'; degrees:number }
+  | { op:'visibility'; id:CadOccurrenceId; visible:boolean }
+  | { op:'refresh'; ids:CadOccurrenceId[]; projectId:string; from:number; revision:number; part:CadPartDocument };
 
 export type CadSketchPointName = 'a' | 'b' | 'c';
 export type CadSketchOffsetSide = 'left' | 'right' | 'inside' | 'outside';
@@ -66,6 +73,7 @@ export type CadCommandId =
   | 'dimension.radius'
   | 'dimension.angular'
   | 'feature.objects'
+  | 'part.color'
   | 'feature.primitive'
   | 'feature.box'
   | 'feature.extrude'
@@ -93,7 +101,7 @@ export interface CadCommandMap {
     | { op: 'edit'; sheetId: CadSheetId; settings: SheetSettings };
   'text.edit': { text: string };
   'spec.rows': { rows: SpecRow[] };
-  'assembly.component': { op: 'add'; placement: ComponentPlacement } | { op: 'remove'; id: CadOccurrenceId };
+  'assembly.component': ComponentEdit;
   'document.rebuild': Record<string, never>;
   'sketch.create': {
     support: CadPlaneName | CadStableReferenceId;
@@ -252,7 +260,8 @@ export interface CadCommandMap {
     name?: string;
   };
   'feature.objects': { objects: import('./objects').Item[] };
-  'feature.primitive': import('./primitive').Primitive;
+  'part.color': { color: string };
+  'feature.primitive': import('./primitive').Primitive & { color?: string };
   'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {
     /** Existing operation with the same sketch. Never serialized as a parameter. */

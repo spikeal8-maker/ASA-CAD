@@ -1,0 +1,44 @@
+solid pyramid
+  facet normal 0 0 -1
+    outer loop
+      vertex -32 -10 2
+      vertex -12 10 2
+      vertex -12 -10 2
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -32 -10 2
+      vertex -32 10 2
+      vertex -12 10 2
+    endloop
+  endfacet
+  facet normal 0 -0.832050294 0.554700196
+    outer loop
+      vertex -32 -10 2
+      vertex -12 -10 2
+      vertex -22 0 17
+    endloop
+  endfacet
+  facet normal 0.832050294 0 0.554700196
+    outer loop
+      vertex -12 -10 2
+      vertex -12 10 2
+      vertex -22 0 17
+    endloop
+  endfacet
+  facet normal 0 0.832050294 0.554700196
+    outer loop
+      vertex -12 10 2
+      vertex -32 10 2
+      vertex -22 0 17
+    endloop
+  endfacet
+  facet normal -0.832050294 0 0.554700196
+    outer loop
+      vertex -32 10 2
+      vertex -32 -10 2
+      vertex -22 0 17
+    endloop
+  endfacet
+endsolid pyramid

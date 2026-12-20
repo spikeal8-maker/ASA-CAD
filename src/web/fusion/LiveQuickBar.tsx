@@ -14,6 +14,7 @@ interface Props {
   invoke(id: string): void;
 }
 
+import { LabAvatar } from '../launcher/LabAvatar';
 export function LiveQuickBar({ shell, search, setSearch, invoke }: Props) {
   const goHome = useCadGoHome();
   const local = useContext(LocalEditorContext);
@@ -33,7 +34,7 @@ export function LiveQuickBar({ shell, search, setSearch, invoke }: Props) {
     </div>
     <div className="live-document">
       {local ? <ProjectTabs partIcon={cube} create={shell.getAction('system.new').enabled ? () => invoke('system.new') : undefined}/>
-        : <>{cube}{shell.documentTitle}{shell.dirty ? ' *' : ''}</>}
+        : <>{cube}{shell.documentTitle}{shell.dirty ? ' *' : ''}</>}<LabAvatar/>
     </div>
     {shell.documentKind === 'part' && <PartEditorSelect />}
     <input className="live-search" aria-label="Поиск команд" placeholder="Поиск команд (S)"

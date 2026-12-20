@@ -46,7 +46,12 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
   function change(next:Item[],label:string,rest=other,source=chosen){
     if(busy)return;
     if(rest===items)remapWalls(source,next);
-    void props.run(()=>save([...rest,...next],next,label));
+    // Keep an in-place edit in its original slot, including in the list and history.
+    // Creation, removal and regrouping still change membership.
+    const same=rest===other&&next.length===chosen.length&&next.every((c,i)=>c.id===chosen[i].id);
+    const updates=same?new Map(next.map(c=>[c.id,c])):undefined;
+    const result=updates?items.map(c=>updates.get(c.id)??c):[...rest,...next];
+    void props.run(()=>save(result,next,label));
   }
   function array(pattern:Pattern,linked:boolean,target?:string){
     if(!allowed)return;

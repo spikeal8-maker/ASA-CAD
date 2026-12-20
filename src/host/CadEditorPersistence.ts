@@ -3,7 +3,6 @@ import { parseCadDocument, serializeCadDocument, type CadDocument } from '../con
 import type { CadProjectSession, CadProjectSessionOpenResult } from './CadProjectSession';
 import type { CadRecoveryRecord } from './CadRecoveryStore';
 import type { HostedConflict } from './HostedDraftAccess';
-import { sameJsonValue } from './sameJsonValue';
 
 export type CadPersistenceApplication = Pick<CadApplication, 'getDocument' | 'replaceDocument'>;
 
@@ -56,7 +55,7 @@ export class CadEditorPersistence {
 
   canReopen(conflict: HostedConflict) {
     return this.session.getRevision() === conflict.record.baseRevision &&
-      sameJsonValue(this.application.getDocument(), conflict.record.document);
+      this.session.matchesRecovery(this.application.getDocument(), conflict.record.document);
   }
 
   localDraft() { return this.session.localDraft(); }

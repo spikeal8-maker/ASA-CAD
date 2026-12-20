@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
+import { LabMode } from './launcher/LabProject';
 import { PendingRecoveryError, type CadRecoveryRecord } from '../host/CadRecoveryStore';
 import { LocalRecoveryDialog } from './LocalRecoveryDialog';
 import { HostedRecoveryDialog } from './HostedRecoveryDialog';
@@ -15,11 +16,15 @@ export interface CadPersistenceCommandOptions {
 }
 
 export function useCadPersistenceCommands(options: CadPersistenceCommandOptions) {
+  const lab = useContext(LabMode);
+  const setProjectTitle = lab?.setTitle, loaded = lab?.loaded;
+  const [requiresExplicitSave, setRequiresExplicitSave] = useState(false);
   const [pending, setPending] = useState<CadRecoveryRecord | null>(null);
   const [conflict, setConflict] = useState<HostedConflict | null>(null);
   const save = useCallback(async (): Promise<boolean> => {
     try {
       await options.persistence.save();
+      setRequiresExplicitSave(false);
       options.setNotice(options.remoteHost ? 'Сохранено' : 'Сохранено локально');
       return true;
     } catch (error) {
@@ -45,16 +50,20 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
       }
       options.setNotice('Открытие документа…');
       const result = await options.persistence.open();
+      setRequiresExplicitSave(!!result.requiresExplicitSave);
+      loaded?.(result.document);
+      setProjectTitle?.(result.projectTitle ?? result.document.title);
       setConflict(options.persistence.hosted ? hostedConflict(result, result.recovery) : null);
       setPending(options.persistence.canCopyLocalDraft ? result.recovery : null);
       options.onOpened(result.document.kind);
-      options.setNotice(options.remoteHost ? 'Документ открыт' : 'Локальный документ открыт');
+      options.setNotice(result.requiresExplicitSave ? 'Старая версия открыта. Нажмите «Сохранить», чтобы обновить формат.'
+        : options.remoteHost ? 'Документ открыт' : 'Локальный документ открыт');
       return true;
     } catch (error) {
       options.setNotice(error instanceof Error ? error.message : String(error));
       return false;
     }
-  }, [options.onOpened, options.persistence, options.remoteHost, options.setNotice]);
+  }, [options.onOpened, options.persistence, options.remoteHost, options.setNotice, setProjectTitle, loaded]);
 
   const dialog = conflict ? <HostedRecoveryDialog conflict={conflict} key={conflict.record.pendingMutationId}
     reopen={options.persistence.canReopen(conflict)} close={() => setConflict(null)}
@@ -80,5 +89,5 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
   const onNewerEdits = useCallback(() => {
     options.setNotice('Предыдущая версия сохранена. Есть новые несохранённые изменения.');
   }, [options.setNotice]);
-  return { save, open, dialog, onNewerEdits };
+  return { save, open, dialog, onNewerEdits, requiresExplicitSave };
 }

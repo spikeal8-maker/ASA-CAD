@@ -1,4 +1,5 @@
-import type { CadProjectHost } from '../contracts/application';
+import type { CadProjectHost, CadProjectLoadResult } from '../contracts/application';
+import type { CadEditorMode } from '../browser/editorModes';
 import { createCadMutationId } from './CadMutationId';
 import { AsaLabCadRevisionConflictError } from './AsaLabCadProjectHost';
 import { sameJsonValue } from './sameJsonValue';
@@ -11,14 +12,15 @@ export interface CadProjectSessionOptions {
   host: CadProjectHost;
   recovery: CadRecoveryStore;
   hosted?: HostedDraftAccess;
+  editor?: () => CadEditorMode;
+  capturePreview?: () => string | undefined;
+  renderPreview?: (document:CadDocument, signal:AbortSignal) => Promise<string|undefined>;
   copyLocalDraft?: (document: CadDocument) => void | Promise<void>;
   mutationIdFactory?: () => string;
   now?: () => Date;
 }
 
-export interface CadProjectSessionOpenResult {
-  document: CadDocument;
-  revision: number;
+export interface CadProjectSessionOpenResult extends CadProjectLoadResult {
   recovery: CadRecoveryRecord | null;
 }
 
@@ -35,6 +37,7 @@ export class CadProjectSession {
   private ownPending: CadRecoveryRecord | null = null;
   private replaceableOnOpen: CadRecoveryRecord | null = null;
   private copied: CadRecoveryRecord | null = null;
+  private rendering?: AbortController;
 
   constructor(private readonly options: CadProjectSessionOptions) {
     if (!options.projectKey) throw new Error('projectKey is required');
@@ -46,10 +49,14 @@ export class CadProjectSession {
   }
 
   async open(): Promise<CadProjectSessionOpenResult> {
-    const remote = await this.options.host.load();
+    // Bind before the first GET. A different account may sign in in another
+    // tab while the server or IndexedDB read is in flight.
     const key = this.options.hosted ? await this.options.hosted.verify(this.options.projectKey) : this.options.projectKey;
+    const remote = await this.options.host.load();
     const recovery = await this.options.recovery.load(key);
+    if (this.options.hosted) await this.options.hosted.verify(this.options.projectKey);
     this.key = key;
+    this.rendering?.abort();
     this.revisionEpoch += 1;
     // A new epoch cannot replay a previous request implicitly. A server save
     // may replace only this session's slot or a snapshot already present remotely.
@@ -59,13 +66,27 @@ export class CadProjectSession {
       ? recovery : null;
     this.ownPending = null;
     this.revision = remote.revision;
-    return { document: remote.document, revision: remote.revision, recovery };
+    return { ...remote, recovery };
+  }
+
+  matchesRecovery(document: CadDocument, saved: CadDocument): boolean {
+    // A shell change is presentation-only. A retry must replay the exact
+    // editor metadata and mutationId captured by the first attempt.
+    if (!this.options.editor || !this.options.hosted || !saved.metadata?.cadEditor)
+      return sameJsonValue(document, saved);
+    return sameJsonValue({ ...document, metadata:{ ...document.metadata, cadEditor:saved.metadata.cadEditor } }, saved);
   }
 
   async save(document: CadDocument): Promise<{ revision: number }> {
     if (this.revision === null) throw new Error('CadProjectSession.open() must run before save()');
     const epoch = this.revisionEpoch;
-    const serialized = serializeCadDocument(document);
+    const editor = this.options.hosted && this.options.editor?.();
+    const serialized = serializeCadDocument(editor
+      ? {...document, metadata:{ ...document.metadata, cadEditor:editor }} : document);
+    // Capture before the first await. Edits made while awaiting the PUT must
+    // not appear on a card for the previous revision.
+    let preview: string | undefined;
+    try { if (document.kind==='part') preview = this.options.capturePreview?.(); } catch { /* Optional rasterization. */ }
     const pending = this.ownPending;
     if (this.options.hosted) {
       // The actor check can finish out of order. Never give an older snapshot
@@ -85,8 +106,8 @@ export class CadProjectSession {
     // A second Save after a lost response must replay our exact request. Never
     // borrow a pending write from another tab or overwrite its recovery slot.
     if (!this.options.copyLocalDraft && pending?.pendingMutationId &&
-        pending.baseRevision === this.revision && serializeCadDocument(pending.document) === serialized) {
-      return this.submit(pending, pending.pendingMutationId, epoch);
+        pending.baseRevision === this.revision && this.matchesRecovery(parseCadDocument(serialized), pending.document)) {
+      return this.submit(pending, pending.pendingMutationId, epoch, preview);
     }
     const mutationId = this.options.mutationIdFactory ? this.options.mutationIdFactory() : createCadMutationId();
     const record: CadRecoveryRecord = {
@@ -109,10 +130,10 @@ export class CadProjectSession {
       this.ownPending = record;
       this.replaceableOnOpen = null;
     }
-    return this.submit(record, mutationId, epoch);
+    return this.submit(record, mutationId, epoch, preview);
   }
 
-  private async submit(record: CadRecoveryRecord, mutationId: string, epoch: number) {
+  private async submit(record: CadRecoveryRecord, mutationId: string, epoch: number, preview?: string) {
     if (this.options.hosted && epoch !== this.revisionEpoch) throw new Error('Проект уже открыт заново.');
     let result;
     try {
@@ -124,6 +145,20 @@ export class CadProjectSession {
       throw error;
     }
     this.acknowledgeRevision(result.revision, epoch);
+    if (this.options.host.saveSnapshot && epoch === this.revisionEpoch && this.revision === result.revision) {
+      this.rendering?.abort();
+      // Project Core rejects stale previews. A card error cannot revoke a durable draft.
+      if (preview) void this.options.host.saveSnapshot({ imageDataUrl: preview, sourceRevision: result.revision }).catch(() => {});
+      else if (this.options.renderPreview && record.document.kind!=='part') {
+        const {signal}=this.rendering=new AbortController();
+        const sourceRevision=result.revision;
+        void this.options.renderPreview(record.document,signal).then(async imageDataUrl=>{
+          if (!imageDataUrl||signal.aborted)return;
+          await this.options.hosted?.verify(this.options.projectKey);
+          if (!signal.aborted)await this.options.host.saveSnapshot?.({imageDataUrl,sourceRevision});
+        }).catch(()=>{});
+      }
+    }
     await this.options.recovery.clearAcknowledged(record.projectKey, mutationId);
     if (epoch === this.revisionEpoch && this.ownPending?.pendingMutationId === mutationId) this.ownPending = null;
     return result;
@@ -137,6 +172,7 @@ export class CadProjectSession {
     if (!this.options.hosted) return null;
     const key = await this.options.hosted.verify(this.options.projectKey);
     const [remote, record] = await Promise.all([this.options.host.load(), this.options.recovery.load(key)]);
+    await this.options.hosted.verify(this.options.projectKey);
     // Comparison must never advance the editor's optimistic base.
     return hostedConflict(remote, record);
   }

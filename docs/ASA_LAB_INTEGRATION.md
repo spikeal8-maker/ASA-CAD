@@ -67,8 +67,16 @@ The public `CadDocument` union supports:
 kind: part | assembly | drawing | fragment | specification | text
 ```
 
-The six kinds share one project boundary. The presentation selected in the
-launcher does not create another module or change the document schema.
+The six kinds share one project boundary. The hosted pilot accepts three
+v4 document kinds in millimetres. The other kinds remain available locally.
+
+| Hosted document | `cadKind` | Accepted `cadEditor` values | Default |
+| --- | --- | --- | --- |
+| Part | `part` | `vassalite` (ASA 3D), `kompas`, `fusion` | `vassalite` |
+| Drawing | `drawing` | `kompas`, `fusion` | `kompas` |
+| Assembly | `assembly` | `kompas` | `kompas` |
+
+The editor choice preserves the module, document schema and document ID.
 ASA Lab owns the session, project ID, draft revision and submitted version.
 ASA-CAD owns commands, validation, migration and client-side computation.
 The earlier `three-d` module has its own format and stays registered until
@@ -90,28 +98,34 @@ without overwriting their data.
    The current page stays mounted. Cancellation returns null.
 
    ```ts
-   const editor = await window.chooseAsaCadEditor();
-   if (!editor) return;
-   // Use the portal's existing createProject result and error handling.
+   // The portal helper loads window.chooseAsaCadEditor({ withKind: true })
+   // and validates the returned pair. A legacy editor string means a part.
+   const choice = await chooseCadProject();
+   if (!choice) return;
+   await checkCadRelease();
    const result = await api.createProject({
      scope: 'personal', module: 'cad', automaticTitle: true, idempotencyKey,
+     cadKind: choice.kind, cadEditor: choice.editor,
    });
    if (result.ok) {
      const id = encodeURIComponent(result.data.project.id);
-     location.assign('/cad/projects/' + id + '?editor=' + editor + '&returnTo=%2Fhome');
+     location.assign('/cad/projects/' + id + '?editor=' + choice.editor + '&returnTo=%2Fhome');
    }
    ```
 
-   Reuse the same idempotency key across retries. Existing `three-d` projects
-   continue to open in their original studio. Test with `tests/launcher/portal-picker.mjs`.
-2. For a project that already exists, `asaLabCadLaunchPath(project.id)` from
-   `src/browser/asaLabLaunch.ts` also supports the modal via `editor=choose`.
-   Selection does not create a second project.
-3. For direct or resumed links use `editor=kompas|fusion|vassalite`
-   (ASA 3D is for millimetre parts). Legacy links default to KOMPAS.
-   Switching updates the current URL and preserves document identity,
-   unsaved edits and undo in memory. Refresh reads the saved revision.
-4. The mark returns to `/#/home` or `/#/projects` for `returnTo=%2Fprojects`.
+   Reuse the same choice and idempotency key on retries. Omitting both new
+   fields creates a part in ASA 3D. A converted `three-d` project has its own
+   CAD project ID and retains its original source. Test the chooser with
+   `tests/launcher/portal-picker.mjs`.
+2. Existing links to `/cad/projects/:projectId` and older `editor=choose`
+   links resume the editor recorded in `draft.document.metadata.cadEditor`
+   after the authorized project read. Older documents use the defaults above.
+3. An explicit compatible `editor=kompas|fusion|vassalite` takes precedence.
+   Switching updates the current URL and preserves unsaved edits and undo in
+   memory. The next save records the selected editor. Refresh reads the saved
+   revision and respects the editor in the URL.
+4. The mark returns to the ASA Lab home, projects, or an allowlisted classroom
+   route from `returnTo`. Unknown or repeated destinations fall back to home.
    Open leads to Projects. New confirms a separate personal project and
    saves pending changes first. A failed save stops creation.
 5. Before enabling the portal tile, register the CAD provider and permit
@@ -169,25 +183,42 @@ Server traffic is for product persistence/education only.
 
 ## Persistence adapter
 
-ASA-CAD owns the public project contract, not ASA Lab internals:
+See [CadProjectHost](../src/contracts/application.ts). Standalone storage is local.
+For a hosted project, Project Core owns the project title. Renaming in
+the portal changes the heading on the next open and leaves document data intact.
+After 2.5 seconds of inactivity, a committed edit uses the manual save path.
+Opening, switching editors and cancelled changes do not trigger writes.
+Migration in memory blocks automatic writes until the first confirmed save.
+Another edit during a PUT remains dirty until the next revision is acknowledged.
+An interrupted retry uses the original payload, editor and mutation ID even
+if the user switched editors in the meantime.
 
-```ts
-interface CadProjectHost {
-  load(): Promise<{ document: CadDocument; revision: number }>;
-  save(input: {
-    document: CadDocument;
-    baseRevision: number;
-    mutationId: string;
-  }): Promise<{ revision: number }>;
-  saveSnapshot?(input: { imageDataUrl: string; sourceRevision: number }): Promise<void>;
-}
-```
+Save As, Drawing from Part, Part from Drawing and drawing imports use one
+`POST /api/projects` with `application/vnd.asa.cad-project+json`. Supply
+`cadDocument` alongside the title, scope, module, `cadKind` and `cadEditor`.
+The 8 MiB request limit includes the UTF-8 envelope. Project Core validates
+the supplied snapshot before creation, assigns a fresh document ID and
+includes the snapshot in the idempotency fingerprint. A failed validation
+leaves no empty project. The copies are independent. A DXF fragment goes
+onto a new sheet at the original scale.
 
-In standalone mode this is backed by fixtures/local storage/IndexedDB.
+The UTF-8 envelope for `PUT /api/projects/:id/draft` uses `application/json`
+through 1 MiB and `application/vnd.asa.cad-draft+json` above that, up to 8 MiB.
+The body always contains only `document`, `baseRevision` and `mutationId`.
+A captured preview is sent to `/snapshot` only after confirmation,
+with the acknowledged `sourceRevision`. Card failures leave the draft saved.
+Run `tests/launcher/lab-autosave.mjs` against the shell with the fixture API.
 
-The ASA Lab client adapter targets Project Core open, draft and snapshot APIs. Portal compatibility still requires the M3X tests.
+The owner preview uses `GET /api/projects/:projectId/preview`. Teacher
+observation uses the classroom endpoints and their existing permissions.
+The classroom 3D filter includes both `three-d` and `cad` free projects.
+Assignment and immutable version viewing remain separate work.
 
-Version viewing and resolving pinned Assembly component versions are separate requirements, outside the current adapter.
+Public gallery viewers receive a read-only v9 CAD display projection.
+It replaces project and component IDs, removes private metadata, sheet
+signatures and hidden layers, and retains visible geometry and color.
+Raw STEP files stay private. A model without a safe display projection
+can use its saved cover. Student review requires a valid projection.
 
 ## Part/Assembly persistence
 
@@ -196,6 +227,25 @@ Version viewing and resolving pinned Assembly component versions are separate re
 A Part project saves its parametric sketch/feature document and engine/schema metadata.
 
 ### Assembly
+
+The hosted picker lists the user's active personal CAD projects and reads
+only the selected part through the authorized owner preview. Inserting a
+component stores the part snapshot in `occurrences[].part` together with
+the source IDs, revision and transform. Reopening or previewing an assembly
+uses the embedded geometry. Moving, rotating, duplicating, hiding and removing
+components only affect the assembly. Rotations use the assembly axes through
+the component origin and persist as XYZW quaternions.
+
+**Проверить редакцию** checks membership in the active personal project list
+before fetching the source. The user can inspect the new geometry and choose
+one occurrence or all occurrences with the same project, document and revision.
+Before applying a change, the editor checks the UTF-8 limit for the proposed
+draft, saves pending edits and creates a named version of the previous assembly
+through `POST /api/projects/:id/checkpoints`. It verifies the persisted assembly,
+source revision and session on both sides of the checkpoint. A failed check
+leaves the existing occurrence snapshots intact. A successful change is a
+single undo step and follows the usual draft save path. The old assembly,
+including its pinned parts, remains available in ASA Lab project history.
 
 An Assembly project saves:
 

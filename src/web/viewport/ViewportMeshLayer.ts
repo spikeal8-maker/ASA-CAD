@@ -41,7 +41,7 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
     // overlay so LineSegments never z-fight with the faces they outline.
     const materials = [
       new THREE.MeshStandardMaterial({
-        color: mode === 'vassalite' ? 0xf45449 : fusion ? FUSION_VISUAL_TOKENS.solid : VIEWPORT_VISUAL_TOKENS.solid,
+        color: source.color ?? (mode === 'vassalite' ? 0xe91d2d : fusion ? FUSION_VISUAL_TOKENS.solid : VIEWPORT_VISUAL_TOKENS.solid),
         roughness: fusion ? FUSION_VISUAL_TOKENS.roughness : 0.5,
         metalness: fusion ? FUSION_VISUAL_TOKENS.metalness : 0.05,
         side: THREE.DoubleSide,

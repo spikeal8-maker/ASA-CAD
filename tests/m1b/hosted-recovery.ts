@@ -94,12 +94,49 @@ offline = false;
 assert.equal((await c.save(edited)).revision, 13);
 console.log('PASS hosted recovery, identities, revoked access, offline retry, race, export and resume');
 
+// A late answer for A must not become the first document or recovery slot
+// for B. The same protection applies when confirming a conflict.
+for (const during of ['open', 'compare'] as const) {
+  let current = 'account:a', changeUser = during === 'open';
+  const access = new HostedDraftAccess(async () => current);
+  const isolated = new MemoryCadRecoveryStore();
+  const instance = new CadProjectSession({
+    projectKey, hosted: access, recovery: isolated,
+    host: {
+      async load() {
+        if (changeUser) current = 'account:b';
+        return { document: source, revision: 10 };
+      },
+      async save() { throw new Error('Unexpected write'); },
+    },
+  });
+  if (during === 'open') {
+    await assert.rejects(instance.open(), /Пользователь ASA Lab сменился/);
+    assert.equal(instance.getRevision(), null);
+    await assert.rejects(instance.save(edited), /open\(\)/);
+  } else {
+    await instance.open();
+    const key = await access.verify(projectKey);
+    const local = { ...conflict.record, projectKey: key };
+    await isolated.save(local);
+    const result = await instance.inspectConflict();
+    assert.ok(result);
+    changeUser = true;
+    await assert.rejects(instance.checkConflict(result, true), /Пользователь ASA Lab сменился/);
+    assert.deepEqual(await isolated.load(key), local);
+  }
+}
+console.log('PASS actor change during initial project read and conflict confirmation');
+
 for (const failLatest of [false, true]) {
-  let release!: () => void, calls = 0;
+  let release!: () => void, delayNext = false;
   const delayed = new Promise<void>(done => { release = done; });
   const seen: string[] = [];
   const access = new HostedDraftAccess(async () => {
-    if (++calls === 2) await delayed;
+    if (delayNext) {
+      delayNext = false;
+      await delayed;
+    }
     return 'seat:one';
   });
   const isolated = new MemoryCadRecoveryStore();
@@ -115,6 +152,7 @@ for (const failLatest of [false, true]) {
     },
   });
   await instance.open();
+  delayNext = true;
   const slow = instance.save({ ...source, title: 'old' });
   const latest = instance.save({ ...source, title: 'new' });
   if (failLatest) await assert.rejects(latest, /dropped response/);

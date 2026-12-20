@@ -20,7 +20,7 @@ export function kompasMenus(ctx: KompasMenuContext): KompasMenuLists {
    M('Недавние',{s:()=>[M('Нет недавних документов',{d:true}),S,M('Очистить список недавних',{d:true})]}),M('Специализация',{s:NOT_CAPTURED}),S,
    M('Закрыть',{a:ctx.closeTab,d:!ctx.closeTab}),M('Закрыть все документы',{d:true}),S,
    M('Сохранить',{i:'save',k:'Ctrl+S',id:'system.save'}),M('Сохранить как...',{i:'saveas',id:'system.saveAs'}),M('Сохранить все'),M('Сохранить как шаблон...'),S,
-   M('Экспорт',{id:'system.export'}),S,
+   M('Импорт 3D…',{id:'system.importBodies',i:'open'}),M('Экспорт',{id:'system.export'}),S,
    M('Предварительный просмотр...',{i:'preview'}),M('Отправить выделенное в предварительный просмотр...',{i:'preview',d:true}),M('Настроить предварительный просмотр',{s:NOT_CAPTURED}),M('Задание на печать',{s:NOT_CAPTURED}),M('Печать...',{i:'print',k:'Ctrl+P'}),M('Специальная печать...',{i:'grid'}),S,
    M('Отправить'),S,M('Информация о документе...',{a:()=>ctx.openDocInfo()}),S,M('Выйти',{a:ctx.home,d:!ctx.home})],
  'Правка':()=>[M('Отменить',{i:'undo',k:'Ctrl+Z',id:'system.undo',d:!ctx.canUndo}),M('Повторить',{i:'redo',k:'Ctrl+Y',id:'system.redo',d:!ctx.canRedo}),S,

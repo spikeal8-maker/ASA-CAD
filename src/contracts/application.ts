@@ -77,6 +77,10 @@ export interface CadApplication {
 export interface CadProjectLoadResult {
   document: CadDocument;
   revision: number;
+  /** Portal labels are not document data and must never be copied into a draft. */
+  projectTitle?: string;
+  /** An in-memory migration needs one user-confirmed save before autosave. */
+  requiresExplicitSave?: true;
 }
 
 /**

@@ -65,6 +65,7 @@ const fakeFetch: typeof globalThis.fetch = async (input, init = {}) => {
 const host = new AsaLabCadProjectHost({ projectId: 'project one', fetch: fakeFetch });
 const opened = await host.load();
 assert.equal(opened.revision, 5);
+assert.equal(opened.requiresExplicitSave, true);
 assert.equal(opened.document.schemaVersion, CAD_DOCUMENT_SCHEMA_VERSION);
 assert.equal(CAD_DOCUMENT_SCHEMA_VERSION, 4);
 assert.equal(stored.schemaVersion, 2, 'ASA Lab GET draft must remain stored as v2 after in-memory migration');
@@ -166,4 +167,7 @@ assert.equal(replies.size, 4);
 assert.equal(await recovery.load(projectId), null);
 
 await import('./m3x-contract');
+await import('./lab-draft');
+await import('./lab-documents');
+await import('./assembly-edits');
 console.log('ASA-CAD M1B ASA Lab Project Core host mapping PASS');

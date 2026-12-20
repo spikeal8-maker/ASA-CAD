@@ -2,7 +2,8 @@ import {draftBatch} from './DraftBatch';
 import type { CadCommand, CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadDocument, CadDocumentKind } from '../../contracts/document';
 import { canonicalGeometry, resolveAnchor, draftEntities, firstSheet, validateDraft } from '../../contracts/drafting';
-import { createCadId, type CadDraftId, type CadOccurrenceId, type CadSheetId } from '../../contracts/ids';
+import { createCadId, type CadDraftId, type CadSheetId } from '../../contracts/ids';
+import { editComponent } from './AssemblyComponent';
 
 const kinds: Record<string, CadDocumentKind[]> = {
   'draft.batch':['drawing','fragment'], 'draft.layers':['drawing','fragment'],
@@ -82,20 +83,7 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
       ![r.name,r.code,r.note].every(x => typeof x === 'string'))) throw Error('Проверьте строки спецификации');
     doc.sections[0] = { ...doc.sections[0], rows:structuredClone(rows) };
   } else if (cmd.id === 'assembly.component' && doc.kind === 'assembly') {
-    const p = cmd.payload;
-    if (p.op === 'add') {
-      const { name, source, translation } = structuredClone(p.placement);
-      if (source.kind !== 'part' || !source.projectId || !source.documentId || !Number.isSafeInteger(source.revision)
-        || translation.length !== 3 || !translation.every(Number.isFinite)) throw Error('Проверьте компонент и его положение');
-      const id = createCadId<CadOccurrenceId>('occ');
-      doc.occurrences.push({ id, name, source, fixed:true, visible:true, suppressed:false,
-        transform:{ translation, rotationQuaternion:[0,0,0,1] } });
-      result.createdIds = [id];
-    } else {
-      const i = doc.occurrences.findIndex(o => o.id === p.id);
-      if (i < 0 || doc.mates.some(m => m.occurrenceIds.includes(p.id))) throw Error('Компонент недоступен или имеет сопряжения');
-      doc.occurrences.splice(i,1);
-    }
+    return editComponent(doc,cmd.payload);
   } else throw Error('Неверный тип документа');
   return result;
 }

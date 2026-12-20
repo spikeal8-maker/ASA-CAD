@@ -24,6 +24,8 @@ export interface CadRenderFaceGroup {
  */
 export interface CadRenderMesh {
   meshId: string;
+  /** Committed colour before editor-specific selection and hover effects. */
+  color?: string;
   /** Exact extents of this resolved object after cuts, before display triangulation. */
   objectBounds?: CadRenderBounds;
   bodyId?: CadBodyId;

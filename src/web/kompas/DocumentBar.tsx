@@ -4,6 +4,7 @@ import { usePortable } from './usePortable';
 import { PartEditorSelect } from '../launcher/PartEditorSelect';
 import { ProjectTabs } from '../launcher/ProjectTabs';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
+import { LabMode } from '../launcher/LabProject';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createCadUiActions, executeCadUiAction, indexCadUiActions, searchCadUiActions,
   type CadUiAction, type CadUiActionBindings, type CadUiCommandDefinition } from '../CadUiAction';
@@ -63,11 +64,13 @@ export function Tool({action:a, label, size}: {action:CadUiAction; label?:string
 const keys: Record<string,string> = { KeyS:'system.save', KeyN:'system.new', KeyO:'system.open', KeyZ:'system.undo',
   KeyY:'system.redo',KeyP:'draft.print', KeyD:'draft.copy' };
 
+import { LabAvatar } from '../launcher/LabAvatar';
 export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
   info: WorkspaceProps; actions: Actions; menus?: Record<string,string[]>; children:ReactNode;
   shortcuts?: Record<string,string>;
 }) {
   const local=useContext(LocalEditorContext);
+  const projectTitle=useContext(LabMode)?.title;
   const drawing=info.doc.kind==='drawing'||info.doc.kind==='fragment';
   const home = useCadGoHome(), {theme} = useKompasShell();
   const [menu, open] = useState(''), [query, search] = useState('');
@@ -110,14 +113,15 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
           onKeyDown={e=>{if(e.key==='Enter' && hits[0]) { e.preventDefault(); invoke(hits[0].id); e.currentTarget.blur(); }}}/>
           {query && popup(hits)}</div>
         <button aria-label="Переключить тему" onClick={()=>kompasShell.setTheme(theme==='dark'?'light':'dark')}>
-          <KIcon name={theme==='dark'?'sun':'moon'}/></button>
+          <KIcon name={theme==='dark'?'sun':'moon'}/></button>{!(drawing&&portable)&&<LabAvatar/>}
       </div>
       <div className="kd-tabs">
         {drawing?<><button aria-label="Начальная страница" title="На главную" disabled={!home} onClick={home??undefined}><KIcon name="home" size={16}/></button><Tool action={actions.get('system.new')!}/>
           {portable&&['system.save','system.undo','system.redo'].map(id=><span className="kd-quick" key={id}><Tool action={actions.get(id)!}/></span>)}</>:[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
         {local ? <ProjectTabs create={drawing?()=>invoke('system.new'):undefined}/>:<div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
-          <strong>{info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>}
+          <strong>{projectTitle ?? info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>}
         {(info.doc.kind==='drawing'||info.doc.kind==='fragment') && <PartEditorSelect kind={info.doc.kind}/>}
+        {drawing&&portable&&<LabAvatar/>}
         <span className="kd-message" role="status">{info.notice}</span>
       </div>
     </header>

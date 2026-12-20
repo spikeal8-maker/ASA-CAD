@@ -1,0 +1,13 @@
+# ASA CAD, millimetres. 24 x 16 x 10, net volume 1920 mm3.
+o Wedge
+v 0 0 0
+v 24 0 0
+v 0 0 10
+v 0 16 0
+v 24 16 0
+v 0 16 10
+f 1 2 3
+f 4 6 5
+f 1 4 5 2
+f 1 3 6 4
+f -5 -2 -1 -4

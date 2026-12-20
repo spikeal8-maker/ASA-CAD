@@ -12,7 +12,8 @@ import { turned } from '../../contracts/primitive';
 import type { ShapeProps } from './ShapePanel';
 import type { Draft } from './Inspector';
 import { createPlacement } from './Placement';
-import { rememberTint, tintFor, type Tile, titleFor } from './catalog';
+import { tintFor, type Tile, titleFor } from './catalog';
+import { partColor } from '../../contracts/partColor';
 
 export function useShapeTool(props:ShapeProps) {
   const { app,doc,busy,clearSelection,run,setNotice }=props;
@@ -39,7 +40,7 @@ export function useShapeTool(props:ShapeProps) {
   const direct=useDirectDrop(props,tool,objects,step,surface.plane,modify);
   const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane,tool.float,direct.locate);
   const [inline,previewText]=useState<Draft>();
-  const live=draft??(inline?.edit===objects.one?.id?inline:undefined);
+  const live=draft?.value.source?.format==='step'?undefined:draft??(inline?.edit===objects.one?.id?inline:undefined);
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
   const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane,free);
   // A newly opened object tool takes over the canvas from measuring or face picking.
@@ -53,8 +54,8 @@ export function useShapeTool(props:ShapeProps) {
   const grid=surface.mat.visible;
   const toggle=(visible:boolean)=>surface.save({...surface.mat,visible});
   const body = doc.bodies[0]?.id;
-  const [tint, color] = useState(() => tintFor(doc.documentId, body));
-  useLayoutEffect(()=>color(tintFor(doc.documentId, body)),[doc.documentId, body]);
+  const legacy = useMemo(()=>tintFor(doc.documentId, body),[doc.documentId, body]);
+  const tint = partColor(doc) ?? legacy;
   useLayoutEffect(()=>{
     tool.update({waiting:direct.waiting,mat:surface.mat,plane:surface.plane, pending: busy ? null : live?.value ?? null, tint, color: live?.color ?? tint, grid,
       colors:objects.colors,z:live?.z,edit:live?.edit });
@@ -70,8 +71,20 @@ export function useShapeTool(props:ShapeProps) {
     return ()=>window.removeEventListener('keydown', escape);
   },[busy,draft,ruler.active]);
   function paint(hex: string) {
-    if (body) rememberTint(doc.documentId, body, hex);
-    color(hex);
+    if(free||!body||busy)return;
+    void run(async()=>{
+      const result=await app.execute({id:'part.color',payload:{color:hex}});
+      if(!result.ok)throw Error(result.error?.message??'Не удалось изменить цвет');
+      if(!result.changed)return;
+      const changed=doc.metadata;
+      const rebuilt=await app.execute({id:'document.rebuild',payload:{}});
+      if(app.getDocument()!==doc||doc.metadata!==changed)return;
+      if(!rebuilt.ok){
+        const rollback=await app.discardLastChange?.();
+        if(!rollback?.ok)throw Error('Проверьте результат и отмените изменение цвета');
+        throw Error('Не удалось обновить деталь');
+      }
+    });
   }
   function choose(tile: Tile, x?: number, y?: number) {
     if (busy&&!direct.waiting.length) return;
@@ -117,7 +130,8 @@ export function useShapeTool(props:ShapeProps) {
     }
     const original = app.getModelVolume?.();
     clearSelection();
-    const result = await app.execute({ id: 'feature.primitive', payload: value });
+    const payload=!value.cut&&(!body||current.painted)?{...value,color:current.color}:value;
+    const result = await app.execute({ id: 'feature.primitive', payload });
     if (!result.ok) throw Error(result.error?.message ?? 'Не удалось добавить фигуру');
     const part = app.getDocument();
     const feature = result.createdIds?.[0];
@@ -130,10 +144,6 @@ export function useShapeTool(props:ShapeProps) {
       if (!rollback?.ok) throw Error('Проверьте результат операции и отмените изменение');
       throw Error(unchanged ? value.cut ? 'Вырез не пересекает деталь' : 'Фигура уже внутри детали'
         : 'Не удалось построить фигуру. Проверьте пересечение и размеры');
-    }
-    if (!value.cut) {
-      rememberTint(part.documentId, part.bodies[0].id, current.color);
-      color(current.color);
     }
     repeat(current);
     close();

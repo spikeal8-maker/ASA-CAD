@@ -7,7 +7,7 @@ import { BoxDimensions } from './BoxDimensions';
 import type { ShapeProps } from './ShapePanel';
 import './inspector.css';
 
-export type Draft = { value: Primitive; color: string; z?:number; edit?:string; source?:string; name?:string };
+export type Draft = { value: Primitive; color: string; painted?:boolean; z?:number; edit?:string; source?:string; name?:string };
 interface Props extends ShapeProps {
   draft?: Draft;
   tint: string;
@@ -17,7 +17,7 @@ interface Props extends ShapeProps {
   submit(): void;
 }
 
-export function Swatches({ color, paint, persisted }: { color: string; paint(hex: string): void; persisted?:boolean }) {
+export function Swatches({ color, paint }: { color: string; paint(hex: string): void }) {
   const [open, toggle] = useState(false);
   return <div className="a3-colors">
     <button type="button" aria-label="Цвет тела" aria-expanded={open} onClick={()=>toggle(!open)}
@@ -26,12 +26,12 @@ export function Swatches({ color, paint, persisted }: { color: string; paint(hex
       {colors.map(c=><button key={c} type="button" aria-label={c} aria-pressed={color === c}
         style={{background:c}} onClick={()=>paint(c)}/>)}
       <label>Свой цвет · {color.toUpperCase()}<input aria-label="Свой цвет" type="color" value={color} onChange={e=>paint(e.target.value)}/></label>
-      <small>{persisted?'Цвет сохранится вместе с проектом':'Цвет детали хранится в этом браузере'}</small>
+      <small>Цвет сохранится вместе с проектом</small>
     </div>}
   </div>;
 }
 
-type Field = Exclude<keyof Primitive,'wrapLink'|'wrapRadius'|'lettering'|'deform'|'archRatio'|'independent'|'kind'|'cut'|'flip'|'basis'|'text'|'outlines'>;
+type Field = 'x'|'y'|'width'|'length'|'height'|'angle'|'wall';
 export function Inspector(props: Props) {
   const { draft, model, busy, modify } = props;
   const b = model?.bounds;
@@ -62,7 +62,8 @@ export function Inspector(props: Props) {
           <i className="a3-stripe"/>Отверстие</button>
       </div>
       {kind==='text'&&<TextControls p={p} change={patch}/>}
-      {!cut && <Swatches persisted={free} color={color} paint={hex=>modify({...draft, color:hex})}/>}
+      {p.source?.format==='step'&&<small>Форма STEP обновится после применения.</small>}
+      {!cut && <Swatches color={color} paint={hex=>modify({...draft, color:hex,painted:true})}/>}
       {free && <label className="a3-name">Имя объекта<input aria-label="Имя объекта" required maxLength={80}
         value={draft.name} onChange={e=>modify({...draft,name:e.target.value})}/></label>}
       <div className="a3-fields">

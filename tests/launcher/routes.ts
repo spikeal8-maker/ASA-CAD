@@ -1,4 +1,4 @@
-import { asaLabCadLaunchPath, labEntry, labReturnPath } from '../../src/browser/asaLabLaunch';
+import { asaLabCadLaunchPath, labDocumentMode, labEntry, labReturnPath } from '../../src/browser/asaLabLaunch';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -118,7 +118,7 @@ await test('invalid mount metadata cannot turn local navigation into an external
   });
 });
 
-await test('one ASA Lab project can open through the chooser or an explicit editor', () => {
+await test('one ASA Lab project resumes its saved mode unless a compatible editor is requested', () => {
   assert.equal(asaLabCadLaunchPath('abc'),'/cad/projects/abc?editor=choose&returnTo=%2Fhome');
   for (const mode of ['choose','kompas','fusion','vassalite'] as const) {
     const path=asaLabCadLaunchPath('a/b',mode,'/projects');
@@ -127,7 +127,31 @@ await test('one ASA Lab project can open through the chooser or an explicit edit
     assert.equal(labEntry(url.search),mode);
     assert.equal(labReturnPath(url.search),'/#/projects');
   }
-  assert.equal(labEntry(''),'kompas');
-  assert.equal(labEntry('?editor=unexpected'),'kompas');
+  assert.equal(labEntry(''),'choose');
+  assert.equal(labEntry('?editor=unexpected'),'choose');
+  assert.equal(labDocumentMode('',{kind:'part',metadata:{}}),'vassalite');
+  assert.equal(labDocumentMode('?editor=choose',{kind:'part',metadata:{cadEditor:'fusion'}}),'fusion');
+  assert.equal(labDocumentMode('?editor=kompas',{kind:'part',metadata:{cadEditor:'fusion'}}),'kompas');
+  assert.equal(labDocumentMode('',{kind:'drawing',metadata:{cadEditor:'fusion'}}),'fusion');
+  assert.equal(labDocumentMode('?editor=vassalite',{kind:'drawing',metadata:{}}),'kompas');
+  assert.equal(labDocumentMode('?editor=fusion',{kind:'assembly',metadata:{}}),'kompas');
   assert.equal(labReturnPath('?returnTo=https://example.org'),'/#/home');
+});
+
+await test('the CAD mark returns only to a known Lab page or a specific classroom or learner', () => {
+  const classroom = '/classrooms/66d6315d-20b4-4d19-8f89-62a66cb38c69';
+  const seat = 'ecce3505-f688-4063-a891-84747ce19868';
+  const back = (target: string) => labReturnPath('?' + new URLSearchParams({returnTo: target}));
+  for (const target of ['/home', '/projects', classroom, classroom + '/projects', classroom + '?seat=' + seat]) {
+    assert.equal(back(target), '/#' + target);
+  }
+  for (const target of [
+    '//example.org', 'https://example.org/projects', 'javascript:alert(1)', '/#/projects',
+    '/admin', '/projects?next=/admin', '/classrooms/abc', '/classrooms/../projects',
+    classroom + '/..', classroom + '/projects/other', classroom + '%2Fprojects',
+    classroom + '?seat=abc', classroom + '?seat=' + seat + '&next=//example.org',
+    classroom + '?seat=' + seat + '#/home', classroom + '/projects?seat=' + seat,
+    classroom + '\\projects', classroom + '\n', encodeURIComponent(classroom),
+  ]) assert.equal(back(target), '/#/home', target);
+  assert.equal(labReturnPath('?returnTo=/projects&returnTo=/home'), '/#/home');
 });

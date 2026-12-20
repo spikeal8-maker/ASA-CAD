@@ -130,6 +130,8 @@ export interface CadAssemblyOccurrence {
   id: CadOccurrenceId;
   name: string;
   source: CadDocumentReference;
+  /** Pinned ASA Lab snapshot. Legacy local references have no embedded part. */
+  part?: CadPartDocument;
   transform: CadTransform;
   visible: boolean;
   suppressed: boolean;
@@ -292,6 +294,24 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
     throw new Error(`Unsupported CadDocument units: ${String(document.units)}`);
   }
   if (document.kind === 'drawing' || document.kind === 'fragment') validateDraft(value as CadDrawingDocument | CadFragmentDocument);
+  if (document.kind === 'assembly') {
+    if (!Array.isArray(document.occurrences) || !Array.isArray(document.mates)) throw Error('Проверьте состав сборки');
+    const ids = new Set<string>();
+    for (const item of document.occurrences) {
+      if (!item?.id || ids.has(item.id) || typeof item.name !== 'string' || !item.source?.documentId ||
+          !Array.isArray(item.transform?.translation) || item.transform.translation.length !== 3 ||
+          !item.transform.translation.every(Number.isFinite) || !Array.isArray(item.transform.rotationQuaternion) ||
+          item.transform.rotationQuaternion.length !== 4 || !item.transform.rotationQuaternion.every(Number.isFinite))
+        throw Error('Проверьте компонент и его положение');
+      ids.add(item.id);
+      if (item.part !== undefined) {
+        if (item.part?.kind !== 'part' || item.part.documentId !== item.source.documentId ||
+            item.source.kind !== 'part' || !item.source.projectId || !Number.isSafeInteger(item.source.revision) ||
+            item.source.revision! < 1) throw Error('Деталь не соответствует источнику сборки');
+        validateCadDocument(item.part);
+      }
+    }
+  }
   if (document.kind === 'part') {
     validateCadPartSketchCollections(value);
     validateCadPartSemantics(value as CadPartDocument);

@@ -12,6 +12,11 @@ module.exports = {
   mode: isDev ? 'development' : 'production',
   entry: {
     main: path.join(root,'src/web/index.tsx'),
+    preview: {
+      import:path.join(root,'src/web/preview/entry.tsx'),
+      filename:'preview.js',
+      library:{type:'window',name:'mountAsaCadPreview',export:'default'},
+    },
     picker: {
       import:path.join(root,'src/web/launcher/portalEntry.tsx'),
       filename:'choose-editor.js',

@@ -24,7 +24,8 @@ export function createFusionRendererClass(three: typeof import('three')) {
       // constructor, so subclasses must wrap them after super() returns.
       const baseRender = this.render.bind(this);
       this.render = ((scene: Scene, camera: Camera) => {
-        active = { renderer: this, scene, camera };
+        // Offscreen project-card passes must never become the interactive scene.
+        if (!this.getRenderTarget()) active = { renderer: this, scene, camera };
         baseRender(scene, camera);
       }) as typeof this.render;
       const baseDispose = this.dispose.bind(this);

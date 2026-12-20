@@ -1,4 +1,5 @@
-import { useMemo, useContext, useLayoutEffect } from 'react';
+import { useMemo, useContext, useLayoutEffect, useRef } from 'react';
+import { LabMode } from './launcher/LabMode';
 import { LocalEditorContext } from './launcher/LocalEditorContext';
 import type { CadApplicationImpl } from '../application/CadApplicationImpl';
 import type { CadProjectHost } from '../contracts/application';
@@ -7,6 +8,7 @@ import type { CadClientRoute } from '../browser/routes';
 import { CadEditorPersistence, type CadPersistenceApplication } from '../host/CadEditorPersistence';
 import { CadProjectSession } from '../host/CadProjectSession';
 import { HostedDraftAccess } from '../host/HostedDraftAccess';
+import { captureProjectCard } from './viewport/ProjectCard';
 import {
   IndexedDbCadRecoveryStore,
   MemoryCadRecoveryStore,
@@ -34,6 +36,9 @@ export function useCadProjectPersistence(
   );
   const host = overrides.projectHost ?? standaloneHost!;
   const hosted = route.kind === 'editor' && !!overrides.projectHost;
+  const lab = useContext(LabMode), access = lab?.access, renderPreview = lab?.renderPreview;
+  const mode = useRef(lab?.mode);
+  mode.current = lab?.mode;
   const recovery = useMemo<CadRecoveryStore>(
     () => overrides.recoveryStore ?? (
       typeof globalThis.indexedDB !== 'undefined'
@@ -52,12 +57,15 @@ export function useCadProjectPersistence(
   const local = route.kind === 'local-editor' || (route.kind === 'standalone' && !overrides.projectHost);
   const session = useMemo(() => new CadProjectSession({
     projectKey, host, recovery,
-    hosted: hosted ? new HostedDraftAccess() : undefined,
+    hosted: hosted ? access ?? new HostedDraftAccess() : undefined,
+    editor: hosted && access ? () => mode.current! : undefined,
+    capturePreview: hosted ? captureProjectCard : undefined,
+    renderPreview: hosted ? renderPreview : undefined,
     copyLocalDraft: local ? document => {
       const title = document.title.slice(0, 98) + ' (восстановлено)';
       new LocalCadProjects().importDocument({ ...document, title }, 'kompas');
     } : undefined,
-  }), [host, projectKey, recovery, local, hosted]);
+  }), [host, projectKey, recovery, local, hosted, access, renderPreview]);
 
   const tab = useContext(LocalEditorContext)?.session;
   const id = tab?.active, memory = tab?.memory, camera = tab?.camera;

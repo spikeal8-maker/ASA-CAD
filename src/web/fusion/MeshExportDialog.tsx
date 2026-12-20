@@ -1,12 +1,16 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {meshLabel,meshSource,type MeshSource} from './FusionMeshExport';
 import {binaryStl,stlBaseName,millimetres} from './binaryStl';
+import type {StepExchange} from '../../contracts/importedBody';
+import {objFile} from '../exchange/objFile';
 import './meshExport.css';
 
-export function MeshExportDialog({source,close}:{source:MeshSource;close:()=>void}){
+export function MeshExportDialog({source,close,step}:{source:MeshSource;close:()=>void;step?:StepExchange}){
   const ref=useRef<HTMLDialogElement>(null);
   const [name,setName]=useState(()=>stlBaseName(source.part.title)||'Деталь');
   const [choice,setChoice]=useState('');
+  const [format,setFormat]=useState<'stl'|'obj'|'step'>('stl');
+  const stepReady=!!step&&source.part.units==='mm';
   const [error,setError]=useState('');
   const selected=choice?source.entries.filter(item=>item.mesh.meshId===choice):source.entries;
   const bounds=selected.map(item=>item.mesh.objectBounds??source.model.bounds);
@@ -40,19 +44,25 @@ export function MeshExportDialog({source,close}:{source:MeshSource;close:()=>voi
       return;
     }
     try{
-      const file=binaryStl(selected.map(item=>item.mesh),source.part.units);
+      const file=format==='step'?new Blob([new Uint8Array(step!.exportStep(source.part,selected.map(e=>e.mesh.meshId)))],{type:'model/step'}):
+        format==='obj'?objFile(selected,source.part.units):binaryStl(selected.map(item=>item.mesh),source.part.units);
       const url=URL.createObjectURL(file);
       const link=document.createElement('a');
       link.href=url;
-      link.download=filename+'.stl';
+      link.download=filename+'.'+format;
       try{link.click();}finally{window.setTimeout(()=>URL.revokeObjectURL(url),10000);}
       close();
-    }catch(err){setError(err instanceof Error?err.message:'Не удалось подготовить STL');}
+    }catch(err){setError(err instanceof Error?err.message:'Не удалось подготовить файл');}
   };
 
   return <dialog className="live-mesh-export" aria-label={meshLabel} ref={ref} onCancel={close}>
     <form onSubmit={event=>{event.preventDefault();download();}}>
-      <header>{meshLabel}</header>
+      <header>Экспорт 3D</header>
+      <div role="group" aria-label="Формат" className="body-formats">
+        {(['stl','obj','step'] as const).map(f=><button type="button" key={f} disabled={f==='step'&&!stepReady}
+          aria-pressed={format===f} onClick={()=>{setFormat(f);setError('');}}>{f.toUpperCase()}</button>)}
+      </div>
+      {!stepReady&&<p>STEP доступен для деталей в миллиметрах.</p>}
       <label>Тела
         <select value={choice} onChange={event=>{setChoice(event.target.value);setError('');}}>
           <option value="">Все видимые ({source.entries.length})</option>
@@ -61,14 +71,15 @@ export function MeshExportDialog({source,close}:{source:MeshSource;close:()=>voi
       </label>
       <label>Имя файла
         <span><input value={name} onChange={event=>setName(event.target.value)} maxLength={128}
-          aria-label="Имя файла" autoComplete="off"/><small>.stl</small></span>
+          aria-label="Имя файла" autoComplete="off"/><small>.{format}</small></span>
       </label>
-      <p>Двоичный STL · {dimensions} мм</p>
+      <p>{format==='step'?'Тела STEP':format==='stl'?'Двоичный STL':'Сетка OBJ'} · {dimensions} мм</p>
+      <p>Для сохранения истории и параметров сохраните сам проект.</p>
       {selected.length>1&&<p>Сохраняется взаимное положение тел. Для единой оболочки сначала объедините фигуры.</p>}
       {error&&<p role="alert">{error}</p>}
       <footer>
         <button type="button" onClick={close}>Отмена</button>
-        <button type="submit" disabled={!filename||!selected.length}>Скачать STL</button>
+        <button type="submit" disabled={!filename||!selected.length}>Скачать {format.toUpperCase()}</button>
       </footer>
     </form>
   </dialog>;

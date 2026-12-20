@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { partSheet, type Layout, type Paper } from '../../application/PartSheet';
 import { scaleText } from '../kompas/drawing/stampCells';
 import { LocalEditorContext } from './LocalEditorContext';
+import { LabMode } from './LabMode';
+import { useLabCopy } from './useLabCopy';
 import type { CadLengthUnit } from '../../contracts/document';
 import type { CadRenderModel } from '../../contracts/render';
 import './part-sheet.css';
@@ -12,14 +14,15 @@ const views:Record<Layout,string> = {
 };
 
 export default function PartSheetDialog({model,units,close}:{model:CadRenderModel;units:CadLengthUnit;close():void}) {
-  const local = useContext(LocalEditorContext)!;
-  const session = local.session;
-  const part = session.tabs.find(t => t.id===session.active)!;
+  const local = useContext(LocalEditorContext),lab=useContext(LabMode);
+  const copy=useLabCopy();
+  const session = local?.session;
+  const part = session?.tabs.find(t => t.id===session.active)??{title:lab?.title??'Деталь',dirty:false};
   const ref = useRef<HTMLDialogElement>(null);
   const [layout,setLayout] = useState<Layout>('standard');
   const [paper,setPaper] = useState<Paper>('A4');
   const [title,rename] = useState(() => {
-    const taken = new Set(local.projects().map(p=>p.title));
+    const taken = new Set(local?.projects().map(p=>p.title));
     const base = part.title.slice(0,100)+' — Чертёж';
     let name = base;
     for(let i=2;taken.has(name);i++)name = base+' '+i;
@@ -40,7 +43,10 @@ export default function PartSheetDialog({model,units,close}:{model:CadRenderMode
   async function create(){
     if(busy || typeof preview==='string' || !title.trim()) return;
     wait(true);warn('');
-    try { await session.copy(preview.doc,title.trim(),true); }
+    try {
+      if(copy)await copy(preview.doc,title.trim());
+      else await session?.copy(preview.doc,title.trim(),true);
+    }
     catch(e){warn((e as Error).message);}
     finally {wait(false);}
   }
@@ -71,7 +77,8 @@ export default function PartSheetDialog({model,units,close}:{model:CadRenderMode
           <strong>Масштаб {scaleText(preview.scale)}</strong>
         </>}
         <p>Виды станут редактируемыми линиями. Кривые разбиваются на отрезки, скрытые рёбра остаются видимыми. Изменения детали в эту копию автоматически не переносятся.</p>
-        {part.dirty && <p>Перед созданием чертежа деталь сохранится.{session.linkedEdit() && ' Сохранение ручных правок отключит связь с исходным чертежом.'}</p>}
+        {part.dirty && <p>Перед созданием чертежа деталь сохранится.{session?.linkedEdit() && ' Сохранение ручных правок отключит связь с исходным чертежом.'}</p>}
+        {copy && <p>Изменения детали сохранятся в ASA Lab. Чертёж откроется отдельным проектом.</p>}
         {error&&<p role="alert">{error}</p>}
         <footer><button type="button" onClick={close}>Отмена</button>
           <button type="submit" disabled={!sheet||!title.trim()}>{busy?'Создание…':'Создать чертёж'}</button></footer>

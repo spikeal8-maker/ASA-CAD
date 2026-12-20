@@ -67,14 +67,14 @@ export function paint(item:Item,color:string):Item{
 export function appearances(items:Item[],selected:string[]){
   const result=new Map<string,{root:string;color:string;hidden:boolean;alpha:number;selected:boolean}>();
   for(const root of items){
-    function visit(item:Item,hidden:boolean,transparent:boolean){
+    function visit(item:Item,hidden:boolean,inherited:number){
       hidden=hidden||!!item.hidden;
-      transparent=transparent||!!item.transparent;
-      if(item.children&&item.mode==='group')item.children.forEach(child=>visit(child,hidden,transparent));
+      const alpha=item.transparent?(item.opacity??.38):inherited;
+      if(item.children&&item.mode==='group')item.children.forEach(child=>visit(child,hidden,alpha));
       else result.set(item.id,{root:root.id,color:item.shape?.cut?'#97a3b0':item.color,hidden,
-        alpha:(item.shape?.cut||transparent) ? .38 : 1,selected:selected.includes(root.id)});
+        alpha:item.shape?.cut ? .38 : alpha,selected:selected.includes(root.id)});
     }
-    visit(root,false,false);
+    visit(root,false,1);
   }
   return result;
 }

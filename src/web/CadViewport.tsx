@@ -1,6 +1,7 @@
 import { FinishedSketches, profileDepth } from './viewport/FinishedSketches';
 import { ModelSceneContext } from './viewport/ProfileScene';
 import { viewportAttributes } from './viewport/ViewportAttributes';
+import { frameRenderer } from './viewport/ProjectCard';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CadPlaneName } from '../contracts/commands';
 import type { CadRenderModel, CadViewportPick } from '../contracts/render';
@@ -196,15 +197,12 @@ export function CadViewport({
         const fitFirstModel = meshes.length > 0 && !sceneHadMeshesRef.current && !cameraTouchedRef.current;
         sceneHadMeshesRef.current = meshes.length > 0;
         if (fitFirstModel) appliedViewSequenceRef.current = null;
-        if (cameraStateRef.current && !fitFirstModel) {
-          if(preview) cameraStateRef.current.fromFusion = false;
-          restoreCamera(camera,controls,cameraStateRef.current,mode);
+        let restored = fitFirstModel ? null : cameraStateRef.current;
+        if (restored) {
+          if(preview) restored.fromFusion = false;
+          restoreCamera(camera,controls,restored,mode);
         } else {
-          camera.position.set(
-            center.x + diagonal * 0.95,
-            center.y - diagonal * 1.15,
-            center.z + diagonal * 0.8,
-          );
+          camera.position.set(center.x + diagonal*.95, center.y - diagonal*1.15, center.z + diagonal*.8);
           controls.target.copy(center);
           camera.up.set(0, 0, 1);
         }
@@ -229,14 +227,7 @@ export function CadViewport({
         };
 
         const project = sketchPlane && createPlaneProjection(host, camera, controls.target, sketchPlane);
-        const size = new THREE.Vector2();
-        const render = () => {
-          renderer.render(scene, camera);
-          if (project) {
-            renderer.getSize(size);
-            project(size.x, size.y);
-          }
-        };
+        const render = frameRenderer(renderer,scene,camera,THREE,project,preview?[]:meshRecords);
         const detachTool = (sceneTool ?? profileDepth)(THREE, scene, camera, renderer.domElement, meshRecords, render, controls);
         const onCameraChange = () => {
           viewChangeCount += 1;
@@ -395,12 +386,13 @@ export function CadViewport({
           const resized = camera.aspect !== width / height;
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
-          if (mode === 'vassalite' && resized && !cameraTouchedRef.current) setView('isometric');
+          if (mode === 'vassalite' && resized && !restored && !cameraTouchedRef.current) setView('isometric');
           else render();
         };
         const observer = new ResizeObserver(resize);
         observer.observe(host);
         resize();
+        restored = null;
         const pendingViewCommand = viewCommandRef.current;
         if (pendingViewCommand && appliedViewSequenceRef.current !== pendingViewCommand.sequence) {
           setView(pendingViewCommand.view);

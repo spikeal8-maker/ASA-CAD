@@ -10,6 +10,9 @@ const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
 const pageErrors = [];
 const failedRequests = [];
 const wasmRequests = [];
+const sessionUrl = new URL('/api/class-join/me', url).href;
+const sessionResponses = [];
+const projectRequests = [];
 const projectResponses = [];
 
 page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -17,16 +20,39 @@ page.on('requestfailed', (request) => {
   failedRequests.push(`${request.method()} ${request.url()} :: ${request.failure()?.errorText ?? 'failed'}`);
 });
 page.on('request', (request) => {
+  if (new URL(request.url()).pathname.startsWith('/api/projects/')) projectRequests.push(request.url());
   if (/\.wasm(?:\?|$)/i.test(request.url())) wasmRequests.push(request.url());
 });
 page.on('response', (response) => {
-  if (new URL(response.url()).pathname.startsWith('/api/projects/')) {
-    projectResponses.push({
+  const session = response.url() === sessionUrl;
+  if (session || new URL(response.url()).pathname.startsWith('/api/projects/')) {
+    (session ? sessionResponses : projectResponses).push({
       url: response.url(), method: response.request().method(), status: response.status(),
       contentType: response.headers()['content-type'] ?? '',
     });
   }
 });
+
+const unavailable = item =>
+  item.status >= 400 || !/\bapplication\/(?:[^;\s]+\+)?json\b/i.test(item.contentType);
+const projectError = page.locator('.cad-startup[role="alert"]').getByRole('heading', {
+  name: 'Не удалось открыть проект', exact: true,
+});
+
+async function checkEntry() {
+  const entryState = await page.evaluate(() => ({
+    crossOriginIsolated: window.crossOriginIsolated,
+    sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
+    editorCount: document.querySelectorAll('.cad-app').length,
+    canvasCount: document.querySelectorAll('[data-testid="cad-viewport"] canvas').length,
+  }));
+  assert.equal(entryState.crossOriginIsolated, true, 'entry route is not cross-origin isolated');
+  assert.equal(entryState.sharedArrayBuffer, true, 'entry route has no SharedArrayBuffer');
+  assert.equal(entryState.editorCount, 0, 'entry route unexpectedly opened an editable local document');
+  assert.equal(entryState.canvasCount, 0, 'entry route unexpectedly mounted a CAD scene');
+  assert.deepEqual(wasmRequests, [], 'entry route eagerly requested WASM');
+  return entryState;
+}
 
 try {
   const response = await page.goto(url, { waitUntil: 'networkidle', timeout: 30_000 });
@@ -38,32 +64,37 @@ try {
   let entry = { kind: 'standalone' };
   if (initialUrl.pathname === '/' || projectRoute) {
     if (projectRoute) {
-      await page.locator('.cad-startup[role="alert"]').getByRole('heading', {
-        name: 'Не удалось открыть проект', exact: true,
-      }).waitFor();
+      // On the static image even the first actor check has no ASA Lab backend.
+      // The editor must stop here without reading the project or creating a draft.
+      await projectError.waitFor();
+      const sessions = sessionResponses.filter(item => item.method === 'GET');
+      assert.ok(sessions.length >= 1 && sessions.every(unavailable), 'expected an unavailable ASA Lab session');
+      assert.deepEqual(projectRequests, [], 'project requested before session verification');
+      await checkEntry();
+
+      // Supply only a verified identity. Leave the actual project GET untouched
+      // so this pass still exercises the real Docker host and its failure UI.
+      await page.route(sessionUrl, route => route.request().method() === 'GET'
+        ? route.fulfill({ json: { authenticated: true, student: { seatId: 'smoke-seat' } } })
+        : route.continue());
+      const retry = await page.reload({ waitUntil: 'networkidle', timeout: 30_000 });
+      assert.ok(retry?.ok(), 'project reload with a verified session failed');
+      await projectError.waitFor();
+      await page.unroute(sessionUrl);
+      assert.ok(sessionResponses.some(item => item.method === 'GET' && !unavailable(item)),
+        'project reload did not verify the test identity');
       const projectUrl = new URL(`/api/projects/${encodeURIComponent(decodeURIComponent(projectRoute[1]))}`, initialUrl).href;
       const loads = projectResponses.filter(item => item.url === projectUrl && item.method === 'GET');
       assert.ok(loads.length >= 1, 'server project route did not attempt to load its real host');
-      assert.ok(loads.every(item => item.status >= 400 || !/\bapplication\/(?:[^;\s]+\+)?json\b/i.test(item.contentType)),
+      assert.ok(loads.every(unavailable),
         'static Docker smoke unexpectedly received a successful JSON project response');
-      entry = { kind: 'server-unavailable', loads };
+      entry = { kind: 'server-unavailable', sessions, loads };
     } else {
       await page.getByTestId('three-mode-launcher').waitFor();
       assert.equal(await page.locator('.asa-launcher-card').count(), 3, 'root must offer all three editor modes');
       entry = { kind: 'launcher' };
     }
-    const entryState = await page.evaluate(() => ({
-      crossOriginIsolated: window.crossOriginIsolated,
-      sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
-      editorCount: document.querySelectorAll('.cad-app').length,
-      canvasCount: document.querySelectorAll('[data-testid="cad-viewport"] canvas').length,
-    }));
-    assert.equal(entryState.crossOriginIsolated, true, 'entry route is not cross-origin isolated');
-    assert.equal(entryState.sharedArrayBuffer, true, 'entry route has no SharedArrayBuffer');
-    assert.equal(entryState.editorCount, 0, 'entry route unexpectedly opened an editable local document');
-    assert.equal(entryState.canvasCount, 0, 'entry route unexpectedly mounted a CAD scene');
-    assert.deepEqual(wasmRequests, [], 'entry route eagerly requested WASM');
-    entry = { ...entry, ...entryState };
+    entry = { ...entry, ...await checkEntry() };
 
     // The static image has no ASA Lab project backend. Exercise the real standalone
     // shell separately after proving the launcher or honest project-load failure.

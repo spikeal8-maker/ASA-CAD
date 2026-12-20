@@ -2,6 +2,7 @@ import { facePrismTarget, validateFacePrism } from '../../contracts/facePrism';
 import { validatePartDraft } from '../../contracts/partDraft';
 import {faceAdmission,offsetFace} from './OffsetFace';
 import {objectsFeature} from './ObjectsFeature';
+import {validColor} from '../../contracts/partColor';
 import { primitiveFeature } from './PrimitiveFeature';
 import { filletTarget, validateFullFillet, validatePartFillet } from '../../contracts/partFillet';
 import { tipLength } from '../../contracts/boreBottom';
@@ -14,9 +15,20 @@ import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = Extract<CadCommandId, `feature.${string}`>;
+type FeatureId = Extract<CadCommandId, `feature.${string}` | 'part.color'>;
+
+function paint(part:CadPartDocument,color:string):CadCommandResult {
+  if(!validColor(color))throw Error('Укажите цвет в формате #RRGGBB');
+  if(part.metadata?.color===color)return {ok:true,changed:false};
+  part.metadata={...part.metadata,color};
+  return {ok:true,changed:true};
+}
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
+  if(id==='part.color'){
+    const independent=part.features.length===1&&part.features[0].type==='objects';
+    return part.bodies.length&&!independent?{enabled:true}:{enabled:false,reason:'Выберите параметрическую деталь'};
+  }
   if(id==='feature.objects'){
     const editable=part.units==='mm'&&(!part.features.length ||
       (part.features.length===1&&part.features[0].type==='objects'&&!part.features[0].suppressed&&!part.stableReferences.length));
@@ -62,9 +74,12 @@ export function featureExecutionAvailability(
 export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {
   switch (command.id) {
     case 'feature.objects': return objectsFeature(part,command);
+    case 'part.color': return paint(part,command.payload.color);
     case 'feature.primitive':
     case 'feature.box': {
       const draft = structuredClone(part);
+      if(command.id==='feature.primitive'&&!command.payload.cut&&command.payload.color!==undefined)
+        paint(draft,command.payload.color);
       const result = applyFeature(draft, command.id === 'feature.primitive'
         ? primitiveFeature(draft, command.payload) : boxExtrusion(draft, command));
       if (result.ok && result.changed) Object.assign(part, draft);

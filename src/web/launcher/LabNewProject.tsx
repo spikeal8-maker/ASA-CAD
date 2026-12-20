@@ -2,15 +2,18 @@ import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createLabProject } from '../../host/createLabProject';
 import { createCadMutationId } from '../../host/CadMutationId';
+import { EditorChooser, type LabChoice } from './EditorChooser';
 import { CadNavigationContext } from './CadNavigation';
 
 export function LabNewProject({close, dirty, save}: {close():void; dirty:boolean; save():Promise<boolean>}) {
   const navigation = useContext(CadNavigationContext);
   const dialog = useRef<HTMLDialogElement>(null);
   const mutation = useRef<string | undefined>(undefined);
+  const [choice,select]=useState<LabChoice>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useLayoutEffect(() => {
+    if (!choice) return;
     const element = dialog.current!;
     element.showModal();
     const isolate = (e:KeyboardEvent) => {
@@ -20,7 +23,8 @@ export function LabNewProject({close, dirty, save}: {close():void; dirty:boolean
     };
     window.addEventListener('keydown',isolate,true);
     return () => { window.removeEventListener('keydown',isolate,true); element.close(); };
-  }, []);
+  }, [choice]);
+  if (!choice) return createPortal(<EditorChooser withKind choose={(editor,kind)=>select({editor,kind})} cancel={close}/>,document.body);
   async function create() {
     if (!navigation || busy) return;
     setBusy(true);
@@ -31,7 +35,7 @@ export function LabNewProject({close, dirty, save}: {close():void; dirty:boolean
         return;
       }
       mutation.current ??= createCadMutationId();
-      const projectId = await createLabProject(mutation.current);
+      const projectId = await createLabProject(mutation.current,globalThis.fetch,choice);
       if (!dialog.current) return;
       close();
       await navigation.leaveLab({projectId});
@@ -43,8 +47,8 @@ export function LabNewProject({close, dirty, save}: {close():void; dirty:boolean
     className="new-document-dialog launcher-project-dialog" ref={dialog}
     aria-labelledby="new-lab-project" aria-busy={busy}
     onCancel={e=>{e.preventDefault(); if(!busy)close();}}>
-    <h2 id="new-lab-project">Новая модель в ASA Lab</h2>
-    <p>Создать отдельный проект в личной папке и выбрать редактор?</p>
+    <h2 id="new-lab-project">Новый проект ASA Lab</h2>
+    <p>Создать отдельный проект в «Моих проектах»?</p>
     {dirty && <p>Сначала сохраним изменения в текущем проекте.</p>}
     {error && <p role="alert">{error}</p>}
     <div className="unsaved-changes-actions">
