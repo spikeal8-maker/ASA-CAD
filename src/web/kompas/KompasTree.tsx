@@ -82,7 +82,8 @@ function entityName(entities: readonly CadSketchEntity[], index: number): string
 export function KompasTree(props: DocumentTreeProps) {
   const { document } = props;
   const part = document.kind === 'part' ? document : null;
-  const model = React.useMemo(() => treeModel(part), [part]);
+  // Commands also mutate a live document in place. Build rows and their IDs from the same snapshot.
+  const model = treeModel(part);
   const controls = useTreeTools();
   const editor = useFeatureEditor();
   const selectedSketch = useSelectedPartSketchId(document);
