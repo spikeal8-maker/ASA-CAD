@@ -107,6 +107,14 @@ async function touchCase(fixture, count, viewport) {
   try {
     if (viewport) await page.setViewportSize(viewport);
     const { visual, entityId } = await fixtureEntity(page, fixture, count);
+    if (fixture === 'rectangle') {
+      const handles = page.locator('[data-sketch-select-id]');
+      for (const side of await handles.all()) {
+        const mid = await entityScreenPoint(side);
+        assert.ok(await side.evaluate((n, p) => document.elementFromPoint(p.x,p.y) === n, mid),
+          'sketch edge covered by panel at '+page.viewportSize().width+'px');
+      }
+    }
     const selectPoint = await entityScreenPoint(visual);
     await page.touchscreen.tap(selectPoint.x, selectPoint.y);
     assert.equal(await page.locator('.k-tree-search :focus').count(), 0, 'touch on visible edge stolen by tree');

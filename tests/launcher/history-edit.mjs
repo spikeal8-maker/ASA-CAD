@@ -75,10 +75,15 @@ export async function checkHistoryEdit(browser, phone) {
         await hit(button);
       } else {
         const button = L('.live-timeline-feature[data-timeline-feature="'+ids[index]+'"]');
-        if (phone) await button.tap();
-        else await button.dblclick();
+        if (phone) {
+          await button.waitFor();
+          const r = await button.boundingBox();
+          assert.ok(r && r.x>=0 && r.x+r.width<=page.viewportSize().width, 'history needs a scroll before editing');
+          await button.tap();
+        } else await button.dblclick();
       }
       await box.waitFor();
+      if (kompas) assert.match(await box.locator('.k-pp-cmd strong').innerText(), /^Правка /);
       assert.equal(await box.locator('[data-profile-id]').getAttribute('data-profile-id'),cut?hole:base);
       const input = box.getByLabel(title+(kompas?', мм':''),{exact:true});
       assert.equal(Number(await input.inputValue()),from);

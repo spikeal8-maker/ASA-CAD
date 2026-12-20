@@ -1,5 +1,6 @@
 import type { CadViewportPick } from '../../contracts/render';
 import type { ViewportMeshRecord } from './ViewportMeshLayer';
+import { strokeGeometry, strokeMaterial } from './ViewportStroke';
 
 type Three = typeof import('three');
 
@@ -7,33 +8,7 @@ type Three = typeof import('three');
 export function edgeAccents(THREE: Three, group: import('three').Group, records: ViewportMeshRecord[]) {
   const size = new THREE.Vector2(1,1);
   function stroke(color: number, width: number, order: number) {
-    const material = new THREE.ShaderMaterial({
-      uniforms: { size: { value: size }, ink: { value: new THREE.Color(color) }, width: { value: width } },
-      transparent: true, side: THREE.DoubleSide, depthWrite: false,
-      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-      vertexShader: `
-        attribute vec3 other;
-        attribute float side;
-        uniform vec2 size;
-        uniform float width;
-        varying float vertical;
-        void main(){
-          vec4 a = projectionMatrix * modelViewMatrix * vec4(position,1.);
-          vec4 b = projectionMatrix * modelViewMatrix * vec4(other,1.);
-          vec2 dir = (b.xy/b.w-a.xy/a.w) * size;
-          vertical = step(abs(dir.x), abs(dir.y));
-          vec2 normal = vec2(-dir.y,dir.x) / max(length(dir),0.00001);
-          a.xy += normal * side * width * a.w / size;
-          gl_Position = a;
-        }`,
-      fragmentShader: `
-        uniform vec3 ink;
-        varying float vertical;
-        void main(){
-          gl_FragColor = vec4(ink,1.);
-          #include <colorspace_fragment>
-        }`,
-    });
+    const material = strokeMaterial(THREE, size, color, width);
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     // Dashed continuation only where a solid hides the selected edge.
     const hidden = new THREE.Mesh(mesh.geometry, material.clone());
@@ -59,20 +34,12 @@ export function edgeAccents(THREE: Three, group: import('three').Group, records:
       mesh.visible = hidden.visible = true;
       if (last === chain) return;
       last = chain;
-      const xyz: number[] = [], other: number[] = [], side: number[] = [];
+      const positions: number[] = [];
       for (const s of chain) {
-        for (const n of [0,1,2,2,1,3]) {
-          const a = s + (n >> 1), b = s + 1 - (n >> 1);
-          xyz.push(p.getX(a), p.getY(a), p.getZ(a));
-          other.push(p.getX(b), p.getY(b), p.getZ(b));
-          side.push(n === 1 || n === 2 ? 1 : -1);
-        }
+        positions.push(p.getX(s), p.getY(s), p.getZ(s), p.getX(s + 1), p.getY(s + 1), p.getZ(s + 1));
       }
       mesh.geometry.dispose();
-      mesh.geometry = hidden.geometry = new THREE.BufferGeometry();
-      mesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(xyz,3));
-      mesh.geometry.setAttribute('other', new THREE.Float32BufferAttribute(other,3));
-      mesh.geometry.setAttribute('side', new THREE.Float32BufferAttribute(side,1));
+      mesh.geometry = hidden.geometry = strokeGeometry(THREE, positions);
     }
     return { update, dispose() { mesh.geometry.dispose(); hidden.material.dispose(); material.dispose(); } };
   }

@@ -10,7 +10,8 @@ export function KompasExtrusion({p}:{p:ParameterPanelProps}) {
   const e = p.extrude;
   const cut = p.activeCommand === 'part.cutExtrude';
   const blind = cut && e.cutEnd === 'blind';
-  const title = cut ? 'Вырезать выдавливанием' : 'Элемент выдавливания';
+  const title = e.editingId ? (cut ? 'Правка выреза' : 'Правка выдавливания')
+    : cut ? 'Вырезать выдавливанием' : 'Элемент выдавливания';
   const error = cut ? e.cutValidationError ?? kompasShell.commands.unavailable('part.cutExtrude') : e.validationError;
   const canCommit = !!e.profileId && !error;
   const commit = () => {

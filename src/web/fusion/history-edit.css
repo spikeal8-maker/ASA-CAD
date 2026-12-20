@@ -11,3 +11,9 @@
   background:#daebfb;
   box-shadow:inset 0 -2px #067cc8;
 }
+@media (max-width:599px) {
+  /* The first screenful belongs to the editable steps. */
+  .asa-editor-root[data-mode=fusion] .live-timeline:has([data-timeline-sketch]) .live-timeline-playback:not(:has(button:enabled)) {
+    order:1; flex:none; margin:0 0 0 auto; padding:0 0 0 6px; border-right:0;
+  }
+}

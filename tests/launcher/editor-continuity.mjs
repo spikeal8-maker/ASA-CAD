@@ -2,6 +2,7 @@ import { checkSolvedProfiles } from './solved-profiles.mjs';
 import { checkTreeModes } from './tree-modes.mjs';
 import { checkHistoryEdit } from './history-edit.mjs';
 import { checkSketchSelect } from './sketch-select.mjs';
+import { checkOccludedProfile } from './occluded-profile.mjs';
 import { checkFinishedSketch } from './finished-sketch.mjs';
 import { checkExtrudePreview } from './extrude-preview.mjs';
 import { checkExtrusionProfiles } from './extrusion-profiles.mjs';
@@ -189,6 +190,7 @@ try {
     await checkKompasSketch(browser, phone);
     await checkKompasFaceSketch(browser, phone);
     await checkFinishedSketch(browser, phone);
+    await checkOccludedProfile(browser, phone);
     await checkHistoryEdit(browser, phone);
     await checkSolvedProfiles(browser, phone);
     await checkTreeModes(browser, phone);
