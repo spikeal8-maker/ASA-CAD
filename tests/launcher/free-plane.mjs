@@ -57,10 +57,9 @@ export async function checkFreePlane({page,phone,canvas,ready,click,btn,field}){
   assert.equal(await page.locator('.a3-carry').count(),0);
   const [first]=await exportShapes();
   assert.ok(Math.abs(first.x)>100||Math.abs(first.y)>100,'Drop snapped back inside the mat');
-  if(phone)await click('Показать параметры фигуры');
-  await click('Свойства');
+  assert.ok(await field('Ширина в свойствах').isVisible());
   assert.equal(await field('Ширина в свойствах').evaluate(el=>getComputedStyle(el).textAlign),'center');
-  await click('Показать параметры фигуры');
+  await click('Свернуть параметры');
   assert.equal(await page.locator('.a3-cube button > span').count(),6);
 
   async function turn(axis,angle,n){

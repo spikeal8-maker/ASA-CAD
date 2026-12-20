@@ -19,7 +19,7 @@
  .a3-editor .a3-shelf .a3-actions [aria-label=Сгруппировать]{order:-20}
  .a3-editor .a3-shelf .a3-actions [aria-label=Выровнять]{order:-19}
  .a3-editor .a3-shelf .a3-actions [aria-label="Список объектов"]{order:-18;margin-left:0}
- .a3-editor .a3-shelf .a3-actions [aria-label="Изменить фигуру"]{order:-17}
+ .a3-editor .a3-shelf .a3-actions :is([aria-label="Координаты и размеры"],[aria-label="Открыть состав группы"]){order:-17}
  .a3-editor .a3-shelf .a3-actions .a3-mode{margin-left:0}
 }
 .a3-editor .a3-shelf[data-open=true] .a3-actions{

@@ -15,6 +15,7 @@ export function frameBinding(){
   type Draw=(camera:PerspectiveCamera,pose:Motion)=>void;
   let camera:PerspectiveCamera|undefined,draw:Draw|undefined,pose:Motion=p=>p;
   return {sync(c:PerspectiveCamera,current:Motion){pose=current;camera=c;draw?.(c,pose);},
+    refresh(){if(camera)draw?.(camera,pose);},
     set(fn?:Draw){draw=fn;if(camera)draw?.(camera,pose);}};
 }
 type Drag={pointer:number;k:number;start:Pixel;delta:ReturnType<typeof travel>;turn?:Rotation;bounds?:Sizing;
@@ -56,6 +57,13 @@ export function SelectionFrame({o,frame,step}:Props){
     window.addEventListener('keydown',stop);
     return ()=>{frame.set();window.removeEventListener('keydown',stop);};
   });
+  useLayoutEffect(()=>{
+    const card=root.current?.parentElement?.querySelector('.a3-info');
+    if(!card)return;
+    const observer=new ResizeObserver(frame.refresh);
+    observer.observe(card);
+    return ()=>observer.disconnect();
+  },[frame,o.panel]);
   useLayoutEffect(()=>{
     const el=root.current!;
     // Grips use pointer capture. Do not start a native touch fling on a quick turn.

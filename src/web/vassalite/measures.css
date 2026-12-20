@@ -1,6 +1,6 @@
 .a3-editor .a3-frame .a3-dial{width:100%;height:100%;pointer-events:none;stroke:none;stroke-dasharray:none}
-.a3-frame .a3-spans{stroke:#252525;stroke-width:1.4;stroke-dasharray:none}
-.a3-spans path+path{fill:#252525;stroke:none}
+.a3-frame .a3-spans{stroke:#526c80;stroke-width:1.1;stroke-dasharray:none}
+.a3-spans path+path{fill:#526c80;stroke:none}
 .a3-editor .a3-frame button[data-measure],.a3-editor .a3-frame button.a3-degrees,
 .a3-editor .a3-frame button[data-measure]:enabled:hover,.a3-editor .a3-frame button.a3-degrees:enabled:hover{
  width:auto;height:30px;min-width:42px;min-height:26px;background:#fffc;color:#191919;cursor:text;
@@ -13,8 +13,8 @@
 .a3-editor .a3-frame .a3-inline input{width:72px;height:35px;font:15px 'Segoe UI',sans-serif;padding:3px;text-align:center;color:#181818}
 .a3-editor .a3-frame .a3-inline input[aria-invalid=true]{border:1px solid #db331c}
 .a3-editor .a3-frame .corner::before,.a3-editor .a3-frame [data-handle="6"]::before{
- background:#fafafa;border:2px solid #292828;width:12px;height:12px}
-.a3-editor .a3-frame .side:not([data-handle="6"])::before{background:#292929;border:0;width:8px;height:8px}
+ background:#fff;border:1.5px solid #60798c;width:10px;height:10px}
+.a3-editor .a3-frame .side:not([data-handle="6"])::before{background:#647d90;border:0;width:7px;height:7px}
 .a3-editor .a3-frame button[data-handle][data-lit=true]::before{background:#f02c16}
 .a3-editor .a3-frame button[data-handle][data-lit=true]{color:#e82313}
 .a3-editor .a3-frame .turn{cursor:grab}
@@ -23,16 +23,16 @@
 .a3-editor .a3-frame button.turn,.a3-editor .a3-frame button.turn:enabled:hover{
   min-width:36px;min-height:36px;cursor:grab;border-radius:50%}
 .a3-editor .a3-frame button.turn:active{cursor:grabbing}
-.a3-editor .a3-frame button.turn span{position:absolute;pointer-events:none;font:700 10px/1 'Segoe UI',sans-serif;
-  color:var(--axis);text-shadow:0 0 2px white,0 0 2px white}
+.a3-editor .a3-frame button.turn span{position:absolute;pointer-events:none;font:600 10px/1 'Segoe UI',sans-serif;
+  color:inherit;text-shadow:0 0 2px white,0 0 2px white}
 .a3-frame .turn[data-handle="8"]{--axis:#be3933}
 .a3-frame .turn[data-handle="9"]{--axis:#117749}
 .a3-frame .turn[data-handle="10"]{--axis:#146fc5}
 .a3-editor .a3-frame:not([data-turning]) button.turn[data-lit=true]{
   background:#ffffffee;color:var(--axis);box-shadow:0 0 0 1px var(--axis)}
-.a3-editor .a3-frame>svg:first-child{stroke:#171717;stroke-width:1.2;stroke-dasharray:3 2}
-.a3-editor .a3-frame .turn svg{width:34px;height:34px;transform:rotate(var(--tangent))}
-.a3-editor .a3-frame .lift svg{width:26px;height:26px}
+.a3-editor .a3-frame>svg:first-child{stroke:#6b8597;stroke-width:1;stroke-dasharray:4 3}
+.a3-editor .a3-frame .turn svg{width:32px;height:32px;transform:rotate(var(--tangent))}
+.a3-editor .a3-frame .lift svg{width:23px;height:23px}
 .a3-editor .a3-frame[data-turning] :is(.lift,.turn:not([data-lit=true])){visibility:hidden}
 .a3-editor .a3-frame:not([data-active="-1"],[data-active="7"])>svg:first-child>polyline:nth-child(2),
 .a3-editor .a3-frame[data-sizing] :is(.lift,.turn){visibility:hidden}
@@ -44,8 +44,6 @@
  .a3-editor .a3-stage .a3-cube{margin-bottom:5px;margin-left:10px}
 }
 
-.a3-editor .a3-stage .a3-info .a3-kind-select button[aria-pressed=true]{background:transparent;color:#699cca;font-weight:400}
-.a3-editor .a3-stage .a3-info .a3-kind-select button:enabled:hover{background:#edf6fb}
 
 .a3-editor .a3-frame .a3-axis{position:absolute;transform:translate(-50%,-50%);color:#203849;
  font:12px 'Segoe UI',Arial,sans-serif;background:#fffffff0;white-space:nowrap;padding:3px 6px;pointer-events:none;
@@ -55,7 +53,7 @@
 .a3-editor .a3-frame[data-sizing] .turn{visibility:hidden}
 .a3-editor .a3-frame button[data-handle][data-lit=true]::before{box-shadow:0 0 0 1px #fff8}
 .a3-editor .a3-frame .turn[data-lit=true]{color:#e62414}
-.a3-editor .a3-frame button[data-measure]{z-index:1}
+.a3-editor .a3-frame button[data-measure],.a3-editor .a3-frame button.a3-degrees{z-index:2}
 .a3-editor .a3-frame .a3-inline{z-index:3}
 .a3-editor .a3-frame .a3-field-inputs{display:contents}
 .a3-editor .a3-frame .a3-inline input{box-shadow:0 0 0 1px #aabdc9;background:#fff}

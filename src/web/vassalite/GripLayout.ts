@@ -9,6 +9,10 @@ const limit=(v:number,n:number)=>Math.max(17,Math.min(v,n-17));
 /** Project the current workplane box. A turn supplies new bounds in these axes.
  * Reduce the hit regions at a distance instead of inflating the footprint. */
 export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing,width:number,height:number,active:number){
+  const card=el.parentElement?.querySelector<HTMLElement>('.a3-info');
+  const edge=card?card.offsetLeft-20:width;
+  const bottom=card?card.offsetTop+card.offsetHeight+20:0;
+  const clear=(p:Pixel)=>{if(p[0]>edge&&p[1]<bottom)p[0]=limit(edge,width);};
   const xy=(v:V3)=>map(pose(v));
   const anchor=xy(s.base);
   const points=grips.map(g=>xy(atGrip(s,g)));
@@ -28,6 +32,9 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   if(collision)points[6]=[actualTop[0],high-18];
   const top=Math.min(high,points[6][1]);
   const lift=points[7]=[limit(actualTop[0],width),limit(top-reach*2-4,height)];
+  // Keep the handles accessible when the expanded card covers the space
+  // above the model. Only the leader moves, never the measured geometry.
+  clear(lift);
   line.setAttribute('points',[lift,points[6],actualTop].join(' '));
   // One vertical dial at the side and the other above the model. The
   // workplane turn always stays below, even if the object is very small.
@@ -35,8 +42,9 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   const side=Math.abs(planes[0].shaft[0])>=Math.abs(planes[1].shaft[0])?8:9;
   const room=left>reach+19;
   points[side]=[limit(room?left-reach-3:right+reach+3,width),limit(planes[0].center[1],height)];
-  const overhead:Pixel=[lift[0],limit(top-reach,height)];
-  if(distance(overhead,lift)<reach+2)overhead[0]=limit(lift[0]+(lift[0]>width-60?-1:1)*(reach+9),width);
+  const overhead:Pixel=[limit(actualTop[0],width),limit(top-reach,height)];
+  clear(overhead);
+  if(distance(overhead,lift)<reach+2)overhead[0]=limit(lift[0]+(lift[0]>edge-40?-1:1)*(reach+9),width);
   points[side===8?9:8]=overhead;
   points[10]=[limit(anchor[0],width),limit(low+reach+5,height)];
   el.toggleAttribute('data-outside',left>width||right<0||high>height||low<0);
