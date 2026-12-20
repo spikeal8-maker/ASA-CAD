@@ -7,6 +7,7 @@ import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
 import { viewportMarkers, type SceneTool, restoreCamera, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { useViewportMemory } from './launcher/TabMemory';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
@@ -83,13 +84,11 @@ export function CadViewport({
   const onBodySelectRef = useRef(onBodySelect);
   const selectedPlaneRef = useRef<CadPlaneName | null>(selectedPlane);
   const onPlaneSelectRef = useRef(onPlaneSelect);
-  const cameraTouchedRef = useRef(false);
-  const sceneHadMeshesRef = useRef(false);
+  const {cameraTouchedRef,sceneHadMeshesRef,appliedViewSequenceRef,cameraStateRef} =
+    useViewportMemory(mode!=='vassalite' && !!viewCommand && !!referencePlanes);
   const referenceKey = referencePlanes?.join(',') ?? '';
   const viewCommandRef = useRef(viewCommand);
-  const appliedViewSequenceRef = useRef<number | null>(null);
   const interactionRef = useRef<ViewportInteractionBridge | null>(null);
-  const cameraStateRef = useRef<ViewportCameraPose | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -181,7 +180,6 @@ export function CadViewport({
         controls.touches.ONE = THREE.TOUCH.ROTATE;
         controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
 
-        // Preserve a user-adjusted camera when the model changes.
         const fitFirstModel = meshes.length > 0 && !sceneHadMeshesRef.current && !cameraTouchedRef.current;
         sceneHadMeshesRef.current = meshes.length > 0;
         if (fitFirstModel) appliedViewSequenceRef.current = null;
@@ -216,7 +214,7 @@ export function CadViewport({
         const writeCameraState = () => {
           const currentHost = hostRef.current;
           if (!currentHost) return;
-          cameraStateRef.current = storeViewportPose(currentHost, camera, controls.target, viewChangeCount);
+          cameraStateRef.current = storeViewportPose(currentHost, camera, controls.target, viewChangeCount, mode==='fusion');
         };
 
         const project = sketchPlane && createPlaneProjection(host, camera, controls.target, sketchPlane);

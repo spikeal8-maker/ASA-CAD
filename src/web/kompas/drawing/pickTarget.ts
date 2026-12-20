@@ -25,15 +25,19 @@ export function pickTarget(c:DraftController,node:SVGElement,x:number,y:number){
   };
   const top=lookup(node);
   if(c.mode==='trim'&&top?.type==='polyline'&&c.features.some(f=>f.plan.kind==='curve'&&f.ids.includes(top.id)))return top;
-  if(['divide','split','trim','extend'].includes(c.mode)){
+  // The wide invisible hit stroke of a dimension may cover the actual
+  // outline of a hole. Keep the dimension's text and grips selectable.
+  const underDimension=c.mode==='select'&&top&&['linear','diameter','radius','angular'].includes(top.type)
+    &&!node.closest('text,[data-grip]');
+  if(underDimension||['divide','split','trim','extend'].includes(c.mode)){
     const matrix=node.ownerSVGElement?.querySelector<SVGGElement>('[data-model]')?.getScreenCTM();
     if(matrix){
       const p=new DOMPoint(x,y).matrixTransform(matrix.inverse());
-      let best=Infinity,nearest:DraftEntity|undefined;
+      let best=underDimension ? 2/Math.hypot(matrix.a,matrix.b) : Infinity,nearest:DraftEntity|undefined;
       for(const el of document.elementsFromPoint(x,y)){
         if(!el.closest('.kd-hits'))continue;
         const e=lookup(el);
-        if(!e||!isLinear(e)&&!isRound(e)||c.mode==='split'&&e.type==='circle')continue;
+        if(!e||underDimension&&!isRound(e)||!isLinear(e)&&!isRound(e)||c.mode==='split'&&e.type==='circle')continue;
         const d=curveDistance(e,[p.x,p.y]);
         if(d<best){best=d;nearest=e;}
       }

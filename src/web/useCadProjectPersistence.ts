@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useContext, useLayoutEffect } from 'react';
+import { LocalEditorContext } from './launcher/LocalEditorContext';
+import type { CadApplicationImpl } from '../application/CadApplicationImpl';
 import type { CadProjectHost } from '../contracts/application';
 import type { CadDocument } from '../contracts/document';
 import type { CadClientRoute } from '../browser/routes';
@@ -21,7 +23,7 @@ export interface CadProjectPersistenceOverrides {
 }
 
 export function useCadProjectPersistence(
-  application: CadPersistenceApplication,
+  application: CadApplicationImpl,
   initialDocument: CadDocument,
   route: CadClientRoute,
   overrides: CadProjectPersistenceOverrides,
@@ -57,8 +59,27 @@ export function useCadProjectPersistence(
     } : undefined,
   }), [host, projectKey, recovery, local, hosted]);
 
-  return useMemo(
-    () => new CadEditorPersistence(application, session, standaloneHost ?? undefined),
-    [application, session, standaloneHost],
-  );
+  const tab = useContext(LocalEditorContext)?.session;
+  const id = tab?.active, memory = tab?.memory, camera = tab?.camera;
+  useLayoutEffect(() => () => {
+    const revision = session.getRevision();
+    if (id && memory && camera && revision !== null)
+      memory.leave(id, revision, application, camera.cameraStateRef.current);
+  }, [application, session, id, memory, camera]);
+
+  return useMemo(() => {
+    const owner: CadPersistenceApplication = !id || !memory || !camera ? application : {
+      getDocument: () => application.getDocument(),
+      replaceDocument: document => {
+        const frame = memory.take(id, session.getRevision(), document);
+        if (frame?.pose) {
+          camera.cameraStateRef.current = frame.pose;
+          camera.cameraTouchedRef.current = true;
+          camera.appliedViewSequenceRef.current = 0;
+        }
+        return application.replaceDocument(document, frame?.history);
+      },
+    };
+    return new CadEditorPersistence(owner, session, standaloneHost ?? undefined);
+  }, [application, session, standaloneHost, id, memory, camera]);
 }

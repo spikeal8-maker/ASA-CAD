@@ -11,7 +11,9 @@ interface SearchHit extends KompasCommand { toolset: string }
 /** Every command of every toolset once, as the reference search lists them. */
 function allCommands(): SearchHit[] {
   const seen = new Set<string>();
-  const out: SearchHit[] = [];
+  const out: SearchHit[] = [
+    {id:'part.createDrawing', label:'Чертёж из детали', icon:'linkdraw', kind:'t', toolset:'Файл'},
+  ];
   for (const toolset of Object.values(KOMPAS_TOOLSETS)) {
     for (const panel of toolset.panels) {
       for (const column of [...panel.cols, ...(panel.x ?? [])]) {
@@ -104,10 +106,10 @@ export function KompasMenuBar(props: { names: readonly string[]; lists: KompasMe
 function KompasCommandSearch() {
   const [query, setQuery] = React.useState('');
   const results = React.useRef<HTMLDivElement>(null);
-  const q = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase().replaceAll('ё','е');
   /* ASA-CAD commands first, then the rest of the reference toolsets. */
   const hits = q
-    ? ALL_COMMANDS.filter((command) => command.label.toLowerCase().includes(q))
+    ? ALL_COMMANDS.filter((command) => command.label.toLowerCase().replaceAll('ё','е').includes(q))
       .map((command, index) => ({ command, rank: (kompasShell.commands.status(command.id) === 'implemented' ? 0 : 1000) + index }))
       .sort((a, b) => a.rank - b.rank).slice(0, 9).map((item) => item.command)
     : [];

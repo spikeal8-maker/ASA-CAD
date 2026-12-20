@@ -5,6 +5,7 @@ import {
   indexCadUiActions,
   searchCadUiActions,
   type CadUiAction,
+  type CadUiActionBindings,
   type CadUiCommandDefinition,
 } from './CadUiAction';
 import {
@@ -29,10 +30,11 @@ export interface M2CadUiActionCatalog {
 export function useM2CadUiActions(
   handlers: M2CadUiActionHandlers,
   state: M2CadUiActionState,
+  additional: CadUiActionBindings = {},
 ): M2CadUiActionCatalog {
   const actions = useMemo(
-    () => createCadUiActions(definitions, createM2CadUiActionBindings(handlers, state)),
-    [handlers, state],
+    () => createCadUiActions(definitions, {...createM2CadUiActionBindings(handlers, state), ...additional}),
+    [handlers, state, additional],
   );
   const byId = useMemo(() => indexCadUiActions(actions), [actions]);
 

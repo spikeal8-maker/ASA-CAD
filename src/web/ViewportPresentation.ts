@@ -50,6 +50,7 @@ export function restoreCamera(
   camera:PerspectiveCamera, controls:{ target:Vector3; maxDistance:number; minDistance:number },
   pose:ViewportCameraPose, mode?:CadEditorMode,
 ){
+  if (mode === 'fusion') camera.userData.restoredPose = true;
   camera.position.set(...pose.position);
   controls.target.set(...pose.target);
   camera.up.set(...pose.up);

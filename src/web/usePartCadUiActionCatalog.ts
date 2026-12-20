@@ -1,4 +1,4 @@
-import type { CadUiActionExecutor } from './CadUiAction';
+import type { CadUiActionBinding, CadUiActionExecutor } from './CadUiAction';
 import { closeFusionMeasurePanel, toggleFusionMeasurePanel } from './fusion/FusionMeasurePanelActions';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
@@ -23,7 +23,7 @@ const ignoreResult = (executor: ResultExecutor): CadUiActionExecutor => async ()
 };
 
 /** App-level wiring for the one shared desktop/mobile/search CadUiAction catalog. */
-export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions) {
+export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions, sheet?:CadUiActionBinding) {
   const {
     workspace, canUndo, canRedo, newDocument, open, save, undo, redo, rebuild,
     horizontalConstraint, verticalConstraint, fixedConstraint,
@@ -69,7 +69,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     shut();
     te.toggle(tool);
   };
-  return useM2CadUiActions({
+  const catalog = useM2CadUiActions({
     newDocument: async () => { closeBox(); pr(); shut(); dt(); await newDocument(); },
     open: async () => { closeBox(); pr(); shut(); dt(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
@@ -188,5 +188,11 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     ...sf.props,
     canHoleWizard,
     holeWizardDisabledReason,
-  });
+  }, {'part.createDrawing':sheet});
+  function uiAction(id: string) {
+    const action = catalog.byId.get(id);
+    if (!action) throw new Error(`Missing CadUiAction: ${id}`);
+    return action;
+  }
+  return {...catalog, uiAction};
 }

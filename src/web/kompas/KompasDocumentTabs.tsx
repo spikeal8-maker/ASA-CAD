@@ -35,7 +35,12 @@ export function KompasDocumentTabs(props: { kind: CadDocumentKind; title: string
         onClick={(event) => {
           if (kompasShell.get().pops.length) { kompasShell.closeAll(); return; }
           kompasShell.openPop(0, {
-            items: [M(props.title, { i: KIND_ICON[props.kind], ck: () => true }), S, M('Создать...', { i: 'new', id: 'system.new' })],
+            items: [
+              ...local ? local.session.tabs.map(tab => M(tab.title + (tab.dirty ? ' *' : ''), {
+                i: KIND_ICON[tab.kind], ck: () => tab.id === local.session.active, a: () => local.session.focus(tab),
+              })) : [M(props.title, { i: KIND_ICON[props.kind], ck: () => true })],
+              S, M('Создать...', { i: 'new', id: 'system.new' }),
+            ],
             anchor: anchorOf(event.currentTarget),
             below: true,
           }, { menu: null, drop: null });
