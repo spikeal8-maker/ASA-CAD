@@ -176,4 +176,5 @@ await import('./objects-browser.mjs');
 await import('./editor-continuity.mjs');
 await import('./tab-history.mjs');
 await import('./lab-project.mjs');
+await import('./lab-autosave.mjs');
 await import('./portal-picker.mjs');

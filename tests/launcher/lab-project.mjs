@@ -11,10 +11,15 @@ try {
     const page = await browser.newPage({viewport,hasTouch:phone,isMobile:phone});
     page.setDefaultTimeout(20000);
     const {draft,project} = structuredClone(fixture.open.response);
+    // Keep the explicit Save ahead of idle autosave, even when collecting
+    // screenshots and loading three editors takes longer than the idle delay.
+    await page.clock.install({time:Date.now()-60000});
+    await page.clock.pauseAt(Date.now());
     const url = origin+'/cad/projects/'+project.id;
     const path = '/api/projects/'+project.id;
     const errors = [], writes = [], attempts = [];
-    let loads = 0, failSave = false, failed = 0;
+    let loads = 0, failSave = false;
+    const failed = [];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',async d=>{ errors.push(d.type()); await d.dismiss(); });
     await page.route('**/api/**',route=>{
@@ -33,9 +38,9 @@ try {
         return route.fulfill({json:next});
       }
       if(target===path+'/draft'&&req.method()==='PUT'){
-        if(failSave){ failed++;return route.fulfill({status:503,json:{}}); }
         const body=req.postDataJSON();
         if(body.baseRevision!==draft.revision) errors.push('stale revision');
+        if(failSave){ failed.push(body);return route.fulfill({status:503,json:{}}); }
         writes.push(body); draft.document=body.document; draft.revision++;
         return route.fulfill({json:{draft}});
       }
@@ -93,7 +98,9 @@ try {
       await button('Сохранить и создать');
       await dialog.getByRole('alert').waitFor();
       assert.equal(attempts.length,0);
-      assert.equal(failed,1);
+      assert.equal(failed.length,1);
+      assert.equal(failed[0].document.metadata.cadEditor,'fusion');
+      assert.ok(failed[0].mutationId);
       await button('Отмена');
       failSave=false;
     }
@@ -110,8 +117,12 @@ try {
     await button('Остаться');
     await button('Сохранить');
     await page.locator('.a3-editor[data-document-dirty=false]').waitFor();
+    await page.clock.resume();
     assert.equal(writes.length,1);
-    assert.equal(writes[0].document.metadata.cadEditor,'vassalite');
+    assert.equal(writes[0].document.schemaVersion,fixture.open.response.draft.document.schemaVersion);
+    if(phone)assert.equal(writes[0].document.metadata.cadEditor,'vassalite');
+    // Changing the editor alone must not alter the idempotent retry.
+    else assert.deepEqual(writes[0],failed[0]);
     await change('fusion');
     await page.reload();
     await ready('fusion');
