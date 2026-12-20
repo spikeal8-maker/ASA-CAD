@@ -4,7 +4,8 @@
   --indent:20px;
   --inset:13px;
   --child:calc(var(--inset) + 2 * var(--indent));
-  --row:28px;
+  --row:24px;
+  --row-gap:4px;
   --row-fill:rgba(245,245,245,.94);
   position:absolute;
   z-index:10;
@@ -54,7 +55,7 @@
 .asa-editor-root[data-mode=fusion] .live-tree.collapsed>header svg {transform:rotate(180deg)}
 
 .asa-editor-root[data-mode=fusion] .live-tree .live-tree-body {
-  padding:3px 0 5px;
+  padding:5px 0 3px;
   min-height:0;
   overflow:auto;
   overflow-x:hidden;
@@ -67,7 +68,7 @@
 .asa-editor-root[data-mode=fusion] .live-tree .tree-root {display:block; overflow:visible; padding:0}
 .asa-editor-root[data-mode=fusion] .live-tree .tree-row {
   --left:calc(var(--inset) + var(--indent));
-  margin-left:var(--left);
+  margin:0 0 var(--row-gap) var(--left);
   width:max-content;
   max-width:calc(100% - var(--left));
   padding:0 11px 0 4px;
@@ -77,9 +78,8 @@
   gap:8px;
   font:inherit;
   color:inherit;
-  background:var(--row-fill) padding-box;
-  border:0 solid transparent;
-  border-block-width:2px 3px;
+  background:var(--row-fill);
+  border:0;
   border-radius:0;
   pointer-events:auto;
 }
@@ -108,13 +108,13 @@
 .asa-editor-root[data-mode=fusion] .live-tree .tree-folder-toggle[aria-expanded=true] .cad-icon {transform:rotate(90deg)}
 .asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-select {font:inherit; gap:8px; height:100%}
 .asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-edit {width:22px; min-width:22px; height:22px; background:transparent; border:0}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-row:hover,.asa-editor-root[data-mode=fusion] .live-tree .tree-row.interactive:hover {background:#e5eff7 padding-box}
+.asa-editor-root[data-mode=fusion] .live-tree .tree-row:hover,.asa-editor-root[data-mode=fusion] .live-tree .tree-row.interactive:hover {background:#e5eff7}
 .asa-editor-root[data-mode=fusion] .live-tree .tree-disclosure:hover,.asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-edit:hover {background:#d4e4f0}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-row.selected {background:#cde4f4 padding-box; box-shadow:none}
+.asa-editor-root[data-mode=fusion] .live-tree .tree-row.selected {background:#cde4f4; box-shadow:none}
 .asa-editor-root[data-mode=fusion] .live-tree .tree-row.selected .tree-label {color:#154d70; font-weight:600}
 .asa-editor-root[data-mode=fusion] .live-tree .tree-row.selected .tree-icon {color:#165f86}
 .asa-editor-root[data-mode=fusion] .live-tree button:focus-visible {outline:2px solid #1576ad; outline-offset:-2px}
-.asa-editor-root[data-mode=fusion] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id].selected:not(:hover) {background:var(--row-fill) padding-box}
+.asa-editor-root[data-mode=fusion] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id].selected:not(:hover) {background:var(--row-fill)}
 .asa-editor-root[data-mode=fusion] .live-workarea[data-active-command="part.sketch.create"] .live-tree .tree-row[data-plane-id].selected .tree-label {font-weight:400; color:#3c3c3c}
 
 @media(max-width:899px){
@@ -135,16 +135,13 @@
   .asa-editor-root[data-mode=fusion] .live-tree.collapsed>header span {display:block}
   .asa-editor-root[data-mode=fusion] .live-tree .tree-row {
     gap:5px;
-    border:0;
     padding-right:6px;
-    background:linear-gradient(transparent 1px,var(--row-fill) 1px calc(100% - 1px),transparent 0);
   }
   .asa-editor-root[data-mode=fusion] .live-tree .tree-disclosure,.asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-edit {flex:none; width:44px; height:44px}
   .asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-select {gap:4px; min-width:44px}
   .asa-editor-root[data-mode=fusion] .live-tree .tree-eye {display:none}
   .asa-editor-root[data-mode=fusion] .live-tree .tree-row.bold {--tree-row-inset:0px; gap:2px; padding-right:3px}
   .asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-header {padding-right:2px}
-  .asa-editor-root[data-mode=fusion] .live-tree .tree-row.selected {background:#cde4f4}
 }
 
 /* On short landscape displays the scrollable navigation strip sits beside

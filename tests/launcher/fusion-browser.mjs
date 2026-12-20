@@ -30,7 +30,22 @@ export async function checkFloatingBrowser(page, hit, phone, snap) {
   else await page.mouse.click(point.x, point.y);
   assert.equal(await body.getAttribute('aria-pressed'), 'false', 'empty canvas clears selection');
 
+  // A transparent border would still capture the pointer. Exercise a real gap
+  // between the two folder buttons as well as the space beside them.
+  await hit(body);
+  const gap = await group('sketches').evaluate(row => {
+    const a = row.getBoundingClientRect();
+    const b = row.closest('.live-tree').querySelector('[data-tree-disclosure=operations]').getBoundingClientRect();
+    const x = a.left + a.width / 2, y = (a.bottom + b.top) / 2;
+    return { x, y, size: b.top - a.bottom, scene: !!document.elementFromPoint(x, y)?.closest('.live-scene') };
+  });
+  assert.ok(gap.size >= 2 && gap.scene, 'canvas between rows');
+  if (phone) await page.touchscreen.tap(gap.x, gap.y);
+  else await page.mouse.click(gap.x, gap.y);
+  assert.equal(await body.getAttribute('aria-pressed'), 'false', 'between rows clicks reach the scene');
+  assert.equal(await group('sketches').getAttribute('aria-expanded'), 'false');
   const ops = group('operations');
+  assert.equal(await ops.getAttribute('aria-expanded'), 'false');
   await hit(ops);
   const operation = tree.locator('.tree-folder:has([data-tree-disclosure="operations"]) .tree-folder-content .tree-row').first();
   await operation.waitFor();

@@ -35,6 +35,7 @@ try {
       rowWidth: rr?.width, rowFill: getComputedStyle(row).backgroundColor,
       layers: ['.live-tree-body', '.tree-panel', '.tree-root'].map(selector =>
         getComputedStyle(tree.querySelector(selector)).backgroundColor),
+      pitch: tree.querySelector('[data-tree-branch="origin"]').getBoundingClientRect().top - rr.top,
       rowH: rr?.height, labelColor: label ? getComputedStyle(label).color : null,
       timelineBg: getComputedStyle(timeline).backgroundColor,
       timelineBorder: getComputedStyle(timeline).borderTopColor,
@@ -57,7 +58,8 @@ try {
   assert.ok(Math.abs(chrome.headH - 28) <= 0.5, `header ${chrome.headH}`);
   assert.equal(chrome.headBg, 'rgb(245, 245, 245)', 'browser header fill');
   assert.ok(chrome.svg && chrome.svg[0] >= 12 && chrome.svg[0] <= 14 && chrome.svg[1] >= 12 && chrome.svg[1] <= 14, `chevron ${chrome.svg}`);
-  assert.ok(Math.abs(chrome.rowH - 28) <= 0.5, `row ${chrome.rowH}`);
+  assert.ok(Math.abs(chrome.pitch - 28) <= 0.5, `row pitch ${chrome.pitch}`);
+  assert.equal(chrome.rowH, 24, '4px of the row pitch belong to the canvas');
   assert.equal(chrome.labelColor, 'rgb(60, 60, 60)', 'tree label color');
   assert.equal(chrome.timelineBg, 'rgb(245, 245, 245)', 'timeline fill');
   assert.equal(chrome.timelineBorder, 'rgb(210, 210, 210)', 'timeline border');
@@ -123,6 +125,14 @@ try {
   assert.equal(openEyes.length, 3, 'origin planes in tree');
   assert.ok(openEyes.every(e => e.slash === 'none'), `plane eyes open during create ${JSON.stringify(openEyes)}`);
   assert.ok(openEyes.every(e => e.bg === chrome.rowFill), 'no fake active row while picking a plane');
+
+  // A click just outside a plane label must not commit a sketch.
+  const xy = await page.locator('.live-tree [data-plane-id="XY"]').boundingBox();
+  const xz = await page.locator('.live-tree [data-plane-id="XZ"]').boundingBox();
+  assert.equal(xz.y - xy.y - xy.height, 4);
+  await page.mouse.click(xy.x + xy.width / 2, xy.y + xy.height + 2);
+  assert.equal(await page.locator('.cad-app').getAttribute('data-sketch-count'), '0');
+  assert.equal(await page.locator('.live-workarea').getAttribute('data-plane-pick'), 'active');
 
   // Choosing XZ in the tree creates the sketch immediately through the shared path.
   await page.locator('.live-tree [data-plane-id="XZ"]').click();
