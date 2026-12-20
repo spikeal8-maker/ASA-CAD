@@ -52,7 +52,7 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
   };
   const undo = history('undo','Отменено'), redo = history('redo','Повторено');
   async function rebuild() { clearTransientSelection(); setNotice('Перестроение…'); const result = await app.execute({ id: 'document.rebuild', payload: {} }); setNotice(result.ok ? 'Перестроено' : result.error?.message ?? 'Ошибка перестроения'); }
-  const sheet = usePartSheet(state.recompute.status==='clean' ? renderModel : null);
+  const sheet = usePartSheet(document.units, state.recompute.status==='clean' ? renderModel : null);
   const uiActions = usePartCadUiActionCatalog({
     workspace, canUndo: state.canUndo, canRedo: state.canRedo,
     newDocument:r.newDocument, open:r.openDocument, save:r.saveDocument, undo, redo, rebuild,

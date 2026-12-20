@@ -1,3 +1,4 @@
+import { partSheet } from '../../src/application/PartSheet';
 import { projectDrawing } from '../../src/application/drawingViews';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -83,6 +84,26 @@ const prism={
     indices:new Uint32Array([0,2,1,3,4,5,0,1,4,0,4,3,1,2,5,1,5,4,2,0,3,2,3,5]),
     normals:new Float32Array(),faceGroups:[0,3,6,12,18].map((start,i)=>({start,count:i<2?3:6,faceIndex:i}))}],
 };
+for(const [units,factor] of [['mm',1],['cm',10],['inch',25.4],['m',1000]] as const){
+  const single=partSheet(prism,units,'Профиль','front','A4');
+  assert.equal(single.doc.units,'mm');
+  const span=(points:readonly (readonly number[])[],axis:number)=>{
+    const coordinates=points.map(point=>point[axis]);
+    return Math.max(...coordinates)-Math.min(...coordinates);
+  };
+  const outline=single.doc.sheets[0].entities.flatMap(e=>e.points);
+  assert.ok(Math.abs(span(outline,0)-60*factor)<1e-6);
+  assert.ok(Math.abs(span(outline,1)-10*factor)<1e-6);
+  for(const paper of ['A4','A3','portrait'] as const) {
+    const {doc,width,height,scale}=partSheet(prism,units,'Три вида','standard',paper);
+    const points=doc.sheets[0].entities.flatMap(e=>e.points);
+    assert.ok(points.every(([x,y])=>x*scale>=20&&x*scale<=width-5&&y*scale>=60&&y*scale<=height-5));
+    assert.ok(Math.abs((span(points,0)-100*factor)*scale-15)<1e-6);
+    assert.ok(Math.abs((span(points,1)-50*factor)*scale-15)<1e-6);
+  }
+  const slice=projectDrawing(prism,'section',[0,0],5*factor,0,units).flatMap(e=>e.points);
+  assert.ok(Math.abs(span(slice,0)-60*factor)<1e-6);
+}
 const shape=projectDrawing(prism,'left',[0,0],5,15).flatMap(e=>e.points);
 assert.ok(shape.some(([x,y])=>x===20&&y===5),'High edge must be at the right of the left view');
 assert.ok(!shape.some(([x,y])=>x===-20&&y===5),'Left view must not mirror an asymmetric outline');

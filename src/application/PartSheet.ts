@@ -1,14 +1,14 @@
-import { createEmptyCadDocument } from '../contracts/document';
+import { createEmptyCadDocument, type CadLengthUnit } from '../contracts/document';
 import { createCadId, type CadDraftId } from '../contracts/ids';
 import { sheetFormats } from '../contracts/drafting';
 import type { CadRenderModel } from '../contracts/render';
-import { projectDrawing } from './drawingViews';
+import { projectDrawing, mmPerUnit } from './drawingViews';
 
 export type Layout = 'standard'|'front'|'top'|'left'|'iso';
 export type Paper = 'A3'|'A4'|'portrait';
 
 /** Layout in paper millimetres. Preserve model dimensions and the 15 mm view gap at every scale. */
-export function partSheet(model:CadRenderModel, title:string, layout:Layout, paper:Paper) {
+export function partSheet(model:CadRenderModel, units:CadLengthUnit, title:string, layout:Layout, paper:Paper) {
   const doc = createEmptyCadDocument('drawing',{title});
   if (doc.kind !== 'drawing') throw Error('Не удалось создать лист');
   const sheet = doc.sheets[0];
@@ -17,7 +17,8 @@ export function partSheet(model:CadRenderModel, title:string, layout:Layout, pap
   const [a,b] = sheetFormats[sheet.format];
   const [width,height] = paper === 'portrait' ? [a,b] : [b,a];
   const {minX,minY,minZ,maxX,maxY,maxZ} = model.bounds;
-  const x=maxX-minX,y=maxY-minY,z=maxZ-minZ;
+  const mm=mmPerUnit[units];
+  const x=(maxX-minX)*mm,y=(maxY-minY)*mm,z=(maxZ-minZ)*mm;
   const [w,h] = layout === 'standard' ? [x+y,z+y] : layout === 'front' ? [x,z]
     : layout === 'top' ? [x,y] : layout === 'left' ? [y,z] : [(x+y)*Math.sqrt(.75), z+(x+y)/2];
   const gap = layout === 'standard' ? 15 : 0;
@@ -29,7 +30,7 @@ export function partSheet(model:CadRenderModel, title:string, layout:Layout, pap
   sheet.scale = scale;
   const cx = (width+15)/2, cy = (height+55)/2;
   const offset = layout === 'standard' ? (y*scale+gap)/2 : 0;
-  const geometry = projectDrawing(model,layout,[(cx-offset)/scale,(cy+offset)/scale],0,gap/scale);
+  const geometry = projectDrawing(model,layout,[(cx-offset)/scale,(cy+offset)/scale],0,gap/scale,units);
   sheet.entities = geometry.map(line => ({...line,id:createCadId<CadDraftId>('draft')}));
   return {doc, width, height, scale};
 }
