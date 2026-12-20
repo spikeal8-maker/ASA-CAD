@@ -156,9 +156,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
     <CatalogToggle open={palette} toggle={()=>{
         tool.direct.cancel();
         if(o.active&&o.panel&&!tool.draft){o.open(false);reveal(true);return;}
-        if ((tool.draft || (!o.active&&doc.bodies.length && tool.show)) && matchMedia('(max-width:800px),(max-height:520px)').matches) {
-          tool.close(); reveal(true);
-        } else reveal(!palette);
+        reveal(!palette);
     }}/>
     <WorkStage tool={tool} busy={busy} message={state.status==='error'?state.message??'Ошибка построения':busy?'Выполняется…':props.notice} viewCommand={props.viewCommand} requestView={props.requestView}/>
     {palette && <PaletteEdge/>}
