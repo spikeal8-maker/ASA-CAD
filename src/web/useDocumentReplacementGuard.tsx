@@ -8,6 +8,7 @@ import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 type ReplacementAction = 'new' | 'open';
 
 interface DocumentReplacementGuardOptions {
+  startup: string;
   state: Readonly<CadApplicationState>;
   document: Readonly<CadDocument>;
   save(): Promise<boolean>;
@@ -44,8 +45,8 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
 
   const session=local?.session;
   useLayoutEffect(()=>{
-    session?.update(options.document.title,options.document.kind,dirty);
-  },[session?.active,options.document.title,options.document.kind,dirty]);
+    if(options.startup==='ready')session?.update(options.document.title,options.document.kind,dirty);
+  },[session?.active,session?.mode,options.startup,options.document.title,options.document.kind,dirty]);
   useLayoutEffect(()=>{
     if(!session)return;
     session.pending.current=pendingEdit;

@@ -1,3 +1,22 @@
+.kd-tab-picker { display:none }
+@media(max-width:899px) {
+  :is(.kd-tabs,.live-document)>.kd-tab-picker {
+    display:grid; position:relative; place-items:center; flex:none; width:33px; align-self:stretch;
+    background:#e5edf4; color:#264560; font:600 12px system-ui; border-radius:4px;
+  }
+  .kd-tab-picker select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+  .kd-tab-picker:focus-within { outline:2px solid #187cce; outline-offset:-2px }
+  :is(.kd-tabs,.live-document)>.kd-documents { container-type:inline-size }
+  .kd-tabs .kd-documents .kd-tab strong { max-width:clamp(30px,100cqw - 53px,110px) }
+  .live-quickbar .live-document .kd-documents .kd-tab strong { max-width:clamp(30px,100cqw - 85px,118px) }
+}
+.live-quickbar .live-document:has(.kd-documents) { display:flex; min-width:0; align-self:stretch }
+.live-quickbar .kd-documents { min-width:0; scrollbar-width:none; gap:2px; padding-top:2px }
+.live-quickbar .kd-documents .kd-tab { align-items:stretch; border-right:1px solid #d8dce0; color:#33424d }
+.live-quickbar .kd-documents .kd-tab button { height:100%; font-size:12px; padding-inline:7px }
+.live-quickbar .kd-documents .kd-tab.kd-title { color:#142c41; height:auto; align-self:stretch; background:white; box-shadow:inset 0 2px #ed8628; border-radius:4px 4px 0 0 }
+.live-quickbar .kd-documents .kd-plus { flex:none; padding:0 8px; border:none; background:none; cursor:pointer; color:#315067; font-size:17px }
+.live-quickbar .kd-plus:hover { background:#e1e9ef }
 .kd-documents { display:flex; flex:1; align-items:stretch; align-self:stretch; min-width:85px; overflow-x:auto; scrollbar-width:thin }
 .kd-documents .kd-tab { display:flex; align-items:center; flex:none; gap:0; margin:0; padding:0; border-right:1px solid #8889; border-radius:0 }
 .kd-documents .kd-tab button { display:flex; align-items:center; gap:5px; background:none; cursor:pointer; padding:4px; font:13px 'Segoe UI',sans-serif; border:0; color:inherit }
@@ -6,4 +25,20 @@
 .kd-documents .kd-tab .kd-tab-close { font-size:17px; line-height:17px; padding:1px 5px }
 .kd-documents .kd-tab button:hover { background:#2080bc3b }
 .kd-documents .kd-tab .kd-tab-close:hover { background:#be3d3d; color:#fff }
+@media(max-width:899px) {
+  .kd-tabs:has(.part-editor-select) .kd-documents { min-width:0; scrollbar-width:none }
+  .kd-tabs .part-editor-select { max-width:78px; height:30px }
+  .live-quickbar .kd-documents { padding:0; align-self:center; height:44px }
+  .live-quickbar .kd-documents .kd-tab button, .live-quickbar .kd-documents .kd-plus {
+    min-width:44px; min-height:44px; justify-content:center;
+  }
+  .live-quickbar .live-document>.kd-tab-picker { width:44px; min-height:44px }
+  .live-quickbar .kd-tab-picker select { font-size:16px }
+  .live-quickbar .make-part-sheet { min-width:44px; min-height:44px }
+  @container (width < 125px) {
+    .live-quickbar .kd-documents .live-document-cube { display:none }
+    .live-quickbar .kd-documents .kd-tab button[role=tab] { padding-inline:3px }
+  }
+  .live-quickbar .kd-documents .kd-tab strong { max-width:min(26vw,118px) }
+}
 @media(max-width:640px) { .kd-documents .kd-tab strong { max-width:110px } }

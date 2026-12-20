@@ -23,7 +23,7 @@ export function kompasMenus(ctx: KompasMenuContext): KompasMenuLists {
   const VIS_ITEMS=():KompasMenuEntry[]=>OBJ_TYPES.map(([l,i])=>M(l,{i}));
   const FILTER_ITEMS=():KompasMenuEntry[]=>FILTER_TYPES.map(t=>t===S?S:M(t[0],{i:t[1]}));
   const menus: Record<string, () => KompasMenuEntry[]> = {
- 'Файл':()=>[M('Создать...',{i:'new',k:'Ctrl+N',id:'system.new'}),M('Открыть...',{i:'open',k:'Ctrl+O',id:'system.open'}),M('Открыть с проверкой...'),S,
+ 'Файл':()=>[M('Создать...',{i:'new',k:'Ctrl+N',id:'system.new'}),M('Открыть...',{i:'open',k:'Ctrl+O',id:'system.open'}),M('Открыть с проверкой...'),M('Чертёж из детали',{i:'linkdraw',id:'part.createDrawing'}),S,
    M('Недавние',{s:()=>[M('Нет недавних документов',{d:true}),S,M('Очистить список недавних',{d:true})]}),M('Специализация',{s:NOT_CAPTURED}),S,
    M('Закрыть',{k:'Ctrl+W'}),M('Закрыть все документы'),S,
    M('Сохранить',{i:'save',k:'Ctrl+S',id:'system.save'}),M('Сохранить как...',{i:'saveas',id:'system.saveAs'}),M('Сохранить все'),M('Сохранить как шаблон...'),S,

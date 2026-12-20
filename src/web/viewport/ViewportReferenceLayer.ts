@@ -22,7 +22,7 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
 
   const planes = reference.planes.map((plane: ViewportReferencePlane) => {
     const [a, b, c, d] = plane.corners.map((corner) => new THREE.Vector3(...corner));
-    const outlineMaterial = new THREE.LineBasicMaterial({ color: plane.color });
+    const outlineMaterial = new THREE.LineBasicMaterial({ color: plane.color, depthWrite: false });
     const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([a, b, c, d]), outlineMaterial);
     const fillMaterial = new THREE.MeshBasicMaterial({
       color: plane.color,
@@ -32,6 +32,9 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
       depthWrite: false,
     });
     const fill = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([a, b, c, a, c, d]), fillMaterial);
+    // Passive origin guides belong behind the part. Hit testing still uses
+    // the original finite planes and actual 3D positions.
+    outline.renderOrder = -1;
     fill.renderOrder = 1;
     fill.userData = { cadPlaneId: plane.id };
     outline.userData = { cadPlaneId: plane.id };
@@ -40,11 +43,12 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
   });
 
   const axes = reference.axes.map((axis) => {
-    const material = new THREE.LineBasicMaterial({ color: axis.color });
+    const material = new THREE.LineBasicMaterial({ color: axis.color, depthWrite: false });
     const line = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(...axis.end)]),
       material,
     );
+    line.renderOrder = -1;
     line.userData = { cadAxis: axis.id };
     group.add(line);
     return { line, material };
@@ -73,6 +77,7 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
     for (const record of planes) {
       const state = record.plane.id === selected ? 'selected' : record.plane.id === hovered ? 'hover' : 'idle';
       const color = state === 'selected' ? REFERENCE_SELECTION_COLOR : state === 'hover' ? REFERENCE_HOVER_COLOR : record.plane.color;
+      if (!record.outlineMaterial.transparent) record.outline.renderOrder = state === 'idle' ? -1 : 2;
       record.outlineMaterial.color.setHex(color);
       record.fillMaterial.color.setHex(color);
       record.fillMaterial.opacity = FILL_OPACITY[state];
