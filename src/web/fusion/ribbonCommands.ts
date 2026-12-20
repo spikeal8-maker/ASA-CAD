@@ -6,7 +6,7 @@ import {roundAction} from './FusionRoundAction';
 import {holeWizard} from './HoleWizard';
 import {nativeLabel,nativeMap,reason,ref,run,tr} from './liveActions';
 import {navigation} from './navigation';
-import {setSketchPanMode} from './sketchView';
+import {requestSketchSelection} from './sketchView';
 
 export type MenuItem = {
   id:string; kind:string; name?:string; commandId?:string; children?:MenuItem[];
@@ -68,7 +68,7 @@ export function ribbonCommand(item:MenuItem,get:(id:string)=>CadUiAction,sketch:
     return {name,icon,id:'fusion.hole.guided',enabled,title:name+' · Простое отверстие, цековка или зенковка'+(!enabled?' — '+state.disabledReason:''),execute:()=>holeWizard.start()};
   }
   if(nativeId==='SelectCommand'){
-    return {name,icon,id:undefined,enabled:true,title:name,execute:()=>sketch?setSketchPanMode(false):navigation.setMode('select')};
+    return {name,icon,id:undefined,enabled:true,title:name,execute:()=>sketch?requestSketchSelection():navigation.setMode('select')};
   }
   const enabled=!!(item.children||action?.enabled);
   return {name,icon,id:action?.id,enabled,title:enabled?name:name+' — '+reason(action),execute:()=>{if(action?.enabled)run(action.id);}};

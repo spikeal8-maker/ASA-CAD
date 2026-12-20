@@ -87,6 +87,20 @@ export function setSketchPanMode(enabled: boolean): void {
   if (snapshot.panMode !== enabled) update({ panMode: enabled });
 }
 
+// The selector abandons only the current input, leaving the sketch open.
+const selectHandlers = new Set<() => void>();
+export function registerSketchSelect(handler: () => void): () => void {
+  selectHandlers.add(handler);
+  return () => { selectHandlers.delete(handler); };
+}
+export function requestSketchSelection(): void {
+  setSketchPanMode(false);
+  for (const handler of [...selectHandlers]) handler();
+}
+export function useSketchPanMode(): boolean {
+  return useSyncExternalStore(subscribeSketchView, () => snapshot.panMode);
+}
+
 let navigation: ((command: SketchViewCommand) => void) | null = null;
 /** Root navigation: requestSketchView('fit' | 'look-at' | 'zoom-in' | 'zoom-out' | 'reset'). */
 export function requestSketchView(command: SketchViewCommand): boolean {

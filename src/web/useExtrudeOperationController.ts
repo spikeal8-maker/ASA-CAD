@@ -1,10 +1,12 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import {useExtrusionEdit} from './useExtrusionEdit';
+import { applyExtrusionEdit } from './ExtrusionHistory';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { CadApplication } from '../contracts/application';
-import type { CadDocument, CadSketch } from '../contracts/document';
+import { serializeCadDocument, type CadDocument, type CadFeature, type CadSketch } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
 import type { CadWorkspacePanel, SetWorkspace } from './PartSketchWorkspaceTypes';
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
-import { resolveEffectivePartSketch, useSelectedPartSketchId } from './PartSketchSelection';
+import { clearPartSketchSelection, resolveEffectivePartSketch, selectPartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 import { extrudeAvailability } from './PartFeatureAvailability';
 import type { PartFeatureProfile } from './PartFeatureProfile';
 import {
@@ -15,9 +17,14 @@ import {
 export type ExtrudeDirection = 'forward' | 'reverse' | 'symmetric';
 
 export interface ExtrudeOperationController {
+  editingId: CadFeature['id'] | null;
+  edit(feature: CadFeature): void;
   profileId: CadSketchId | null;
   profileName: string | null;
   profileSupport: string | null;
+  profiles: readonly CadSketch[];
+  selectProfile(id: string): void;
+  additive: boolean;
   distance: number;
   setDistance(value: number): void;
   reverse: boolean;
@@ -42,6 +49,7 @@ export interface ExtrudeOperationController {
 
 export interface ExtrudeOperationControllerOptions {
   app: CadApplication;
+  activeCommand: string | null;
   profile: PartFeatureProfile;
   document: Readonly<CadDocument>;
   activeSketchId: CadSketchId | null;
@@ -64,9 +72,55 @@ export function useExtrudeOperationController(
   const [executionError, setExecutionError] = useState<string | null>(null);
   const cutOptions = useCutExtrudeOptions(options.profile);
   useSelectedPartSketchId(options.document);
-  const fallbackSketch = findSketch(partDocument(options.document), options.sketch?.id ?? null);
+  const part = partDocument(options.document);
+  const {target,edit,resolve,locked} = useExtrusionEdit(options, reset, setDistance, setDirection);
+  const running = useRef(false);
+
+  async function commitEdit() {
+    if (!target || !part || running.current) return;
+    const cut = target.type === 'cut-extrude';
+    const {sketch,availability} = inspect();
+    const problem = !availability.enabled ? availability.reason :
+      cut ? cutExtrudeValidation(cutOptions.end,cutOptions.distance) : validationError;
+    if (!sketch || problem) return options.setNotice(problem ?? 'Нет эскиза');
+    running.current = true;
+    try {
+      await applyExtrusionEdit(options,part,resolve(),sketch,distance,reverse,symmetric,cutOptions);
+      options.setActiveCommand(null);
+      options.clearTransientSelection();
+      clearPartSketchSelection(part);
+      options.setPanel(window.innerWidth < 900 ? 'closed' : 'tree');
+      options.setNotice('Операция изменена');
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : 'Ошибка перестроения';
+      const message = !cut && reason.includes('Глубина выреза достигает обратной стороны')
+        ? 'Глубина выреза достигает обратной стороны. Увеличьте высоту детали или измените глубину выреза.'
+        : reason;
+      if (cut) cutOptions.store.set({error:message});
+      else setExecutionError(message);
+      // The panel's alert clears immediately on correction. Avoid a stale duplicate toast.
+    } finally {
+      running.current = false;
+    }
+  }
+  const fallbackSketch = findSketch(part, options.sketch?.id ?? null);
   const effectiveSketch = resolveEffectivePartSketch(options.document, options.activeSketchId, fallbackSketch);
   const currentAvailability = inspect().availability;
+  // Profile selection is shared with tree and model picks. Keep dimensions when switching.
+  useEffect(() => {
+    setExecutionError(null);
+    cutExtrudeOptionStore(options.profile).set({ error: null });
+  }, [options.profile, effectiveSketch?.id]);
+
+  function selectProfile(id: string) {
+    const current = partDocument(options.app.getDocument());
+    if (locked || !current || current.documentId !== part?.documentId || options.activeSketchId) return;
+    const sketch = current.sketches.find(s => s.id === id && s.entities.length);
+    if (!sketch) return;
+    options.clearTransientSelection();
+    selectPartSketch(current, sketch.id);
+  }
+
   const validationError = !currentAvailability.enabled
     ? currentAvailability.reason ?? 'Выдавливание недоступно'
     : Number.isFinite(distance) && distance > 0 ? executionError : 'Расстояние должно быть больше 0';
@@ -128,6 +182,7 @@ export function useExtrudeOperationController(
   }
 
   async function commit() {
+    if (target) return commitEdit();
     setExecutionError(null);
     const { sketch: currentSketch, availability: current } = inspect();
     if (!current.enabled || !currentSketch) {
@@ -141,10 +196,12 @@ export function useExtrudeOperationController(
       return;
     }
 
+    const source = options.app.getDocument();
     const feature = await options.app.execute({
       id: 'feature.extrude',
       payload: {
         sketchId: currentSketch.id,
+        ...(source.kind === 'part' && source.bodies.length ? { requireGrowth: true } : {}),
         distance,
         reverse: symmetric ? false : reverse,
         symmetric,
@@ -157,10 +214,18 @@ export function useExtrudeOperationController(
       return;
     }
 
+    if (source !== options.app.getDocument() || source.kind !== 'part' ||
+        !feature.changed || source.features.at(-1)?.id !== feature.createdIds?.[0]) return;
+    const pending = serializeCadDocument(source);
     options.setNotice('Построение выдавливания…');
     const rebuild = await options.app.execute({ id: 'document.rebuild', payload: {} });
     if (!rebuild.ok) {
-      const message = rebuild.error?.message ?? 'Ошибка перестроения';
+      if (rebuild.error?.code === 'CAD_OPERATION_SUPERSEDED' ||
+          source !== options.app.getDocument() || pending !== serializeCadDocument(source)) return;
+      const restored = await options.app.discardLastChange?.();
+      const message = restored?.ok && restored.changed
+        ? rebuild.error?.message ?? 'Ошибка перестроения'
+        : 'После ошибки выдавливания не удалось восстановить модель';
       setExecutionError(message);
       options.setNotice(message);
       return;
@@ -174,9 +239,13 @@ export function useExtrudeOperationController(
   }
 
   return {
+    editingId: target?.id ?? null, edit,
     profileId: effectiveSketch?.id ?? null,
     profileName: effectiveSketch?.name ?? null,
     profileSupport: effectiveSketch ? String(effectiveSketch.support) : null,
+    profiles: locked || options.activeSketchId ? [] : part?.sketches ?? [],
+    selectProfile,
+    additive: target ? target.id !== part?.features[0]?.id : Boolean(part?.bodies.length),
     distance,
     setDistance: (value) => { setDistance(value); setExecutionError(null); },
     reverse,

@@ -9,6 +9,21 @@ import type { CadSketchId } from '../contracts/ids';
  * edit session or a new Sketch command starts.
  */
 const selectedByDocument = new Map<string, CadSketchId>();
+// Automatic selection lasts until the next feature uses this sketch.
+// An explicit pick in the tree persists for repeated operations.
+const fresh = new Map<string, number>();
+export function selectFinished(doc: Readonly<CadDocument>, id: CadSketchId) {
+  if (doc.kind !== 'part' || !doc.sketches.find(s => s.id === id)?.entities.length) return;
+  selectPartSketch(doc,id);
+  fresh.set(doc.documentId,doc.features.length);
+}
+
+export function releaseConsumed(doc: Readonly<CadDocument>) {
+  const at = fresh.get(doc.documentId);
+  if (at === undefined || doc.kind !== 'part' || at >= doc.features.length) return;
+  const id = getSelectedPartSketchId(doc);
+  if (id && doc.features.slice(at).some(f => f.parameters.sketchId === id)) clearPartSketchSelection(doc);
+}
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -26,6 +41,7 @@ export function selectPartSketch(
 ): void {
   const documentId = typeof document === 'string' ? document : document?.documentId;
   if (!documentId) return;
+  fresh.delete(documentId);
   const current = selectedByDocument.get(documentId) ?? null;
   const next = sketchId ?? null;
   if (current === next) return;
@@ -44,6 +60,7 @@ export function clearPartSketchSelection(
 export function clearAllPartSketchSelections(): void {
   if (selectedByDocument.size === 0) return;
   selectedByDocument.clear();
+  fresh.clear();
   notify();
 }
 

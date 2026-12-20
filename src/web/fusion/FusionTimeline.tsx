@@ -1,6 +1,8 @@
 import React from 'react';
 import type { CadPartDocument } from '../../contracts/document';
 import type { CadSketchId } from '../../contracts/ids';
+import {useFeatureEditor} from '../useFeatureEditor';
+import './history-edit.css';
 import { LiveIcon } from './LiveIcon';
 import { featureIconId } from './liveActions';
 
@@ -23,6 +25,9 @@ export function FusionTimeline(props: {
   onEditSketch(id: CadSketchId): void;
 }) {
   const { part, onEditSketch } = props;
+  const editor = useFeatureEditor();
+  const [selected, setSelected] = React.useState<string>();
+  const pointer = React.useRef('');
   return (
     <div className="live-timeline" aria-label="История построения">
       <div
@@ -58,16 +63,24 @@ export function FusionTimeline(props: {
           <LiveIcon id="SketchCreate" size={22} />
         </button>
       ))}
-      {part?.features.map((feature) => (
-        <span
-          key={feature.id}
-          className="live-timeline-feature"
-          data-timeline-feature={feature.id}
-          title={feature.name}
-        >
-          <LiveIcon id={featureIconId(feature.type)} size={23} />
-        </span>
-      ))}
+      {part?.features.map(feature => {
+        const icon = <LiveIcon id={featureIconId(feature.type)} size={23} />;
+        const attributes = {className:'live-timeline-feature', 'data-timeline-feature':feature.id};
+        if (!editor.canEdit(feature)) return (
+          <span key={feature.id} {...attributes} title={feature.name}
+            data-editing={editor.editingId === feature.id}>{icon}</span>
+        );
+        return <button key={feature.id} type="button" {...attributes}
+          aria-label={'Изменить операцию ' + feature.name}
+          title={feature.name + ' · Двойной щелчок для редактирования'}
+          aria-pressed={selected === feature.id}
+          onPointerDown={e=>{pointer.current=e.pointerType;}}
+          onClick={e=>{
+            setSelected(feature.id);
+            if (!e.detail || pointer.current==='touch' || pointer.current==='pen') editor.edit(feature);
+          }}
+          onDoubleClick={()=>editor.edit(feature)}>{icon}</button>;
+      })}
       <b className="live-timeline-cursor" aria-hidden="true" />
     </div>
   );

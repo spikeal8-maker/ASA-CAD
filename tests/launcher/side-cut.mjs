@@ -33,9 +33,13 @@ export async function checkSideCut(browser) {
     const sideSketch = async z => {
       await homeView();
       await clickWorld(page, [30, 0, 5]);
-      await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
-      await page.getByRole('button', { name: 'Создать эскиз на выбранной грани' }).click();
+      const contextual = z > 0;
+      await page.locator(contextual ? '[data-surface-action="part.sketch.create"]'
+        : '.live-top [data-command-id="part.sketch.create"]').click();
       await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
+      assert.equal(await page.locator('.live-create-sketch-hint').count(), 0);
+      assert.equal(await page.locator('.cad-app').getAttribute('data-sketch-count'), contextual ? '3' : '2');
+      assert.equal(await page.locator('.cad-app').getAttribute('data-stable-reference-count'), contextual ? '2' : '1');
       await page.locator('.live-sketch-ribbon [data-native-command="CircleCenterRadius"][data-command-id="sketch.circle"]').click();
       const circle = page.locator('.live-parameters[data-command="sketch.circle"]');
       await circle.waitFor();

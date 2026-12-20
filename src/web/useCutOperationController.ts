@@ -29,7 +29,14 @@ export function useCutOperationController(options: CutOperationOptions) {
     const sketch = part
       ? resolveEffectivePartSketch(part, options.activeSketchId, fallback)
       : fallback;
-    return { sketch, availability: cutAvailability(part, sketch, options.profile.getSnapshot()) };
+    const wizard = holeWizard.snapshot();
+    if (wizard.stage === 'cut' && wizard.documentId === part?.documentId && wizard.holeSketchId !== sketch?.id) {
+      return {sketch, availability:{enabled:false,reason:'Выберите эскиз отверстия в дереве'}};
+    }
+    const availability = options.activeSketchId
+      ? {enabled:false, reason:'Завершите эскиз перед вырезанием'}
+      : cutAvailability(part, sketch, options.profile.getSnapshot());
+    return { sketch, availability };
   }
   const current = inspect().availability;
 

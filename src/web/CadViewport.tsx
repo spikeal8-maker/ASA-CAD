@@ -1,3 +1,6 @@
+import { FinishedSketches } from './viewport/FinishedSketches';
+import { ModelSceneContext } from './viewport/ProfileScene';
+import { viewportAttributes } from './viewport/ViewportAttributes';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CadPlaneName } from '../contracts/commands';
 import type { CadRenderModel, CadViewportPick } from '../contracts/render';
@@ -26,7 +29,7 @@ import {
 } from './viewport/ViewportCameraController';
 import './runtime.css';
 
-export type { CadViewportViewName } from './viewport/ViewportCameraController';
+export type { CadViewportViewName };
 
 export interface CadViewportViewCommand {
   sequence: number;
@@ -72,12 +75,15 @@ export function CadViewport({
   viewCommand,
   selectedBodyId = null,
   onBodySelect,
-  sceneTool,
+  sceneTool: supplied,
   referencePlanes = null,
   selectedPlane = null,
   onPlaneSelect,
 }: CadViewportProps) {
   const mode = useEditorMode();
+  const profile = React.useContext(ModelSceneContext);
+  const preview = profile?.preview;
+  const sceneTool = supplied ?? preview;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const selectionModeRef = useRef(selectionMode);
   const picks = useRef({selectedPick, fixedPick, pickedFaces});
@@ -136,7 +142,7 @@ export function CadViewport({
     appliedViewSequenceRef.current = viewCommand.sequence;
   }, [viewCommand?.sequence, viewCommand?.view]);
 
-  // Replace the scene in the same commit as the new model so a visible canvas matches the current props.
+  // Swap scene and model atomically.
   useLayoutEffect(() => {
     const host = hostRef.current;
     const meshes = model?.meshes ?? [];
@@ -167,7 +173,7 @@ export function CadViewport({
         const meshRecords = meshLayer.records;
         scene.add(meshLayer.group);
         const reference = planeIds.length ? partReferenceScene(planeIds, model && meshes.length ? model.bounds : null) : null;
-        const referenceLayer = reference ? createViewportReferenceLayer(THREE, reference, () => render()) : null;
+        const referenceLayer = reference && !preview ? createViewportReferenceLayer(THREE, reference, () => render()) : null;
         if (referenceLayer) scene.add(referenceLayer.group);
 
         const { center, diagonal } = viewportFrame(THREE, camera, model && meshes.length ? model.bounds : reference!.bounds);
@@ -191,6 +197,7 @@ export function CadViewport({
         sceneHadMeshesRef.current = meshes.length > 0;
         if (fitFirstModel) appliedViewSequenceRef.current = null;
         if (cameraStateRef.current && !fitFirstModel) {
+          if(preview) cameraStateRef.current.fromFusion = false;
           restoreCamera(camera,controls,cameraStateRef.current,mode);
         } else {
           camera.position.set(
@@ -219,7 +226,8 @@ export function CadViewport({
         const writeCameraState = () => {
           const currentHost = hostRef.current;
           if (!currentHost) return;
-          cameraStateRef.current = storeViewportPose(currentHost, camera, controls.target, viewChangeCount, mode==='fusion');
+          const pose = storeViewportPose(currentHost, camera, controls.target, viewChangeCount, mode==='fusion');
+          if(!preview) cameraStateRef.current = pose;
         };
 
         const project = sketchPlane && createPlaneProjection(host, camera, controls.target, sketchPlane);
@@ -386,9 +394,7 @@ export function CadViewport({
           const height = Math.max(box.height, 1);
           renderer.setSize(width, height, false);
           meshLayer.size?.set(width, height);
-          // The aspect must come from the same fractional rect the live camera
-          // snapshot validates against (browser zoom makes clientWidth/Height
-          // integers diverge from the CSS rect by a fraction).
+          // Keep the camera aspect exact at fractional browser zoom.
           const resized = camera.aspect !== width / height;
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
@@ -404,6 +410,7 @@ export function CadViewport({
           appliedViewSequenceRef.current = pendingViewCommand.sequence;
         }
 
+        if(preview) queueMicrotask(() => { if(!disposed) setView('isometric'); });
         cleanup = () => {
           interactionRef.current = null;
           observer.disconnect();
@@ -432,26 +439,15 @@ export function CadViewport({
     };
   }, [model, referenceKey, mode, sketchPlane, sceneTool]);
 
-  const bounds = model
-    ? [model.bounds.minX, model.bounds.minY, model.bounds.minZ, model.bounds.maxX, model.bounds.maxY, model.bounds.maxZ].join(',')
-    : '';
-
   return (
     <div
       ref={hostRef}
       className="cad-viewport"
       data-testid="cad-viewport"
-      data-runtime-revision={model?.runtimeRevision ?? ''}
-      data-selection-mode={selectionMode}
-      data-selected-faces={pickedFaces?.length}
-      data-selected-surface={selectedPick?.kind ?? ''}
-      data-picked-index={selectedPick?.faceIndex ?? selectedPick?.segmentIndex ?? ''}
-      data-selected-body-id={selectedBodyId ?? ''}
-      data-bounds={bounds}
-      data-reference-planes={referenceKey}
-      data-selected-plane={selectedPlane ?? ''}
+      {...viewportAttributes({model,selectionMode,pickedFaces,selectedPick,selectedBodyId,referenceKey,selectedPlane})}
     >
       <SketchOverlayLayer model={sketchOverlay} />
+      {profile && <FinishedSketches scene={profile} />}
       {error && <div className="cad-viewport-error">{error}</div>}
     </div>
   );

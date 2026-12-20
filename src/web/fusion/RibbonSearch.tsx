@@ -1,5 +1,6 @@
 import type {CadShellTopProps} from '../CadShellTop';
 import {LiveIcon} from './LiveIcon';
+import {requestSketchSelection} from './sketchView';
 import {reason,run} from './liveActions';
 import {itemAction,sketchSearchItems} from './sketchCommands';
 import {searchRibbon} from './ribbonCommands';
@@ -17,6 +18,8 @@ export function RibbonSearch({search,get,sketch,close}:Props){
   const results=sketch?sketchSearchItems
     .filter(item=>item.label.toLowerCase().replaceAll('ё','е').includes(needle)&&(!item.children||itemAction(item,get)))
     .map(item=>{
+      if(item.nativeId==='SelectCommand')return {name:item.label,icon:item.icon,nativeId:item.nativeId,
+        id:undefined,enabled:true,title:item.label,execute:requestSketchSelection};
       const action=itemAction(item,get);
       return {name:item.label,icon:item.icon,id:action?.id??item.actionId,nativeId:item.nativeId,
         enabled:!!action?.enabled,title:item.label+(action?.enabled?'':' — '+reason(action)),

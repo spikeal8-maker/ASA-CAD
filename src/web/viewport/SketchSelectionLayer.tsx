@@ -32,6 +32,9 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
   const dragPointerRef = useRef<number | null>(null);
   /** Entity the pointer went down on: a release that finishes a drawing tool must not select. */
   const pressedRef = useRef<CadSketchEntityId | null>(null);
+  const pressedProfile = useRef<{ id: number; entity: CadSketchEntityId; x: number; y: number } | null>(null);
+  const circles = React.useMemo(() => props.model?.entities.filter(e => e.type === 'circle')
+    .sort((a,b) => b.data.diameter - a.data.diameter) ?? [], [props.model?.entities]);
   if (!props.model) return null;
 
   const pointFromEvent = (event: React.PointerEvent<SVGElement>): CadPoint2 | null => {
@@ -109,6 +112,26 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
       aria-hidden="true"
     >
       <g transform={camera?.matrix}>
+      {/* Back-to-front fills give nested circles to the smaller profile. Every stroke,
+          including intersecting segments, stays above them. A fill tap never starts a drag. */}
+      {props.enabled && !gated && circles.map(({id,data}) => (
+        <circle key={id} className="cad-sketch-profile-hit" data-sketch-profile-id={id}
+          cx={data.center[0]} cy={-data.center[1]} r={data.diameter/2}
+          onPointerDown={event => {
+            pressedProfile.current = event.isPrimary && event.button === 0 && pointFromEvent(event)
+              ? { id:event.pointerId, entity:id, x:event.clientX, y:event.clientY } : null;
+          }}
+          onPointerCancel={() => { pressedProfile.current = null; }}
+          onPointerUp={event => {
+            const press = pressedProfile.current;
+            pressedProfile.current = null;
+            if (!press || press.id !== event.pointerId || press.entity !== id ||
+                Math.hypot(event.clientX - press.x,event.clientY - press.y) > 6 || !pointFromEvent(event)) return;
+            event.stopPropagation();
+            props.onEntitySelect(id);
+          }}
+        />
+      ))}
       {props.model.entities.map((entity) => (
         <React.Fragment key={entity.id}>
           {props.selectedEntityId === entity.id && renderGeometry(

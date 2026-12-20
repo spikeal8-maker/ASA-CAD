@@ -223,9 +223,8 @@ async function createHoleAndFillet() {
   await page.getByText(/^(Грань построения|Опорный объект)$/).waitFor();
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
   await clickProjectedWorldPoint([0, 0, 10]);
-  await page.locator('.cad-app[data-selected-kind="face"]').waitFor();
-  await page.getByText('Грань выбрана', { exact: true }).waitFor();
-  await applyPrimary();
+  await page.locator('.cad-app[data-sketch-count="2"][data-stable-reference-count="1"]').waitFor();
+  assert.equal(await page.locator('.cad-app').getAttribute('data-selected-kind'), '');
   await page.getByText('Эскиз 2', { exact: true }).waitFor();
   await page.getByText('Создан эскиз на выбранной грани', { exact: true }).waitFor();
 
