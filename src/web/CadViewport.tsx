@@ -1,4 +1,4 @@
-import { FinishedSketches } from './viewport/FinishedSketches';
+import { FinishedSketches, profileDepth } from './viewport/FinishedSketches';
 import { ModelSceneContext } from './viewport/ProfileScene';
 import { viewportAttributes } from './viewport/ViewportAttributes';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -214,8 +214,6 @@ export function CadViewport({
 
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
-
-
         const selection = new ViewportSelectionController(
           selectionModeRef.current,
           selectedBodyIdRef.current,
@@ -239,7 +237,7 @@ export function CadViewport({
             project(size.x, size.y);
           }
         };
-        const detachTool = sceneTool?.(THREE, scene, camera, renderer.domElement, meshRecords, render, controls);
+        const detachTool = (sceneTool ?? profileDepth)(THREE, scene, camera, renderer.domElement, meshRecords, render, controls);
         const onCameraChange = () => {
           viewChangeCount += 1;
           lighting.sync(camera, controls.target);
@@ -394,7 +392,6 @@ export function CadViewport({
           const height = Math.max(box.height, 1);
           renderer.setSize(width, height, false);
           meshLayer.size?.set(width, height);
-          // Keep the camera aspect exact at fractional browser zoom.
           const resized = camera.aspect !== width / height;
           camera.aspect = width / height;
           camera.updateProjectionMatrix();

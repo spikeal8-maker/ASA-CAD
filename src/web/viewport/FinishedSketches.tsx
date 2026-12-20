@@ -5,6 +5,8 @@ import { cameraPath, profilePaths, type DisplayProfile } from './FinishedProfile
 import { useVisibleSketches } from './useVisibleSketches';
 import { observeModelCamera } from './FaceProjection';
 import type { ModelScene } from './ProfileScene';
+import { depthForCamera } from './ProfileDepth';
+export { profileDepth } from './ProfileDepth';
 import './finished-sketch.css';
 
 export function FinishedSketches({scene}: {scene:ModelScene}) {
@@ -36,9 +38,15 @@ export function FinishedSketches({scene}: {scene:ModelScene}) {
     const edges=Array.from(root.querySelectorAll<SVGPathElement>('.profile-hit-edge'));
     let frame=0;
     let camera:PerspectiveCamera;
+    let layer:ReturnType<typeof depthForCamera>;
     const draw=()=>{
       frame=0;
       if(!camera)return;
+      const next=depthForCamera(camera);
+      // The SVG remains the exact same screen-space hit area, even when
+      // the visible strokes and fills are depth-tested by the model renderer.
+      if(layer!==next){layer=next;root.style.opacity=layer?'0':'';}
+      layer?.show(data,current);
       const project=cameraPath(camera,root.clientWidth,root.clientHeight);
       data.forEach((item,i)=>{
         const path=project(item);
@@ -56,9 +64,18 @@ export function FinishedSketches({scene}: {scene:ModelScene}) {
       // regions keep the smaller profile reachable even when the outer is selected.
       let inner:DisplayProfile|undefined;
       let area=Infinity;
+      let visible:((p:DisplayProfile,stroke:boolean)=>boolean)|undefined;
+      const accepts=(p:DisplayProfile,stroke=false)=>{
+        if(!layer)return true;
+        visible??=layer.visibility(point.x,point.y);
+        return visible(p,stroke);
+      };
       for(let i=data.length-1;i>=0;i--){
-        if(edges[i].isPointInStroke(point))return data[i];
-        if(!data[i].closed||!paths[i].isPointInFill(point))continue;
+        if(edges[i].isPointInStroke(point)){
+          if(accepts(data[i],true))return data[i];
+          continue;
+        }
+        if(!data[i].closed||!paths[i].isPointInFill(point)||!accepts(data[i]))continue;
         const bounds=paths[i].getBBox();
         if(bounds.width*bounds.height<area){
           inner=data[i];area=bounds.width*bounds.height;
@@ -68,11 +85,12 @@ export function FinishedSketches({scene}: {scene:ModelScene}) {
     };
     const move=(e:PointerEvent)=>{
       const item=!e.buttons&&e.target instanceof HTMLCanvasElement?hit(e):undefined;
+      layer?.hover(item);
       paths.forEach((p,i)=>p.classList.toggle('is-over',data[i]===item));
     };
     let down: [number,number]|undefined;
     const start=(e:PointerEvent)=>{down=e.isPrimary?[e.clientX,e.clientY]:undefined;};
-    const leave=()=>paths.forEach(p=>p.classList.remove('is-over'));
+    const leave=()=>{layer?.hover();paths.forEach(p=>p.classList.remove('is-over'));};
     const escape=(e:KeyboardEvent)=>{
       if(e.key==='Escape'&&!latest.current.shell.activeCommand&&
         !(e.target instanceof Element&&e.target.closest('input,select,textarea,[contenteditable]')))clearPartSketchSelection(doc);
@@ -103,6 +121,7 @@ export function FinishedSketches({scene}: {scene:ModelScene}) {
     host.addEventListener('click',click,true);
     return ()=>{
       cancelAnimationFrame(frame);detach();resize.disconnect();
+      layer?.reset();root.style.opacity='';
       host.removeEventListener('click',afterPick);
       window.removeEventListener('keydown',escape);
       host.removeEventListener('pointerleave',leave);
@@ -110,7 +129,7 @@ export function FinishedSketches({scene}: {scene:ModelScene}) {
       host.removeEventListener('pointermove',move,true);
       host.removeEventListener('click',click,true);
     };
-  },[data,doc,looking]);
+  },[data,doc,looking,current]);
   return <svg ref={svg} className="part-finished-sketches" data-profile-selection={current??''}
     aria-label="Контуры эскизов" fillRule="evenodd">
     {data.map(({sketch,closed})=><path key={sketch.id} aria-label={sketch.name}
