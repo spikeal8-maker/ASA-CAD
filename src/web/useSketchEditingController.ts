@@ -1,3 +1,4 @@
+import {selectFinished} from './PartSketchSelection';
 import {useState,type Dispatch,type SetStateAction} from 'react';
 import type {CadApplication} from '../contracts/application';
 import type {CadSketch} from '../contracts/document';
@@ -33,11 +34,12 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
     clearTransientSelection();
   };
 
+  const bind = (id:string) => ({ app, sketchId: activeSketchId, active: activeCommand === id });
   const lineTool = useSketchLineTool({
-    app, sketchId: activeSketchId, active: activeCommand === 'sketch.line', setNotice, onCommitted: onToolCommitted,
+    ...bind('sketch.line'), setNotice, onCommitted: onToolCommitted,
   });
   const rectangleTool = useSketchRectangleTool({
-    app, sketchId: activeSketchId, active: activeCommand === 'sketch.rectangle', setNotice,
+    ...bind('sketch.rectangle'), setNotice,
     onCommitted: (width, height) => {
       setRectangleWidth(width);
       setRectangleHeight(height);
@@ -45,7 +47,7 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
     },
   });
   const circleTool = useSketchCircleTool({
-    app, sketchId: activeSketchId, active: activeCommand === 'sketch.circle',
+    ...bind('sketch.circle'),
     defaultDiameter: circleDiameter, setNotice,
     onCommitted: (diameter) => {
       setCircleDiameter(diameter);
@@ -54,9 +56,11 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
     onParametric: (diameter) => commitCircle(diameter),
   });
   const arcTool = useSketchArcTool({
-    app, sketchId: activeSketchId, active: activeCommand === 'sketch.arc',
+    ...bind('sketch.arc'),
     setNotice,
   });
+
+  const current=()=>findSketch(partDocument(app.getDocument()),activeSketchId);
 
   function beginLine() {
     if (!sketch) return;
@@ -77,13 +81,13 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
   }
 
   async function commitRectangle() {
-    const currentSketch = findSketch(partDocument(app.getDocument()), activeSketchId);
-    if (!currentSketch) { setNotice('Сначала создайте эскиз'); return; }
+    const target = current();
+    if (!target) { setNotice('Сначала создайте эскиз'); return; }
     if (!(rectangleWidth > 0) || !(rectangleHeight > 0)) {
       setNotice('Размеры прямоугольника должны быть больше нуля');
       return;
     }
-    const rectangle = await commitParametricRectangle(app,currentSketch.id,rectangleWidth,rectangleHeight);
+    const rectangle = await commitParametricRectangle(app,target.id,rectangleWidth,rectangleHeight);
     if (!rectangle.ok) {
       setNotice(rectangle.error ?? 'Не удалось создать прямоугольник');
       return;
@@ -112,13 +116,13 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
   }
 
   async function commitCircle(diameterOverride?: number) {
-    const currentSketch = findSketch(partDocument(app.getDocument()), activeSketchId);
-    if (!currentSketch) { setNotice('Сначала создайте эскиз'); return false; }
+    const target = current();
+    if (!target) { setNotice('Сначала создайте эскиз'); return false; }
     const value = diameterOverride ?? circleDiameter;
     if (!(value > 0)) { setNotice('Диаметр должен быть больше нуля'); return false; }
     const circle = await app.execute({
       id: 'sketch.circle',
-      payload: { sketchId: currentSketch.id, center: [0, 0], diameter: value },
+      payload: { sketchId: target.id, center: [0, 0], diameter: value },
     });
     if (!circle.ok || !circle.createdIds?.[0]) {
       setNotice(circle.error?.message ?? 'Не удалось создать окружность');
@@ -127,7 +131,7 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
     const diameter = await app.execute({
       id: 'dimension.diameter',
       payload: {
-        sketchId: currentSketch.id,
+        sketchId: target.id,
         entityId: circle.createdIds[0] as CadSketchEntityId,
         value,
         name: 'diameter',
@@ -145,15 +149,16 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
   }
 
   async function finishSketch() {
-    const currentSketch = findSketch(partDocument(app.getDocument()), activeSketchId);
-    if (!currentSketch) return;
-    const result = await app.execute({ id: 'sketch.finish', payload: { sketchId: currentSketch.id } });
+    const target = current();
+    if (!target) return;
+    const result = await app.execute({ id: 'sketch.finish', payload: { sketchId: target.id } });
     if (!result.ok) { setNotice(result.error?.message ?? 'Не удалось завершить эскиз'); return; }
     setActiveCommand(null);
     setPanel('tree');
     setActiveWorkspace('solid');
     clearTransientSelection();
     finishSession();
+    selectFinished(app.getDocument(),target.id);
     setNotice('Эскиз завершен');
   }
 

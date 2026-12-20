@@ -1,8 +1,9 @@
-import React, {useState} from 'react';
+import './facePalette.css';
+import React, {useEffect, useState} from 'react';
 import type {CadUiAction} from '../CadUiAction';
 import type {CadSketchSolveSnapshot} from '../../application/SketchSolveSession';
 import {run} from './liveActions';
-import {requestSketchCompute, useSketchView} from './sketchView';
+import {registerSketchSelect, requestSketchCompute, useSketchView} from './sketchView';
 import type {SketchDisplayOption} from './sketchView';
 
 export type {SketchDisplayOption} from './sketchView';
@@ -58,10 +59,34 @@ function solverLabel(snapshot: Readonly<CadSketchSolveSnapshot>|null, entityCoun
   return entityCount === 0 ? 'Пустой эскиз' : 'Не рассчитан';
 }
 
+function useMedia(media:string) {
+  const [matches,setMatches] = useState(()=>typeof matchMedia==='function' && matchMedia(media).matches);
+  useEffect(()=>{
+    if(typeof matchMedia!=='function')return;
+    const query=matchMedia(media);
+    const sync=()=>setMatches(query.matches);
+    sync();
+    query.addEventListener('change',sync);
+    return ()=>query.removeEventListener('change',sync);
+  },[media]);
+  return matches;
+}
+
 /** Native-observed layout; solver, geometry changes and finish remain product actions. */
 export function SketchPalette(p: SketchPaletteProps) {
   const view = useSketchView();
-  const [collapsed, setCollapsed] = useState(false);
+  const [desktopCollapsed, setCollapsed] = useState(false);
+  const [showSettings, setShowSettings] = useState<boolean|null>(null);
+  const phone = useMedia('(max-width:599px) and (orientation:portrait), (max-width:899px) and (orientation:landscape)');
+  const short = useMedia('(max-width:599px) and (orientation:portrait) and (max-height:740px)');
+  useEffect(()=>registerSketchSelect(()=>{ if(phone) setShowSettings(false); }),[phone]);
+  useEffect(()=>setShowSettings(null),[view.active?.id]);
+  const collapsed = !phone && desktopCollapsed;
+  const settings = showSettings ?? (!short && view.active?.projection !== 'stable-reference');
+  const enteringTool = !!p.parameters;
+  useEffect(()=>{ if(short && enteringTool)setShowSettings(false); },[short,enteringTool]);
+  const reduced = phone && (!settings || !!p.parameters);
+  const expand = () => phone ? setShowSettings(!settings) : setCollapsed(value=>!value);
   const [statusOpen, setStatusOpen] = useState(true);
   const [optionsOpen, setOptionsOpen] = useState(true);
   const solving = view.solve?.status === 'solving';
@@ -74,7 +99,7 @@ export function SketchPalette(p: SketchPaletteProps) {
   const diagnostic = view.solve?.diagnostics[0]?.message;
   const solveDetails = [view.solve?.degreesOfFreedom === null || view.solve?.degreesOfFreedom === undefined
     ? null : 'Степеней свободы: '+view.solve.degreesOfFreedom, diagnostic].filter(Boolean).join('. ');
-  const collapseLabel = collapsed ? 'Развернуть палитру эскиза' : 'Свернуть палитру эскиза';
+  const collapseLabel = collapsed || reduced ? 'Развернуть палитру эскиза' : 'Свернуть палитру эскиза';
 
   function displayToggle(key: SketchDisplayOption, label: string, accessibleLabel: string) {
     return <label key={key} className="sketch-palette-native-row sketch-palette-toggle">
@@ -83,14 +108,14 @@ export function SketchPalette(p: SketchPaletteProps) {
     </label>;
   }
 
-  return <aside className={'live-sketch-palette'+(collapsed?' is-collapsed':'')}
-    aria-label="Палитра эскиза" data-testid="sketch-palette" data-collapsed={collapsed}>
+  return <aside className={'live-sketch-palette'+(collapsed?' is-collapsed':'')+(reduced?' face-condensed':'')}
+    aria-label="Палитра эскиза" data-testid="sketch-palette" data-collapsed={collapsed || reduced}>
     <header>
-      <button type="button" aria-label={collapseLabel} aria-expanded={!collapsed}
-        onClick={()=>setCollapsed(value=>!value)}>{collapsed?'+':'−'}</button>
-      <strong>ПАЛИТРА ЭСКИЗА</strong>
+      <button type="button" aria-label={collapseLabel} aria-expanded={!collapsed && !reduced}
+        onClick={expand}>{collapsed||reduced?'+':'−'}</button>
+      <strong>{phone?'Палитра':'ПАЛИТРА ЭСКИЗА'}</strong>
       <button type="button" className="sketch-palette-dock" aria-label={collapsed?'Показать содержимое палитры':'Свернуть содержимое палитры'}
-        title={collapseLabel} onClick={()=>setCollapsed(value=>!value)}><span aria-hidden="true">{collapsed?'‹‹':'››'}</span></button>
+        title={collapseLabel} onClick={expand}><span aria-hidden="true">{collapsed?'‹‹':'››'}</span></button>
     </header>
     <div className="sketch-palette-content" hidden={collapsed}>
       <div className="sketch-palette-scroll">

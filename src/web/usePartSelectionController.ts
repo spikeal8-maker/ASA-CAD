@@ -21,7 +21,7 @@ export function usePartSelectionController(options: PartSelectionControllerOptio
     usePartSelectionTargets(clearSketchEntitySelection);
 
   const selectedPointText = selectedPick ? selectedPick.point.map(v => v.toFixed(2)).join(', ') : '';
-  const selectedBody = selectedBodyId && part ? part.bodies.find((body) => body.id === selectedBodyId) ?? null : null;
+  const selectedBody = part?.bodies.find(b => b.id === selectedBodyId) ?? null;
 
   const clearTransientSelection = useCallback(() => {
     setSelectionMode('none');
@@ -39,12 +39,12 @@ export function usePartSelectionController(options: PartSelectionControllerOptio
 
   const handleViewportPick = useCallback((pick: CadViewportPick) => {
     select({ pick });
-    setNotice(`${pick.kind === 'face' ? 'Грань выбрана' : 'Ребро выбрано'}: ${pick.point.map((v) => v.toFixed(1)).join(', ')}`);
+    setNotice(`${pick.kind === 'face' ? 'Грань выбрана' : 'Ребро выбрано'}: ${pick.point.map(v=>v.toFixed(1)).join(', ')}`);
   }, [select, setNotice]);
 
-  const handleBodySelect = useCallback((bodyId: CadBodyId | null, pick?: CadViewportPick) => {
+  const handleBodySelect = useCallback((bodyId: CadBodyId | null, pick?: CadViewportPick, name?: string) => {
     select({ bodyId, pick });
-    setNotice(bodyId ? 'Тело выбрано' : 'Выбор очищен');
+    setNotice(name || (bodyId ? 'Тело выбрано' : 'Выбор очищен'));
   }, [select, setNotice]);
 
   const selectBasePlane = useCallback((plane: CadPlaneName) => {

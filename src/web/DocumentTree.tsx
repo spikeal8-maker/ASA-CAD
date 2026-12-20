@@ -7,6 +7,7 @@ import { CadIcon, type CadIconName } from './CadIcon';
 import { dimensionLabel, dimensionUnit } from './SketchDimensionPresentation';
 import { TreeBranchRow, TreeEye, TreeFolder } from './TreeBranches';
 import { SketchTreeBranch } from './SketchTreeBranch';
+import {useFeatureEditor} from './useFeatureEditor';
 import { selectPartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 
 export interface DocumentTreeProps {
@@ -15,7 +16,7 @@ export interface DocumentTreeProps {
   revealOrigin?: boolean;
   selectedBodyId: CadBodyId | null;
   activeSketchId: CadSketchId | null;
-  onSelectBody(id: CadBodyId | null): void;
+  onSelectBody(id: CadBodyId | null, pick?: undefined, sketchName?: string): void;
   onEditSketch(id: CadSketchId): void;
   onEditDimension(id: CadDimensionId): void;
   /** Shared Part selection: the same origin plane state as scene and parameters. */
@@ -35,6 +36,7 @@ export function DocumentTree({
   selectedPlane = null,
   onSelectPlane,
 }: DocumentTreeProps) {
+  const editor = useFeatureEditor();
   const selectedSketch = useSelectedPartSketchId(document);
   const [partExpanded, setPartExpanded] = useState(true);
   const showOrigin = !grouped || document.kind !== 'part' || !document.bodies.length;
@@ -119,7 +121,7 @@ export function DocumentTree({
                         )}
                         selected={sketch.id === activeSketchId || sketch.id === selectedSketch}
                         showEdit={sketch.id === selectedSketch}
-                        onSelect={() => selectPartSketch(document, sketch.id)}
+                        onSelect={() => { onSelectBody(null, undefined, sketch.name); selectPartSketch(document, sketch.id); }}
                         onEdit={() => onEditSketch(sketch.id)}
                         onEditDimension={onEditDimension}
                       />
@@ -142,7 +144,9 @@ export function DocumentTree({
                 {!!document.features.length && (
                   <TreeFolder grouped={grouped} id="operations" label="Операции" startOpen={false}>
                     {document.features.map((feature) => (
-                      <TreeRow key={feature.id} depth={1} icon="feature" label={feature.name} />
+                      <TreeRow key={feature.id} depth={1} icon="feature" label={feature.name}
+                        selected={editor.editingId === feature.id}
+                        onClick={editor.canEdit(feature) ? () => editor.edit(feature) : undefined} />
                     ))}
                   </TreeFolder>
                 )}

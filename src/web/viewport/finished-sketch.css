@@ -1,0 +1,24 @@
+.cad-viewport > .part-finished-sketches {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:4;
+  pointer-events:none;
+  fill:none;
+  stroke:#136fba;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.part-finished-sketches .profile-hit-edge { stroke:transparent; stroke-width:8; }
+@media (pointer:coarse) {
+  .part-finished-sketches .profile-hit-edge { stroke-width:16; }
+}
+.part-finished-sketches path[data-closed=true] { fill:#65c6f62e; }
+.part-finished-sketches path.is-over { stroke:#004587; stroke-width:3; }
+.part-finished-sketches path.is-over[data-closed=true] { fill:#45a7ff61; }
+.part-finished-sketches path[data-active=true] { stroke:#005cc8; stroke-width:2.8; }
+.part-finished-sketches path[data-active=true][data-closed=true] { fill:#0075ff63; }
+.part-finished-sketches path.is-over[data-active=true] { stroke:#04295a; }
+.cad-viewport:has(.part-finished-sketches .is-over) canvas { cursor:pointer!important; }

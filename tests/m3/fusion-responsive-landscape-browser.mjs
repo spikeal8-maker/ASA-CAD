@@ -71,6 +71,9 @@ async function xsPhone(browser) {
   await createFusionXYSketch(p); await p.waitForTimeout(200);
   for (const [w, h] of [[480, 640], [375, 667], [320, 568]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(180);
+    const palette=p.locator('.live-sketch-palette');
+    assert.ok((await palette.boundingBox()).y > h/2+50,'keep sketch centre free');
+    await palette.getByRole('button',{name:'Развернуть палитру эскиза'}).tap();
     x = await layout(p); b = x.b;
     assert.equal(x.scroll, 0, `${w}x${h} pal scroll`); inside(b.pal, x.vw, x.vh, `${w}x${h} pal`); assert.ok(b.pal.top >= b.work.top - 1 && b.pal.h >= 190, `${w}x${h} pal ${JSON.stringify(b.pal)}`);
     inside(b.palFinish, x.vw, x.vh, `${w}x${h} finish`); assert.ok(b.palFinish.top >= b.pal.top && b.palFinish.bottom <= b.pal.bottom + 1, `${w}x${h} finish inside`);

@@ -77,8 +77,8 @@ async function createCutSketch(){
   await page.getByText(/^(Грань построения|Опорный объект)$/).waitFor();
   await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
   await clickWorld([0,0,10]);
-  await page.getByText('Грань выбрана',{exact:true}).waitFor();
-  await page.locator('.parameter-actions button.primary, .k-pp-ok').click();
+  await page.locator('.cad-app[data-sketch-count="2"][data-stable-reference-count="1"]').waitFor();
+  await page.getByText('Создан эскиз на выбранной грани',{exact:true}).waitFor();
   const id=await app().getAttribute('data-active-sketch-id'); assert.ok(id);
   await page.getByText('Эскиз 2',{exact:true}).waitFor();
   await page.getByRole('button',{name:/Окружность/i}).click();
