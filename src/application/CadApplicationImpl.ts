@@ -221,19 +221,24 @@ export class CadApplicationImpl implements CadApplication {
     return rebuild.ok ? { ...rebuild, changed: true } : rebuild;
   }
 
-  async replaceDocument(document: CadDocument): Promise<void> {
+  /** Transfer immutable undo frames when retiring a local tab. Never retain its runtime. */
+  tabHistory() {
+    return { undo: this.undoStack.slice(-40), redo: this.redoStack.slice(-40) };
+  }
+
+  async replaceDocument(document: CadDocument, history?: ReturnType<CadApplicationImpl['tabHistory']>): Promise<void> {
     this.assertAlive();
     this.lastRollback = null;
     this.documentGeneration++;
     this.document = cloneDocument(document);
-    this.undoStack = [];
-    this.redoStack = [];
+    this.undoStack = history?.undo ?? [];
+    this.redoStack = history?.redo ?? [];
     this.state = {
       documentKind: document.kind,
       mode: 'idle',
       selection: [],
-      canUndo: false,
-      canRedo: false,
+      canUndo: this.undoStack.length > 0,
+      canRedo: this.redoStack.length > 0,
       dirty: false,
       recompute: { status: 'dirty' },
     };

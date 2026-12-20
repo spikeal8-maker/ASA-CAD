@@ -1,3 +1,6 @@
+import { useContext } from 'react';
+import { LocalEditorContext } from '../launcher/LocalEditorContext';
+import { ProjectTabs } from '../launcher/ProjectTabs';
 import type { CadShellTopProps } from '../CadShellTop';
 import { useCadGoHome } from '../launcher/CadNavigation';
 import { PartEditorSelect } from '../launcher/PartEditorSelect';
@@ -12,6 +15,8 @@ interface Props {
 
 export function LiveQuickBar({ shell, search, setSearch, invoke }: Props) {
   const goHome = useCadGoHome();
+  const local = useContext(LocalEditorContext);
+  const cube = <span className="live-document-cube" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 1.5 17.5 5.5v9L10 18.5 2.5 14.5v-9Z" fill="#ee8a25"/><path d="M10 1.5 17.5 5.5 10 9.5 2.5 5.5Z" fill="#f6a343"/><path d="M10 9.5v9l7.5-4v-9Z" fill="#d97614"/></svg></span>;
   return <div className="live-quickbar">
     {goHome
       ? <button type="button" className="live-brand" title="ASA CAD — на главную"
@@ -26,8 +31,9 @@ export function LiveQuickBar({ shell, search, setSearch, invoke }: Props) {
         </button>;
       })}
     </div>
-    <div className="live-document"><span className="live-document-cube" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 1.5 17.5 5.5v9L10 18.5 2.5 14.5v-9Z" fill="#ee8a25"/><path d="M10 1.5 17.5 5.5 10 9.5 2.5 5.5Z" fill="#f6a343"/><path d="M10 9.5v9l7.5-4v-9Z" fill="#d97614"/></svg></span>
-      {shell.documentTitle}{shell.dirty ? ' *' : ''}
+    <div className="live-document">
+      {local ? <ProjectTabs partIcon={cube} create={shell.getAction('system.new').enabled ? () => invoke('system.new') : undefined}/>
+        : <>{cube}{shell.documentTitle}{shell.dirty ? ' *' : ''}</>}
     </div>
     {shell.documentKind === 'part' && <PartEditorSelect />}
     <input className="live-search" aria-label="Поиск команд" placeholder="Поиск команд (S)"

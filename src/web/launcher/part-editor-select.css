@@ -1,3 +1,9 @@
+.asa-editor-root .make-part-sheet {
+  display:grid; place-items:center; flex:none; width:28px; height:26px; align-self:center;
+  border:0; border-radius:4px; padding:0; cursor:pointer; color:#2f536c; background:#ffffffb8;
+}
+.asa-editor-root .make-part-sheet:hover { background:#dceaf2 }
+.asa-editor-root .kd-tabs .part-editor-select { padding:0 2px; font:500 12px/1.15 system-ui,sans-serif; color:#233750 }
 .asa-editor-root .part-editor-select {
   flex: none;
   align-self: center;
@@ -10,6 +16,20 @@
   color: #233750;
   font: 600 12px system-ui, sans-serif;
   cursor: pointer;
+}
+@media(max-width:899px) and (orientation:landscape) {
+  .asa-editor-root[data-mode=fusion] .live-top.live-top .live-quickbar:has(.make-part-sheet) {
+    grid-template-columns:44px auto minmax(0,1fr) 44px auto clamp(64px,13vw,145px);
+  }
+  .live-quickbar .make-part-sheet { width:44px; height:44px }
+}
+@media(max-width:599px) and (orientation:portrait) {
+  .asa-editor-root[data-mode=fusion] .live-top.live-top .live-quickbar:has(.make-part-sheet) {
+    grid-template-columns:44px minmax(0,1fr) 44px auto 44px;
+  }
+  .live-quickbar .make-part-sheet { grid-area:1/3; width:44px; height:44px }
+  .asa-editor-root[data-mode=fusion] .live-quickbar:has(.make-part-sheet) .part-editor-select { grid-area:1/4 }
+  .asa-editor-root[data-mode=fusion] .live-quickbar:has(.make-part-sheet) .live-search:placeholder-shown:not(:focus) { grid-area:1/5 }
 }
 .asa-editor-root .part-editor-select:focus-visible { outline: 2px solid #1979da; }
 @media (max-width: 640px) {

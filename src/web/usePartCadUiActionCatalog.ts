@@ -1,4 +1,4 @@
-import type { CadUiActionExecutor } from './CadUiAction';
+import type { CadUiActionBinding, CadUiActionExecutor } from './CadUiAction';
 import { closeFusionMeasurePanel, toggleFusionMeasurePanel } from './fusion/FusionMeasurePanelActions';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
@@ -23,7 +23,7 @@ const ignoreResult = (executor: ResultExecutor): CadUiActionExecutor => async ()
 };
 
 /** App-level wiring for the one shared desktop/mobile/search CadUiAction catalog. */
-export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions) {
+export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions, sheet?:CadUiActionBinding) {
   const {
     workspace, canUndo, canRedo, newDocument, open, save, undo, redo, rebuild,
     horizontalConstraint, verticalConstraint, fixedConstraint,
@@ -188,5 +188,5 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     ...sf.props,
     canHoleWizard,
     holeWizardDisabledReason,
-  });
+  }, {'part.createDrawing':sheet});
 }

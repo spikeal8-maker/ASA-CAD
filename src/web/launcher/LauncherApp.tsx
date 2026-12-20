@@ -56,7 +56,7 @@ export function LauncherApp() {
   };
   const open = (id: string, mode: CadEditorMode) => {
     setDialog(null);
-    if (route.kind === 'local-editor' && route.projectId === id) { dialog?.reopen?.(); return; }
+    if (route.kind === 'local-editor' && route.projectId === id && route.mode === mode) { dialog?.reopen?.(); return; }
     void navigation.go(localCadEditorPath(mode, id),undefined,session?.switchTab);
   };
   const create = (title: string, kind: LocalCadProject['kind'], template:DrawingTemplate, imported?:ImportedProject) => {

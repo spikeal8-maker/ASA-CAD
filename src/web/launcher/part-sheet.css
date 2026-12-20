@@ -1,0 +1,24 @@
+.part-sheet { border:1px solid #b3c3d2; border-radius:8px; padding:0; width:min(480px,94vw); max-height:94dvh; overflow:auto;
+  font:14px/1.35 "Segoe UI",sans-serif; color:#233548; background:#fff; box-shadow:0 10px 48px #19375140 }
+.part-sheet::backdrop { background:#17365040 }
+.part-sheet :is(header,footer,fieldset>div) { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.part-sheet header { background:#eef3f8; padding:8px 12px 8px 18px; font-size:17px; font-weight:600 }
+.part-sheet fieldset { display:grid; gap:12px; min-width:0; border:0; margin:0; padding:16px }
+.part-sheet fieldset>div { flex-wrap:wrap }
+.part-sheet label { display:grid; gap:4px; flex:1 1 155px; min-width:0; font-weight:500 }
+.part-sheet :is(input,select,button) { box-sizing:border-box; padding:6px 9px; min-width:0; min-height:35px; font:inherit; color:inherit;
+  border:1px solid #b0c2d2; border-radius:4px; background:white }
+.part-sheet :is(input,select) { width:100% }
+.part-sheet button { cursor:pointer }
+@media (max-width:450px) {
+  .part-sheet fieldset>div { display:grid; grid-template-columns:1fr }
+  .part-sheet fieldset>div label { grid-template-columns:52px 1fr; align-items:center }
+}
+.part-sheet header button { border:0; background:transparent; font-size:22px; padding:0; width:36px }
+.part-sheet footer { justify-content:flex-end }
+.part-sheet button[type=submit] { background:#126caa; color:white; border-color:#126caa }
+.part-sheet button:hover { filter:brightness(.94) }
+.part-sheet button:disabled { opacity:.5; cursor:default }
+.part-sheet p { margin:0; color:#526477; font-size:13px }
+.part-sheet p[role=alert] { color:#ac251e }
+.part-sheet svg { display:block; width:100%; height:min(32dvh,250px); background:white; outline:1px solid #dce4ea }

@@ -1,5 +1,6 @@
 import { curveIcons } from './drawing/curveIcons';
 import { usePortable } from './usePortable';
+import { PartEditorSelect } from '../launcher/PartEditorSelect';
 import { ProjectTabs } from '../launcher/ProjectTabs';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -115,6 +116,7 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
           {portable&&['system.save','system.undo','system.redo'].map(id=><span className="kd-quick" key={id}><Tool action={actions.get(id)!}/></span>)}</>:[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
         {local ? <ProjectTabs create={drawing?()=>invoke('system.new'):undefined}/>:<div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
           <strong>{info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>}
+        {local && (info.doc.kind==='drawing'||info.doc.kind==='fragment') && <PartEditorSelect kind={info.doc.kind}/>}
         <span className="kd-message" role="status">{info.notice}</span>
       </div>
     </header>

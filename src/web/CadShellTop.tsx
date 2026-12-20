@@ -1,4 +1,5 @@
 import React from 'react';
+import { PartSheetAction } from './launcher/usePartSheet';
 import type { CadDocumentKind } from '../contracts/document';
 import type { CadUiAction } from './CadUiAction';
 import type { Workspace } from './CadWorkspaceTypes';
@@ -20,5 +21,8 @@ export interface CadShellTopProps {
 
 /** One product shell on every viewport; its layout adapts without swapping CAD UI implementations. */
 export function CadShellTop(props: CadShellTopProps) {
-  return useEditorMode() === 'fusion' ? <FusionTop {...props} /> : <KompasTop {...props} />;
+  const mode = useEditorMode();
+  return <PartSheetAction.Provider value={props.getAction('part.createDrawing')}>
+    {mode === 'fusion' ? <FusionTop {...props} /> : <KompasTop {...props} />}
+  </PartSheetAction.Provider>;
 }

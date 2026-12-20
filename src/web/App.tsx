@@ -7,6 +7,7 @@ import { useDevFixture } from './useDevFixture';
 import { useCadProjectPersistence, type CadProjectPersistenceOverrides } from './useCadProjectPersistence';
 import { useCadPersistenceCommands } from './useCadPersistenceCommands';
 import { useDocumentReplacementGuard } from './useDocumentReplacementGuard';
+import { usePartSheet } from './launcher/usePartSheet';
 import { usePartCadUiActionCatalog } from './usePartCadUiActionCatalog';
 import { MobileToolsPanel } from './MobileToolsPanel';
 import { DocumentTree } from './DocumentTree';
@@ -28,7 +29,7 @@ import { partPanelProps } from './partPanelProps';
 import { Asa3DEditor } from './vassalite/Asa3DEditor';
 export function App(props: CadProjectPersistenceOverrides) {
   const mode = useEditorMode();
-  const { route, initialDocument, runtime, app, revisionToken } = useCadApplicationSession();
+  const { route, initialDocument, app, revisionToken, document, state, renderModel, runtimeState } = useCadApplicationSession();
   const devFixture=route.kind==='dev-part'?route.fixture:null;
   const persistence = useCadProjectPersistence(app, initialDocument, route, props);
   const shortcutRegistry = useMemo(() => new ShortcutRegistry(), []);
@@ -36,10 +37,6 @@ export function App(props: CadProjectPersistenceOverrides) {
   const [notice, setNotice] = useState(devFixture ? `Fixture ${devFixture}: загрузка…` : 'Готово');
   const { viewName, viewCommand, requestView, requestViewportCommand } = useViewportViewCommands();
   const [search,setSearch]=useState('');
-  const document = app.getDocument();
-  const state = app.getState();
-  const renderModel = runtime.getRenderModel(document);
-  const runtimeState = runtime.getLoadState();
   const workspace = usePartSketchWorkspace({ app,document,renderModelAvailable: !!renderModel,setPanel: setActivePanel,setNotice });
 const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedSketchEntityId,applyHorizontalConstraint,applyVerticalConstraint,applyFixedConstraint,selectionMode,selectedPick,selectedBodyId,selectedPlane,selectBasePlane,rectangleWidth,rectangleHeight,circleDiameter,part,sketch,rectangleReady,circleReady,selectedPointText,selectedBody,clearTransientSelection,clearSelectedPick,resetForDocument,handleViewportPick,handleBodySelect,handleSketchEntitySelect,deleteSelectedSketchEntity,translateSketchEntity,enterSketch,lineDraft,lineCommitting,handleSketchLinePointMove,handleSketchLinePoint,rectangleDraft,rectangleCommitting,handleSketchRectanglePointMove,handleSketchRectanglePoint,circleDraft,circleCommitting,handleSketchCirclePointMove,handleSketchCirclePoint,arcDraft,arcCommitting,handleSketchArcPointMove,handleSketchArcPoint,beginDimensionEdit,cancelCommand,commitActiveCommand}=workspace;
   const fixtureStatus = useDevFixture(app, devFixture, workspace, setActivePanel, setNotice);
@@ -47,7 +44,7 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
   const resetAfterOpen = useCallback((kind: CadDocumentKind) => { setActivePanel('tree'); resetForDocument(kind); }, [resetForDocument]);
   const io = useCadPersistenceCommands({ persistence, remoteHost: !!props.projectHost, setNotice, onOpened: resetAfterOpen });
   const startup = useEditorStartup(props.autoOpen, io.open);
-  const r = useDocumentReplacementGuard({ state, document, ...io, onCreate: createDocument });
+  const r = useDocumentReplacementGuard({ startup, state, document, ...io, onCreate: createDocument });
   const history = (op: 'undo'|'redo', done: string) => async () => {
     clearTransientSelection();
     const result = await app[op]();
@@ -55,6 +52,7 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
   };
   const undo = history('undo','Отменено'), redo = history('redo','Повторено');
   async function rebuild() { clearTransientSelection(); setNotice('Перестроение…'); const result = await app.execute({ id: 'document.rebuild', payload: {} }); setNotice(result.ok ? 'Перестроено' : result.error?.message ?? 'Ошибка перестроения'); }
+  const sheet = usePartSheet(document.units, state.recompute.status==='clean' ? renderModel : null);
   const uiActions = usePartCadUiActionCatalog({
     workspace, canUndo: state.canUndo, canRedo: state.canRedo,
     newDocument:r.newDocument, open:r.openDocument, save:r.saveDocument, undo, redo, rebuild,
@@ -66,8 +64,9 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
     symmetricConstraint: workspace.beginSymmetryConstraint,
     pointOnCurveConstraint: workspace.beginPointOnCurveConstraint,
     requestView,
-  }); const searchableActions = uiActions.search(search);
-  function uiAction(id: string) { const action = uiActions.byId.get(id); if (!action) throw new Error(`Missing CadUiAction: ${id}`); return action; }
+  },sheet.binding);
+  const {uiAction} = uiActions;
+  const searchableActions = uiActions.search(search);
 async function dispatchShortcutAction(action: ShortcutActionId) { const sharedActionId = cadUiActionIdForShortcut(action); if (sharedActionId) { const sharedAction = uiActions.byId.get(sharedActionId); if (!sharedAction) throw new Error(`Missing CadUiAction for shortcut: ${sharedActionId}`); if (!sharedAction.enabled) { setNotice(sharedAction.disabledReason ?? 'Команда недоступна'); return; } await sharedAction.execute(); return; } switch (action) { case 'interaction.cancel': if (activeCommand && selectedPick) { clearSelectedPick(); setNotice('Выбор очищен; команда остаётся активной'); return; } if (activeCommand) { cancelCommand(); return; } clearTransientSelection(); setNotice('Выбор очищен'); return; case 'interaction.commit': await commitActiveCommand(); return; case 'interaction.delete': await deleteSelectedSketchEntity(); return; case 'view.zoomIn': requestViewportCommand('zoom-in'); return; case 'view.zoomOut': requestViewportCommand('zoom-out'); return; case 'view.panLeft': requestViewportCommand('pan-left'); return; case 'view.panRight': requestViewportCommand('pan-right'); return; case 'view.panUp': requestViewportCommand('pan-up'); return; case 'view.panDown': requestViewportCommand('pan-down'); return; } }
   const handleKeyDown = cadKeyboardHandler({ registry: shortcutRegistry, documentKind: document.kind, activeCommand,
     hasSelection: Boolean(selectedBodyId || selectedSketchEntityId || selectedPlane), dispatch: dispatchShortcutAction,
@@ -94,7 +93,7 @@ async function dispatchShortcutAction(action: ShortcutActionId) { const sharedAc
       <CadShellTop documentKind={document.kind} documentTitle={document.title} dirty={r.dirty} activeWorkspace={activeWorkspace} setActiveWorkspace={setActiveWorkspace} search={search} setSearch={setSearch} searchableActions={searchableActions} getAction={uiAction} showRoadmapCommands={devFixture !== null} rectangleReady={rectangleReady} rectangleWidth={rectangleWidth} rectangleHeight={rectangleHeight} circleReady={circleReady} circleDiameter={circleDiameter} viewName={viewName} />
       <CadShellMain activePanel={activePanel} setActivePanel={setActivePanel} requestView={requestView} viewName={viewName} selectionMode={selectionMode} selectedBodyName={selectedBody?.name} selectedSketchEntityId={selectedSketchEntityId} activeCommand={activeCommand} commitActiveCommand={commitActiveCommand} cancelCommand={cancelCommand} treeContent={<DocumentTree document={document} selectedBodyId={selectedBodyId} selectedPlane={selectedPlane} onSelectPlane={selectBasePlane} activeSketchId={activeSketchId} onSelectBody={handleBodySelect} onEditSketch={enterSketch} onEditDimension={beginDimensionEdit} />} parametersContent={ <ParameterPanel {...partPanelProps(workspace)} /> } toolsContent={<MobileToolsPanel documentKind={document.kind} workspace={activeWorkspace} getAction={uiAction} />} modelContent={<CoincidentPartStage document={document} activeSketch={sketch} activeWorkspace={activeWorkspace} activeCommand={activeCommand} revisionToken={revisionToken} renderModel={renderModel} runtimeStatus={runtimeState.status} fixtureError={fixtureError} selectionMode={selectionMode} onPick={handleViewportPick} selectedPlane={selectedPlane} onPlaneSelect={selectBasePlane} viewCommand={viewCommand} selectedBodyId={selectedBodyId} onBodySelect={handleBodySelect} selectedSketchEntityId={selectedSketchEntityId} onSketchEntitySelect={handleSketchEntitySelect} onSketchEntityTranslate={translateSketchEntity} onSketchDragRejected={setNotice} lineDraft={lineDraft} lineCommitting={lineCommitting} onSketchLinePointMove={handleSketchLinePointMove} onSketchLinePoint={handleSketchLinePoint} rectangleDraft={rectangleDraft} rectangleCommitting={rectangleCommitting} onSketchRectanglePointMove={handleSketchRectanglePointMove} onSketchRectanglePoint={handleSketchRectanglePoint} circleDraft={circleDraft} circleCommitting={circleCommitting} onSketchCirclePointMove={handleSketchCirclePointMove} onSketchCirclePoint={handleSketchCirclePoint} arcDraft={arcDraft} arcCommitting={arcCommitting} onSketchArcPointMove={handleSketchArcPointMove} onSketchArcPoint={handleSketchArcPoint} commit={workspace.applyCoincidentConstraint} parallelCommit={workspace.applyParallelConstraint} perpendicularCommit={workspace.applyPerpendicularConstraint} tangentCommit={workspace.applyTangentConstraint} concentricCommit={workspace.applyConcentricConstraint} equalCommit={workspace.applyEqualConstraint} symmetryCommit={workspace.applySymmetryConstraint} pointOnCurveCommit={workspace.applyPointOnCurveConstraint} angularPair={workspace.selectAngularDimensionLines}/>} /> <CadShellBottom recomputeStatus={state.recompute.status} notice={notice} devFixture={devFixture} selectedPickKind={selectedPick?.kind} selectedPointText={selectedPointText} selectedBodyName={selectedBody?.name} selectedSketchEntityId={selectedSketchEntityId} documentKind={document.kind} runtimeStatus={runtimeState.status} activePanel={activePanel} setActivePanel={setActivePanel} />
       <EditorNavigation dirty={r.dirty} save={r.saveDocument} />
-      {r.dialogs}{io.dialog}
+      {r.dialogs}{io.dialog}{sheet.dialog}
     </div>
   );
 }

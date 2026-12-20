@@ -1,7 +1,8 @@
+import { useTabMemory } from './TabMemory';
 import { reviseLinkedPart, type LinkedPart } from '../../browser/LinkedDrawingHost';
 import type { SolidRecipe } from '../../application/DrawingSolidRecipe';
 import { useEffect, useRef, useState } from 'react';
-import { localCadEditorPath, type CadEditorMode } from '../../browser/editorModes';
+import { CAD_MODES, localCadEditorPath, type CadEditorMode } from '../../browser/editorModes';
 import type { CadClientRoute } from '../../browser/routes';
 import type { CadDocumentKind, CadPartDocument } from '../../contracts/document';
 import type { DraftDocument } from '../../contracts/drafting';
@@ -17,20 +18,29 @@ function restore(catalog:LocalCadProjects):Tab[] {
     const ids:unknown=JSON.parse(sessionStorage.getItem(sessionKey)??'[]');
     if(!Array.isArray(ids)||!ids.length)return [];
     const projects=new Map(catalog.list(()=>undefined).map(p=>[p.id,p]));
-    return [...new Set(ids)].flatMap(id=>{
-      const p=projects.get(id);
-      return p?[{id:p.id,title:p.title,mode:p.mode,kind:p.kind,dirty:false}]:[];
-    });
+    const restored=new Map<string,Tab>();
+    for(const item of ids){
+      // Older sessions stored just the project ID.
+      const p=projects.get(typeof item==='string'?item:item?.id);
+      if(!p||restored.has(p.id))continue;
+      const preferred=CAD_MODES.find(m=>m.id===item?.mode&&m.available&&m.launch.kind==='local')?.id;
+      const mode=preferred&&(p.kind==='part'||((p.kind==='drawing'||p.kind==='fragment')&&preferred!=='vassalite'))
+        ?preferred:p.mode;
+      restored.set(p.id,{id:p.id,title:p.title,mode,kind:p.kind,dirty:false});
+    }
+    return [...restored.values()];
   } catch {return [];}
 }
-/** Only IDs survive reload. Document content stays with the project host. */
+/** Only IDs and presentation choices survive reload. Document content stays with the project host. */
 export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryNavigation,'go'>, catalog:LocalCadProjects) {
   const [tabs,put]=useState<Tab[]>(()=>route.kind==='local-editor'?restore(catalog):[]);
+  const layout=JSON.stringify(tabs.map(({id,mode})=>({id,mode})));
   useEffect(()=>{
-    try {sessionStorage.setItem(sessionKey,JSON.stringify(tabs.map(t=>t.id)));}
+    try {sessionStorage.setItem(sessionKey,layout);}
     catch { /* Storage may be unavailable in private browsing. */ }
-  },[tabs]);
+  },[layout]);
   const pending=useRef<{apply():Promise<boolean>}|null>(null);
+  const {memory,camera}=useTabMemory(route.kind==='local-editor'?route.projectId:null,tabs);
   if(route.kind!=='local-editor')return null;
   const active=route.projectId;
   const current=tabs.find(t=>t.id===active);
@@ -38,12 +48,23 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
   const switchTab=(current?.kind==='drawing'||current?.kind==='fragment');
   function show(tab:Tab) {
     put(list=>{
+      const old=list.find(t=>t.id===tab.id);
+      if(old&&old.kind===tab.kind&&old.mode===tab.mode&&old.dirty===tab.dirty&&old.title===tab.title)return list;
       const next=list.map(t=>t.id===tab.id?tab:t.dirty?{...t,dirty:false}:t);
       if(!next.some(t=>t.id===tab.id))next.push(tab);
       return next;
     });
   }
-  function focus(tab:Tab) {if(tab.id!==active) void navigation.go(localCadEditorPath(tab.mode,tab.id),undefined,switchTab);}
+  function destination(tab:Pick<Tab,'id'|'mode'>) {
+    const preferred=tabs.find(t=>t.id===tab.id)?.mode??tab.mode;
+    return localCadEditorPath(preferred,tab.id);
+  }
+  function linkedEdit() {
+    return current?.dirty && current.kind==='part' && !!catalog.link(active);
+  }
+  function focus(tab:Tab) {
+    if(tab.id!==active) void navigation.go(destination(tab),undefined,switchTab||current?.kind==='part'&&!linkedEdit());
+  }
   function close(id:string) {
     const remove=()=>{put(list=>list.filter(t=>t.id!==id));return true;};
     if(id!==active){remove();return;}
@@ -60,7 +81,7 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
   }
   async function revise(target:LinkedPart,doc:DraftDocument,recipe:SolidRecipe,preview:CadPartDocument){
     await reviseLinkedPart(catalog,target,active,doc,recipe,preview);
-    await navigation.go(localCadEditorPath(target.mode,target.id),undefined,switchTab);
+    await navigation.go(destination(target),undefined,switchTab);
   }
   async function matching(preview:CadPartDocument){
     const choices:LocalCadProject[]=[];
@@ -73,7 +94,7 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
   }
   function attach(preview:CadPartDocument,target:LocalCadProject,doc:DraftDocument,recipe:SolidRecipe){
     let failure:unknown;
-    return navigation.go(localCadEditorPath(target.mode,target.id),()=>{
+    return navigation.go(destination(target),()=>{
       try{catalog.links.attach(target.id,target.revision,preview,{id:active,doc,recipe});return true;}
       catch(e){failure=e;return false;}
     },switchTab).then(()=>{if(failure)throw failure;});
@@ -85,7 +106,7 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
       let failure:unknown;
       return navigation.go(localCadEditorPath(mode,id),()=>{
         try{return store();} catch(err){failure=err;return false;}
-      },switchTab).then(()=>{if(failure)throw failure;});
+      },true).then(()=>{if(failure)throw failure;});
     }
     store();
     put(list=>[...list,{id,mode,dirty:false,title,kind:doc.kind}]);
@@ -96,6 +117,6 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
     if(saved.document.kind!=='part'||saved.revision!==revision)throw Error('Деталь изменилась. Откройте список заново.');
     return saved.document;
   }
-  return {active,tabs,switchTab,pending,focus,close,copy,part,attach,matching,associated,revise,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
+  return {active,mode,memory,camera,linkedEdit,tabs,switchTab,pending,focus,close,copy,part,attach,matching,associated,revise,update:(title:string,kind:CadDocumentKind,dirty:boolean)=>
     show({id:active,mode:route.mode,dirty,title,kind})};
 }

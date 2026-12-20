@@ -49,7 +49,7 @@ export class OrbitControls extends BaseOrbitControls {
    this.mouseButtons.MIDDLE=MOUSE.PAN;
    this.release=navigation.attach({read:()=>this.readPose(),readCamera:()=>captureSnapshot(this.object as Camera,this.domElement,window.devicePixelRatio),orient:(v,u)=>this.orient(v,u),pose:p=>this.applyPose(p),fit:(v,u,b)=>this.fit(v,u,b),
     orbit:(x,y)=>this.orbitCube(x,y),roll:a=>this.rollCube(a),zoom:f=>this.zoomCamera(f),
-    projection:p=>{this.requested=p;this.applyProjection();this.update();this.dispatchEvent({type:'change'});},mode:m=>this.setMode(m)});
+    projection:p=>{this.requested=p;this.applyProjection();this.update();this.dispatchEvent({type:'change'});},mode:m=>this.setMode(m)},this.object.userData.restoredPose===true);
    this.dispatchEvent({type:'change'});
   });
  }

@@ -40,5 +40,7 @@ export function useCadApplicationSession(){
    offShell=registerFusionShellApplication(app),offSketchFillet=registerFusionSketchFilletApplication(app);
   return()=>{offSketchFillet();offShell();offParameters();offTrimExtend();offMeasure();offBox();offRevolve();offOffset();unsubscribe();app.dispose();};
  },[app,runtime]);
- return {route,initialDocument,runtime,app,revisionToken};
+ const document=app.getDocument();
+ return {route,initialDocument,app,revisionToken,document,state:app.getState(),
+   renderModel:runtime.getRenderModel(document),runtimeState:runtime.getLoadState()};
 }
