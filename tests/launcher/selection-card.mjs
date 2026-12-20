@@ -91,6 +91,27 @@ export async function checkCard({page,phone,canvas,ready,click,btn,field}){
   assert.deepEqual([base.color,base.shape.cut,base.shape.width,base.shape.length,base.shape.height,base.shape.x],
     ['#009fd7',false,24,26,height,-40]);
   assert.deepEqual([tube.width,tube.wall,tube.height],[34,3,18]);
+  // Applying the first body's own colour must still update other members.
+  assert.notEqual(items[0].color,items[1].color);
+  async function selectAll(){
+    await page.keyboard.press('Control+a');
+    await page.locator('[data-selected="2"]').waitFor();
+    await ready();
+  }
+  async function recolor(){
+    await press('Цвет и материал');
+    assert.equal(await panel.locator('.a3-paints [aria-pressed=true]').count(),0);
+    await press('Цвет '+items[0].color);
+  }
+  await selectAll();
+  await recolor();
+  assert.ok((await read()).every(c=>c.color===items[0].color));
+  await press('Отменить');
+  await selectAll();
+  await press('Сгруппировать');
+  await recolor();
+  const [group]=await read();
+  assert.ok(group.children.every(c=>c.color===items[0].color));
   await page.setViewportSize(before);
   console.log('PASS single header, quick controls, height slider and tube '+(phone?'touch':'desktop'));
 }

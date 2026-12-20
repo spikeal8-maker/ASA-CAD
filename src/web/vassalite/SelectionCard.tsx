@@ -1,5 +1,6 @@
 import {useState,useEffect,useRef} from 'react';
 import {EditText} from './TextControls';
+import type {Item} from '../../contracts/objects';
 import type {Draft} from './Inspector';
 import {colors} from './catalog';
 import {SelectionSizes} from './SelectionSizes';
@@ -9,6 +10,12 @@ import './selectionCard.css';
 
 type Props={wrap(p:Draft['value']):void;o:Objects;busy:boolean;edit():void;preview(d?:Draft):void};
 
+function commonColor(items:Item[]){
+  const first=items[0].color;
+  const matches=(item:Item):boolean=>item.color===first&&(!item.children||item.children.every(matches));
+  return items.every(matches)?first:undefined;
+}
+
 export function SelectionCard({o,edit,busy,preview,wrap}:Props){
   const [fold,toggle]=useState(false);
   const [swatches,color]=useState(false);
@@ -16,7 +23,7 @@ export function SelectionCard({o,edit,busy,preview,wrap}:Props){
   const title=item?.name??'Фигуры ('+o.chosen.length+')';
   const solid=o.chosen.every(c=>!c.shape?.cut);
   const cut=o.chosen.every(c=>c.shape?.cut);
-  const paint=o.chosen[0].color;
+  const paint=commonColor(o.chosen);
   const trigger=useRef<HTMLButtonElement>(null);
   const [name,rename]=useState<string>();
   const group=item?.children;
@@ -37,7 +44,7 @@ export function SelectionCard({o,edit,busy,preview,wrap}:Props){
       <button ref={trigger} data-mode="solid" aria-label="Цвет и материал" disabled={o.locked}
         aria-pressed={solid} aria-expanded={swatches} title={solid?'Тело · выбрать цвет':'Сделать телом'}
         onClick={()=>{if(!solid)o.kind(false);else color(!swatches);}}>
-        <i style={{backgroundColor:paint}}/>
+        <i style={paint?{backgroundColor:paint}:{background:'conic-gradient(#e91d2d 25%,#ffdd1a 25% 50%,#46b749 50% 75%,#009fd7 75%)'}}/>
       </button>
       {o.chosen.every(c=>!!c.shape)&&<button data-mode="cut" aria-label="Сделать отверстием" title="Отверстие"
         disabled={o.locked} aria-pressed={cut} onClick={()=>o.kind(true)}><i className="a3-stripe"/></button>}
@@ -55,7 +62,7 @@ export function SelectionCard({o,edit,busy,preview,wrap}:Props){
   </fieldset>;
 }
 
-function Paints({current,choose,close,trigger}:{current:string;choose(hex:string):void;close():void;trigger:HTMLElement|null}){
+function Paints({current,choose,close,trigger}:{current:string|undefined;choose(hex:string):void;close():void;trigger:HTMLElement|null}){
   const root=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     function outside(e:PointerEvent){
