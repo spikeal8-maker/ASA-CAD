@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkFloatingBrowser } from './fusion-browser.mjs';
 import { checkBodyGuides } from './body-guides.mjs';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 
@@ -60,6 +61,7 @@ async function run(phone) {
     const partId = id(), before = await stored(partId);
     assert.equal(await selector.inputValue(),'fusion');
     await checkBodyGuides(page,hit);
+    await checkFloatingBrowser(page,hit,phone,snap);
     await hit(page.locator('.live-navigation [aria-label="Приблизить"]'));
     if(!phone) {
       const box = await view.boundingBox();

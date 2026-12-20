@@ -29,11 +29,11 @@ import {DisplaySettingsMenu} from './DisplaySettingsMenu';
 import {setPlanePickActive,getFusionDisplay,subscribeFusionDisplay} from './fusionDisplay';
 import {setPlaneHoverEnabled} from '../viewport/planeHoverGate';
 import {LiveNavIcon} from './LiveNavIcon';
-import {useTree} from './useTree';
+import {FusionBrowser} from './FusionBrowser';
 import {useFusionDocumentEscape} from './useFusionDocumentEscape';
 import {useFusionCreateSketch} from './useFusionCreateSketch';
 export function CadShellMain(p:CadShellMainProps){
- const [treeOpen,setTreeOpen]=useTree(),[context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
+ const [context,setContext]=useState<{x:number;y:number;selectionContext:boolean}|null>(null);
  const rightDrag=useRightDragGate();
  const contextFrame=useRef<number|null>(null);
  const closeContext=useCallback(()=>{
@@ -61,7 +61,7 @@ export function CadShellMain(p:CadShellMainProps){
  const editingDimension=part?.dimensions.find(d=>d.id===editingDimensionId);
  const dimensionEditUnit=editingDimension?(editingDimension.type==='angular'?'°':'мм'):'';
  const editDimension=useCallback((id:CadDimensionId)=>{if(tree){setEditingDimensionId(id);tree.onEditDimension(id);}},[tree?.onEditDimension]);
- const treeContent=tree?React.cloneElement(p.treeContent as React.ReactElement<DocumentTreeProps>,{onEditDimension:editDimension}):p.treeContent;
+ const treeContent=tree?React.cloneElement(p.treeContent as React.ReactElement<DocumentTreeProps>,{onEditDimension:editDimension,grouped:true,revealOrigin:p.activeCommand==='part.sketch.create'}):p.treeContent;
  const createSketch=useFusionCreateSketch(p.activeCommand,params,treeContent,m,part,tree?.activeSketchId??null);
  const orphanedSketchTool=!!part&&!activeSketch&&/^(sketch|constraint)\./.test(p.activeCommand||'');
  useEffect(()=>{if(orphanedSketchTool){p.cancelCommand();requestSketchWorkspaceExit();}},[orphanedSketchTool,p.cancelCommand]);
@@ -132,12 +132,11 @@ export function CadShellMain(p:CadShellMainProps){
   if(e.key==='Enter'&&p.activeCommand){e.preventDefault();e.stopPropagation();void Promise.resolve(p.commitActiveCommand()).catch(error=>window.dispatchEvent(new CustomEvent('asa-live-error',{detail:String(error)})));}
  }
   useEffect(()=>{const active=p.activeCommand==='part.sketch.create';setPlanePickActive(active);setPlaneHoverEnabled(active);return()=>{setPlanePickActive(false);setPlaneHoverEnabled(false);};},[p.activeCommand]);
- useEffect(()=>{if(p.activeCommand==='part.sketch.create'&&typeof matchMedia==='function'&&matchMedia('(max-width:899px)').matches)setTreeOpen(false);},[p.activeCommand,setTreeOpen]);
   const display=useSyncExternalStore(subscribeFusionDisplay,getFusionDisplay,getFusionDisplay);
  return <main className="live-workarea" data-workspace={ws} data-active-command={p.activeCommand||''} data-grid-visible={display.gridVisible?'on':'off'} data-grid-mode={display.gridMode} data-plane-pick={display.planePickActive?'active':'off'}
   onKeyDown={sketchKeys} onKeyDownCapture={event=>{if(sketchMode&&p.activeCommand==='sketch.line')handleLiveLineKey(event);}}>
   <section className="live-scene" aria-label="Область моделирования" onPointerDown={rightDrag.onPointerDown} onPointerMove={rightDrag.onPointerMove} onPointerUp={e=>{if(e.button!==2)return;const pending=rightDrag.finishGesture();if(pending)showContext(pending);}} onContextMenu={openContext}>{createSketch.modelContent}</section>
-  <aside className={'live-tree '+(!treeOpen?'collapsed':'')}><header><button type="button" aria-label={treeOpen?'Свернуть обозреватель':'Развернуть обозреватель'} aria-expanded={treeOpen} onClick={()=>setTreeOpen(v=>!v)}><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8.5 3.5 4.5 8l4 4.5M12.5 3.5 8.5 8l4 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></button><span>ОБОЗРЕВАТЕЛЬ</span><button type="button" aria-label="Скрыть дерево" onClick={()=>setTreeOpen(false)}>−</button></header>{treeOpen&&<div className="live-tree-body">{createSketch.treeContent}</div>}</aside>
+  <FusionBrowser choosingPlane={p.activeCommand==='part.sketch.create'} editingSketch={sketchMode}>{createSketch.treeContent}</FusionBrowser>
   {sketchMode?<SketchPlaneCube view={sketchView}/>:<ViewCube/>}
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={ac} cancelActive={p.cancelCommand} clearCutError={params?.extrude.clearCutError}/>}
   <FusionMeasurePanel document={part} activeSketch={sk} selectedSketchEntityId={p.selectedSketchEntityId??null} workspace={modelProps?.activeWorkspace||'solid'}/>

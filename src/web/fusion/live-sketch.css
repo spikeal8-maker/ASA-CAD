@@ -32,7 +32,7 @@
 .asa-editor-root[data-mode="fusion"] .live-sketch-plane-face:focus-visible{outline:0}
 .asa-editor-root[data-mode="fusion"] .live-sketch-cube .cube-roll button:disabled{opacity:.4}
 @media(max-height:800px){.asa-editor-root[data-mode="fusion"] .live-sketch-palette{top:146px;max-height:calc(100% - 196px)}.asa-editor-root[data-mode="fusion"] .sketch-palette-toggle{min-height:25px}.asa-editor-root[data-mode="fusion"] .sketch-palette-options{padding-top:4px;padding-bottom:4px}}
-@media(max-width:1100px){.asa-editor-root[data-mode="fusion"] .live-sketch-palette{width:240px}.asa-editor-root[data-mode="fusion"] .live-tree{max-width:24vw}}
+@media(max-width:1100px){.asa-editor-root[data-mode="fusion"] .live-sketch-palette{width:240px}}
 
 /* Native Sketch panel order; finish stays visible while the tools can scroll. */
 .asa-editor-root[data-mode="fusion"] .live-sketch-ribbon{display:flex;width:100%;min-width:0;position:relative;align-items:stretch}
