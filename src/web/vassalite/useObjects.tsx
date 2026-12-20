@@ -126,8 +126,8 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     copyTo(){if(chosen.length){copyTo(structuredClone(chosen));setNotice('Скопировано фигур · '+chosen.length);}},
     paste(){if(clip.length)change(clip.map(item=>({...transform(item,{x:10},0,undefined,true),locked:false,hidden:false})),
       'Вставлено',items,clip);},
-    setText(shape:Block['shape']){
-      if(allowed&&one?.shape&&one.shape.kind==='text')change([{...one,shape}],'Надпись изменена');
+    setShape(shape:Block['shape']){
+      if(allowed&&one?.shape&&one.shape.kind===shape.kind)change([{...one,shape}],'Фигура изменена');
     },
     profile(i:number,value:number){
       if(allowed&&one?.shape)change([resizeProfile(one,i,value)],'Изменён размер фигуры');

@@ -53,12 +53,3 @@
  .a3-objects .a3-row{margin-block:5px}
  .a3-appearance .a3-kind button{min-height:34px}
 }
-
-.a3-editor .a3-objects .a3-more svg{transform:rotate(90deg);width:16px}
-.a3-editor .a3-objects .a3-more[aria-expanded=true] svg{transform:rotate(-90deg)}
-.a3-editor .a3-objects .a3-more{margin-right:5px}
-.a3-editor .a3-objects[data-compact=true]{max-height:min(36dvh,286px);scrollbar-width:thin}
-@media(min-width:801px) and (min-height:521px){
-  .a3-editor .a3-inspector.a3-objects[data-compact=true]{max-height:202px;width:242px;margin:10px}
-  .a3-editor .a3-inspector.a3-objects[data-compact=true]:has(.a3-text){max-height:min(60dvh,390px)}
-}

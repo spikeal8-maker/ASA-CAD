@@ -38,7 +38,6 @@
   .a3-editor .a3-card .a3-tile span{white-space:nowrap;text-overflow:ellipsis;display:block;overflow:hidden}
   .a3-editor.a3-editor>header .a3-home svg{width:27px}
   .a3-editor .a3-feedback{top:auto;bottom:58px;right:4px;left:auto;font-size:11px}
-  .a3-editor.a3-editor .a3-objects[data-compact=true]{max-height:min(30dvh,245px)}
 }
 @media (max-height:520px) and (orientation:landscape){
   .a3-editor.a3-editor .a3-stage nav{gap:0;left:0}
@@ -46,7 +45,6 @@
   .a3-editor.a3-editor .a3-card .a3-tile span{font-size:10px;white-space:normal;overflow-wrap:normal}
   .a3-editor.a3-editor .a3-filter select{padding:3px 0;font-size:11px}
   .a3-editor.a3-editor .a3-feedback{top:auto;bottom:38px;left:auto;right:4px;max-width:55%}
-  .a3-editor.a3-editor .a3-inspector.a3-objects[data-compact=true]{max-height:100%}
 }
 
 .a3-editor.a3-editor .a3-stage .a3-feedback{left:7px;right:auto;top:auto;bottom:6px;max-width:calc(100% - 300px)}

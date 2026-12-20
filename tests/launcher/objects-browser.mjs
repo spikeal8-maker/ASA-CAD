@@ -1,11 +1,4 @@
-import {checkCompact} from './compact-controls.mjs';
-import {checkLettering} from './linked-lettering.mjs';
-import {checkBounds} from './plane-selection.mjs';
-import {checkRepeat} from './repeat-copy.mjs';
-import {checkOnField} from './on-field.mjs';
-import {checkFreePlane} from './free-plane.mjs';
-import {checkGrips} from './handle-gestures.mjs';
-import {checkDirect} from './direct-placement.mjs';
+import {checkSurface} from './objects-surface.mjs';
 import {measureWall,checkProjection,checkMat,checkLandscape} from './plane-gestures.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
@@ -38,7 +31,7 @@ try{
     await field('Число зубцов').fill('10');
     await click('Добавить');
     await ready();
-    await click('Свернуть объекты');
+    assert.ok(await field('Зубцы в свойствах').isVisible());
     await click('Сверху');
     await page.waitForFunction(()=>new DOMMatrix(document.querySelector('.a3-cube>div').style.transform).m32>.999);
     const area=await canvas.boundingBox();
@@ -58,7 +51,7 @@ try{
       await page.mouse.up();
     }
     await ready();
-    await click('Свойства выделения');
+    await click('Список объектов');
     const x=Number(await field('Позиция X').inputValue()),y=Number(await field('Позиция Y').inputValue());
     assert.ok(x>0&&y>0&&Math.abs(x-2*y)<2,'Pointer displacement '+x+','+y);
     await click('Отменить');
@@ -71,6 +64,7 @@ try{
     await field('Центр X').fill('9');
     await click('Добавить');
     await ready();
+    await click('Список объектов');
     await click('Выбрать · Стена');
     await click('Равнять');
     await click('Выровнять X · Центр');
@@ -163,14 +157,7 @@ try{
     await checkMat({page,click,field});
     if(phone)await checkLandscape({page,click});
     const surface={page,phone,canvas,ready,click,btn,field};
-    await checkDirect(surface);
-    await checkGrips(surface);
-    await checkFreePlane(surface);
-    await checkOnField(surface);
-    await checkRepeat(surface);
-    await checkBounds(surface);
-    await checkLettering(surface);
-    await checkCompact(surface);
+    await checkSurface(surface);
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));

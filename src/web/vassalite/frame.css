@@ -1,13 +1,13 @@
 .a3-frame,.a3-frame>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .a3-frame>svg{fill:none;stroke:#37475b;stroke-width:1.05;stroke-dasharray:4 3}
 .a3-editor .a3-frame button,.a3-editor .a3-frame button:enabled:hover{
-  color:#192334;position:absolute;transform:translate(-50%,-50%);touch-action:none;pointer-events:auto;
+  color:#597588;position:absolute;transform:translate(-50%,-50%);touch-action:none;pointer-events:auto;
   cursor:move;min-height:22px;height:22px;width:22px;background:transparent;border:0;padding:0;
   font:700 14px 'Segoe UI';filter:drop-shadow(0 0 1px white)
 }
 .a3-editor .a3-frame button[hidden]{display:none}
 .a3-frame :is(.corner,.side)::before{content:'';width:9px;height:9px;border:1.5px solid #172737;background:white;box-sizing:border-box}
-.a3-frame .side::before{background:#16202b;width:7px;height:7px}
+.a3-frame .side::before{background:#647d90;width:7px;height:7px}
 .a3-editor .a3-frame button:enabled:hover{color:#0094ea}
 .a3-frame :is(.corner,.side):hover::before{background:#00c1fc}
 .a3-frame button:active{z-index:1}
@@ -27,7 +27,7 @@
 @media(max-width:800px){.a3-editor .a3-frame button{min-width:26px;min-height:26px}}
 
 .a3-editor .a3-frame[data-dense] button.corner::before,
-.a3-editor .a3-frame[data-dense] button.side[data-handle="6"]::before{width:9px;height:9px;border-width:1.4px}
+.a3-editor .a3-frame[data-dense] button.side[data-handle="6"]::before{width:9px;height:9px;border-width:1px}
 .a3-editor .a3-frame[data-dense] button.side:not([data-handle="6"])::before{width:6px;height:6px}
 .a3-editor .a3-frame .turn{min-width:30px;min-height:30px;filter:drop-shadow(0 0 1px #fff)}
 .a3-editor .a3-frame:has(.a3-dial) .turn:not([data-lit=true]){opacity:.35}
