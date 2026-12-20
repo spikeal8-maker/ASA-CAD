@@ -1,3 +1,9 @@
+import { fusionMeasurePanel } from '../fusion/FusionMeasureState';
+import { KompasChamfer } from './KompasChamfer';
+import './kompas-solids.css';
+import { KompasSketchTools } from './KompasSketchTools';
+import { FusionRevolvePanel } from '../fusion/FusionRevolvePanel';
+import { useShellScene } from '../fusion/useFusionShellScene';
 import { dimensionLabel } from '../SketchDimensionPresentation';
 import React from 'react';
 import type { CadPlaneName } from '../../contracts/commands';
@@ -10,6 +16,9 @@ import { KompasDialogs } from './KompasDialogs';
 import { KIcon } from './KompasIcon';
 import { setPlaneHoverEnabled } from '../viewport/planeHoverGate';
 import { redrawReferences, setReferenceContext } from '../viewport/referenceVisibility';
+import { KompasHole } from './KompasHole';
+import { useKompasHole } from './useKompasHole';
+import { closeKompasHole } from './useHoleRollback';
 import { KompasMeasure } from './KompasMeasure';
 import { KompasLegend } from './KompasLegend';
 import { KompasQuickAccess } from './KompasQuickAccess';
@@ -50,10 +59,13 @@ export function KompasMain(props: CadShellMainProps) {
   // A loaded solid needs the whole phone stage. Respect subsequent manual panel toggles.
   const seen = React.useRef<string | undefined>(undefined);
   const loaded = stage?.document;
+  const part = loaded?.kind==='part' ? loaded : null;
+  const {modelContent, shellPanel} = useShellScene(part, props, sketchMode);
   React.useLayoutEffect(() => {
+    if (desktop) { seen.current = undefined; return; }
     if (!loaded || seen.current === loaded.documentId) return;
     seen.current = loaded.documentId;
-    if (!desktop && loaded.bodies.length && !props.activeCommand) props.setActivePanel('closed');
+    if (loaded.bodies.length && !props.activeCommand) props.setActivePanel('closed');
   }, [desktop, loaded, props.activeCommand, props.setActivePanel]);
   React.useLayoutEffect(() => {
     if (tree?.selectedBodyId || tree?.selectedPlane) clearPartSketchSelection(loaded);
@@ -64,7 +76,14 @@ export function KompasMain(props: CadShellMainProps) {
   const tab: KompasPanelTab | 'tools' = props.activePanel === 'tools' ? 'tools' : extraTab ?? (props.activePanel === 'parameters' ? 'params' : 'tree');
 
   React.useEffect(() => { setExtraTab(null); }, [props.activePanel]);
-  const picking = props.activeCommand === 'part.sketch.create';
+  const params = slotProps<ParameterPanelProps>(props.parametersContent, ParameterPanel);
+  const hole = useKompasHole(props, loaded, params, stage?.activeWorkspace, tree?.activeSketchId);
+  const wizard = hole && params && <KompasHole state={hole} panel={params} close={() => {
+    closeKompasHole();
+    props.setActivePanel(desktop ? 'tree' : 'closed');
+  }} />;
+  const chamfer = props.activeCommand==='part.chamfer' && params;
+  const picking = !hole && props.activeCommand === 'part.sketch.create';
   const solid = stage?.renderModel?.meshes.some(mesh => mesh.indices.length >= 3) ?? false;
   React.useLayoutEffect(() => {
     setPlaneHoverEnabled(picking);
@@ -74,15 +93,18 @@ export function KompasMain(props: CadShellMainProps) {
   React.useEffect(() => {
     if (desktop && props.activePanel === 'tools') props.setActivePanel('tree');
   }, [desktop, props.activePanel, props.setActivePanel]);
-  const measuring = props.activeCommand?.startsWith('part.measure');
+  const inspecting = React.useSyncExternalStore(fusionMeasurePanel.subscribe, fusionMeasurePanel.isOpen);
+  const measuring = inspecting || props.activeCommand?.startsWith('part.measure');
   // Apply before paint: a transient closed panel must not race a user click.
   // Explicit panel toggles remain available while the same command continues.
   React.useLayoutEffect(() => {
-    if (!props.activeCommand) return;
+    if (hole) { props.setActivePanel(desktop ? 'parameters' : 'closed'); return; }
     if (measuring) { if (!desktop) props.setActivePanel('closed'); return; }
+    if (!props.activeCommand) return;
+    if (!desktop && props.activeCommand==='part.chamfer') { props.setActivePanel('closed'); return; }
     if (desktop) props.setActivePanel('parameters');
     else if (/^sketch\.(line|rectangle|circle|arc)$/.test(props.activeCommand)) props.setActivePanel('closed');
-  }, [desktop, props.activeCommand, props.setActivePanel, measuring]);
+  }, [desktop, props.activeCommand, props.setActivePanel, measuring, hole?.stage]);
   React.useLayoutEffect(() => {
     kompasShell.set({ panelOpen: open, activeCommand: props.activeCommand ?? null, sketchMode });
   }, [open, props.activeCommand, sketchMode]);
@@ -105,7 +127,6 @@ export function KompasMain(props: CadShellMainProps) {
   }, [shell.panelRequest?.seq]);
 
   const view = (name: KompasViewName) => {
-    if (name === 'dim') { kompasShell.toast('Диметрии в ASA-CAD пока нет'); return; }
     props.requestView(VIEW_LABELS[name]);
   };
   const normal = () => {
@@ -149,7 +170,7 @@ export function KompasMain(props: CadShellMainProps) {
       </nav>
       <aside className="k-management-panel">
         {tab === 'tree' && (tree ? <KompasTree {...tree} /> : props.treeContent)}
-        {tab === 'params' && <KompasParameters panel={slotProps<ParameterPanelProps>(props.parametersContent, ParameterPanel)} legacy={props.parametersContent} />}
+        {tab === 'params' && (wizard || (chamfer && <KompasChamfer panel={chamfer} />) || <KompasParameters panel={params} legacy={props.parametersContent} />)}
         {tab === 'tools' && <div className="k-mobile-tools-panel">{props.toolsContent}</div>}
         {tab === 'vars' && (
           <>
@@ -182,14 +203,14 @@ export function KompasMain(props: CadShellMainProps) {
       </aside>
       <div className="k-splitter" />
       <section className="k-work-area" aria-label="Графическая область">
-        <div className="k-model-stage">{props.modelContent}</div>
+        <div className="k-model-stage">{modelContent}</div>
         <KompasQuickAccess
           sketch={sketchMode}
           lists={lists}
           view={view}
           fit={() => props.requestView('Показать всё')}
           normal={normal}
-          commandActive={Boolean(props.activeCommand) && !measuring}
+          commandActive={Boolean(props.activeCommand) && !measuring && !hole}
           commit={() => { void props.commitActiveCommand(); }}
           cancel={props.cancelCommand}
         />
@@ -198,6 +219,13 @@ export function KompasMain(props: CadShellMainProps) {
             onClick={() => kompasShell.run('sketch.finish', 'Выйти из эскиза')}><KIcon name="ts_sketch" size={34} /></button>
         )}
         <KompasLegend />
+        {sketchMode && loaded && stage?.activeSketch && <KompasSketchTools doc={loaded} sketch={stage.activeSketch}
+          selected={props.selectedSketchEntityId ?? null} command={props.activeCommand ?? null} />}
+        {!desktop && !open && chamfer && <KompasChamfer panel={chamfer} compact/>}
+        {shellPanel}
+        <FusionRevolvePanel document={part} activeSketch={part?.sketches.find(s=>s.id===tree?.activeSketchId)??null}
+          activeCommand={props.activeCommand} workspace={sketchMode?'sketch':'solid'}/>
+        {!desktop && tab !== 'params' && wizard}
         {loaded && <KompasMeasure doc={loaded} />}
       </section>
       {tree && <KompasDialogs document={tree.document} />}

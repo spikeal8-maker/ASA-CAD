@@ -90,6 +90,16 @@ export async function checkKompasPlanes(page, hit, phone, snap) {
     await item(label);
     if (label === 'Влево') assert.notEqual(await view.getAttribute('data-camera-target'),oldTarget);
   }
+  await drop('views');
+  await item('Диметрия');
+  await page.locator('[data-view-name=dimetric]').waitFor();
+  const pos = (await readCamera()).split(',').map(Number);
+  const target = (await view.getAttribute('data-camera-target')).split(',').map(Number);
+  const [x,y,z] = pos.map((n,i)=>n-target[i]);
+  assert.ok(x>0 && Math.abs(z/x-1)<.001 && Math.abs(y/x-Math.sqrt(7))<.001);
+  await snap('kompas-dimetric');
+  await hit(quick('iso'));
+  await page.locator('[data-view-name=isometric]').waitFor();
   await menu('Настройка');
   await item('Параметры...');
   await hit(page.getByRole('dialog',{name:'Параметры'}).getByRole('button',{name:'Отмена'}));

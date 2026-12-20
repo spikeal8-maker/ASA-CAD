@@ -85,11 +85,19 @@ async function menusAndKeyboard() {
   await page.keyboard.press('Escape');
   await level0.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-menu')), 'Моделирование');
-  // Arrow navigation between main menus.
+  // Skip the two disabled leaves, enter the first real submenu and return.
   await page.keyboard.press('ArrowDown');
   await level0.waitFor();
+  const unavailable = level0.locator('.k-mi').first();
+  assert.equal(await unavailable.getAttribute('aria-disabled'), 'true');
+  assert.match(await unavailable.getAttribute('data-dis'), /не реализована/);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Добавить элемент');
   await page.keyboard.press('ArrowRight');
-  await page.locator('.k-menu-item[data-menu="Оформление"][aria-expanded="true"]').waitFor();
+  await page.locator('.k-pop[data-level="1"] [data-command-id="part.extrude"]').waitFor();
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('.k-pop[data-level="1"]').waitFor({ state: 'detached' });
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('.k-menu-item[data-menu="Эскиз"][aria-expanded="true"]').waitFor();
   await page.keyboard.press('Escape');
 
   // A running command survives Escape pressed inside a menu (shell keys never reach CAD shortcuts).
@@ -125,11 +133,17 @@ async function ribbonAndTools() {
   await page.keyboard.press('Escape');
   await page.locator('.k-panel-drop').waitFor({ state: 'detached' });
   // ◢ variants of a command (right button).
-  await page.locator('.k-command-ribbon [data-command-id="part.hole.simple"]').click({ button: 'right' });
+  // A disabled main operation can still expose the variant menu via the secondary mouse button.
+  const hole = await page.locator('.k-command-ribbon [data-command-id="part.hole.simple"]').boundingBox();
+  await page.mouse.click(hole.x+hole.width/2, hole.y+hole.height/2, {button:'right'});
   await page.locator('.k-pop[data-level="0"]').getByText('Отверстие с зенковкой', { exact: true }).waitFor();
   await page.keyboard.press('Escape');
   // Commands ASA-CAD does not have explain their registry status instead of pretending to work.
-  await page.locator('.k-command-ribbon').getByRole('button', { name: 'Придать толщину' }).click();
+  const missing = page.locator('.k-command-ribbon').getByRole('button', { name: 'Придать толщину' });
+  assert.equal(await missing.getAttribute('aria-disabled'), 'true');
+  assert.match(await missing.getAttribute('aria-description'), /ASA-CAD/);
+  const bounds = await missing.boundingBox();
+  await page.mouse.click(bounds.x+bounds.width/2, bounds.y+bounds.height/2);
   assert.match(await toast(page), /в ASA-CAD|в реестре ASA-CAD нет/);
   // Unavailable implemented commands are marked and explain why.
   const cut = page.locator('.k-command-ribbon [data-command-id="part.cutExtrude"]');

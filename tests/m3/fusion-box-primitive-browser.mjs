@@ -124,3 +124,5 @@ try {
 await import('./fusion-ribbon-menus-browser.mjs');
 await import('./fusion-round-primitives-browser.mjs');
 await import('./fusion-stl-export-browser.mjs');
+await import('./fusion-body-tools-browser.mjs');
+await import('./fusion-align-browser.mjs');

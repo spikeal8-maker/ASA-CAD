@@ -43,11 +43,11 @@ export function meshSource(){
 }
 
 export type MeshSource=NonNullable<ReturnType<typeof meshSource>>;
-export function meshAction(sketch:boolean,open:(source:MeshSource)=>void){
+export function meshAction(sketch:boolean,open:(source:MeshSource)=>void,id=meshId){
   const source=sketch?null:meshSource();
   const [action]=createCadUiActions([
-    {id:meshId,labelRu:meshLabel,milestone:'U2',status:'implemented',workspace:'solid'},
-  ],{[meshId]:{
+    {id,labelRu:meshLabel,milestone:'U2',status:'implemented',workspace:'solid'},
+  ],{[id]:{
     enabled:!!source,
     disabledReason:sketch?'Завершите эскиз':source?undefined:'Создайте или покажите тело и дождитесь перестроения',
     execute:()=>{const current=meshSource();if(current)open(current);},

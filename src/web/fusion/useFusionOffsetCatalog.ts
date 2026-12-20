@@ -18,7 +18,7 @@ export function useFusionOffsetCatalog(workspace: PartSketchWorkspace, editorMod
   ) ?? null;
   const offsetEntitySupported = selectedSketchEntity?.type === 'line'
     || selectedSketchEntity?.type === 'circle' || selectedSketchEntity?.type === 'arc';
-  const offsetDisabledReason = editorMode !== 'fusion' ? 'Смещение доступно в оболочке Fusion'
+  const offsetDisabledReason = editorMode !== 'fusion' && editorMode !== 'kompas' ? 'Смещение доступно в КОМПАС и Fusion'
     : !workspace.sketch ? 'Сначала создайте эскиз'
     : workspace.activeCommand ? 'Завершите текущую операцию'
     : !workspace.selectedSketchEntityId ? 'Выберите отрезок, окружность или дугу эскиза'

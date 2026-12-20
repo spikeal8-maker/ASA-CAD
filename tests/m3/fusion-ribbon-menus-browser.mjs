@@ -88,7 +88,7 @@ try{
   await page.locator(select('SelectCommand')).click();
   await page.locator('.live-navigation [aria-label="Выбор объектов"][aria-pressed="true"]').waitFor();
   const search=page.locator('.live-search');
-  await search.fill(' БРУСОК ');
+  await search.fill(' брусок '.toUpperCase());
   await search.press('Enter');
   const box=page.locator('.live-parameters[data-command="part.box"]');
   await box.waitFor();
