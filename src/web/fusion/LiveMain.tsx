@@ -17,7 +17,7 @@ import {FusionSketchFilletPanel} from './FusionSketchFilletPanel';
 import {FusionParametersPanel} from './FusionParametersPanel';
 import {SketchPalette} from './SketchPalette';
 import {SketchPlaneCube} from './SketchPlaneCube';
-import {useSketchView,toggleSketchDisplay,requestSketchView,setSketchPanMode,registerSketchDimensionEditor,requestSketchWorkspaceExit} from './sketchView';
+import {useSketchView,toggleSketchDisplay,requestSketchView,setSketchPanMode,registerSketchSelect,requestSketchSelection,registerSketchDimensionEditor,requestSketchWorkspaceExit} from './sketchView';
 import {holeWizard} from './HoleWizard';
 import {navigation} from './navigation';
 import {action,run,repeat,lastAction,reason} from './liveActions';
@@ -71,6 +71,7 @@ export function CadShellMain(p:CadShellMainProps){
   p.cancelCommand();
   if(sketchMode&&p.activeCommand==='dimension.edit'&&tree?.activeSketchId)tree.onEditSketch(tree.activeSketchId);
  }
+ useEffect(()=>sketchMode&&p.activeCommand?registerSketchSelect(cancel):undefined,[sketchMode,p.activeCommand,p.cancelCommand]);
  const dimensionCreation=params?.dimensionCreation;
  const missingDimensionTarget=!!dimensionCreation?.mode&&[dimensionCreation.entityId,dimensionCreation.secondaryEntityId].some(id=>id&&!activeSketch?.entities.some(entity=>entity.id===id));
  const missingEditedDimension=p.activeCommand==='dimension.edit'&&!!editingDimensionId&&!editingDimension;
@@ -156,7 +157,7 @@ export function CadShellMain(p:CadShellMainProps){
    <button type="button" aria-label="Главный вид модели" title="Главный вид" onClick={()=>sketchMode?requestSketchView('reset'):navigation.home()}><LiveNavIcon id="home"/></button>
    <button type="button" aria-label="Панорамирование" title="Панорамирование · средняя кнопка" aria-pressed={sketchMode?sketchView.panMode:view.mode==='pan'} onClick={()=>sketchMode?setSketchPanMode(!sketchView.panMode):navigation.setMode(view.mode==='pan'?'select':'pan')}><LiveNavIcon id="hand"/></button>
    <button type="button" aria-label="Орбита" disabled={sketchMode} title={sketchMode?'Вращение при редактировании эскиза пока недоступно':'Орбита · Shift + средняя кнопка'} aria-pressed={!sketchMode&&view.mode==='orbit'} onClick={()=>navigation.setMode(view.mode==='orbit'?'select':'orbit')}><LiveNavIcon id="orbit"/></button>
-   <button type="button" aria-label="Выбор объектов" title="Выбор объектов" aria-pressed={sketchMode?!sketchView.panMode:view.mode==='select'} onClick={()=>sketchMode?setSketchPanMode(false):navigation.setMode('select')}><LiveNavIcon id="select"/></button><i/>
+   <button type="button" aria-label="Выбор объектов" title="Выбор объектов" aria-pressed={sketchMode?!sketchView.panMode&&!p.activeCommand:view.mode==='select'} onClick={()=>sketchMode?requestSketchSelection():navigation.setMode('select')}><LiveNavIcon id="select"/></button><i/>
    <button type="button" aria-label="Приблизить" title="Приблизить" onClick={()=>sketchMode?requestSketchView('zoom-in'):navigation.zoom(.8)}><LiveNavIcon id="zoomIn"/></button><button type="button" aria-label="Отдалить" title="Отдалить" onClick={()=>sketchMode?requestSketchView('zoom-out'):navigation.zoom(1.25)}><LiveNavIcon id="zoomOut"/></button>
    <button type="button" aria-label="Показать всё" title="Показать всё" onClick={fit}><LiveNavIcon id="fit"/></button><i/><DisplaySettingsMenu/>
   </div>

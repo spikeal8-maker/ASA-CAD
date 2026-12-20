@@ -23,6 +23,7 @@ export function partPanelProps(workspace: ReturnType<typeof usePartSketchWorkspa
     commitRectanglePreview: workspace.commitRectanglePreview,
     circleDiameter: workspace.circleDiameter,
     setCircleDiameter: workspace.setCircleDiameter,
+    solvedProfile: workspace.solvedProfile,
     extrude: workspace.extrude,
     filletRadius: workspace.filletRadius,
     setFilletRadius: workspace.setFilletRadius,

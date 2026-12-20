@@ -24,9 +24,11 @@ export async function checkKompasFaceSketch(browser,phone) {
     await clickWorld(page,[30,y,5],phone);
     const pick=(await L('.cad-app').getAttribute('data-selected-point')).split(',').map(Number);
     assert.ok(Math.abs(pick[0]-30)<.1,'expected +X end face: '+pick);
-    await qa('sketch');
-    await hit(L('[data-param-commit]:visible'));
+    if(phone!==hole)await hit(L('[data-surface-action="part.sketch.create"]'));
+    else await qa('sketch');
     await path.waitFor();
+    assert.equal(await L('.cad-app').getAttribute('data-sketch-count'),hole?'3':'2');
+    assert.equal(await L('.cad-app').getAttribute('data-stable-reference-count'),hole?'2':'1');
     await closePanel();
     const data=await path.evaluate(node=>{
       const {x,y,width,height}=node.getBBox();
@@ -78,6 +80,16 @@ export async function checkKompasFaceSketch(browser,phone) {
     await hit(L('.k-measure').getByRole('button',{name:'Закрыть измерения'}));
     await face(10,true);
     await shot('hole');
+    // The other order still starts with a chooser and enters on the first face tap.
+    await hit(L('.k-sketch-exit'));
+    await waitReady(page,2);
+    await qa('iso');
+    await qa('sketch');
+    await L('[data-testid=cad-viewport][data-selection-mode=face]').waitFor();
+    await closePanel();
+    await clickWorld(page,[30,10,5],phone);
+    await path.waitFor();
+    assert.equal(await L('.cad-app').getAttribute('data-sketch-count'),'4');
     assert.deepEqual(errors,[]);
     console.log('KOMPAS 40×10 end face, centre circle and open bore PASS',phone);
   } catch(error) {

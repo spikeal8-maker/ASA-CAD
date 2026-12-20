@@ -27,6 +27,7 @@ export interface ParameterPanelProps {
   commitRectanglePreview: () => void | Promise<boolean>;
   circleDiameter: number;
   setCircleDiameter: (value: number) => void;
+  solvedProfile?: Readonly<import('../contracts/document').CadSketch> | null;
   extrude: ExtrudeOperationController;
   filletRadius: number;
   setFilletRadius: (value: number) => void;

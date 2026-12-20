@@ -7,7 +7,9 @@ import type { DocumentTreeProps } from '../DocumentTree';
 import { dimensionLabel, dimensionUnit } from '../SketchDimensionPresentation';
 import { GuideEye } from './KompasGuides';
 import { KIcon } from './KompasIcon';
-import { kompasShell } from './kompasShellStore';
+import { TreeDetails, TreeTools, useTreeTools } from './KompasTreeTools';
+import { treeModel } from './kompasTreeData';
+import { useFeatureEditor } from '../useFeatureEditor';
 
 const PLANE_ICON_CLASS: Record<CadPlaneName, string> = { XY: 'k-ic-xy', XZ: 'k-ic-zx', YZ: 'k-ic-zy' };
 const FEATURE_ICON: Record<string, string> = { extrude: 'extrude', 'cut-extrude': 'cut', fillet: 'fillet', chamfer: 'chamfer3d', shell: 'shell', draft: 'draft', 'full-fillet': 'fullfillet', 'face-prism': 'moveface', revolve: 'rotate', 'cut-revolve': 'rotate' };
@@ -21,7 +23,6 @@ interface RowProps {
   onToggle?(): void;
   disclosure?: Record<string, string>;
   selected?: boolean;
-  eye?: boolean;
   guide?: CadPlaneName | 'origin';
   dot?: boolean;
   aux?: string;
@@ -41,17 +42,18 @@ function Row(props: RowProps) {
       aria-level={props.depth + 1}
       aria-selected={Boolean(props.selected)}
       aria-expanded={hasToggle ? props.expanded : undefined}
+      tabIndex={props.onClick ? 0 : undefined}
+      onKeyDown={e => {
+        if (e.target !== e.currentTarget || !props.onClick || !['Enter', ' '].includes(e.key)) return;
+        e.preventDefault();
+        props.onClick();
+      }}
       onClick={props.onClick}
       onDoubleClick={props.onDoubleClick}
       {...props.data}
     >
       <span className="k-c-eye">
-        {props.guide ? <GuideEye name={props.guide} label={props.label} /> : props.eye && (
-          <button type="button" className="k-eye-btn" aria-label="Видимость" data-tip="Видимость" data-dis="Управления видимостью в ASA-CAD пока нет"
-            onClick={(event) => { event.stopPropagation(); kompasShell.toast('Управления видимостью в ASA-CAD пока нет'); }}>
-            <KIcon name="eye" size={14} />
-          </button>
-        )}
+        {props.guide && <GuideEye name={props.guide} label={props.label} />}
       </span>
       <span className="k-c-aux">{props.aux ?? ''}</span>
       <span className="k-c-main" style={{ paddingLeft: 6 + props.depth * 14 }}>
@@ -63,7 +65,7 @@ function Row(props: RowProps) {
         ) : <span className="k-tri-sp" />}
         <KIcon name={props.icon} size={16} className={props.iconClass} />
         {props.dot && <span className="k-odot">●</span>}
-        <span className="k-lbl">{props.label}</span>
+        <span className="k-lbl" title={props.label}>{props.label}</span>
         {props.children}
       </span>
     </div>
@@ -79,70 +81,119 @@ function entityName(entities: readonly CadSketchEntity[], index: number): string
 /** Build tree of the KOMPAS shell over the real Part document and the shared selection. */
 export function KompasTree(props: DocumentTreeProps) {
   const { document } = props;
-  const [open, setOpen] = React.useState<Record<string, boolean>>({ root: true, origin: true });
-  const selectedSketch = useSelectedPartSketchId(document);
-  const [query, setQuery] = React.useState('');
-  const toggle = (key: string) => setOpen((value) => ({ ...value, [key]: !(value[key] ?? true) }));
-  const isOpen = (key: string) => open[key] ?? true;
-  const q = query.trim().toLowerCase();
-  const visible = (label: string) => !q || label.toLowerCase().includes(q);
-
   const part = document.kind === 'part' ? document : null;
+  const model = React.useMemo(() => treeModel(part), [part]);
+  const controls = useTreeTools();
+  const editor = useFeatureEditor();
+  const selectedSketch = useSelectedPartSketchId(document);
+  const shared = props.activeSketchId ?? selectedSketch ?? props.selectedPlane ?? props.selectedBodyId;
+  const [focus, setFocus] = React.useState<string | null>(null);
+  React.useEffect(() => setFocus(null), [shared, document.documentId]);
+  const selected = editor.editingId ?? focus ?? shared ?? 'root';
+  const [open, setOpen] = React.useState<Record<string, boolean>>({});
+  const normalize = (s: string) => s.toLowerCase().replaceAll(',', '.').replaceAll('ё', 'е');
+  const q = normalize(controls.query.trim());
+  const { filter, structured, numbered } = controls;
+  const parameters = filter === 'parameters';
+  const visible = (s: string) => !q || normalize(s).includes(q);
+  const show = (kind: string) => filter === 'all' || filter === kind;
+  const scope = q || filter !== 'all' ? 'results:' : '';
+  const isOpen = (key: string) => open[scope + key] ?? true;
+  const toggle = (key: string) => setOpen(old => ({ ...old, [scope + key]: !isOpen(key) }));
+  const expand = (value: boolean) => {
+    const keys = ['root', 'origin', 'features', 'sketches', 'bodies', ...(part?.sketches.map(s => 'sketch:' + s.id) ?? [])];
+    setOpen(old => ({ ...old, ...Object.fromEntries(keys.map(key => [scope + key, value || key === 'root'])) }));
+  };
+  const number = (id: string) => numbered ? String(model.numbers.get(id) ?? 0) : undefined;
   const rows: React.ReactNode[] = [];
   const title = part ? `${document.title} (Тел-${part.bodies.length})` : document.title;
   rows.push(
-    <Row key="root" depth={0} icon="part" label={title} expanded={isOpen('root')} onToggle={() => toggle('root')} disclosure={{ 'data-tree-disclosure': 'part-root' }} data={{ 'data-tree-branch': 'part-root' }} />,
+    <Row key="root" depth={0} icon="part" label={title} onClick={() => setFocus('root')}
+      expanded={isOpen('root')} onToggle={() => toggle('root')} disclosure={{ 'data-tree-disclosure': 'part-root' }}
+      data={{ 'data-tree-branch': 'part-root' }} />,
   );
   if (part && isOpen('root')) {
-    rows.push(<Row key="origin" depth={1} icon="origin" label="Начало координат" expanded={isOpen('origin')} onToggle={() => toggle('origin')} guide="origin" dot disclosure={{ 'data-tree-disclosure': 'origin' }} data={{ 'data-tree-branch': 'origin' }} />);
-    if (isOpen('origin')) {
-      for (const plane of part.origin.planes) {
-        const label = `Плоскость ${plane}`;
-        if (!visible(label)) continue;
-        rows.push(
-          <Row key={plane} depth={2} icon="planeTree" iconClass={PLANE_ICON_CLASS[plane]} label={label} guide={plane} selected={plane === props.selectedPlane}
-            onClick={() => props.onSelectPlane?.(plane)}
-            data={{ 'data-plane-id': plane, 'data-tree-node': `plane-${plane.toLowerCase()}` }} />,
-        );
-      }
+    const planes = part.origin.planes.filter(p => visible('Плоскость ' + p) || visible('Начало координат'));
+    if (show('origin') && planes.length) {
+      rows.push(<Row key="origin" depth={1} icon="origin" label="Начало координат" aux={number('origin')}
+        expanded={isOpen('origin')} onToggle={() => toggle('origin')} guide="origin" dot
+        disclosure={{ 'data-tree-disclosure': 'origin' }} data={{ 'data-tree-branch': 'origin' }} />);
+      if (isOpen('origin')) for (const plane of planes) rows.push(
+        <Row key={plane} depth={2} icon="planeTree" iconClass={PLANE_ICON_CLASS[plane]} label={'Плоскость ' + plane}
+          guide={plane} selected={plane === selected} onClick={() => { setFocus(null); props.onSelectPlane?.(plane); }}
+          data={{ 'data-plane-id': plane, 'data-tree-node': 'plane-' + plane.toLowerCase() }} />);
     }
-    for (const sketch of part.sketches) { const branch = sketchBranch(sketch); if (branch) rows.push(branch); }
-    for (const feature of part.features) {
-      if (visible(feature.name)) rows.push(<Row key={feature.id} depth={1} icon={FEATURE_ICON[feature.type] ?? 'extrude'} label={feature.name} eye data={{ 'data-feature-id': feature.id }} />);
+    const entries = new Map<string, React.ReactNode>();
+    const sketches: string[] = [], features: string[] = [], bodies: string[] = [];
+    if (show('sketches') || parameters) for (const sketch of part.sketches) {
+      const branch = sketchBranch(sketch);
+      if (branch) { entries.set(sketch.id, branch); sketches.push(sketch.id); }
     }
-    for (const body of part.bodies) {
+    if (show('features') || parameters) for (const feature of part.features) {
+      const editable = editor.canEdit(feature);
+      const values = model.nodes.get(feature.id)!.properties.map(([k, v]) => k + ': ' + v)
+        .filter(s => visible(s) || visible(feature.name));
+      if (!values.length && (parameters || !visible(feature.name))) continue;
+      features.push(feature.id);
+      const edit = () => editor.edit(feature);
+      entries.set(feature.id, <React.Fragment key={feature.id}>
+        <Row depth={structured ? 2 : 1} icon={FEATURE_ICON[feature.type] ?? 'extrude'} label={feature.name}
+          aux={number(feature.id)} selected={selected === feature.id} onClick={() => setFocus(feature.id)}
+          onDoubleClick={editable ? edit : undefined} data={{ 'data-feature-id': feature.id }}>
+          {editable && <button type="button" className="k-row-edit" data-feature-edit-id={feature.id}
+            aria-label={'Редактировать ' + feature.name} data-tip="Редактировать операцию"
+            onClick={e => { e.stopPropagation(); edit(); }}><KIcon name="pipette" size={14} /></button>}
+        </Row>
+        {(parameters || q) && values.map((label, i) =>
+          <Row key={i} depth={structured ? 3 : 2} icon="params" label={label} onClick={() => setFocus(feature.id)} />)}
+      </React.Fragment>);
+    }
+    if (show('bodies')) for (const body of part.bodies) {
       if (!visible(body.name)) continue;
-      rows.push(
-        <Row key={body.id} depth={1} icon="ts_solid" label={body.name} eye selected={body.id === props.selectedBodyId}
-          onClick={() => props.onSelectBody(body.id)} data={{ 'data-body-id': body.id }} />,
-      );
+      bodies.push(body.id);
+      entries.set(body.id, <Row key={body.id} depth={structured ? 2 : 1} icon="ts_solid" label={body.name}
+        selected={selected === body.id} onClick={() => { setFocus(null); props.onSelectBody(body.id); }}
+        data={{ 'data-body-id': body.id }} />);
     }
+    if (structured) {
+      const section = (key: string, name: string, ids: string[]) => {
+        if (!ids.length) return;
+        rows.push(<Row key={key} depth={1} icon="collection" label={name} expanded={isOpen(key)}
+          onToggle={() => toggle(key)} data={{ 'data-tree-section': key }} />);
+        if (isOpen(key)) rows.push(...ids.map(id => entries.get(id)));
+      };
+      section('sketches', 'Эскизы', sketches);
+      section('features', 'Операции', features);
+      section('bodies', 'Тела', bodies);
+    } else {
+      for (const id of [...model.history, ...bodies]) if (entries.has(id)) rows.push(entries.get(id));
+    }
+    if (rows.length === 1 && scope) rows.push(<div key="empty" role="status" className="k-muted-note">Нет подходящих объектов</div>);
   }
 
   function sketchBranch(sketch: CadSketch): React.ReactNode {
     if (!part) return null;
     const key = `sketch:${sketch.id}`;
-    const selected = sketch.id === props.activeSketchId || sketch.id === selectedSketch;
     const children: React.ReactNode[] = [];
-    sketch.entities.forEach((entity, index) => {
+    if (!parameters) sketch.entities.forEach((entity, index) => {
       const label = entityName(sketch.entities, index);
-      if (visible(label)) children.push(<Row key={entity.id} depth={2} icon={entity.type} label={label} data={{ 'data-tree-sketch-entity-id': entity.id, 'data-sketch-entity-type': entity.type }} />);
+      if (visible(label)) children.push(<Row key={entity.id} depth={structured ? 3 : 2} icon={entity.type} label={label} data={{ 'data-tree-sketch-entity-id': entity.id, 'data-sketch-entity-type': entity.type }} />);
     });
     for (const dimension of part.dimensions.filter((item) => sketch.dimensionIds.includes(item.id))) {
       const label = `${dimensionLabel(dimension.name, dimension.type)}: ${dimension.value} ${dimensionUnit(dimension.type)}`;
-      if (visible(label)) {
-        children.push(<Row key={dimension.id} depth={2} icon="dimlin" label={label} onClick={() => props.onEditDimension(dimension.id as CadDimensionId)} data={{ 'data-dimension-id': dimension.id }} />);
+      if (visible(label) || parameters && visible(sketch.name)) {
+        children.push(<Row key={dimension.id} depth={structured ? 3 : 2} icon="dimlin" label={label} onClick={() => props.onEditDimension(dimension.id as CadDimensionId)} data={{ 'data-dimension-id': dimension.id }} />);
       }
     }
-    if (!visible(sketch.name) && !children.length) return null;
+    if ((parameters || !visible(sketch.name)) && !children.length) return null;
     return (
       <div key={key} role="group" aria-label={sketch.name} data-sketch-branch-id={sketch.id}>
-        <Row depth={1} icon="ts_sketch" label={sketch.name} aux="∈" eye selected={selected}
+        <Row depth={structured ? 2 : 1} icon="ts_sketch" label={sketch.name} aux={number(sketch.id) ?? '∈'} selected={selected === sketch.id}
           expanded={isOpen(key)} onToggle={() => toggle(key)} disclosure={{ 'data-sketch-disclosure': sketch.id }}
-          onClick={() => { props.onSelectBody(null); selectPartSketch(document, sketch.id); }}
+          onClick={() => { setFocus(null); props.onSelectBody(null, undefined, sketch.name); selectPartSketch(document, sketch.id); }}
           onDoubleClick={() => props.onEditSketch(sketch.id)}
           data={{ 'data-tree-branch': key, 'data-sketch-id': sketch.id }}>
-          {sketch.id === selectedSketch && sketch.id !== props.activeSketchId && (
+          {sketch.id === selected && sketch.id !== props.activeSketchId && (
             <button type="button" className="k-row-edit" data-sketch-edit-id={sketch.id} aria-label={`Редактировать ${sketch.name}`} data-tip="Редактировать эскиз (двойной щелчок)"
               onClick={(event) => { event.stopPropagation(); props.onEditSketch(sketch.id); }}>
               <KIcon name="pipette" size={14} />
@@ -156,37 +207,12 @@ export function KompasTree(props: DocumentTreeProps) {
 
   return (
     <div className="k-tree-panel" data-selected-sketch-id={selectedSketch ?? ''}>
-      <div className="k-panel-head">
-        <span>Дерево</span>
-        <button type="button" aria-label="Настройки дерева" onClick={() => kompasShell.toast('Настроек дерева в ASA-CAD пока нет')}><KIcon name="gear" size={14} /></button>
-      </div>
-      <div className="k-tree-toolbar">
-        {['tree', 'params', 'layers', 'grid', 'collection'].map((icon, index) => (
-          <button key={icon} type="button" aria-label={`Режим дерева ${index + 1}`} onClick={() => kompasShell.toast('Других режимов дерева в ASA-CAD пока нет')}><KIcon name={icon} size={16} /></button>
-        ))}
-      </div>
-      <div className="k-tree-search">
-        <button type="button" aria-label="Фильтр" onClick={() => kompasShell.toast('Фильтра дерева в ASA-CAD пока нет')}><KIcon name="filter" size={16} /></button>
-        <label><KIcon name="search" size={13} /><input type="text" placeholder="Поиск (Ctrl+/)" aria-label="Поиск в дереве" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-      </div>
+      <TreeTools {...controls} expand={expand} />
       <div className="k-tree-rows" role="tree" aria-label="Дерево построения">
         {rows}
         <div className="k-tree-end" aria-hidden="true" />
       </div>
-      <KompasTreeLower />
-    </div>
-  );
-}
-
-function KompasTreeLower() {
-  const [tab, setTab] = React.useState(0);
-  return (
-    <div className="k-tree-lower">
-      <div className="k-lower-tabs" role="tablist">
-        {['tree', 'params', 'fx'].map((icon, index) => (
-          <button key={icon} type="button" role="tab" aria-selected={tab === index} aria-label={`Вкладка ${index + 1}`} onClick={() => setTab(index)}><KIcon name={icon} size={15} /></button>
-        ))}
-      </div>
+      <TreeDetails model={model} id={selected} />
     </div>
   );
 }

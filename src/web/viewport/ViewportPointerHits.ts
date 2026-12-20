@@ -48,6 +48,8 @@ export function pointerHits(
     const radius = event.pointerType === 'touch' ? 13 : 6;
     raycaster.params.Line.threshold = pixel * radius;
     const lines = raycaster.intersectObjects(records.map(r => r.edges), false);
+    const touchedFace = preselect && event.pointerType === 'touch' && surface?.kind === 'face' ? surface : undefined;
+    let edgePosition: Vector2 | undefined;
     let best = Infinity;
     for (const hit of lines) {
       const record = records.find(r => r.edges === hit.object)!;
@@ -64,6 +66,7 @@ export function pointerHits(
       const score = behind ? radius + px : px;
       if (score >= best) continue;
       best = score;
+      if (touchedFace) edgePosition = pointer.clone().set(projected.x, projected.y);
       // At an exact vertex several kernel edges have zero distance. Anchor
       // inside the winning segment, preserving the original click elsewhere.
       const point = hit.point.clone();
@@ -77,6 +80,19 @@ export function pointerHits(
       }
       surface = { kind: 'edge', meshId: source.meshId, sourceFeatureId: source.sourceFeatureId,
         bodyId: source.bodyId, segmentIndex: hit.index, distance: hit.distance, point: point.toArray() };
+    }
+    // A finger can cover both edges of a thin face. Keep the face in its
+    // central band when a short step away from the nearest edge crosses its
+    // opposite boundary. Exact edge taps and explicit edge tools take priority.
+    if (touchedFace && edgePosition && best > 2 && surface?.meshId === touchedFace.meshId) {
+      const across = pointer.clone().lerp(edgePosition, -1.75);
+      raycaster.setFromCamera(across, camera);
+      const probe = raycaster.intersectObjects(meshes, false)[0];
+      const index = probe?.faceIndex == null ? -1 : probe.faceIndex * 3;
+      const sameFace = probe && probe.object === front[0].object &&
+        records.find(r => r.mesh === probe.object)?.source.faceGroups.some(group =>
+          group.faceIndex === touchedFace.faceIndex && index >= group.start && index < group.start + group.count);
+      if (!sameFace) surface = touchedFace;
     }
     if (surface?.kind === 'edge') {
       if (mode === 'edge') targets.push(surface);

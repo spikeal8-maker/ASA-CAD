@@ -3,7 +3,7 @@ import { clearPartSketchSelection, resolveSelectedPartSketchId, selectPartSketch
 import { M, S, type KompasMenuEntry } from './kompasMenuTypes';
 
 /** Route named selections through the same callbacks as the tree and 3D view. */
-export function selectionMenu(tree: DocumentTreeProps | null, busy: boolean): KompasMenuEntry[] {
+export function selectionMenu(tree: DocumentTreeProps | null, busy: boolean, cancel?: () => void): KompasMenuEntry[] {
   if (!tree || tree.document.kind !== 'part') return [];
   const { document, onSelectBody, onSelectPlane } = tree;
   const model = busy || !!tree.activeSketchId;
@@ -12,6 +12,9 @@ export function selectionMenu(tree: DocumentTreeProps | null, busy: boolean): Ko
     onSelectBody(id);
   };
   return [
+    ...(cancel ? [M('Выбрать объект', {
+      ck: () => !busy, a: () => { if (busy) cancel(); },
+    })] : []),
     M('Снять выделение', { a: () => selectBody(null) }),
     M('Тело', {
       i: 'ts_solid', d: model || !document.bodies.length,

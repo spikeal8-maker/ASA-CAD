@@ -143,7 +143,7 @@ export function KompasMain(props: CadShellMainProps) {
   };
   kompasShell.hooks.normal = normal;
   kompasShell.hooks.requestView = props.requestView;
-  kompasShell.hooks.selection = () => selectionMenu(tree, !!props.activeCommand);
+  kompasShell.hooks.selection = () => selectionMenu(tree, !!props.activeCommand, sketchMode && !hole ? props.cancelCommand : undefined);
   kompasShell.hooks.editSketch = () => editSketchItem(tree, !!props.activeCommand);
 
   const lists = kompasMenus({

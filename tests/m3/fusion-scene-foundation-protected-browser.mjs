@@ -89,7 +89,8 @@ try {
     await page.locator(T).click();
     await page.locator(`${STG}[data-camera^="ready:"]`).waitFor({ timeout: 15000 });
     const box = await cbx();
-    await page.mouse.click(box.x + box.width / 2 + 46, box.y + box.height / 2 - 32);
+    // Pick the plane outside the closed profile. Its interior now selects the sketch.
+    await page.mouse.click(box.x + box.width / 2 - 46, box.y + box.height / 2 - 32);
     await page.locator(`${STG}[data-selected-base-plane="YZ"]`).waitFor();
     await shot('05-plane.png');
   });

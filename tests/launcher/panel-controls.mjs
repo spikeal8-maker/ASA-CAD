@@ -117,10 +117,8 @@ export async function checkPanelControls(browser,phone) {
     const rect=await canvas.boundingBox();
     const position={x:rect.width*.44,y:rect.height*.44};
     if(phone)await canvas.tap({position});else await canvas.click({position});
-    if(phone&&!await panel.isVisible())await mobile('Параметры');
-    await panel.getByText('Грань выбрана',{exact:true}).waitFor({timeout:4000});
-    await hit(panel.locator('.k-pp-ok'));
-    await page.locator('.cad-app[data-sketch-count="2"]').waitFor();
+    await page.locator('.cad-app[data-sketch-count="2"][data-stable-reference-count="1"]').waitFor();
+    await page.getByTestId('kompas-sketch-support').locator('path').waitFor();
     await command('sketch.circle');
     await hit(panel.locator('.k-pp-ok'));
     await page.getByText('Окружность Ø12 мм создана',{exact:true}).waitFor();

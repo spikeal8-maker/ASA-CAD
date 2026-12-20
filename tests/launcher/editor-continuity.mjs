@@ -1,3 +1,10 @@
+import { checkSolvedProfiles } from './solved-profiles.mjs';
+import { checkTreeModes } from './tree-modes.mjs';
+import { checkHistoryEdit } from './history-edit.mjs';
+import { checkSketchSelect } from './sketch-select.mjs';
+import { checkFinishedSketch } from './finished-sketch.mjs';
+import { checkExtrudePreview } from './extrude-preview.mjs';
+import { checkExtrusionProfiles } from './extrusion-profiles.mjs';
 import { checkKompasFaceSketch } from './kompas-face-sketch.mjs';
 import { checkSideCut } from './side-cut.mjs';
 import { checkFullRound } from './full-round.mjs';
@@ -181,6 +188,13 @@ try {
     await checkKompasHoles(browser, phone);
     await checkKompasSketch(browser, phone);
     await checkKompasFaceSketch(browser, phone);
+    await checkFinishedSketch(browser, phone);
+    await checkHistoryEdit(browser, phone);
+    await checkSolvedProfiles(browser, phone);
+    await checkTreeModes(browser, phone);
+    await checkSketchSelect(browser, phone);
+    await checkExtrudePreview(browser, phone);
+    await checkExtrusionProfiles(browser, phone);
     await checkKompasRevolve(browser, phone);
     await checkKompasSolids(browser, phone);
     await checkEdgeTools(browser, phone);

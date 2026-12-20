@@ -1,0 +1,19 @@
+.extrude-profile {
+  position:relative;display:flex;min-width:0;width:100%;align-items:center;
+  gap:7px;padding:0 7px;height:28px;line-height:1.3;box-sizing:border-box;
+  border:1px solid var(--k-field-border,#c1ccd2);
+  background:var(--k-field,#fff);color:var(--k-field-text,#2f3437);
+}
+.extrude-profile-name { min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500; }
+.extrude-profile .extrude-support { margin-left:auto;font-size:.9em;opacity:.8; }
+.extrude-profile>svg,.extrude-profile .extrude-support { flex:none; }
+/* The platform chooser uses the whole field, including the support label and arrow. */
+.asa-editor-root .extrude-profile>select {
+  position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0!important;
+  padding:0!important;opacity:0;cursor:pointer;box-sizing:border-box;
+}
+.extrude-profile:has(select):hover { border-color:var(--k-link,#398bb7); }
+.extrude-profile:focus-within { outline:2px solid var(--k-link,#398bb7);outline-offset:-1px; }
+@media(max-width:899px),(pointer:coarse) {
+  .extrude-profile { height:40px; font-size:14px; }
+}

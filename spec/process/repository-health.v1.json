@@ -122,18 +122,18 @@
   ],
   "frozenCeilings": {
     "src/web/App.tsx": 12523,
-    "src/web/CadViewport.tsx": 19728,
+    "src/web/CadViewport.tsx": 19553,
     "src/web/ParameterPanel.tsx": 8598,
     "src/web/usePartSketchWorkspace.ts": 5992,
-    "src/web/usePartSelectionController.ts": 3147,
-    "src/web/useSketchEditingController.ts": 7845,
+    "src/web/usePartSelectionController.ts": 3129,
+    "src/web/useSketchEditingController.ts": 7714,
     "src/web/useSketchDimensionController.ts": 3758,
-    "src/web/usePartFeatureController.ts": 6370,
+    "src/web/usePartFeatureController.ts": 4533,
     "src/web/PartSketchWorkspaceModel.ts": 1015,
     "src/web/PartSketchWorkspaceTypes.ts": 112,
     "src/web/PartModelStage.tsx": 2436,
     "src/web/SketchEditingStage.tsx": 5961,
-    "src/runtime/OpenCascadePartRuntime.ts": 9356,
+    "src/runtime/OpenCascadePartRuntime.ts": 9161,
     "tests/m3/M3BrowserHarness.mjs": 7873
   },
   "grandfatheredHardCeilings": {

@@ -1,7 +1,9 @@
 import type { ParameterPanelProps } from '../ParameterPanel';
+import { ExtrudeProfilePicker } from '../ExtrudeProfilePicker';
 import { KIcon } from './KompasIcon';
 import { KompasParameterFrame as Frame } from './KompasParameterFrame';
 import { NumberField } from './KompasSketchToolPanel';
+import { kompasShell } from './kompasShellStore';
 import './kompas-extrusion.css';
 
 export function KompasExtrusion({p}:{p:ParameterPanelProps}) {
@@ -9,36 +11,29 @@ export function KompasExtrusion({p}:{p:ParameterPanelProps}) {
   const cut = p.activeCommand === 'part.cutExtrude';
   const blind = cut && e.cutEnd === 'blind';
   const title = cut ? 'Вырезать выдавливанием' : 'Элемент выдавливания';
-  const error = cut ? e.cutValidationError : e.validationError;
+  const error = cut ? e.cutValidationError ?? kompasShell.commands.unavailable('part.cutExtrude') : e.validationError;
   const canCommit = !!e.profileId && !error;
   const commit = () => {
     if (!canCommit) return;
     if (cut) p.onCut();
     else void e.commit();
   };
+  const direction = cut ? blind ? 'Внутрь тела' : 'В обе стороны'
+    : e.symmetric ? 'В обе стороны' : e.reverse ? 'Обратное' : 'Прямое';
   const hint = !e.profileId ? 'Выберите эскиз с замкнутым контуром'
-    : cut ? blind ? 'Задайте глубину выреза в миллиметрах' : 'Контур будет вырезан насквозь'
-    : e.symmetric ? 'Общая длина делится поровну между сторонами эскиза' : 'Укажите расстояние и направление выдавливания';
+    : cut ? blind ? 'Глубина от поверхности тела' : 'Вырез по всей толщине тела'
+    : e.symmetric ? 'Половина высоты с каждой стороны' : 'На расстояние';
   return <Frame title={title} icon={cut?'cut':'extrude'} canCommit={canCommit} onCommit={commit} onCancel={p.onCancel}
     cancelLabel={cut?'Отмена':undefined} className={cut?'cut-extrude-parameter-panel k-extrusion':'k-extrusion'}
     data={cut?{'data-cut-profile-id':e.profileId??''}:{'data-extrude-profile-id':e.profileId??''}}
     error={!!error} message={error??hint}>
-    <div className="k-extrude-caption">Основные параметры</div>
+    <div className="k-extrude-head">{e.editingId?'Редактирование операции':'Основные параметры'}</div>
     <div className="k-pp-row">
-      <div className="k-pp-label">Сечение</div>
-      <span className="k-extrude-info"><KIcon name="ts_sketch" size={16}/>{e.profileName??'Не выбрано'}</span>
-    </div>
-    <div className="k-pp-row">
-      <div className="k-pp-label">Способ</div>
-      {cut ? <div role="group" aria-label="Способ выреза" className="k-cut-method">
-        <button type="button" aria-pressed={!blind} onClick={()=>e.setCutEnd('through-all')}>Сквозь всё</button>
-        <button type="button" aria-pressed={blind} onClick={()=>e.setCutEnd('blind')}>На глубину</button>
-      </div> : <span className="k-extrude-info"><KIcon name="m_dist" size={16}/>На расстояние</span>}
+      <div className="k-pp-label">Эскиз</div>
+      <ExtrudeProfilePicker e={e}/>
     </div>
     {(!cut || blind) && <div className="k-pp-row k-hl">
-      <div className="k-pp-label">{cut?'Глубина':'Расстояние'}, мм
-        {!cut && <small>{e.symmetric?'В обе стороны':e.reverse?'Обратное':'Прямое'}</small>}
-      </div>
+      <div className="k-pp-label">{cut?'Глубина':'Высота'}, мм{!cut && <small>Расстояние</small>}</div>
       <NumberField label={cut?'Глубина':'Расстояние'} value={cut?e.cutDistance:e.distance}
         onChange={cut?e.setCutDistance:e.setDistance} onEnter={commit}/>
       {!cut && <button type="button" className="k-pp-side" aria-label="Обратное направление"
@@ -47,23 +42,40 @@ export function KompasExtrusion({p}:{p:ParameterPanelProps}) {
         <KIcon name="arrowR" size={17}/>
       </button>}
     </div>}
-    {!cut && <div className="k-pp-row">
-      <div className="k-pp-label">Симметрично</div>
-      <button type="button" className="k-toggle" role="switch" aria-checked={e.symmetric}
-        aria-label="Симметрично" onClick={()=>e.setSymmetric(!e.symmetric)}>
-        <i className="k-knob" /><i className="k-ring" />
-      </button>
+    {cut && <div className="k-pp-row">
+      <div className="k-pp-label">{blind?'Способ':'Глубина'}</div>
+      <div role="group" aria-label="Способ выреза" className="k-cut-method">
+        <button type="button" aria-pressed={!blind} onClick={()=>e.setCutEnd('through-all')}>Сквозь всё</button>
+        <button type="button" aria-pressed={blind} onClick={()=>e.setCutEnd('blind')}>На глубину</button>
+      </div>
     </div>}
-    <div className="k-pp-row">
+    <div className="k-pp-row k-direction">
       <div className="k-pp-label">Направление</div>
-      <span className="k-extrude-info">Нормаль к плоскости эскиза</span>
+      <div className="k-extrude-info">
+        <span>{direction}</span>
+        {!cut && <button type="button" className="k-toggle" role="switch" aria-checked={e.symmetric}
+          aria-label="Симметрично" onClick={()=>e.setSymmetric(!e.symmetric)}>
+          <i className="k-knob" /><i className="k-ring" />
+        </button>}
+        {!cut && <span>Симметрично</span>}
+      </div>
     </div>
+    <div className="k-pp-row">
+      <label className="k-pp-label" htmlFor="k-extrude-operation">Операция</label>
+      <select disabled={!!e.editingId} id="k-extrude-operation" className="k-pp-field" value={cut?'cut':'new'} onChange={event=>{
+        if(event.target.value==='cut') kompasShell.run('part.cutExtrude','Вырезать выдавливанием');
+        else kompasShell.run('part.extrude','Элемент выдавливания');
+      }}>
+        <option value="new" disabled={!e.canStart}>{e.additive?'Объединение':'Новое тело'}</option>
+        <option value="cut" disabled={!!kompasShell.commands.unavailable('part.cutExtrude')}>Вырезание</option>
+      </select>
+    </div>
+    <div className="k-extrude-plane">Нормаль к плоскости эскиза</div>
     <details>
       <summary>Область применения и ограничения</summary>
-      <p>{cut?'Вырез выполняется в имеющемся теле по выбранному эскизу.':'Первое выдавливание создаёт тело. Следующие выдавливания объединяются с ним.'}</p>
-      <p>Используется весь профиль. Чтобы выбрать другой эскиз, отмените команду и укажите его в дереве.</p>
-      <p>Ядро пока не поддерживает уклон, тонкую стенку, разную длину по сторонам, произвольное направление и ограничение по вершине или поверхности.</p>
-      {!cut && <p>Для вычитания выберите «Вырезать выдавливанием». Пересечение и отдельное второе тело недоступны.</p>}
+      <p>{cut?'Вырез выполняется в имеющемся теле.':'Первое выдавливание создаёт тело. Следующие выдавливания объединяются с ним.'}</p>
+      <p>Используется весь замкнутый профиль. Для смены профиля выберите другой эскиз в списке.</p>
+      <p>Не поддерживаются разная длина по сторонам, произвольное направление и ограничение по вершине или поверхности.</p>
     </details>
   </Frame>;
 }

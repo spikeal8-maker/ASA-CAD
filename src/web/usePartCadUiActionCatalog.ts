@@ -78,7 +78,8 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     save: ignoreResult(save), undo, redo, rebuild,
     createSketch: () => {
       clearPartSketchSelection(workspace.part);
-      return closing(workspace.beginCreateSketch)();
+      // The KOMPAS hole wizard owns its separate "Подтвердить грань" step.
+      return closing(workspace.beginCreateSketch)(editorMode==='kompas' && holeWizard.snapshot().stage==='support');
     },
     line: closing(workspace.beginLine),
     rectangle: closing(workspace.beginRectangle),
