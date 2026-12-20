@@ -32,7 +32,6 @@ export function PartModelStage(props: PartModelStageProps) {
   }
 
   const {selectionMode,selectedPick,pickedFaces,fixedPick,onPick,viewCommand,selectedBodyId,onBodySelect,selectedPlane,onPlaneSelect} = props;
-  const selection = {selectionMode,selectedPick,pickedFaces,fixedPick,onPick,viewCommand,selectedBodyId,onBodySelect,selectedPlane,onPlaneSelect,referencePlanes:props.document.origin.planes};
   return (
     <div
       className="part-model-stage"
@@ -49,7 +48,8 @@ export function PartModelStage(props: PartModelStageProps) {
     >
       <CadViewport
         model={props.renderModel}
-        {...selection}
+        referencePlanes={props.document.origin.planes}
+        {...{selectionMode,selectedPick,pickedFaces,fixedPick,onPick,viewCommand,selectedBodyId,onBodySelect,selectedPlane,onPlaneSelect}}
       />
       <ViewportTriad />
       <PartStageStatus runtimeStatus={props.runtimeStatus} fixtureError={props.fixtureError} />

@@ -183,7 +183,10 @@ export function cutProfile(oc:any,target:any,feature:CadFeature,frame:CadSketchP
       if (!Number.isFinite(after) || after <= tolerance) {
         throw Error('Вырез удаляет всю деталь. Уменьшите контур или глубину.');
       }
-      if (!(before - after > tolerance)) {
+      // Old blind cuts without an anchor were directed behind the sketch.
+      // A forward extrusion could retain its volume in those saved documents.
+      const legacyBlind = end === 'blind' && anchor === undefined && entrySide === undefined;
+      if (!(before - after > tolerance || (legacyBlind && Math.abs(before - after) <= tolerance))) {
         throw Error('Контур выреза не попадает на материал детали. Проверьте положение эскиза.');
       }
       return result;
