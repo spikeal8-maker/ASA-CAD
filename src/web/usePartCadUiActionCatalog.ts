@@ -1,4 +1,4 @@
-import type { CadUiActionBinding, CadUiActionExecutor } from './CadUiAction';
+import type { CadUiActionBindings, CadUiActionExecutor } from './CadUiAction';
 import { closeFusionMeasurePanel, toggleFusionMeasurePanel } from './fusion/FusionMeasurePanelActions';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
 import { closeFusionParameters, openFusionParameters } from './fusion/FusionParametersStore';
@@ -7,7 +7,7 @@ import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
 import { useFusionShellCatalog } from './fusion/useFusionShellCatalog';
 import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
 import { useFusionSketchFilletCatalog } from './fusion/useFusionSketchFilletCatalog';
-import { holeWizard } from './fusion/HoleWizard';
+import { temporaryHole, holeWizard } from './fusion/HoleWizard';
 import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useFusionMeasureEdgeAreaCatalog } from './fusion/useFusionMeasureEdgeAreaCatalog';
 import { useEditorMode } from './EditorMode';
@@ -23,7 +23,7 @@ const ignoreResult = (executor: ResultExecutor): CadUiActionExecutor => async ()
 };
 
 /** App-level wiring for the one shared desktop/mobile/search CadUiAction catalog. */
-export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions, sheet?:CadUiActionBinding) {
+export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions, files?:CadUiActionBindings) {
   const {
     workspace, canUndo, canRedo, newDocument, open, save, undo, redo, rebuild,
     horizontalConstraint, verticalConstraint, fixedConstraint,
@@ -188,5 +188,12 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     ...sf.props,
     canHoleWizard,
     holeWizardDisabledReason,
-  }, {'part.createDrawing':sheet});
+  }, {
+    ...files,
+    'view.dim':{execute:()=>requestView('Диметрия')},
+    ...(temporaryHole(editorMode,workspace.part?.documentId) && {
+      'system.save':{enabled:false,disabledReason:'Завершите или отмените создание отверстия'},
+      'system.saveAs':{enabled:false,disabledReason:'Завершите или отмените создание отверстия'},
+    }),
+  });
 }

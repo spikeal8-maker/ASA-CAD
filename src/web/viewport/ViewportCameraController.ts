@@ -7,6 +7,7 @@ export type CadViewportViewName =
   | 'left'
   | 'right'
   | 'isometric'
+  | 'dimetric'
   | 'zoom-in'
   | 'zoom-out'
   | 'pan-left'
@@ -101,6 +102,9 @@ export class ViewportCameraController {
     if (view === 'left') { direction = [-1, 0, 0]; up = [0, 0, 1]; }
     if (view === 'right') { direction = [1, 0, 0]; up = [0, 0, 1]; }
     if (view === 'isometric') { direction = KOMPAS_ISOMETRIC; up = [0, 0, 1]; }
+
+    // Z upright. Equal X/Z foreshortening, with Y projected at half their scale.
+    if (view === 'dimetric') { direction = [1/3, Math.sqrt(7)/3, 1/3]; up = [0, 0, 1]; }
 
     const distance = fitDistance(state, this.options.diagonal);
     this.options.applyPose(view, {

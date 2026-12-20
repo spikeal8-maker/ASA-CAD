@@ -45,20 +45,23 @@ export function ShapePanel(props: Props) {
   const [searching,showSearch]=useState(false);
   const [query, search] = useState('');
   const [group, filter] = useState('all');
+  useEffect(()=>{
+    if(!tool.free&&group==='extra')filter('all');
+  },[tool.free,group]);
   const items = (tool.free ? allTiles : catalog).filter(t => (searching || (group==='all'?(!tool.free||!t.extra):group==='extra'?t.extra:group==='favorites'?favorites.includes(t.name):(group==='cut')===t.value.cut)) &&
     t.name.toLowerCase().includes(query.trim().toLowerCase()));
   const id = tool.free ? 'feature.objects' : 'feature.primitive';
   const availability = props.app.getCommandAvailability(id);
   return <aside aria-label="Фигуры">
     <div className="a3-library-tools">
-      <button aria-label="Рабочая плоскость" title={tool.free?'Выбрать рабочую плоскость на грани':'Показать сетку'} disabled={props.busy||!!tool.draft} aria-pressed={tool.surface.selecting}
+      <button aria-label="Рабочая плоскость" title={tool.free?'Выбрать рабочую плоскость на грани':'Показать сетку'} disabled={props.busy||!!tool.draft} aria-pressed={tool.free?tool.surface.selecting:tool.grid}
         onClick={()=>{tool.direct.cancel();tool.objects.multiple(false);tool.ruler.stop();tool.objects.tab('move');if(!tool.free){tool.toggle(!tool.grid);return;}
           tool.toggle(true);tool.objects.open(false);tool.surface.pick(!tool.surface.selecting);}}>
         <ToolIcon name="plane"/></button>
       <button disabled={props.busy || !!tool.draft} aria-label="Линейка на плоскости" title="Линейка на плоскости"
         aria-pressed={tool.ruler.active} onClick={()=>{tool.direct.cancel();tool.objects.multiple(false);tool.surface.pick(false);tool.objects.tab('move');tool.objects.open(false);tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
       {tool.free?<Notes o={tool.objects}/>:<button aria-label="Избранное" title="Избранное" aria-pressed={group==='favorites'}
-        onClick={()=>filter(group==='favorites'?'all':'favorites')}><ToolIcon name="star"/></button>}
+        onClick={()=>{search('');showSearch(false);filter(group==='favorites'?'all':'favorites');}}><ToolIcon name="star"/></button>}
     </div>
     <div className="a3-filter">
       {!searching?<select aria-label="Категория фигур" value={group} onChange={e=>filter(e.target.value)}>
@@ -72,7 +75,7 @@ export function ShapePanel(props: Props) {
         <ToolIcon name={searching?'close':'search'}/></button>
     </div>
     <PaletteStrip filter={JSON.stringify([group,query,searching,tool.free,items.length])}>
-      {!items.length && <span>{group==='favorites'?'Отметьте фигуру звёздочкой в каталоге':'Фигуры не найдены'}</span>}
+      {!items.length && <span>{!searching&&group==='favorites'?'Отметьте фигуру звёздочкой в каталоге':'Фигуры не найдены'}</span>}
       {items.map(tile => {
         const [action] = createCadUiActions([
           { id, labelRu: tile.name, milestone: 'U2', status: 'implemented', backendCommand: id },

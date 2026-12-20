@@ -175,3 +175,5 @@ await import('./primitive-browser.mjs');
 await import('./objects-browser.mjs');
 await import('./editor-continuity.mjs');
 await import('./tab-history.mjs');
+await import('./lab-project.mjs');
+await import('./portal-picker.mjs');

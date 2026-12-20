@@ -1,0 +1,37 @@
+.k-work-area [data-testid="fusion-trim-extend-status"] {
+  top: calc(12px + 26px * var(--k-zoom)) !important;
+  pointer-events:none;
+}
+.k-sketch-tools .live-parameters, .k-sketch-tools .k-finish-trim {
+  position:absolute; z-index:10; right:10px; bottom:10px; box-sizing:border-box;
+  border:1px solid var(--k-frame); background:var(--k-panel); color:var(--k-text);
+  box-shadow:0 3px 12px var(--k-shadow); font-size:13px;
+}
+.k-sketch-tools .k-finish-trim { padding:7px 12px; }
+.k-sketch-tools .live-parameters { width:min(282px,calc(100% - 20px)); max-height:calc(100% - 52px); display:flex; flex-direction:column; }
+.k-sketch-tools .live-param-body { min-height:0; overflow:auto; padding:8px; }
+.k-sketch-tools header,.k-sketch-tools footer,.k-sketch-tools .live-param-row,.k-sketch-tools .live-param-row > div {
+  display:flex; align-items:center; gap:6px; justify-content:space-between;
+}
+.k-sketch-tools header { background:var(--k-panel-head); }
+.k-sketch-tools footer { border-top:1px solid var(--k-frame); padding:6px 8px; }
+.k-sketch-tools button { min-width:32px; min-height:30px; }
+.k-sketch-tools button:disabled { opacity:.55; }
+.k-sketch-tools button:enabled:hover { background:var(--k-btn-hover); }
+.k-sketch-tools button[aria-pressed="true"],.k-sketch-tools .live-commit { background:var(--k-btn-press); }
+.k-sketch-tools .live-param-row + .live-param-row { margin-top:5px; }
+.k-sketch-tools .live-param-row > div { min-width:0; width:60%; }
+.k-sketch-tools .live-offset-side button,.k-sketch-tools footer button { flex:1; border:1px solid var(--k-frame); }
+.k-sketch-tools input {
+  width:100%; min-width:0; text-align:right; font:inherit; padding:4px;
+  border:1px solid var(--k-field-border); color:var(--k-field-text); background:var(--k-field);
+}
+.k-sketch-tools .live-fillet-selection { display:flex; gap:6px; margin-top:6px; }
+.k-sketch-tools .live-fillet-selection > span { flex:1; background:var(--k-tree-sel); padding:3px; }
+.k-sketch-tools p { margin:6px 0 0; line-height:1.4; }
+.k-sketch-tools .live-param-error { color:var(--k-cancel); }
+@media(max-width:899px), (pointer:coarse) {
+  .k-sketch-tools button, .k-sketch-tools input { min-height:44px; min-width:44px; }
+  .k-sketch-tools input { font-size:16px; box-sizing:border-box; }
+  .k-sketch-tools .live-fillet-parameters { max-height:min(45%,270px); }
+}

@@ -15,6 +15,7 @@ interface Props {o:Objects; busy:boolean;edit(member?:Block):void}
 
 export function ObjectBar({o,busy,edit}:Props){
   const many=o.chosen.length>1&&o.allowed;
+  const onField=o.allowed&&!o.chosen.some(item=>item.hidden);
   const combine=()=>o.group('union');
   useFieldKeys(o,busy);
   function button(icon:Icon,label:string,action:()=>void,allow=true,pressed?:boolean){
@@ -34,9 +35,9 @@ export function ObjectBar({o,busy,edit}:Props){
     {button('union','Слияние',combine,many)}
     {button('common','Пересечение',()=>o.group('common'),many)}
     {button('apart','Разгруппировать',o.ungroup,!!o.one?.children&&o.allowed)}
-    {button('align','Выровнять',()=>o.guides('field-align'),many,o.field&&o.page==='field-align')}
-    {button('mirror','Отразить',()=>o.guides('field-mirror'),o.allowed,o.field&&o.page==='field-mirror')}
-    {button('magnet','Магнит',()=>o.guides('cruise'),o.allowed&&o.items.some(c=>!c.hidden&&!o.chosen.includes(c)),o.field&&o.page==='cruise')}
+    {button('align','Выровнять',()=>o.guides('field-align'),many&&onField,o.field&&o.page==='field-align')}
+    {button('mirror','Отразить',()=>o.guides('field-mirror'),onField,o.field&&o.page==='field-mirror')}
+    {button('magnet','Магнит',()=>o.guides('cruise'),onField&&o.items.some(c=>!c.hidden&&!o.chosen.includes(c)),o.field&&o.page==='cruise')}
     {button('array','Создать массив',()=>{o.open(true);o.tab('array');},o.allowed)}
   </>;
 }
@@ -48,7 +49,9 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
       {one&&<div className="a3-quick">
         <button title={o.locked?'Снять блокировку':'Блокировка'} disabled={busy} onClick={o.lock}>
           <ToolIcon name={o.locked?'lock':'unlock'}/></button>
-        <button title="Скрыть выделение" disabled={!o.allowed} onClick={o.hide}><ToolIcon name="hideBody"/></button>
+        {one.hidden?<button title="Показать выбранную фигуру" aria-label="Показать выбранную фигуру" disabled={busy}
+          onClick={()=>o.reveal(one.id)}><ToolIcon name="reveal"/></button>:
+          <button title="Скрыть выделение" disabled={!o.allowed} onClick={o.hide}><ToolIcon name="hideBody"/></button>}
       </div>}
       <button aria-label="Свернуть объекты" onClick={()=>o.open(false)}><ToolIcon name="close"/></button>
     </header>
@@ -92,7 +95,7 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
         </div>}
         <div className="a3-row">
           <button onClick={o.lock}>{o.locked?'Разблокировать':'Закрепить'}</button>
-          <button onClick={o.hide} disabled={!o.allowed}>Скрыть</button>
+          <button onClick={o.hide} disabled={!o.canHide}>Скрыть</button>
         </div>
         {chosen.length>1&&<div className="a3-row">
           <button onClick={()=>o.group('group')} disabled={!o.allowed}>Группа</button>
@@ -103,7 +106,7 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
           <TransformPanel o={o} key={chosen.map(c=>c.id).join(',')+o.page+JSON.stringify(pivot(chosen,o.exact))+o.one?.name}/>
           <Swatches persisted color={chosen[0].color} paint={o.paint}/>
           <div className="a3-row">
-            <button onClick={o.transparent} aria-pressed={!!chosen[0].transparent}>Прозрачность</button>
+            <button onClick={o.transparent} disabled={!o.canFade} aria-pressed={o.allTransparent}>Прозрачность</button>
             <button onClick={()=>o.copy()}>Копия</button><button onClick={o.remove}>Удалить</button>
           </div>
         </fieldset>

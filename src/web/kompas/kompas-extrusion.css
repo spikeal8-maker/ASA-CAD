@@ -1,0 +1,28 @@
+.k-extrusion .k-extrude-caption { background:var(--k-section); padding:5px 10px; margin-bottom:3px; }
+.k-extrusion .k-extrude-info, .k-extrusion .k-cut-method {
+  grid-column:2/-1; display:flex; align-items:center; gap:6px; padding:2px 5px; overflow-wrap:anywhere;
+}
+.k-extrusion .k-pp-row { grid-template-columns:102px minmax(0,1fr) 38px; gap:6px; padding:4px 5px; }
+.k-extrusion .k-cut-method { padding:0; gap:2px; }
+.k-extrusion .k-cut-method button { border:1px solid var(--k-frame); flex:1; min-height:28px; }
+.k-extrusion .k-cut-method button[aria-pressed=true] { background:var(--k-btn-press); border-color:var(--k-link); }
+.k-extrusion .k-pp-side[aria-pressed=true] .k-ic { transform:scaleX(-1); }
+.k-extrusion .k-pp-side { display:grid; place-items:center; }
+.k-extrusion .k-pp-side:disabled { opacity:.45; cursor:default; }
+.k-extrusion .k-pp-row.k-hl .k-pp-label small { color:inherit; }
+.k-extrusion .k-pp-row.k-hl { background:var(--k-btn-press); }
+.k-extrusion .k-pp-row.k-hl :is(.k-pp-label,.k-pp-side .k-ic) { color:var(--k-text); }
+.k-extrusion .k-pp-field { text-align:center; }
+.k-extrusion details { line-height:1.4; margin-top:8px; }
+.k-extrusion details summary { cursor:pointer; background:var(--k-section); padding:7px 10px; }
+.k-extrusion details p { margin:7px 12px; }
+@media(max-width:899px), (pointer:coarse) {
+  .k-extrusion .k-pp-side, .k-extrusion .k-pp-field, .k-extrusion .k-cut-method button { height:38px; }
+  .k-extrusion .k-pp-side { width:38px; }
+  .k-extrusion .k-pp-field { font-size:16px; }
+  .k-extrusion .k-toggle { height:30px; }
+  .k-extrusion .k-pp-body { padding-top:0; }
+  .k-extrusion .k-pp-row { padding-block:2px; }
+  .k-extrusion .k-pp-body .k-pp-row { min-height:32px; }
+  .k-extrusion .k-extrude-caption { font-size:12px; margin:0; padding-block:4px; }
+}

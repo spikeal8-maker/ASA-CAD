@@ -42,6 +42,12 @@ export function useShapeTool(props:ShapeProps) {
   const live=draft??(inline?.edit===objects.one?.id?inline:undefined);
   const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
   const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane,free);
+  // A newly opened object tool takes over the canvas from measuring or face picking.
+  useLayoutEffect(()=>{
+    if(!objects.panel&&!objects.field&&!draft)return;
+    if(field.selecting)field.pick(false);
+    if(ruler.active)ruler.stop();
+  },[objects.panel,objects.field,draft,field.selecting,ruler.active]);
   const wrap=useWrapText(objects,tool.view,props,previewText,
     free&&!draft&&!direct.armed&&!ruler.active&&!surface.selecting&&!objects.field);
   const grid=surface.mat.visible;

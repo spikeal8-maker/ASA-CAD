@@ -1,3 +1,8 @@
+import { useEditorMode } from './EditorMode';
+import { temporaryHole } from './fusion/HoleWizard';
+import { LabMode } from './launcher/LabProject';
+import { LabNewProject } from './launcher/LabNewProject';
+import { CadNavigationContext } from './launcher/CadNavigation';
 import { useLayoutEffect, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { CadApplicationState } from '../contracts/application';
 import { serializeCadDocument, type CadDocument, type CadDocumentKind } from '../contracts/document';
@@ -18,7 +23,10 @@ interface DocumentReplacementGuardOptions {
 }
 
 export function useDocumentReplacementGuard(options: DocumentReplacementGuardOptions) {
+  const editorMode = useEditorMode();
   const local = useContext(LocalEditorContext);
+  const lab = useContext(LabMode);
+  const navigation = useContext(CadNavigationContext);
   const [newDialogOpen, setNewDialogOpen] = useState(false);
   const [pending, setPending] = useState<ReplacementAction | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +61,8 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
     return ()=>{ session.pending.current=null; };
   },[session?.pending,pendingEdit]);
   const saveDocument = useCallback(async () => {
-    if (activeSave.current) return false;
+    // Covers tab autosave and leave prompts, including callbacks captured before the wizard opened.
+    if (activeSave.current || temporaryHole(editorMode,options.document.documentId)) return false;
     const request = Symbol();
     activeSave.current = request;
     setSaving(true);
@@ -73,7 +82,7 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
         setSaving(false);
       }
     }
-  }, [options.document, pendingEdit, options.save, options.onNewerEdits]);
+  }, [editorMode, options.document, pendingEdit, options.save, options.onNewerEdits]);
 
   const perform = useCallback(async (action: ReplacementAction) => {
     if (action === 'new') {
@@ -84,6 +93,11 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
   }, [options.open]);
 
   const request = useCallback(async (action: ReplacementAction) => {
+    if (lab && navigation) {
+      if (action === 'new') setNewDialogOpen(true);
+      else await navigation.leaveLab('projects');
+      return;
+    }
     // Local projects have separate slots. Navigation handles unsaved changes on leaving the current one.
     if (local) {
       local.choose(action, () => { if (dirty) setPending('open'); else void perform('open'); });
@@ -94,7 +108,7 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
       return;
     }
     await perform(action);
-  }, [dirty, perform, local]);
+  }, [dirty, perform, local, lab, navigation]);
 
   const newDocument = useCallback(async () => request('new'), [request]);
   const openDocument = useCallback(async () => request('open'), [request]);
@@ -127,7 +141,8 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
 
   const dialogs = (
     <>
-      <NewDocumentDialog open={newDialogOpen} onClose={() => setNewDialogOpen(false)} onCreate={createDocument} />
+      {lab ? newDialogOpen && <LabNewProject dirty={dirty} save={saveDocument} close={()=>setNewDialogOpen(false)} />
+        : <NewDocumentDialog open={newDialogOpen} onClose={() => setNewDialogOpen(false)} onCreate={createDocument} />}
       <UnsavedChangesDialog open={pending !== null} action={pending} busy={busy} onSaveAndContinue={saveAndContinue} onDiscard={discard} onCancel={cancel} />
     </>
   );

@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { menuDisabledReason } from './kompasMenuAccess';
 import { KIcon } from './KompasIcon';
 import { S, type KompasMenuEntry, type KompasMenuItem, type KompasViewName } from './kompasMenuTypes';
 import { anchorOf, kompasShell, useKompasShell, type KompasPopLevel } from './kompasShellStore';
@@ -25,7 +26,8 @@ function openSub(level: number, index: number, item: KompasMenuItem, button: Ele
 
 /** Menu item activation exactly as in the reference: submenu, toggle that keeps the list, shell action or command. */
 function activate(level: number, index: number, item: KompasMenuItem, button: Element, refresh: () => void) {
-  if (item.d) return;
+  const reason = menuDisabledReason(item);
+  if (reason) { kompasShell.toast(reason); return; }
   if (item.s) {
     openSub(level, index, item, button);
     focusFirst(level + 1);
@@ -39,7 +41,6 @@ function activate(level: number, index: number, item: KompasMenuItem, button: El
   kompasShell.closeAll();
   if (item.a) item.a();
   else if (item.id) kompasShell.commands.run(item.id, item.l);
-  else kompasShell.toast(`«${item.l}»: в ASA-CAD пока нет`);
 }
 
 function handlePopKey(event: KeyboardEvent, pops: readonly KompasPopLevel[], refresh: () => void) {
@@ -112,7 +113,7 @@ export function KompasPopups() {
   return createPortal(
     <div className="k-ui k-pop-layer">
       {pops.map((pop, level) => (
-        <PopLevel key={level} pop={pop} level={level} openChild={pops[level + 1]?.parent} refresh={refresh} />
+        <PopLevel key={`${level}:${pop.label ?? ''}`} pop={pop} level={level} openChild={pops[level + 1]?.parent} refresh={refresh} />
       ))}
     </div>,
     document.body,
@@ -144,12 +145,20 @@ function PopLevel(props: { pop: KompasPopLevel; level: number; openChild?: numbe
       else top = Math.max(4, vh - 4 - h);
     }
     if (h > vh - 8) { maxHeight = vh - 8; top = Math.min(top, 4); }
+    // Keep the active menu trigger reachable above tall lists on phones.
+    const root = kompasShell.get();
+    const bottom = root.pops[0]?.anchor.bottom ?? 0;
+    if (root.menu && top < bottom && vh - bottom > 100) {
+      top = bottom;
+      maxHeight = vh - bottom - 4;
+    }
     setPlace({ left, top, maxHeight });
   }, [pop, level]);
 
   React.useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
 
-  const onHover = (event: React.MouseEvent) => {
+  const onHover = (event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse' || event.buttons) return;
     const button = (event.target as Element).closest<HTMLElement>('.k-mi');
     if (!button) return;
     const index = Number(button.dataset.idx);
@@ -171,7 +180,7 @@ function PopLevel(props: { pop: KompasPopLevel; level: number; openChild?: numbe
       aria-label={pop.label}
       data-level={level}
       style={{ left: place.left, top: place.top, maxHeight: place.maxHeight, minWidth: pop.minWidth }}
-      onMouseOver={onHover}
+      onPointerOver={onHover}
       onClick={(event) => {
         event.stopPropagation();
         const button = (event.target as Element).closest<HTMLElement>('.k-mi');
@@ -202,6 +211,7 @@ function MenuItem(props: { item: KompasMenuItem; index: number; open: boolean })
   const on = item.on?.() ?? false;
   const checked = item.ck?.();
   const status = item.id ? kompasShell.commands.status(item.id) : item.s || item.a ? undefined : 'none';
+  const reason = menuDisabledReason(item);
   const icon = item.i
     ? on ? <span className="k-mi-on"><KIcon name={item.i} size={15} /></span> : <KIcon name={item.i} size={15} />
     : checked ? <span className="k-mi-ck">✓</span> : <span />;
@@ -212,7 +222,11 @@ function MenuItem(props: { item: KompasMenuItem; index: number; open: boolean })
       className={`k-mi${props.open ? ' k-open' : ''}`}
       role={checkable ? 'menuitemcheckbox' : 'menuitem'}
       aria-checked={checkable ? Boolean(checked ?? on) : undefined}
-      aria-disabled={item.d ? true : undefined}
+      aria-disabled={reason ? true : undefined}
+      aria-description={reason}
+      tabIndex={reason ? -1 : undefined}
+      data-tip={reason ? item.l : undefined}
+      data-dis={reason}
       aria-haspopup={item.s ? 'menu' : undefined}
       aria-expanded={item.s ? props.open : undefined}
       data-idx={props.index}

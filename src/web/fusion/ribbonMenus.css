@@ -1,0 +1,25 @@
+.asa-editor-root[data-mode=fusion] .live-top .live-workspace[aria-expanded=true],
+.asa-editor-root[data-mode=fusion] .live-top .live-workspace:hover,
+.asa-editor-root[data-mode=fusion] .live-group-title[aria-expanded=true],
+.asa-editor-root[data-mode=fusion] .live-menu.live-ribbon-menu button[aria-expanded=true] {
+  background:#dfeef7;
+  color:#17384b;
+}
+.asa-editor-root[data-mode=fusion] .live-workspace-compact {display:none}
+.asa-editor-root[data-mode=fusion] .live-ribbon-menu {box-sizing:border-box;min-width:0;overscroll-behavior:contain}
+.asa-editor-root[data-mode=fusion] .live-ribbon-menu button>span:last-of-type {flex:1}
+.asa-editor-root[data-mode=fusion] .live-ribbon-menu .live-menu-back {border-bottom:1px solid #dde0e2}
+@media(max-width:899px){
+  .asa-editor-root[data-mode=fusion] .live-top.live-top .live-tabs button.live-workspace-compact {
+    flex:0 0 44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    padding:0;
+    background:#e6edf1;
+    color:#34556a;
+    border-radius:5px;
+  }
+  .asa-editor-root[data-mode=fusion] .live-top .live-menu.live-ribbon-menu button {min-height:44px}
+}

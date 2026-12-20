@@ -8,6 +8,13 @@ import {
   type HoleSnapshotEntity, type HoleVariantKind, type HoleVariantSnapshot,
 } from './HoleVariants';
 
+// KOMPAS rolls a cancelled wizard back as a unit. Fusion's explicit sketch
+// steps stay in the document on cancellation and can be saved independently.
+export function temporaryHole(mode:string,documentId:string|undefined) {
+ const current=holeWizard.snapshot();
+ return mode==='kompas' && !!documentId && current.documentId===documentId &&
+   current.stage!=='idle' && current.stage!=='complete';
+}
 export type HoleStage='idle'|'support'|'circle'|'finish'|'cut'|'complete';
 export interface HoleSketchSnapshot {
  id:string;
@@ -68,7 +75,8 @@ function update(patch:Partial<HoleState>){
 function availability(e:HoleEditorSnapshot):{eligible:boolean;disabledReason:string}{
  if(!e.documentId)return {eligible:false,disabledReason:'Откройте документ «Деталь»'};
  if(!e.bodyCount)return {eligible:false,disabledReason:'Сначала постройте тело выдавливанием'};
- if(e.features.at(-1)?.type!=='extrude')return {eligible:false,disabledReason:'В этой версии отверстие доступно сразу после выдавливания'};
+ const last=e.features.at(-1)?.type;
+ if(last!=='extrude'&&last!=='cut-extrude')return {eligible:false,disabledReason:'Отверстие доступно после выдавливания или выреза'};
  if(e.activeWorkspace==='sketch'||e.activeSketchId)return {eligible:false,disabledReason:'Завершите текущий эскиз'};
  if(e.activeCommand)return {eligible:false,disabledReason:'Завершите текущую операцию'};
  if(!action('part.sketch.create')?.enabled)return {eligible:false,disabledReason:'Создание эскиза недоступно'};

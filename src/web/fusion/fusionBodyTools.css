@@ -1,0 +1,55 @@
+.asa-editor-root[data-mode=fusion] .fusion-body-dialog {
+  margin:auto;
+  width:min(392px,calc(100vw - 20px));
+  padding:0;
+  box-sizing:border-box;
+  border:1px solid #acb3b9;
+  border-radius:4px;
+  background:#fff;
+  box-shadow:0 8px 32px #112b3a38;
+  font:13px "Segoe UI",Arial,sans-serif;
+  color:#223340;
+  &::backdrop{background:#122e431f}
+  & form{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+  & fieldset{min-width:0;border:0;overflow:auto;margin:0;padding:14px;display:grid;gap:10px}
+  & header{padding:10px 14px;font-size:14px;font-weight:600;background:#f5f5f5;border-bottom:1px solid #ccd0d2}
+  & select{max-width:100%;text-overflow:ellipsis}
+  & label{display:grid;gap:4px;min-width:0}
+  & input,& select,& button{
+    font:inherit;box-sizing:border-box;border:1px solid #aeb7bc;border-radius:3px;
+    min-width:0;min-height:32px;padding:4px 7px;background:white;color:inherit;
+  }
+  & :is(input,select){width:100%}
+  & .fb-row{display:flex;gap:8px;align-items:flex-end}
+  & .fb-row label{flex:1}
+  & .fb-seeds{border:1px solid #c9d0d4;border-radius:3px;max-height:125px;overflow:auto}
+  & .fb-seeds i{width:10px;height:10px;flex:none;border-radius:2px}
+  & .fb-seeds label{padding:0 8px}
+  & .fb-seeds label:has(input:checked){background:#e8f3f9}
+  & .fb-seeds label:has(input:disabled){opacity:.6}
+  & .fb-check{display:flex;align-items:center;gap:6px;min-height:32px;overflow-wrap:anywhere}
+  & input[type=checkbox]{width:16px;height:16px;flex:none;min-height:0}
+  & p{margin:0;color:#52636c;line-height:1.45}
+  & p[role=alert]{color:#ac281b}
+  & footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid #ddd}
+  & button[type=submit]{color:white;background:#146c99;border-color:#146c99}
+  & button:disabled{opacity:.5}
+  & button:hover:enabled{filter:brightness(.94)}
+}
+@media(min-width:1024px) {
+  .asa-editor-root[data-mode=fusion] .fusion-body-dialog {
+    margin-inline-end:12px;
+    @media(min-height:640px) {
+      inset-block:120px 46px;
+      & form{max-height:calc(100dvh - 170px)}
+    }
+  }
+}
+@media(max-width:899px),(pointer:coarse) {
+  .asa-editor-root[data-mode=fusion] .fusion-body-dialog {
+    & :is(input[type=number],select,button,.fb-check){min-height:44px}
+    & input[type=number],& select{font-size:16px}
+    & fieldset{display:flex;flex-direction:column;gap:7px}
+    & .fb-seeds{flex:none}
+  }
+}

@@ -128,8 +128,7 @@ export function CadViewport({
     appliedViewSequenceRef.current = viewCommand.sequence;
   }, [viewCommand?.sequence, viewCommand?.view]);
 
-  // Layout effect: a replaced scene leaves the DOM in the same commit that
-  // delivers the new model, so a visible canvas always matches current props.
+  // Replace the scene in the same commit as the new model so a visible canvas matches the current props.
   useLayoutEffect(() => {
     const host = hostRef.current;
     const meshes = model?.meshes ?? [];
@@ -160,7 +159,7 @@ export function CadViewport({
         const meshRecords = meshLayer.records;
         scene.add(meshLayer.group);
         const reference = planeIds.length ? partReferenceScene(planeIds, model && meshes.length ? model.bounds : null) : null;
-        const referenceLayer = reference ? createViewportReferenceLayer(THREE, reference) : null;
+        const referenceLayer = reference ? createViewportReferenceLayer(THREE, reference, () => render()) : null;
         if (referenceLayer) scene.add(referenceLayer.group);
 
         const { center, diagonal } = viewportFrame(THREE, camera, model && meshes.length ? model.bounds : reference!.bounds);

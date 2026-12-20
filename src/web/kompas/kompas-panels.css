@@ -96,3 +96,6 @@
 .k-var-table th{font-weight:400;text-align:left;color:var(--k-text-muted);background:var(--k-tree-gutter);padding:4px 6px;border-bottom:1px solid var(--k-frame)}
 .k-var-table td{padding:4px 6px;border-bottom:1px solid var(--k-tree-line)}
 
+
+.k-var-table button { border:1px solid var(--k-tree-line); border-radius:3px; padding:4px 8px; white-space:nowrap; background:var(--k-menubar-hover); color:inherit; cursor:pointer }
+.k-var-table button:hover { outline:1px solid #4786b9 }

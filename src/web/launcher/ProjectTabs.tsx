@@ -24,7 +24,7 @@ export function ProjectTabs({create,partIcon}:{create?:()=>void;partIcon?:ReactN
   },[state?.active,state?.tabs.length]);
   if(!state)return null;
   return <>
-    {state.tabs.length>1 && <label className="kd-tab-picker" title="Открытые документы">
+    {state.tabs.length>1 && <label className="kd-tab-picker" data-title={state.tabs.find(t=>t.id===state.active)?.title} title="Открытые документы">
       <span aria-hidden="true">{state.tabs.length} ▾</span>
       <select aria-label="Перейти к документу" value={state.active} onChange={e=>{
         const tab=state.tabs.find(t=>t.id===e.target.value);

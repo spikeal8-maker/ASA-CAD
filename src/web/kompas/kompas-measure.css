@@ -1,0 +1,27 @@
+.k-work-area .k-measure {
+  position: absolute; bottom: 12px; right: 12px; z-index: 6;
+  width: min(280px, calc(100% - 24px)); max-height: calc(100% - 50px);
+  overflow: auto; background: var(--k-panel); color: var(--k-text);
+  border: 1px solid var(--k-frame); box-shadow: 0 3px 12px var(--k-shadow);
+  font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.4;
+}
+.k-measure > header {
+  position: sticky; top: 0; display: flex; align-items: center; gap: 8px;
+  padding-left: 10px; background: var(--k-panel-head);
+}
+.k-measure > header button { margin-left: auto; width: 32px; height: 30px; font-size: 20px; line-height: 1; }
+.k-measure > header button:hover { background: var(--k-btn-hover); }
+.k-measure > div { padding: 6px 11px; }
+.k-measure p { margin: 3px 0; color: var(--k-text-muted); }
+.k-measure .k-metric { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 3px 0; }
+.k-measure .k-metric strong { overflow-wrap: anywhere; text-align: right; }
+.k-measure [data-measure="volume"], .k-measure [data-measure="mass"] { border-top: 1px solid var(--k-frame); }
+.k-measure label input {
+  min-width: 0; width: 48%; height: 28px; text-align: right; padding: 0 6px;
+  background: var(--k-field); color: var(--k-field-text); border: 1px solid var(--k-field-border);
+}
+@media (max-width: 899px), (pointer: coarse) {
+  .k-measure > header button { width: 44px; height: 44px; }
+  .k-measure label input { font-size: 16px; height: 44px; }
+  .k-work-area .k-measure { bottom: 6px; right: 6px; }
+}

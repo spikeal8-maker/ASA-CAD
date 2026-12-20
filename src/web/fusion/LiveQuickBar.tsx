@@ -1,3 +1,4 @@
+import { homeLabel, LabBrand } from '../launcher/LabBrand';
 import { useContext } from 'react';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
 import { ProjectTabs } from '../launcher/ProjectTabs';
@@ -19,9 +20,8 @@ export function LiveQuickBar({ shell, search, setSearch, invoke }: Props) {
   const cube = <span className="live-document-cube" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 1.5 17.5 5.5v9L10 18.5 2.5 14.5v-9Z" fill="#ee8a25"/><path d="M10 1.5 17.5 5.5 10 9.5 2.5 5.5Z" fill="#f6a343"/><path d="M10 9.5v9l7.5-4v-9Z" fill="#d97614"/></svg></span>;
   return <div className="live-quickbar">
     {goHome
-      ? <button type="button" className="live-brand" title="ASA CAD — на главную"
-          aria-label="ASA CAD — на главную" onClick={goHome}>ASA CAD</button>
-      : <span className="live-brand">ASA CAD</span>}
+      ? <button type="button" className="live-brand" title={homeLabel()} aria-label={homeLabel()} onClick={goHome}><LabBrand/></button>
+      : <span className="live-brand"><LabBrand/></span>}
     <div className="live-quickbuttons">
       {['system.new', 'system.open', 'system.save', 'system.undo', 'system.redo'].map(id => {
         const action = shell.getAction(id);

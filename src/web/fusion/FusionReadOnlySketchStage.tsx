@@ -86,7 +86,7 @@ export function FusionReadOnlySketchStage({
           <strong>{sketch.name}</strong>
           <span data-testid="sketch-readonly-support">Опора: {sketch.support}</span>
           {dimensions.map((dimension) => (
-            <span key={dimension.id} data-dimension-id={dimension.id}>
+            <span key={dimension.id} data-readonly-dimension-id={dimension.id}>
               {dimensionLabel(dimension.name, dimension.type)}: {dimension.value} {dimensionUnit(dimension.type)}
             </span>
           ))}

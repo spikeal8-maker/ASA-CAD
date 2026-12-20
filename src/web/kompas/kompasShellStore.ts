@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { KompasMenuEntry, KompasPanelTab, KompasViewName } from './kompasMenuTypes';
+import type { KompasMenuEntry, KompasMenuContext, KompasPanelTab, KompasViewName } from './kompasMenuTypes';
 
 export interface KompasAnchor { left: number; top: number; right: number; bottom: number; width: number }
 
@@ -72,7 +72,7 @@ let state: KompasShellState = {
   theme: storedTheme(), panelOpen: true, activeCommand: null, toolset: 'solid', sketchMode: false,
 };
 /** Work-area callbacks the menus reuse (set by the region that owns the data). */
-const hooks: { normal?: () => void } = {};
+const hooks: Partial<Pick<KompasMenuContext, 'normal' | 'requestView' | 'selection' | 'editSketch'>> = {};
 let resolver: KompasCommandResolver = NO_RESOLVER;
 let menuBar: { step(direction: number): void; focus(name: string): void } | null = null;
 let seq = 0;

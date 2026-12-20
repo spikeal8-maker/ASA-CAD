@@ -1,0 +1,87 @@
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { createFusionPart } from '../m3/FusionBrowserHarness.mjs';
+import { home, makeXYRectangleSketch, runExtrudeCase, clickWorld } from '../m3/fusion-solid-flow-support.mjs';
+
+export async function checkKompasSolids(browser,phone){
+  const page=await browser.newPage({viewport:{width:1440,height:900},isMobile:phone,hasTouch:phone});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(14000);
+  const hit=l=>phone?l.tap():l.click();
+  const menu=label=>hit(page.locator('[data-menu="'+label+'"]'));
+  const entry=label=>hit(page.locator('.k-mi[aria-label="'+label+'"]'));
+  const ribbon=id=>hit(page.locator('.k-command-ribbon [data-command-id="'+id+'"]').first());
+  const shot=name=>page.screenshot({path:'artifacts/launcher-browser/'+(phone?'phone':'desktop')+'-'+name+'.png'});
+  const ready=n=>page.locator('.cad-app[data-feature-count="'+n+'"][data-runtime-status=ready] [data-bounds*=","] canvas').waitFor({timeout:60000});
+  const volume=async n=>{
+    await ribbon('part.measure');
+    const v=Number(await page.locator('.k-measure [data-measure=volume]').getAttribute('data-value'));
+    console.log('Volume',phone,v);
+    assert.ok(Math.abs(n-v)<.001,'volume '+v+' expected '+n);
+    await hit(page.locator('.k-measure').getByRole('button',{name:'Закрыть измерения'}));
+  };
+  const undo=async()=>{await menu('Правка');await entry('Отменить');await ready(1);};
+  try{
+    await page.goto(home,{waitUntil:'networkidle',timeout:60000});
+    const id=await createFusionPart(page,'Пластина 60 × 40');
+    await makeXYRectangleSketch(page,60,40);
+    await runExtrudeCase(page,id,{direction:'forward',reverse:false,symmetric:false,
+      bounds:{minX:-30,minY:-20,minZ:0,maxX:30,maxY:20,maxZ:10},boundsText:'-30,-20,0,30,20,10',label:'base'});
+    await page.locator('.part-editor-select').selectOption('kompas');
+    if(phone)await page.setViewportSize({width:390,height:844});
+    await ready(1);
+    await hit(page.locator('.k-qa [data-qa="iso"]'));
+    await menu('Моделирование');await entry('Дополнительные элементы');await entry('Фаска');
+    const frame=page.locator('[data-command-title="Фаска"]:visible');
+    const distance=frame.getByLabel('Расстояние, мм');
+    const commit=frame.locator('[data-param-commit]');
+    await distance.fill('-1');
+    assert.ok(await commit.isDisabled());
+    await distance.fill('2');
+    assert.ok(await commit.isDisabled());
+    await clickWorld(page,[0,-20,10],phone);
+    await frame.locator('[data-param-commit]:enabled').waitFor();
+    await shot('chamfer');
+    await hit(commit);await ready(2);
+    await volume(24000-60*2);
+    await undo();await volume(24000);
+    await ribbon('part.shell');
+    const shell=page.locator('.live-shell-parameters');
+    const thickness=shell.getByLabel('Толщина');
+    const ok=shell.locator('.live-commit');
+    await thickness.fill('0');
+    assert.ok(await ok.isDisabled());
+    await thickness.fill('2');
+    await clickWorld(page,[0,0,10],phone);
+    await page.locator('[data-shell-face-count="1"]').waitFor();
+    await hit(shell.getByText('Очистить выбор'));
+    await page.locator('[data-shell-face-count="0"]').waitFor();
+    await hit(ok);await ready(2);
+    await volume(24000-56*36*6);
+    await undo();
+    await ribbon('part.shell');
+    await thickness.fill('2');
+    await clickWorld(page,[0,0,10],phone);
+    await page.locator('[data-shell-face-count="1"]').waitFor();
+    await shot('shell-pick');
+    await hit(ok);await ready(2);
+    await undo();await menu('Правка');await entry('Повторить');await ready(2);
+    await ribbon('system.save');
+    await page.waitForFunction(id=>JSON.parse(JSON.parse(localStorage.getItem('asa-cad-local-project:'+id+':state')).serializedDocument).features[1]?.type==='shell',id);
+    await page.reload();await ready(2);
+    await volume(24000-56*36*8);
+    await shot('shell-reopened');
+    await menu('Файл');await entry('Экспорт');
+    const dialog=page.locator('.live-mesh-export');
+    await dialog.getByLabel('Имя файла').fill('Корпус');
+    const file=page.waitForEvent('download');
+    await hit(dialog.getByRole('button',{name:'Скачать STL'}));
+    const download=await file;
+    const bytes=await readFile(await download.path());
+    assert.equal(download.suggestedFilename(),'Корпус.stl');
+    assert.ok(bytes.readUInt32LE(80)>12);
+    assert.equal(bytes.length,84+50*bytes.readUInt32LE(80));
+    assert.deepEqual(errors,[]);
+  }catch(error){await shot('solid-failed');throw error;}finally{await page.close();}
+}

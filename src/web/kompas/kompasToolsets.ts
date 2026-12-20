@@ -25,8 +25,8 @@ const SYS: KompasPanel = {label:'Системная',cols:[[I('Создать','
 const SKETCH_P: KompasPanel = {label:'Эскиз',cols:[[T('Автолиния','autoline','sketch.polyline'),T('Окружность','circle','sketch.circle'),T('Прямоугольник','rectangle','sketch.rectangle')]],
   x:[[T('Автоосевая','autoaxis'),T('Вспомогательная прямая','auxline','sketch.construction'),T('Спроецировать объект','project','sketch.project')]]};
 const AUX_P: KompasPanel = {label:'Вспомогательная геометрия',cols:[[I('Плоскость','plane','part.datum.plane',{v:'planes'}),I('Ось','axis','part.datum.axis',{v:'axes'}),I('Точка','point3','part.datum.point')],[I('Контрольная точка','ctrlpoint','part.controlPoint'),I('Присоединительная точка','connpoint','part.connectionPoint'),I('Локальная система координат','lcs')]]};
-const DIAG_P: KompasPanel = {label:'Диагностика',cols:[[I('Расстояние и угол','measure','part.measureDistanceAngle'),I('Взаимное отклонение','interf'),I('Анализ отклонений','checkgeo','part.checkGeometry')],[I('Длина ребра','medge','part.measureEdge'),I('МЦХ модели','mass'),I('Проверка коллизий','boolean')]],
-  x:[[I('Проверка гладкости','offsetsurf')],[I('Проверка непрерывности','intcurve')]]};
+const DIAG_P: KompasPanel = {label:'Диагностика',cols:[[I('Расстояние и угол','measure','part.measureDistanceAngle'),I('Взаимное отклонение','interf'),I('Анализ отклонений','checkgeo','part.checkGeometry')],[I('Длина ребра','medge','part.measureEdge'),I('МЦХ модели','mass','part.measure'),I('Проверка коллизий','boolean')]],
+  x:[[I('Площадь','area','part.measureArea'),I('Проверка гладкости','offsetsurf')],[I('Проверка непрерывности','intcurve')]]};
 export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
  solid:{label:'Твердотельное моделирование',icon:'ts_solid',panels:[
   SYS,SKETCH_P,
@@ -47,7 +47,7 @@ export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
   {label:'Обозначения',cols:[[I('Условное изображение резьбы','helix'),I('Линия-выноска','leader'),I('Допуск формы','tolframe')],[I('Осевая линия','centerline'),I('Обозначение позиции','posnum'),I('Знаки','datum')],[I('Шероховатость','rough'),I('База','datum'),I('Надпись','textT')]],
    x:[[I('Таблица','grid')]]},
   DIAG_P,
-  {label:'Чертеж',cols:[[I('Создать чертеж','linkdraw',null,{dis:'Сначала сохраните деталь'}),I('Управление связанными чертежами','linkdraw','part.linkedDrawings',{dis:'Связанных чертежей нет'})]]}
+  {label:'Чертеж',cols:[[I('Создать чертеж','linkdraw','part.createDrawing'),I('Управление связанными чертежами','linkdraw','part.linkedDrawings',{dis:'Связанных чертежей нет'})]]}
  ]},
  surfaces:{label:'Каркас и поверхности',icon:'ts_surf',panels:[
   SYS,SKETCH_P,

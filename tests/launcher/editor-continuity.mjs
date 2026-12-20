@@ -1,4 +1,14 @@
+import { checkKompasSolids } from './kompas-solids.mjs';
+import { checkPanelControls } from './panel-controls.mjs';
+import { checkKompasSketch } from './kompas-sketch-tools.mjs';
+import { checkKompasRevolve } from './kompas-revolve.mjs';
+import { checkKompasHoles } from './kompas-holes.mjs';
+import { checkSavePart } from './save-part.mjs';
+import { checkAsaTabs } from './asa-tabs.mjs';
 import assert from 'node:assert/strict';
+import { checkMeasurements } from './kompas-measure.mjs';
+import { checkRoundWire } from './kompas-wireframe.mjs';
+import { checkKompasPlanes } from './kompas-planes.mjs';
 import { checkFloatingBrowser } from './fusion-browser.mjs';
 import { checkBodyGuides } from './body-guides.mjs';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
@@ -73,6 +83,7 @@ async function run(phone) {
     await snap('shared-model');
     await mode('kompas');
     await ready();
+    await checkKompasPlanes(page,hit,phone,snap);
     const expected = await pose();
     await mode('fusion');
     await ready();
@@ -107,6 +118,7 @@ async function run(phone) {
     await ready();
     assert.equal(await selector.inputValue(),'kompas');
     await equalPose(expected);
+    await checkAsaTabs({page,phone,mode,hit,part,snap,ready,expected,equalPose});
     await mode('fusion');
     await ready();
     await hit(copy);
@@ -151,9 +163,22 @@ async function run(phone) {
     await click('Закрыть Рабочий лист');
     await copy.waitFor({state:'detached'});
     assert.equal((await stored(copyId)).doc.sheets.length,2);
+    await checkSavePart({page,hit,phone,mode,ready,id,stored,tab,snap});
     assert.deepEqual(errors,[]);
     console.log('KOMPAS ↔ Fusion PASS',viewport);
   } finally { await page.close(); }
 }
-try { await run(false); await run(true); }
+try {
+  await run(false);
+  await run(true);
+  for (const phone of [false, true]) {
+    await checkKompasHoles(browser, phone);
+    await checkKompasSketch(browser, phone);
+    await checkKompasRevolve(browser, phone);
+    await checkKompasSolids(browser, phone);
+    await checkPanelControls(browser, phone);
+    await checkRoundWire(browser, phone);
+    await checkMeasurements(browser, phone);
+  }
+}
 finally { await browser.close(); }
