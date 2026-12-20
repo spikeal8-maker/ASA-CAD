@@ -13,6 +13,8 @@ export interface ParameterPanelProps {
   arcInput: SketchArcNumericInput;
   circleInput: SketchCircleNumericInput;
   requiresFaceSelection: boolean;
+  fullFillet: ReturnType<typeof import('./useFullFillet').useFullFillet>;
+  pressPull: ReturnType<typeof import('./fusion/PressPullController').usePressPullController>;
   selectedPick: CadViewportPick | null;
   sketchPlane: 'XY' | 'XZ' | 'YZ';
   setSketchPlane: (plane: 'XY' | 'XZ' | 'YZ') => void;

@@ -1,3 +1,5 @@
+import { SurfaceActions } from '../SurfaceActions';
+import { useDraftScene } from '../solidDraft/DraftAngle';
 import React, { useSyncExternalStore } from 'react';
 import type { CadPartDocument } from '../../contracts/document';
 import type { CadShellMainProps } from '../CadShellMain';
@@ -39,5 +41,9 @@ export function useShellScene(
   const shellPanel = (
     <FusionShellPanel document={part} activeCommand={p.activeCommand || null} workspace={sketchMode ? 'sketch' : 'solid'} />
   );
-  return { modelContent, shellPanel };
+  const draft = useDraftScene(part, modelContent, sketchMode || !!p.activeCommand || shellMode);
+  const kind = modelProps?.selectedBodyId && modelProps.selectedPick?.kind;
+  const shortcuts = modelProps && kind && !p.activeCommand && !sketchMode && !shellMode && !draft.panel
+    && <SurfaceActions stage={modelProps} getAction={p.getAction}/>;
+  return { modelContent: draft.modelContent, shellPanel: <>{shortcuts}{shellPanel}{draft.panel}</> };
 }

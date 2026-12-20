@@ -174,6 +174,22 @@ export function cutProfile(oc:any,target:any,feature:CadFeature,frame:CadSketchP
       tool=fromSurface(oc,target,frame,profile,measure,span,entrySide,distance,feature.parameters.entryPosition,bottom,coneAngle);
     }
   }
-  try{return boolean(oc,'Cut',target,tool);}
-  finally{tool.delete();}
+  try {
+    // A successful Boolean can still return the unchanged target (e.g. a circle beside a face).
+    const result = boolean(oc, 'Cut', target, tool);
+    try {
+      const before = measure.volume(target), after = measure.volume(result);
+      const tolerance = Math.max(1e-9, Math.abs(before) * Number.EPSILON * 64);
+      if (!Number.isFinite(after) || after <= tolerance) {
+        throw Error('Вырез удаляет всю деталь. Уменьшите контур или глубину.');
+      }
+      if (!(before - after > tolerance)) {
+        throw Error('Контур выреза не попадает на материал детали. Проверьте положение эскиза.');
+      }
+      return result;
+    } catch (error) {
+      result.delete();
+      throw error;
+    }
+  } finally { tool.delete(); }
 }

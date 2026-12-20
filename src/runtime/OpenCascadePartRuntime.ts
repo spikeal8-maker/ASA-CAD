@@ -1,11 +1,13 @@
+import { evaluateFacePrism } from './OpenCascadeFacePrism';
+import { evaluateDraftAngle } from './OpenCascadeDraftAngle';
+import { nearestVertex } from './OpenCascadeVertex';
 import { shapeBounds, shapeVolume } from './ShapeAnalysis';
 import { ObjectSolids } from './ObjectSolids';
 import type { Item } from '../contracts/objects';
 import { cutProfile } from './OpenCascadeCut';
 import type { CadDocument, CadFeature, CadPartDocument, CadSketch } from '../contracts/document';
 import type { CadFeatureId, CadSketchId } from '../contracts/ids';
-import { profilePrism } from './OpenCascadeProfileSolid';
-import { buildSketchProfile, CadSketchProfileError, type CadSketchProfile } from '../application/SketchProfile';
+import { profilePrism, solvedSketchProfile } from './OpenCascadeProfileSolid';
 import { evaluateEdgeBlend } from './OpenCascadeEdgeBlend';
 import { evaluateRevolveFeature } from './OpenCascadeRevolve';
 import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
@@ -14,14 +16,9 @@ import type {
   CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeDiagnostic,
   CadRuntimeRecomputeResult, CadRuntimeReferenceCaptureResult,
 } from '../contracts/runtime';
-import { captureEdge, captureFaceAtPoint, captureVertex } from '../../vendor/toubkal/src/services/StableRef';
+import { measureSolidEdge } from './OpenCascadeMeasure';
+import { captureFaceAtPoint } from '../../vendor/toubkal/src/services/StableRef';
 
-function solvedSketchProfile(sketch: CadSketch): CadSketchProfile {
-  try { return buildSketchProfile(sketch); } catch (error) {
-    if (error instanceof CadSketchProfileError) throw new Error(`${sketch.name}: ${error.message}`);
-    throw error;
-  }
-}
 interface RuntimeBounds { minX: number; minY: number; minZ: number; maxX: number; maxY: number; maxZ: number; }
 export interface OpenCascadePartAnalysis {
   bounds: RuntimeBounds; volume: number; featureCount: number; runtimeRevision: number;
@@ -29,9 +26,6 @@ export interface OpenCascadePartAnalysis {
 function finiteNumber(value: unknown, label: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label} must be a finite number`);
   return value;
-}
-function distance3(a: readonly number[], b: readonly number[]): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 export class OpenCascadePartRuntime implements CadRuntimeAdapter {
@@ -103,12 +97,9 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       const signature = captureFaceAtPoint(this.oc, shape, [...request.point] as [number, number, number]);
       if (signature) locator = { ...signature };
     } else if (request.kind === 'edge') {
-      const index = this.nearestIndex(shape, request.point, 2048, i => captureEdge(this.oc, shape, i), 'mid');
-      const signature = index >= 0 ? captureEdge(this.oc, shape, index) : null;
-      if (signature) locator = { ...signature };
+      locator = { ...measureSolidEdge({ oc: this.oc, shape }, { point: request.point }).signature };
     } else {
-      const index = this.nearestIndex(shape, request.point, 4096, i => captureVertex(this.oc, shape, i), 'pos');
-      const signature = index >= 0 ? captureVertex(this.oc, shape, index) : null;
+      const signature = nearestVertex(this.oc, shape, request.point);
       if (signature) locator = { ...signature };
     }
     if (!locator) throw new Error(`Could not capture ${request.kind} reference on feature ${request.sourceFeatureId}`);
@@ -135,10 +126,13 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       case 'cut-revolve':
         if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
         return evaluateRevolveFeature(this.oc, part, feature, currentShape, this.featureShapes, true);
+      case 'full-fillet':
       case 'fillet':
       case 'chamfer':
         if (!currentShape) throw new Error(`${feature.name}: ${feature.type} has no target body`);
         return evaluateEdgeBlend(this.oc, currentShape, feature, part, this.featureShapes);
+      case 'face-prism': return evaluateFacePrism(this.oc, part, feature, currentShape, this.featureShapes);
+      case 'draft': return evaluateDraftAngle(this.oc, part, feature, currentShape, this.featureShapes);
       case 'shell':
         if (!currentShape) throw new Error(`${feature.name}: shell has no target body`);
         return evaluateShellFeature(this.oc, part, feature, currentShape, this.featureShapes);
@@ -153,9 +147,8 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const profile = solvedSketchProfile(sketch);
     const distance = finiteNumber(feature.parameters.distance, `${feature.name}.distance`);
     if (distance <= 0) throw new Error(`${feature.name}: distance must be positive`);
-    const symmetric = Boolean(feature.parameters.symmetric);
-    const reverse = Boolean(feature.parameters.reverse);
-    const start = symmetric ? -distance / 2 : reverse ? -distance : 0;
+    const p=feature.parameters;
+    const start=finiteNumber(p.start??(p.symmetric?-distance/2:p.reverse?-distance:0),'start');
     const prism = profilePrism(this.oc, profile, frame, start, distance);
     if (!currentShape) return prism;
     const operation = new this.oc.BRepAlgoAPI_Fuse_3(currentShape, prism, new this.oc.Message_ProgressRange_1());
@@ -175,17 +168,6 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     });
   }
 
-  private nearestIndex(shape: any, point: readonly [number, number, number], limit: number,
-    read: (index: number) => any, key: 'mid' | 'pos'): number {
-    let bestIndex = -1, bestDistance = Infinity;
-    for (let index = 0; index < limit; index++) {
-      const signature = read(index);
-      if (!signature) break;
-      const distance = distance3(signature[key], point);
-      if (distance < bestDistance) { bestDistance = distance; bestIndex = index; }
-    }
-    return bestIndex;
-  }
 
   private requireSketch(part: CadPartDocument, id: CadSketchId): CadSketch {
     const sketch = part.sketches.find((item) => item.id === id);

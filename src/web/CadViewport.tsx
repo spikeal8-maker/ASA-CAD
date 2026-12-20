@@ -6,14 +6,12 @@ import { partReferenceScene } from './viewport/PartReferenceGeometry';
 import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
-import { viewportMarkers, type SceneTool, restoreCamera, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { pointerHits } from './viewport/ViewportPointerHits';
+import { type SceneTool, restoreCamera, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
 import { useViewportMemory } from './launcher/TabMemory';
 import { useEditorMode } from './EditorMode';
 import {
   resolveViewportPickCandidates,
-  type ViewportBodyCandidate,
-  type ViewportEdgeCandidate,
-  type ViewportFaceCandidate,
   type ViewportPickCandidate,
   type ViewportPickResolution,
   type ViewportSelectionMode,
@@ -41,12 +39,15 @@ export interface CadViewportProps {
   sketchOverlay?: SketchOverlayModel | null;
   sketchPlane?: CadPlaneName;
   selectionMode?: ViewportSelectionMode;
+  selectedPick?: CadViewportPick | null;
+  pickedFaces?: readonly CadViewportPick[];
+  fixedPick?: CadViewportPick | null;
   onPick?: (pick: CadViewportPick) => void;
   /** Called only when multiple near-depth semantic targets compete under the cursor. */
   onPickCandidates?: (candidates: readonly ViewportPickCandidate[]) => void;
   viewCommand?: CadViewportViewCommand;
   selectedBodyId?: CadBodyId | null;
-  onBodySelect?: (bodyId: CadBodyId | null) => void;
+  onBodySelect?: (bodyId: CadBodyId | null, pick?: CadViewportPick) => void;
   sceneTool?: SceneTool;
   referencePlanes?: readonly CadPlaneName[] | null;
   selectedPlane?: CadPlaneName | null;
@@ -54,6 +55,7 @@ export interface CadViewportProps {
 }
 
 interface ViewportInteractionBridge {
+  syncPicks(): void;
   setSelectionMode(mode: ViewportSelectionMode): void;
   setView(view: CadViewportViewName): void;
   setSelectedBodyId(bodyId: CadBodyId | null): void;
@@ -65,7 +67,7 @@ export function CadViewport({
   sketchOverlay = null,
   sketchPlane,
   selectionMode = 'none',
-  onPick,
+  onPick, selectedPick, fixedPick, pickedFaces,
   onPickCandidates,
   viewCommand,
   selectedBodyId = null,
@@ -78,6 +80,7 @@ export function CadViewport({
   const mode = useEditorMode();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const selectionModeRef = useRef(selectionMode);
+  const picks = useRef({selectedPick, fixedPick, pickedFaces});
   const onPickRef = useRef(onPick);
   const onPickCandidatesRef = useRef(onPickCandidates);
   const selectedBodyIdRef = useRef<CadBodyId | null>(selectedBodyId);
@@ -90,6 +93,11 @@ export function CadViewport({
   const viewCommandRef = useRef(viewCommand);
   const interactionRef = useRef<ViewportInteractionBridge | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    picks.current = {selectedPick, fixedPick, pickedFaces};
+    interactionRef.current?.syncPicks();
+  }, [selectedPick, fixedPick, pickedFaces, selectionMode]);
 
   useEffect(() => {
     onPickRef.current = onPick;
@@ -198,10 +206,8 @@ export function CadViewport({
         lighting.sync(camera, controls.target);
 
         const raycaster = new THREE.Raycaster();
-        raycaster.params.Line.threshold = Math.max(diagonal * 0.012, 0.25);
         const pointer = new THREE.Vector2();
 
-        const { hoverMarker, selectedMarker } = viewportMarkers(THREE, scene, diagonal);
 
         const selection = new ViewportSelectionController(
           selectionModeRef.current,
@@ -263,36 +269,18 @@ export function CadViewport({
 
         const setView = (view: CadViewportViewName) => cameraController.setView(view);
 
-        const faceGroupAtTriangle = (
-          source: CadRenderModel['meshes'][number],
-          triangleIndex: number,
-        ) => {
-          const indexOffset = triangleIndex * 3;
-          return source.faceGroups.find(
-            (face) => indexOffset >= face.start && indexOffset < face.start + face.count,
-          ) ?? null;
-        };
-
         const refreshMaterials = () => {
           const snapshot = selection.getSnapshot();
-          meshLayer.refresh(snapshot);
+          meshLayer.refresh(snapshot, picks.current.selectedPick, picks.current.fixedPick, picks.current.pickedFaces);
           referenceLayer?.refresh(snapshot);
-        };
-
-        const resetCommandSelectionVisuals = () => {
-          selection.resetCommandSelection();
-          selection.clearHover();
-          hoverMarker.visible = false;
-          selectedMarker.visible = false;
-          refreshMaterials();
-          renderer.domElement.style.cursor = 'default';
-          render();
         };
 
         const setSelectionMode = (mode: ViewportSelectionMode) => {
           selection.setMode(mode);
           renderer.domElement.className = `cad-viewport-canvas selection-${mode}`;
-          resetCommandSelectionVisuals();
+          renderer.domElement.style.cursor = 'default';
+          refreshMaterials();
+          render();
         };
         const setSelectedBodyId = (bodyId: CadBodyId | null) => {
           selectedBodyIdRef.current = bodyId;
@@ -305,106 +293,26 @@ export function CadViewport({
           refreshMaterials();
           render();
         };
-        interactionRef.current = { setSelectionMode, setView, setSelectedBodyId, setSelectedPlane };
+        const syncPicks = () => {
+          selection.resetCommandSelection();
+          refreshMaterials();
+          render();
+        };
+        interactionRef.current = { syncPicks, setSelectionMode, setView, setSelectedBodyId, setSelectedPlane };
         refreshMaterials();
 
-        const setPointer = (event: PointerEvent) => {
-          const rect = renderer.domElement.getBoundingClientRect();
-          pointer.x = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
-          pointer.y = -((event.clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
-          raycaster.setFromCamera(pointer, camera);
-        };
-
-        const meshRayHits = (event: PointerEvent) => {
-          setPointer(event);
-          const hits = raycaster.intersectObjects(meshRecords.map((record) => record.mesh), false);
-          return hits.flatMap((hit) => {
-            const record = meshRecords.find((item) => item.mesh === hit.object);
-            return record ? [{ hit, record }] : [];
-          });
-        };
-
-        const edgeRayHits = (event: PointerEvent) => {
-          setPointer(event);
-          const hits = raycaster.intersectObjects(meshRecords.map((record) => record.edges), false);
-          return hits.flatMap((hit) => {
-            const record = meshRecords.find((item) => item.edges === hit.object);
-            return record ? [{ hit, record }] : [];
-          });
-        };
-
-        const planeEntries = () => (referenceLayer?.hits(raycaster) ?? []).map((candidate) => ({ candidate }));
-
-        const publishCandidateDebug = (resolution: ViewportPickResolution) => {
-          const currentHost = hostRef.current;
-          if (!currentHost) return;
-          currentHost.dataset.pickCandidateCount = String(resolution.ordered.length);
-          currentHost.dataset.pickAmbiguous = String(resolution.ambiguous);
-          currentHost.dataset.pickPrimaryKind = resolution.primary?.kind ?? '';
-        };
-
-        const resolveEntries = <T extends { candidate: ViewportPickCandidate },>(
-          entries: T[],
-          mode: ViewportSelectionMode,
-        ) => {
-          const resolution = resolveViewportPickCandidates(entries.map((entry) => entry.candidate), mode);
-          publishCandidateDebug(resolution);
-          const entry = resolution.primary
-            ? entries.find((candidateEntry) => candidateEntry.candidate === resolution.primary) ?? null
-            : null;
-          return { entry, resolution };
-        };
-
-        const bodyHit = (event: PointerEvent) => {
-          const entries = meshRayHits(event).flatMap(({ hit, record }) => {
-            const bodyId = record.source.bodyId;
-            if (!bodyId) return [];
-            const candidate: ViewportBodyCandidate = {
-              kind: 'body',
-              meshId: record.source.meshId,
-              bodyId,
-              sourceFeatureId: record.source.sourceFeatureId,
-              distance: hit.distance,
-              point: [hit.point.x, hit.point.y, hit.point.z],
-            };
-            return [{ candidate }];
-          });
-          return resolveEntries([...entries, ...planeEntries()], 'none');
-        };
-
-        const faceHit = (event: PointerEvent) => {
-          const entries = meshRayHits(event).flatMap(({ hit, record }) => {
-            if (hit.faceIndex == null) return [];
-            const face = faceGroupAtTriangle(record.source, hit.faceIndex);
-            if (!face) return [];
-            const candidate: ViewportFaceCandidate = {
-              kind: 'face',
-              meshId: record.source.meshId,
-              bodyId: record.source.bodyId,
-              sourceFeatureId: record.source.sourceFeatureId,
-              faceIndex: face.faceIndex,
-              distance: hit.distance,
-              point: [hit.point.x, hit.point.y, hit.point.z],
-            };
-            return [{ candidate }];
-          });
-          return resolveEntries([...entries, ...planeEntries()], 'face');
-        };
-
-        const edgeHit = (event: PointerEvent) => {
-          const entries = edgeRayHits(event).map(({ hit, record }) => {
-            const candidate: ViewportEdgeCandidate = {
-              kind: 'edge',
-              meshId: record.source.meshId,
-              bodyId: record.source.bodyId,
-              sourceFeatureId: record.source.sourceFeatureId,
-              segmentIndex: hit.index ?? undefined,
-              distance: hit.distance,
-              point: [hit.point.x, hit.point.y, hit.point.z],
-            };
-            return { hit, record, candidate };
-          });
-          return resolveEntries(entries, 'edge');
+        const hit = (event: PointerEvent) => {
+          const current = selectionModeRef.current;
+          const preselect = mode !== 'vassalite' && current === 'none' && !!onPickRef.current;
+          const { targets, surface } = pointerHits(event, renderer.domElement, camera, pointer, raycaster,
+            meshRecords, current, () => referenceLayer?.hits(raycaster) ?? [], preselect);
+          const resolution = resolveViewportPickCandidates(targets, current);
+          host.dataset.pickCandidateCount = String(resolution.ordered.length);
+          host.dataset.pickAmbiguous = String(resolution.ambiguous);
+          host.dataset.pickPrimaryKind = resolution.primary?.kind ?? '';
+          const candidate = resolution.primary;
+          const detail = candidate?.kind === 'body' && candidate.bodyId === surface?.bodyId ? surface : undefined;
+          return { candidate, detail, resolution };
         };
 
         const offerAmbiguousCandidates = (resolution: ViewportPickResolution): boolean => {
@@ -414,126 +322,44 @@ export function CadViewport({
         };
 
         const onPointerMove = (event: PointerEvent) => {
-          if (event.buttons !== 0) {
-            selection.clearHover();
-            hoverMarker.visible = false;
-            refreshMaterials();
-            renderer.domElement.style.cursor = 'grabbing';
-            render();
-            return;
-          }
-
-          const mode = selectionModeRef.current;
-          if (mode === 'face') {
-            const { entry: found } = faceHit(event);
-            selection.setHover(found?.candidate ?? null);
-            hoverMarker.visible = false;
-            refreshMaterials();
-            renderer.domElement.style.cursor = found ? 'crosshair' : 'default';
-            render();
-            return;
-          }
-          if (mode === 'edge') {
-            const { entry: found } = edgeHit(event);
-            selection.setHover(found?.candidate ?? null);
-            refreshMaterials();
-            if (found) {
-              hoverMarker.position.set(...found.candidate.point);
-              hoverMarker.visible = true;
-            } else {
-              hoverMarker.visible = false;
-            }
-            renderer.domElement.style.cursor = found ? 'crosshair' : 'default';
-            render();
-            return;
-          }
-          if (mode === 'sketch') {
-            selection.clearHover();
-            hoverMarker.visible = false;
-            refreshMaterials();
-            renderer.domElement.style.cursor = 'default';
-            render();
-            return;
-          }
-
-          const { entry: found } = bodyHit(event);
-          selection.setHover(found?.candidate ?? null);
-          hoverMarker.visible = false;
+          const current = selectionModeRef.current;
+          const result = event.buttons || current === 'sketch' ? null : hit(event);
+          const target = result?.detail ?? result?.candidate ?? null;
+          selection.setHover(target);
           refreshMaterials();
-          renderer.domElement.style.cursor = found ? 'pointer' : 'default';
+          renderer.domElement.style.cursor = event.buttons ? 'grabbing'
+            : !target ? 'default' : current === 'none' ? 'pointer' : 'crosshair';
           render();
         };
 
         const onPointerLeave = () => {
           selection.clearHover();
-          hoverMarker.visible = false;
           refreshMaterials();
           renderer.domElement.style.cursor = 'default';
           render();
         };
 
+        let press: [number,number] | null = null;
         const onPointerClick = (event: PointerEvent) => {
-          if (event.button !== 0) return;
-          const mode = selectionModeRef.current;
-          if (mode === 'face') {
-            const { entry: found, resolution } = faceHit(event);
-            if (!found || offerAmbiguousCandidates(resolution)) return;
-            const candidate = found.candidate;
-            selection.select(candidate);
-            hoverMarker.visible = false;
-            refreshMaterials();
-            render();
-            if (candidate.kind === 'base-plane') onPlaneSelectRef.current?.(candidate.planeId);
-            else if (candidate.kind === 'face') {
-              onPickRef.current?.({
-                kind: 'face',
-                meshId: candidate.meshId,
-                bodyId: candidate.bodyId,
-                sourceFeatureId: candidate.sourceFeatureId,
-                faceIndex: candidate.faceIndex,
-                point: candidate.point,
-              });
-            }
-            return;
-          }
-
-          if (mode === 'edge') {
-            const { entry: found, resolution } = edgeHit(event);
-            if (!found || offerAmbiguousCandidates(resolution)) return;
-            selection.select(found.candidate);
-            hoverMarker.visible = false;
-            selectedMarker.position.set(...found.candidate.point);
-            selectedMarker.visible = true;
-            render();
-            onPickRef.current?.({
-              kind: 'edge',
-              meshId: found.candidate.meshId,
-              bodyId: found.candidate.bodyId,
-              sourceFeatureId: found.candidate.sourceFeatureId,
-              segmentIndex: found.candidate.segmentIndex,
-              point: found.candidate.point,
-            });
-            return;
-          }
-
-          if (mode === 'sketch') return;
-
-          const { entry: found, resolution } = bodyHit(event);
+          if (event.button !== 0 || selectionModeRef.current === 'sketch') return;
+          if (press && Math.hypot(event.clientX-press[0],event.clientY-press[1]) > 5) return;
+          const { candidate, detail, resolution } = hit(event);
           if (offerAmbiguousCandidates(resolution)) return;
-          const candidate = found?.candidate ?? null;
+          if (!candidate && selectionModeRef.current !== 'none') return;
           selection.select(candidate);
           refreshMaterials();
           render();
-          if (candidate?.kind === 'base-plane') {
-            onPlaneSelectRef.current?.(candidate.planeId);
-            return;
+          if (candidate?.kind === 'base-plane') onPlaneSelectRef.current?.(candidate.planeId);
+          else if (candidate?.kind === 'face' || candidate?.kind === 'edge') onPickRef.current?.(candidate);
+          else {
+            const bodyId = candidate?.kind === 'body' ? candidate.bodyId : null;
+            selectedBodyIdRef.current = bodyId;
+            onBodySelectRef.current?.(bodyId, detail);
           }
-          const bodyId = candidate?.kind === 'body' ? candidate.bodyId : null;
-          selectedBodyIdRef.current = bodyId;
-          onBodySelectRef.current?.(bodyId);
         };
 
         const onPointerDown = (event: PointerEvent) => {
+          press = event.button === 0 ? [event.clientX,event.clientY] : null;
           if (event.button === 1 || event.button === 2) {
             renderer.domElement.style.cursor = 'grabbing';
           }
@@ -559,6 +385,7 @@ export function CadViewport({
           const width = Math.max(box.width, 1);
           const height = Math.max(box.height, 1);
           renderer.setSize(width, height, false);
+          meshLayer.size?.set(width, height);
           // The aspect must come from the same fractional rect the live camera
           // snapshot validates against (browser zoom makes clientWidth/Height
           // integers diverge from the CSS rect by a fraction).
@@ -589,10 +416,6 @@ export function CadViewport({
           renderer.domElement.removeEventListener('pointerup', onPointerUp);
           renderer.domElement.removeEventListener('click', onPointerClick);
           renderer.domElement.removeEventListener('contextmenu', onContextMenu);
-          hoverMarker.geometry.dispose();
-          (hoverMarker.material as InstanceType<typeof THREE.MeshBasicMaterial>).dispose();
-          selectedMarker.geometry.dispose();
-          (selectedMarker.material as InstanceType<typeof THREE.MeshBasicMaterial>).dispose();
           detachTool?.();
           meshLayer.dispose();
           referenceLayer?.dispose();
@@ -620,6 +443,9 @@ export function CadViewport({
       data-testid="cad-viewport"
       data-runtime-revision={model?.runtimeRevision ?? ''}
       data-selection-mode={selectionMode}
+      data-selected-faces={pickedFaces?.length}
+      data-selected-surface={selectedPick?.kind ?? ''}
+      data-picked-index={selectedPick?.faceIndex ?? selectedPick?.segmentIndex ?? ''}
       data-selected-body-id={selectedBodyId ?? ''}
       data-bounds={bounds}
       data-reference-planes={referenceKey}

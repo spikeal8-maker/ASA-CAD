@@ -1,0 +1,41 @@
+.asa-editor-root .live-parameters.draft-angle .draft-picks { display:flex; gap:5px; margin:4px 0; }
+.asa-editor-root .live-parameters.draft-angle .draft-picks button {
+  flex:1; padding-inline:2px; min-width:0; font:inherit; min-height:30px;
+}
+.asa-editor-root .live-parameters.draft-angle button[aria-pressed=true] {
+  border-color:var(--k-focus,#1087c9); box-shadow:inset 0 -2px var(--k-focus,#1087c9);
+}
+.asa-editor-root .live-parameters.draft-angle .live-param-row > div { display:flex; min-width:0; gap:4px; }
+.asa-editor-root .live-parameters.draft-angle .live-param-row input { min-width:0; flex:1; }
+.asa-editor-root .live-parameters.draft-angle .live-param-row button { padding-inline:4px; min-width:36px; font-size:16px; }
+.asa-editor-root .live-parameters.draft-angle .live-param-row select { width:100%; min-width:0; }
+.asa-editor-root[data-mode=fusion] .live-parameters.draft-angle .live-param-body :is(button, select) {
+  min-height:28px; border:1px solid #a8b5be; background:#fff; color:#153443;
+}
+.asa-editor-root[data-mode=fusion] .live-parameters.draft-angle .live-param-body button[aria-pressed=true] { background:#e3f3fd; }
+@media (max-width:899px), (pointer:coarse) {
+  .asa-editor-root .live-parameters.draft-angle .draft-picks button { min-height:44px; font-size:14px; }
+  .asa-editor-root[data-mode=fusion] .live-parameters.draft-angle .live-param-body :is(button, select) { min-height:44px; }
+  .asa-editor-root[data-mode=fusion] .live-parameters.draft-angle .live-param-body { padding:3px 10px; }
+  .asa-editor-root[data-mode=fusion] .live-parameters.draft-angle .live-param-row { min-height:46px; }
+}
+@media (max-width:899px) and (min-height:551px) {
+  /* Keep taps on the side faces outside the controls, including with a short browser viewport. */
+  .asa-editor-root .k-work-area:has(> .draft-angle .live-param-body) .k-model-stage { bottom:min(235px,45%); }
+  .asa-editor-root[data-mode=fusion] .live-workarea[data-workspace]:has(.draft-angle .live-param-body) .live-scene {
+    bottom:min(calc(235px + var(--fp-sheet-bottom,140px)),60%)!important;
+  }
+  .asa-editor-root .live-parameters.draft-angle .live-param-body {
+    display:grid; gap:4px 10px; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  }
+  .asa-editor-root .live-parameters.draft-angle .draft-picks { grid-column:1/-1; grid-row:2; margin:0; }
+  .asa-editor-root .live-parameters.draft-angle .live-param-body > p { grid-column:1/-1; margin:0; line-height:1.25; }
+  .asa-editor-root .live-parameters.draft-angle .live-param-body .live-param-row {
+    display:flex; flex-direction:column; align-items:stretch; justify-content:start;
+    gap:2px; min-width:0; padding-block:0;
+  }
+  .asa-editor-root .live-parameters.draft-angle .live-param-row > span { font-size:12px; line-height:15px; }
+  .asa-editor-root .live-parameters.draft-angle .live-param-row button { min-width:44px; }
+  .asa-editor-root .k-work-area > .draft-angle .live-param-body :is(button,input,select),
+  .asa-editor-root .k-work-area > .draft-angle footer button { min-height:44px; }
+}

@@ -72,7 +72,7 @@ try {
   await page.locator('.cad-app[data-selected-kind="edge"]').waitFor();
   await chamfer.getByRole('spinbutton', { name: 'Расстояние', exact: true }).fill('50');
   await chamfer.locator('.live-commit').click();
-  await chamfer.locator('[role="alert"]').filter({ hasText: /chamfer/i }).waitFor();
+  await chamfer.locator('[role="alert"]').filter({ hasText: /Фаска не построена/ }).waitFor();
   await page.locator('.cad-app[data-feature-count="2"][data-recompute-status="clean"]').waitFor({ timeout: 120000 });
   let doc = (await saveFusionDocument(page, projectId)).document;
   assert.deepEqual(doc, baseline, 'failed chamfer must leave the document byte-identical');

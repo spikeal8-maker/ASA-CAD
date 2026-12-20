@@ -50,7 +50,7 @@ export async function makeXYRectangleSketch(page, width = 60, height = 40, plane
   await finishSketch(page);
   return sketchId;
 }
-export async function clickWorld(page, world, touch=false) {
+export async function projectWorld(page, world) {
   const viewport = page.locator('[data-testid="cad-viewport"]');
   const canvas = viewport.locator('canvas');
   const box = await canvas.boundingBox();
@@ -70,6 +70,10 @@ export async function clickWorld(page, world, touch=false) {
   const ndc = new THREE.Vector3(...world).project(camera);
   assert.ok(Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1, `world point ${world.join(',')} outside viewport`);
   const position={ x: (ndc.x + 1) * box.width / 2, y: (1 - ndc.y) * box.height / 2 };
+  return {canvas, position, x: box.x+position.x, y: box.y+position.y};
+}
+export async function clickWorld(page, world, touch=false) {
+  const {canvas,position}=await projectWorld(page,world);
   if(touch)await canvas.tap({position});else await canvas.click({position});
 }
 export async function addTopCircleSketch(page, diameter = 12) {

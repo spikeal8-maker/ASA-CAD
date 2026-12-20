@@ -1,3 +1,5 @@
+import {FullFilletFields, FilletKind} from '../FullFilletPanel';
+import {PressPullFields} from './PressPullPanel';
 import React,{useRef,useState,useSyncExternalStore} from 'react';
 import {holeWizard} from './HoleWizard';
 import {commitFusionChamfer,fusionChamferStore} from './FusionChamferState';
@@ -26,11 +28,18 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  // Fusion Create Sketch has no dialog: a small prompt floats beside the origin
  // planes while the canvas and tree stay the only plane/face selectors.
  if(id==='part.sketch.create')return <section className="live-parameters live-create-sketch-hint" role="status" aria-label="Создать эскиз" data-command={id}>
-  <p className="live-param-note">Выберите плоскость или плоскую грань</p>
+  {p.selectedPick?.kind==='face'
+    ? <button type="button" className="live-commit" onClick={p.onCreateSketch}>Создать эскиз на выбранной грани</button>
+    : <p className="live-param-note">Выберите плоскость или плоскую грань</p>}
   <p className="live-param-note live-param-note-secondary">Эскиз создастся сразу. Esc отменяет команду.</p>
  </section>;
  let content:React.ReactNode=null,submit:(()=>void|Promise<unknown>)|null=null,valid=true;
- if(id==='sketch.line'){
+ if(id==='part.fullFillet'){
+  content=<><FilletKind panel={p}/><FullFilletFields panel={p}/></>;
+  valid=p.fullFillet.valid;submit=p.fullFillet.commit;
+ }else if(id==='part.offsetFace'){
+  content=<PressPullFields p={p}/>;valid=p.pressPull.valid;submit=p.pressPull.commit;
+ }else if(id==='sketch.line'){
   content=embedded?<div className="sketch-palette-native-row sketch-palette-feature-row">
    <span>Отрезок</span><div className="sketch-palette-line-buttons">
     <button type="button" aria-label="Отрезок по двум точкам" aria-pressed="true" title="Укажите начальную и конечную точки. Esc завершает ввод." onClick={()=>run('sketch.line')}><LiveIcon id="sketch.line" size={24}/></button>
@@ -45,7 +54,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
   ({content,submit,valid}=circle);p={...p,onCancel:circle.cancel};
  }else if(id==='part.extrude'||id==='part.cutExtrude'||id==='part.fillet'){
   const solid=solidFeatureParameters(p,id,holeState);
-  content=solid.content;valid=solid.valid;
+  content=id==='part.fillet'?<><FilletKind panel={p}/>{solid.content}</>:solid.content;valid=solid.valid;
   submit=id==='part.extrude'?x.commit:id==='part.cutExtrude'?p.onCut:p.onFillet;
  }else if(id==='part.chamfer'){
   const distanceInvalid=!Number.isFinite(chamferState.distance)||chamferState.distance<=0;

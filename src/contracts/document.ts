@@ -1,3 +1,5 @@
+import { validateFacePrism } from './facePrism';
+import { validatePartDraft } from './partDraft';
 import type {
   CadBodyId,
   CadConstraintId,
@@ -17,6 +19,7 @@ import { firstSheet, validateDraft, type DraftEntity, type SheetSettings } from 
 import { createCadId } from './ids';
 import { validateCadPartSketchCollections } from './sketch';
 import { validateObjects, type Item } from './objects';
+import { validateFullFillet, validatePartFillet } from './partFillet';
 import { validateCadPartSemantics } from './partSemantics';
 import type { CadConstraint, CadDimension, CadSketch } from './sketch';
 
@@ -294,6 +297,10 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
     validateCadPartSemantics(value as CadPartDocument);
     const features=(value as CadPartDocument).features;
     features?.forEach((feature,index)=>{
+      if (feature.type === 'full-fillet') validateFullFillet(value as CadPartDocument, feature.inputReferences);
+      if (feature.type === 'fillet') validatePartFillet(value as CadPartDocument, feature.parameters.radius, feature.inputReferences);
+      if (feature.type === 'face-prism') validateFacePrism(value as CadPartDocument, feature, index);
+      if (feature.type === 'draft') validatePartDraft(value as CadPartDocument, feature, index);
       if(feature.type==='objects'){
         if(index!==0)throw Error('Объекты должны быть в начале построения');
         validateObjects(feature.parameters.objects as Item[]);

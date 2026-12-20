@@ -1,3 +1,7 @@
+import { isSketchSupportError } from '../contracts/sketchSupport';
+import { commitEdgeBlend } from './PartEdgeBlend';
+import { filletTarget } from '../contracts/partFillet';
+import { usePressPullController } from './fusion/PressPullController';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { CadApplication } from '../contracts/application';
 import type { CadPlaneName } from '../contracts/commands';
@@ -14,10 +18,10 @@ export interface PartFeatureControllerOptions {
   app: CadApplication;
   document: Readonly<CadDocument>;
   renderModelAvailable: boolean;
+  activeCommand: string | null;
   activeSketchId: CadSketchId | null;
   sketch: Readonly<CadSketch> | null;
   selectedPick: CadViewportPick | null;
-  /** Selected origin plane = Sketch support. */
   selectedPlane: CadPlaneName | null;
   selectBasePlane(plane: CadPlaneName): void;
   setActiveCommand: Dispatch<SetStateAction<string | null>>;
@@ -38,18 +42,15 @@ export function usePartFeatureController(options: PartFeatureControllerOptions) 
   const sketchPlane = selectedPlane ?? 'XY';
   const [filletRadius, setFilletRadius] = useState(1);
 
+  const pressPull = usePressPullController(options);
   const part = partDocument(document);
   const rectangleReady = hasRectangle(sketch);
   const circleReady = hasCircle(sketch);
   const hasSolid = Boolean(part?.bodies.length);
-  const lastFeature = part?.features.at(-1);
   const profile = usePartFeatureProfile(app, sketch?.id ?? null);
   const cut = useCutOperationController({ ...options, profile, rebuild: rebuildFeature });
-  const canFillet = Boolean(hasSolid && lastFeature?.type === 'cut-extrude');
-  const extrude = useExtrudeOperationController({
-    app, document, activeSketchId, sketch, profile, setActiveCommand, setActiveWorkspace,
-    setPanel, setNotice, clearTransientSelection,
-  });
+  const canFillet = Boolean(part && !activeSketchId && renderModelAvailable && filletTarget(part));
+  const extrude = useExtrudeOperationController({ ...options, profile });
 
   function beginCreateSketch() {
     if (document.kind !== 'part') return;
@@ -58,7 +59,7 @@ export function usePartFeatureController(options: PartFeatureControllerOptions) 
     if (hasSolid && renderModelAvailable) {
       beginPartSelection('face');
       setActiveWorkspace('solid');
-      setNotice('Выберите грань или плоскость');
+      setNotice('Выберите плоскую грань или плоскость');
     } else {
       beginPartSelection('none');
       setActiveWorkspace('sketch');
@@ -68,23 +69,25 @@ export function usePartFeatureController(options: PartFeatureControllerOptions) 
   }
 
   async function commitCreateSketch() {
-    let support: CadPlaneName | CadStableReferenceId = sketchPlane;
-    const currentPart = partDocument(app.getDocument());
-    const onFace = Boolean(currentPart?.bodies.length) && !selectedPlane;
-
-    if (onFace) {
-      if (selectedPick?.kind !== 'face' || !selectedPick.sourceFeatureId) {
-        setNotice('Выберите грань модели для нового эскиза');
-        return;
+    const onFace = Boolean(partDocument(app.getDocument())?.bodies.length) && !selectedPlane;
+    const create = (support:CadPlaneName|CadStableReferenceId) => ({id:'sketch.create' as const,payload:{support}});
+    let result;
+    if (!onFace) result = await app.execute(create(sketchPlane));
+    else {
+      if (selectedPick?.kind !== 'face' || !selectedPick.sourceFeatureId) return setNotice('Выберите плоскую грань модели');
+      const {sourceFeatureId, point} = selectedPick;
+      const request = {kind:'face' as const,sourceFeatureId,point,semanticRole:'sketch-support-face'};
+      try {
+        result = app.executeReferenced
+          ? await app.executeReferenced([request],([id])=>create(id))
+          : await app.execute(create(await app.captureReference(request)));
+      } catch(error) {
+        return setNotice(error instanceof Error ? error.message : String(error));
       }
-      const captured = await capturePick('face', 'sketch-support-face');
-      if (!captured) return;
-      support = captured;
     }
-
-    const result = await app.execute({ id: 'sketch.create', payload: { support } });
     const createdSketchId = result.createdIds?.[0] as CadSketchId | undefined;
     if (!result.ok || !createdSketchId) {
+      if (isSketchSupportError(result.error?.message)) { clearTransientSelection(); beginPartSelection('face'); }
       setNotice(result.error?.message ?? 'Не удалось создать эскиз');
       return;
     }
@@ -98,46 +101,17 @@ export function usePartFeatureController(options: PartFeatureControllerOptions) 
   }
 
   function beginFillet() {
-    if (!canFillet || !renderModelAvailable) return;
+    if (!canFillet) return;
+    setActiveWorkspace('solid');
     setActiveCommand('part.fillet');
     setPanel('parameters');
     beginPartSelection('edge');
-    setNotice('Выберите ребро в рабочей области');
+    setNotice(selectedPick?.kind==='edge' ? 'Задайте радиус' : 'Выберите ребро на модели');
   }
 
   async function commitFillet() {
-    if (selectedPick?.kind !== 'edge' || !selectedPick.sourceFeatureId) {
-      setNotice('Выберите ребро модели для скругления');
-      return;
-    }
-    if (!(filletRadius > 0)) {
-      setNotice('Радиус скругления должен быть больше нуля');
-      return;
-    }
-
-    const referenceId = await capturePick('edge', 'fillet-edge');
-    if (!referenceId) return;
-
-    const feature = await app.execute({
-      id: 'feature.fillet',
-      payload: { references: [referenceId], radius: filletRadius },
-    });
-    if (!feature.ok) {
-      setNotice(feature.error?.message ?? 'Не удалось создать скругление');
-      return;
-    }
-    await rebuildFeature('Перестроение скругления…', 'Ошибка перестроения скругления', `Скругление R${filletRadius} построено локально`);
-  }
-
-  async function capturePick(kind: 'face' | 'edge', semanticRole: string): Promise<CadStableReferenceId | null> {
-    if (!selectedPick?.sourceFeatureId) return null;
-    try {
-      const point = [...selectedPick.point] as [number, number, number];
-      return await app.captureReference({ kind, sourceFeatureId: selectedPick.sourceFeatureId, point, semanticRole });
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : String(error));
-      return null;
-    }
+    if (await commitEdgeBlend(app, selectedPick, 'fillet', filletRadius, setNotice))
+      finishFeature(`Скругление R${filletRadius} построено локально`);
   }
 
   async function rebuildFeature(progress: string, failure: string, done: string) {
@@ -147,6 +121,10 @@ export function usePartFeatureController(options: PartFeatureControllerOptions) 
       setNotice(rebuildResult.error?.message ?? failure);
       return;
     }
+    finishFeature(done);
+  }
+
+  function finishFeature(done: string) {
     setActiveCommand(null);
     setPanel('tree');
     setActiveWorkspace('solid');
@@ -155,7 +133,7 @@ export function usePartFeatureController(options: PartFeatureControllerOptions) 
   }
 
   return {
-    part, sketchPlane, setSketchPlane: selectBasePlane, filletRadius, setFilletRadius,
+    part, pressPull, sketchPlane, setSketchPlane: selectBasePlane, filletRadius, setFilletRadius,
     rectangleReady, circleReady, hasSolid, canCut: cut.canStart, cutDisabledReason: cut.disabledReason, canFillet, extrude,
     beginCreateSketch, commitCreateSketch, beginCut: cut.begin, commitCut: cut.commit, beginFillet, commitFillet,
   };
