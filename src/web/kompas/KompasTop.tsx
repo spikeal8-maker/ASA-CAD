@@ -2,7 +2,7 @@ import {meshAction,type MeshSource} from '../fusion/FusionMeshExport';
 import {MeshExportDialog} from '../fusion/MeshExportDialog';
 import React from 'react';
 import { registerSketchWorkspaceExit } from '../fusion/sketchView';
-import { holeRestriction, undoPendingHole } from './useHoleRollback';
+import { closeKompasHole, holeRestriction, undoPendingHole } from './useHoleRollback';
 import { bindActions } from '../fusion/liveActions';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
 import { useCadGoHome } from '../launcher/CadNavigation';
@@ -42,7 +42,12 @@ export function KompasTop(props: CadShellTopProps) {
     ? meshAction(props.activeWorkspace==='sketch',exportFile,id)
     : props.getAction(id),[props.activeWorkspace,props.getAction]);
   React.useLayoutEffect(() => bindActions(getAction), [getAction]);
-  React.useLayoutEffect(() => registerSketchWorkspaceExit(()=>props.setActiveWorkspace('solid')), [props.setActiveWorkspace]);
+  React.useLayoutEffect(() => {
+    const release = registerSketchWorkspaceExit(() => props.setActiveWorkspace('solid'));
+    // ASA 3D keeps the CAD session alive but unmounts the KOMPAS toolbar
+    // before the wizard. Cancel its temporary sketch while exit is still bound.
+    return () => { closeKompasHole(); release(); };
+  }, [props.setActiveWorkspace]);
   const shell = useKompasShell();
   const desktop = useKompasDesktop();
   const sketchMode = shell.sketchMode;

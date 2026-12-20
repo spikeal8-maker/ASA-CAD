@@ -8,6 +8,13 @@ import {
   type HoleSnapshotEntity, type HoleVariantKind, type HoleVariantSnapshot,
 } from './HoleVariants';
 
+// KOMPAS rolls a cancelled wizard back as a unit. Fusion's explicit sketch
+// steps stay in the document on cancellation and can be saved independently.
+export function temporaryHole(mode:string,documentId:string|undefined) {
+ const current=holeWizard.snapshot();
+ return mode==='kompas' && !!documentId && current.documentId===documentId &&
+   current.stage!=='idle' && current.stage!=='complete';
+}
 export type HoleStage='idle'|'support'|'circle'|'finish'|'cut'|'complete';
 export interface HoleSketchSnapshot {
  id:string;
