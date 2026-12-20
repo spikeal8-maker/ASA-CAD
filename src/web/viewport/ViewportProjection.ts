@@ -5,13 +5,20 @@ import type { ViewportCameraPose } from './ViewportCameraController';
 import { DEFAULT_SKETCH_VIEWPORT_STATE } from './SketchViewportGeometry';
 
 export function storeViewportPose(host: HTMLElement, camera: PerspectiveCamera, target: Vector3,
-  changes: number): ViewportCameraPose {
+  changes: number, fusion = false): ViewportCameraPose {
   const format = (v: readonly number[]) => v.map(n => n.toFixed(6)).join(',');
   const pose = { position: camera.position.toArray(), target: target.toArray(), up: camera.up.toArray() };
   host.dataset.cameraPosition = format(pose.position);
   host.dataset.cameraTarget = format(pose.target);
   host.dataset.cameraUp = format(pose.up);
   host.dataset.viewChangeCount = String(changes);
+  // Orthographic wheel zoom changes the frustum, not the camera position.
+  // Store the equivalent perspective distance for the shared model view.
+  if (fusion && 'projectionMode' in camera && camera.projectionMode === 'orthographic' && 'top' in camera) {
+    const distance = Number(camera.top) / camera.zoom / Math.tan(camera.fov * Math.PI / 360);
+    if (Number.isFinite(distance) && distance > 0)
+      pose.position = camera.position.clone().sub(target).setLength(distance).add(target).toArray();
+  }
   return pose;
 }
 

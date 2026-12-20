@@ -48,6 +48,8 @@ export function CadShellTop(p:CadShellTopProps){
  const panel=(ref.panels as unknown as Record<string,{name:string;menu:Item[];promoted:Item[]}>);
  const active=ref.tabs.find(t=>t.id===tab)||ref.tabs[0];
  const sketchResults=search&&sketchWorkspace?sketchSearchItems.filter(item=>item.label.toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru'))&&(!item.children||itemAction(item,p.getAction))).slice(0,15):[];
+ const sheet=p.getAction('part.createDrawing');
+ const sheetHit=!!search.trim()&&sheet.label.toLowerCase().replaceAll('ё','е').includes(search.trim().toLowerCase().replaceAll('ё','е'));
  const results=search?Object.entries(ref.commands).filter(([id])=>nativeLabel(id).toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru'))).slice(0,15):[];
  return <div className="live-top" ref={root} data-sketch-active={sketchWorkspace}>
   <LiveQuickBar shell={p} search={search} setSearch={setSearch} invoke={invoke} />
@@ -60,6 +62,8 @@ export function CadShellTop(p:CadShellTopProps){
    {menu.items.map(c=>{if(c.kind==='SeparatorControl')return <hr key={c.id}/>;const a=c.commandId?nativeAction(c.commandId):null;const name=c.commandId?nativeLabel(c.commandId):tr(c.name||c.id);const enabled=c.commandId?nativeEnabled(c.commandId):false;return <button key={c.id} type="button" role="menuitem" data-native-menu-command={c.commandId} disabled={!c.children&&!enabled} title={!c.children&&!enabled?nativeReason(c.commandId||''):name} onPointerEnter={e=>{if(c.children)group(c.children,e.currentTarget,level+1);else setMenus(prev=>prev.slice(0,level+1));}} onClick={e=>c.children?group(c.children,e.currentTarget,level+1):invokeNative(c.commandId!)}><LiveIcon id={c.commandId||c.id} size={20}/><span>{name}</span><small>{c.children?'›':!a?.enabled?'—':''}</small></button>;})}
   </div>)}
   {search&&sketchWorkspace&&<div className="live-menu live-search-results" role="menu">{sketchResults.map(item=>{const a=itemAction(item,p.getAction);return <button key={item.id} type="button" role="menuitem" data-native-menu-command={item.nativeId} data-command-id={a?.id||item.actionId} disabled={!a?.enabled} title={item.label+(!a?.enabled?' — '+reason(a):'')} onClick={()=>{setSearch('');if(a?.enabled)invoke(a.id);}}><LiveIcon id={item.icon} size={20}/><span>{item.label}</span></button>;})}{!sketchResults.length&&<p>Команды не найдены</p>}</div>}
-  {search&&!sketchWorkspace&&<div className="live-menu live-search-results" role="menu">{results.map(([id])=>{const enabled=nativeEnabled(id);return <button key={id} type="button" disabled={!enabled} title={!enabled?nativeReason(id):nativeLabel(id)} onClick={()=>{setSearch('');invokeNative(id);}}><LiveIcon id={id} size={20}/><span>{nativeLabel(id)}</span></button>;})}{!results.length&&<p>Команды не найдены</p>}</div>}
+  {search&&!sketchWorkspace&&<div className="live-menu live-search-results" role="menu">
+   {sheetHit&&<button type="button" data-command-id={sheet.id} disabled={!sheet.enabled} title={sheet.disabledReason} onClick={()=>{setSearch('');invoke(sheet.id);}}><span>{sheet.label}</span></button>}
+   {results.map(([id])=>{const enabled=nativeEnabled(id);return <button key={id} type="button" disabled={!enabled} title={!enabled?nativeReason(id):nativeLabel(id)} onClick={()=>{setSearch('');invokeNative(id);}}><LiveIcon id={id} size={20}/><span>{nativeLabel(id)}</span></button>;})}{!sheetHit&&!results.length&&<p>Команды не найдены</p>}</div>}
  </div>;
 }

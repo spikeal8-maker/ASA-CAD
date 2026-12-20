@@ -173,3 +173,4 @@ console.log(`ASA-CAD launcher real-browser PASS (${report.cases.length} scenario
 
 await import('./primitive-browser.mjs');
 await import('./objects-browser.mjs');
+await import('./editor-continuity.mjs');
