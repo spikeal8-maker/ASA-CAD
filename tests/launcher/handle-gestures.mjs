@@ -83,7 +83,7 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
   expected[0]=29.5;
   assert.deepEqual(await dimensions(),expected);
   if(!phone){
-    await click('Свойства');
+    assert.ok(await field('Ширина в свойствах').isVisible());
     for(const [i,handle,measure] of [[0,'Изменить X слева','Ширина X'],[1,'Изменить Y спереди','Длина Y']]){
       await btn(handle).press('Enter');
       await btn(measure+' на поле').press('Enter');
@@ -95,7 +95,7 @@ export async function checkGrips({page,phone,canvas,ready,click,btn,field}){
       assert.deepEqual(await dimensions(),expected);
       assert.equal(await field('Ширина в свойствах').isVisible(),true);
     }
-    await click('Свойства');
+    await click('Свернуть параметры');
   }
   const footprint=()=>page.locator('.a3-frame polyline').first().evaluate(el=>
     [...el.points].flatMap(p=>[p.x,p.y]));

@@ -38,10 +38,8 @@ export function GripSymbol({k}:{k:number}){
   if(k===7)return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 18Q12 22 19.5 18Z"/></svg>;
   return <>
     <svg viewBox="0 0 32 32" aria-hidden="true">
-      <g stroke="none" fill="currentColor">
-        <path d="M5.8 20.2a11 11 0 0 0 20.4 0l-2.1-.85a8.73 8.73 0 0 1-16.2 0Z"/>
-        <path d="M5 14 2.9 22.1 11 19.9ZM27 14l2.1 8.1-8.1-2.2Z"/>
-      </g>
+      <path d="M5.2 18a11 11 0 0 0 21.6 0" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+      <path d="M5 13.7 2.5 19.9 8.7 18.7ZM27 13.7l2.5 6.2-6.2-1.2Z" fill="currentColor" stroke="none"/>
     </svg>
     <span aria-hidden="true">{'XYZ'[k-8]}</span>
   </>;

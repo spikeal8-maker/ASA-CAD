@@ -5,7 +5,6 @@ import {Visibility} from './Visibility';
 import { GroupMembers } from './GroupMembers';
 import { pivot } from './arrange';
 import {useFieldKeys} from './useFieldKeys';
-import { useState } from 'react';
 import { ToolIcon, type Icon } from './ToolIcon';
 import { Swatches } from './Inspector';
 import { TransformPanel } from './TransformPanel';
@@ -24,7 +23,7 @@ export function ObjectBar({o,busy,edit}:Props){
   }
   return <>
     {button('list','Список объектов',()=>{o.tab('move');o.open(!o.panel);},true,o.panel)}
-    {button('edit','Изменить фигуру',()=>edit(),!!o.one&&o.allowed)}
+    {button('edit',o.one?.children?'Открыть состав группы':'Координаты и размеры',()=>edit(),!!o.one&&o.allowed)}
     {button('copy','Копировать',o.copyTo,!!o.chosen.length)}
     {button('paste','Вставить',o.paste,o.clipboard)}
     {button('duplicate','Дублировать',o.duplicate,o.allowed)}
@@ -44,11 +43,8 @@ export function ObjectBar({o,busy,edit}:Props){
 
 export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['value']):void;preview(d?:Draft):void}){
   const {one,chosen,items}=o;
-  const [expanded,expand]=useState(false);
-  return <section className="a3-inspector a3-objects" data-compact={!!one?.shape&&!expanded&&o.page==='move'}>
-    <header>{one?.shape&&<button className="a3-more" type="button" aria-expanded={expanded}
-      onClick={()=>expand(!expanded)} title={expanded?'Сократить панель':'Развернуть свойства'}>
-      <ToolIcon name="show"/></button>}{one?.name??'Выбрано · '+chosen.length}
+  return <section className="a3-inspector a3-objects">
+    <header>{one?.name??'Выбрано · '+chosen.length}
       {one&&<div className="a3-quick">
         <button title={o.locked?'Снять блокировку':'Блокировка'} disabled={busy} onClick={o.lock}>
           <ToolIcon name={o.locked?'lock':'unlock'}/></button>
@@ -73,7 +69,7 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
           })}</div></>}
       </div>}
       {one?.shape&&one.shape.kind==='text'&&!o.locked&&<EditText item={one}
-        wrap={wrap} preview={preview} commit={o.setText}/>}
+        wrap={wrap} preview={preview} commit={o.setShape}/>}
       <div className="a3-row a3-selection-buttons">
         <button onClick={o.selectAll}>Все</button>
         <button onClick={()=>{o.pick();o.open(true);}}>Снять выбор</button>
@@ -90,7 +86,6 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
         </button>)}
       </div>
       {!!chosen.length&&<>
-        {one?.shape&&<div className="a3-row"><button onClick={()=>edit()} disabled={!o.allowed}>Изменить</button></div>}
         {one?.children&&<div className="a3-row">
           <button disabled={!o.allowed} onClick={()=>edit()}>Состав группы</button>
           <button onClick={o.ungroup} disabled={!o.allowed}>Разгруппировать</button>

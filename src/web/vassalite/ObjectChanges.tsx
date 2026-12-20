@@ -24,15 +24,15 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
     done(selected.map(item=>item.id),details&&!!selected.length);
     setNotice(message);
   }
-  async function apply(d:Draft,details=true){
+  async function apply(d:Draft,fromForm=true){
     const fields={color:d.color,shape:d.value,z:d.z??0,name:d.name!.trim()};
     if(!d.edit){
       const latest=app.getDocument();
       if(latest.kind!=='part'||latest.documentId!==doc.documentId)throw Error('Документ изменился');
       const current=objectsOf(latest)??[];
-      if(!details)fields.name=fields.name.replace(/ \d+$/, ' '+(current.length+1));
+      if(!fromForm)fields.name=fields.name.replace(/ \d+$/, ' '+(current.length+1));
       const item:Block={id:fresh(),...fields};
-      await save([...current,item],[item],details?item.name:'',details);
+      await save([...current,item],[item],fromForm?item.name:'',false);
       return;
     }
     // The whole branch is one undo step. Reject stale drafts after undo or a lock change.
@@ -41,7 +41,7 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
       if(source.children)throw Error('Выберите фигуру');
       return {...source,...fields};
     });
-    await save(items.map(c=>c===one?root:c),[root],fields.name,details);
+    await save(items.map(c=>c===one?root:c),[root],fields.name,fromForm&&panel);
   }
   function change(next:Item[],label:string,rest=other,source=chosen){
     if(busy)return;
