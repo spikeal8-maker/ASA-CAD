@@ -132,6 +132,8 @@ try {
   console.log('\nASA-CAD M3.6B rigid entity drag browser');
   for (const [fixture, count] of cases) await desktopCase(fixture, count, fixture === 'line');
   for (const [fixture, count] of cases) await touchCase(fixture, count);
+  await touchCase('rectangle', 4, { width: 320, height: 568 });
+  await touchCase('rectangle', 4, { width: 375, height: 667 });
   // Side-mounted tablet tree, in addition to the bottom-mounted phone tree.
   await touchCase('rectangle', 4, { width: 600, height: 800 });
   console.log('ASA-CAD M3.6B rigid entity drag browser PASS\n');

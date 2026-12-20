@@ -28,6 +28,16 @@
 .k-tree-panel .k-tree-row:focus-visible { outline:1px solid var(--k-select-line); outline-offset:-1px; }
 .k-tree-panel .k-tree-row .k-lbl { flex-shrink:1; }
 .k-tree-panel .k-tree-row { grid-template-columns:26px 24px minmax(0,1fr); }
+/* Keep the camera stationary when a drawing tool closes the bottom panel. */
+@media (max-width:599px) and (min-height:500px) {
+  .k-content[data-panel-tab=tree]:has(.cad-sketch-selection-layer) .k-management-panel:has(.k-tree-tools) {
+    height:clamp(114px,34%,315px);
+  }
+  body:has(.k-content[data-panel-tab=tree]:not(.k-collapsed) .cad-sketch-selection-layer) .k-toast.k-toast-fixed {
+    bottom:auto; top:calc(164px * var(--k-zoom,1) + 37px);
+    width:max-content; max-width:calc(100% - 110px); padding:5px 9px;
+  }
+}
 @media (max-width:599px) {
   body:has(.k-content:not(.k-collapsed) .k-management-panel .k-tree-tools) .k-toast-fixed {
     bottom:calc(70px + min(42dvh - 93px,315px) + env(safe-area-inset-bottom,0px));
