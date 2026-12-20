@@ -85,7 +85,7 @@ export function FusionReadOnlySketchStage({
         />
         <div className="sketch-solve-hud" data-testid="sketch-readonly-hud">
           <strong>{sketch.name}</strong>
-          <span data-testid="sketch-readonly-support">Опора: {sketch.support}</span>
+          <span data-testid="sketch-readonly-support">Опора: {projection.kind === 'stable-reference' ? 'Грань' : sketch.support}</span>
           {dimensions.map((dimension) => (
             <span key={dimension.id} data-readonly-dimension-id={dimension.id}>
               {dimensionLabel(dimension.name, dimension.type)}: {dimension.value} {dimensionUnit(dimension.type)}

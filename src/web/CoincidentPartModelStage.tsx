@@ -51,23 +51,11 @@ export function CoincidentPartStage(
   const selectedSketchId = useSelectedPartSketchId(stageProps.document);
   const selectedSketch = selectedSketchId ? resolveSelectedPartSketch(stageProps.document) : null;
   const fusion = editorMode === 'fusion';
-  // Fusion shows a finished Sketch selected in the tree next to an existing
-  // model, not only on an empty Part. KOMPAS keeps its legacy latest-Sketch
-  // read-only fallback unchanged.
-  const readOnlySketch = fusion
-    ? (stageProps.activeWorkspace !== 'sketch' && !stageProps.fixtureError ? selectedSketch : null)
-      ?? (stageProps.activeWorkspace !== 'sketch'
-        && !stageProps.renderModel
-        && stageProps.document.bodies.length === 0
-        && !stageProps.fixtureError
-        ? stageProps.document.sketches[stageProps.document.sketches.length - 1] ?? null
-        : null)
-    : stageProps.activeWorkspace !== 'sketch'
-      && !stageProps.renderModel
-      && stageProps.document.bodies.length === 0
-      && !stageProps.fixtureError
-      ? stageProps.document.sketches[stageProps.document.sketches.length - 1] ?? null
-      : null;
+  const doc = stageProps.document;
+  const idle = stageProps.activeWorkspace !== 'sketch' && !stageProps.fixtureError;
+  const empty = !stageProps.renderModel && doc.bodies.length === 0;
+  const readOnlySketch = idle && (fusion || empty)
+    ? selectedSketch ?? (empty ? doc.sketches.at(-1) : null) : null;
   const stage = readOnlySketch
     ? fusion
       ? <FusionReadOnlySketchStage

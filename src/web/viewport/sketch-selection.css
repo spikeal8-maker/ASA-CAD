@@ -23,6 +23,13 @@
   stroke-dasharray: 5 3;
 }
 
+.cad-sketch-profile-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: fill;
+  cursor: pointer;
+}
+
 .cad-sketch-selection-hit-target {
   fill: none;
   stroke: transparent;

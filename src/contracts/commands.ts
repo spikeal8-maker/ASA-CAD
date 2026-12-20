@@ -255,12 +255,18 @@ export interface CadCommandMap {
   'feature.primitive': import('./primitive').Primitive;
   'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {
+    /** Existing operation with the same sketch. Never serialized as a parameter. */
+    editId?: CadFeatureId;
     sketchId: CadSketchId;
+    /** Adding material in the editor must increase volume. Legacy files omit this flag. */
+    requireGrowth?: boolean;
     distance: number;
     symmetric?: boolean;
     reverse?: boolean;
   };
   'feature.cutExtrude': {
+    /** Existing operation with the same sketch. Never serialized as a parameter. */
+    editId?: CadFeatureId;
     sketchId: CadSketchId;
     end: 'blind' | 'through-all';
     /** Optional world-axis side for a blind cut measured from the local stock surface. */

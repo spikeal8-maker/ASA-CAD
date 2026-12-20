@@ -1,4 +1,4 @@
-.k-extrusion .k-extrude-caption { background:var(--k-section); padding:5px 10px; margin-bottom:3px; }
+.k-extrusion .k-extrude-head {background:var(--k-section); padding:6px; text-align:center}
 .k-extrusion .k-extrude-info, .k-extrusion .k-cut-method {
   grid-column:2/-1; display:flex; align-items:center; gap:6px; padding:2px 5px; overflow-wrap:anywhere;
 }
@@ -24,5 +24,27 @@
   .k-extrusion .k-pp-body { padding-top:0; }
   .k-extrusion .k-pp-row { padding-block:2px; }
   .k-extrusion .k-pp-body .k-pp-row { min-height:32px; }
-  .k-extrusion .k-extrude-caption { font-size:12px; margin:0; padding-block:4px; }
+}
+.k-extrusion .extrude-profile, .k-extrusion select.k-pp-field {grid-column:2/-1}
+.k-extrusion .k-hl .k-pp-field:last-child {grid-column:2/-1}
+.k-extrusion .k-pp-row select.k-pp-field { text-align:left; padding:0 4px; }
+.k-extrusion .k-pp-row.k-direction .k-extrude-info {padding-inline:0; gap:4px; justify-content:space-between;font-size:12px}
+.k-extrusion .k-pp-row.k-direction .k-toggle {width:40px;flex:none;margin-left:auto}
+.k-extrusion .k-extrude-plane {text-align:center; font-size:12px; color:var(--k-text-dim);padding:5px}
+.k-extrusion .k-hl input.k-pp-field {font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:899px) {
+  .k-extrusion.k-pp .k-pp-row { grid-template-columns:90px minmax(0,1fr) 40px; gap:4px; padding:1px 6px; }
+  .k-extrusion.k-pp .k-direction .k-extrude-info { min-height:36px; }
+  .k-extrusion.k-pp .k-pp-field {height:40px}
+  .k-extrusion .k-pp-row.k-direction .k-toggle {width:44px;height:34px}
+  .k-extrusion .k-extrude-head {display:none}
+  .k-extrusion .k-extrude-plane {font-size:11px;padding:2px}
+  .k-extrusion.cut-extrude-parameter-panel .k-pp-msg[role=status] {display:none}
+  .k-extrusion.k-pp .k-pp-label {text-align:left}
+  .k-extrusion.k-pp .k-pp-label small {display:none}
+}
+@media(max-width:599px) and (max-height:780px) {
+  .k-extrusion.k-pp .k-pp-msg[role=status] {display:none}
+  .k-extrusion.k-pp .k-pp-msg[role=alert] {max-height:44px}
+  .k-extrusion.k-pp .k-pp-row {scroll-margin-block:5px}
 }

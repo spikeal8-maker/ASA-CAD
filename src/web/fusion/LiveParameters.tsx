@@ -28,9 +28,8 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  // Fusion Create Sketch has no dialog: a small prompt floats beside the origin
  // planes while the canvas and tree stay the only plane/face selectors.
  if(id==='part.sketch.create')return <section className="live-parameters live-create-sketch-hint" role="status" aria-label="Создать эскиз" data-command={id}>
-  {p.selectedPick?.kind==='face'
-    ? <button type="button" className="live-commit" onClick={p.onCreateSketch}>Создать эскиз на выбранной грани</button>
-    : <p className="live-param-note">Выберите плоскость или плоскую грань</p>}
+  <p className="live-param-note">{p.selectedPick?.kind==='face'
+    ? 'Создаём эскиз на грани…' : 'Выберите плоскость или плоскую грань'}</p>
   <p className="live-param-note live-param-note-secondary">Эскиз создастся сразу. Esc отменяет команду.</p>
  </section>;
  let content:React.ReactNode=null,submit:(()=>void|Promise<unknown>)|null=null,valid=true;
@@ -77,7 +76,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
   content=<><p className="live-param-note">{constraintHints[id]}</p><p className="live-param-note">Esc отменяет выбор.</p></>;
  }
  const commit=async()=>{if(!valid||!submit||busy)return;setBusy(true);try{await submit();}finally{setBusy(false);}};
- const title=names[id]||action(id)?.label||'Параметры команды';
+ const title=p.extrude?.editingId?'Изменить операцию':names[id]||action(id)?.label||'Параметры команды';
  return <section className={'live-parameters'+(embedded?' live-parameters-embedded':'')} ref={box} role={embedded?'group':'dialog'} aria-label={title} data-command={id} data-feature-compact={embedded&&id==='sketch.line'} style={!embedded&&position?{left:position.x,top:position.y,right:'auto'}:undefined}
   onKeyDown={e=>{if(e.key==='Enter'&&submit&&(e.target as Element).matches('input,select')){e.preventDefault();e.stopPropagation();void commit();}if(e.key==='Escape'){e.stopPropagation();p.onCancel();}}}
   onPointerMove={e=>{if(!drag.current||!box.current)return;const r=box.current.getBoundingClientRect();setPosition({x:Math.max(0,Math.min(innerWidth-r.width,e.clientX-drag.current.dx)),y:Math.max(115,Math.min(innerHeight-42-r.height,e.clientY-drag.current.dy))});}}

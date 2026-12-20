@@ -1,3 +1,4 @@
+import { fuseExtrusion } from './OpenCascadeExtrude';
 import { evaluateFacePrism } from './OpenCascadeFacePrism';
 import { evaluateDraftAngle } from './OpenCascadeDraftAngle';
 import { nearestVertex } from './OpenCascadeVertex';
@@ -151,12 +152,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const start=finiteNumber(p.start??(p.symmetric?-distance/2:p.reverse?-distance:0),'start');
     const prism = profilePrism(this.oc, profile, frame, start, distance);
     if (!currentShape) return prism;
-    const operation = new this.oc.BRepAlgoAPI_Fuse_3(currentShape, prism, new this.oc.Message_ProgressRange_1());
-    operation.Build(new this.oc.Message_ProgressRange_1());
-    if (!operation.IsDone()) throw new Error(`${feature.name}: OpenCascade union failed`);
-    const result = operation.Shape();
-    operation.delete?.();
-    return result;
+    return fuseExtrusion(this.oc,currentShape,prism,p.requireGrowth===true,this.objects.adaptive);
   }
 
   private evaluateCutExtrude(part: CadPartDocument, feature: CadFeature, target: any): any {

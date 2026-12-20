@@ -1,0 +1,80 @@
+@media (max-width:599px) and (max-height:740px) and (orientation:portrait) {
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace=sketch] .live-scene {
+    bottom:calc(var(--fp-tl) + 58px)!important;
+  }
+}
+/* The sketch keeps its own footprint between the model and the navigation bar. */
+@media (max-width:599px) and (orientation:portrait), (max-width:899px) and (orientation:landscape) {
+  .asa-editor-root[data-mode=fusion] aside.face-condensed .sketch-palette-scroll > :is(.sketch-palette-options,.sketch-palette-status),
+  .asa-editor-root[data-mode=fusion] aside.face-condensed:not(:has(.live-parameters-embedded)) .sketch-palette-scroll,
+  .asa-editor-root[data-mode=fusion] aside.face-condensed:has(.live-parameters-embedded)>header,
+  .asa-editor-root[data-mode=fusion] aside.face-condensed .live-parameters-embedded:has(>footer)>header,
+  .asa-editor-root[data-mode=fusion] aside.face-condensed .live-parameters-embedded>footer small {
+    display:none!important;
+  }
+}
+@media (max-width:599px) and (orientation:portrait) {
+  .asa-editor-root[data-mode=fusion] .live-workarea[data-workspace=sketch] aside.live-sketch-palette {
+    --palette-room: max(116px, 50dvh - 182px - var(--fp-safe-bottom));
+    --fp-emb-max: calc(var(--palette-room) - 54px);
+    bottom:calc(var(--fp-tl) + 58px + var(--fp-safe-bottom))!important;
+    max-height:var(--palette-room)!important;
+    height:auto!important;
+  }
+  /* Keep options scrollable in the expanded palette. Drawing on a face
+     and live parameter input retain the compact area above navigation. */
+  .asa-editor-root[data-mode=fusion] .live-workarea[data-workspace=sketch] aside.live-sketch-palette:not(.face-condensed) {
+    --palette-room:max(190px, 50dvh - 182px - var(--fp-safe-bottom));
+  }
+  .asa-editor-root[data-mode=fusion] aside.live-sketch-palette::before {display:none!important}
+  .asa-editor-root[data-mode=fusion] .cad-app:has(aside.live-sketch-palette) .live-toast {
+    top:calc(clamp(202px, 35dvh, 270px) + var(--fp-safe-top));
+    width:max-content;
+    white-space:normal;
+    text-align:center;
+    bottom:auto;
+    max-width:calc(100vw - 20px);
+    pointer-events:none;
+  }
+  .asa-editor-root[data-mode=fusion] aside.live-sketch-palette:not(:has(.live-parameters-embedded)) {
+    --finish-width: min(48%, 174px);
+    &>header {
+      min-height:54px;
+      padding-right:var(--finish-width);
+    }
+    & .sketch-palette-content>footer {
+      position:absolute;
+      top:1px;
+      right:0;
+      width:var(--finish-width);
+      padding-inline:2px 4px;
+      border:0;
+      background:transparent;
+    }
+    & .sketch-palette-content>footer button {font-size:14px}
+  }
+}
+@media (max-width:599px) and (orientation:portrait) and (max-height:699px) {
+  .asa-editor-root[data-mode=fusion] aside.face-condensed:has(.live-parameters-embedded>footer) {
+    --fp-emb-max: calc(var(--palette-room) - 2px)!important;
+    & .live-parameters-embedded>footer {padding:3px 49% 3px 4px; gap:4px}
+    & .sketch-palette-content>footer {position:absolute;bottom:1px;right:0;width:49%;padding-inline:1px 4px;z-index:4}
+    & .sketch-palette-content>footer button,
+    & .live-parameters-embedded>footer button {font-size:14px;padding-inline:2px}
+  }
+}
+@media (max-width:599px) and (orientation:portrait) and (max-height:633px) {
+  .asa-editor-root[data-mode=fusion] aside.face-condensed .live-parameters-embedded[data-command="sketch.circle"] .live-param-note {display:none}
+}
+@media (max-width:899px) and (orientation:landscape) {
+  .asa-editor-root[data-mode=fusion]:has(.live-sketch-palette) {--fp-drawer:min(340px, 50vw - 24px)}
+  .asa-editor-root[data-mode=fusion] .cad-app:has(aside.live-sketch-palette) .live-toast {
+    top:calc(146px + var(--fp-safe-top));
+    bottom:auto;
+    pointer-events:none;
+  }
+  .asa-editor-root[data-mode=fusion] .live-workarea[data-workspace=sketch] aside.face-condensed {
+    top:auto!important;
+    max-height:calc(100% - 52px)!important;
+  }
+}

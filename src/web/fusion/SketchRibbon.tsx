@@ -1,6 +1,7 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {LiveIcon} from './LiveIcon';
+import {requestSketchSelection,useSketchPanMode} from './sketchView';
 import {reason,run} from './liveActions';
 import {itemAction,observedMenuWidths,sketchPanels,type SketchActionGetter,type SketchItem,type SketchPanel} from './sketchCommands';
 
@@ -51,8 +52,14 @@ export function SketchRibbon({getAction}:{getAction:SketchActionGetter}){
   pendingMenuFocus.current=focus?{level,id}:null;
   setMenus(previous=>[...previous.slice(0,level),{items,left:Math.max(8,left),top,width,anchor,label,id}]);
  };
- const invoke=(item:SketchItem)=>{const a=itemAction(item,getAction);if(!a?.enabled)return;clearHover();close();run(a.id);};
- const unavailableReason=(item:SketchItem)=>{const a=itemAction(item,getAction);return !a?.enabled&&!item.children?.length?reason(a):'';};
+ const pan=useSketchPanMode();
+ const select=(item:SketchItem)=>item.nativeId==='SelectCommand';
+ const invoke=(item:SketchItem)=>{
+  if(select(item)){clearHover();close();requestSketchSelection();return;}
+  const a=itemAction(item,getAction);if(!a?.enabled)return;
+  clearHover();close();run(a.id);
+ };
+ const unavailableReason=(item:SketchItem)=>{if(select(item))return '';const a=itemAction(item,getAction);return !a?.enabled&&!item.children?.length?reason(a):'';};
  const beginHover=(item:SketchItem,anchor:HTMLElement)=>{
   clearHover();if(menuState.current.length)return;
   const rect=anchor.getBoundingClientRect(),bottom=root.current?.getBoundingClientRect().bottom??rect.bottom;
@@ -61,12 +68,12 @@ export function SketchRibbon({getAction}:{getAction:SketchActionGetter}){
   if(item.nativeId==='DrawPolyline')hoverTimers.current.push(setTimeout(()=>setHover({item,left,top:bottom,expanded:true}),1450));
  };
  const promotedButton=(item:SketchItem)=>{
-  const a=itemAction(item,getAction),active=!!a&&(a.checked===true||activeCommand===a.id);
+  const a=itemAction(item,getAction),active=select(item)?!pan&&!activeCommand:!!a&&(a.checked===true||activeCommand===a.id);
   const chooser=item.nativeId==='ConstraintHorizontalVertical'&&!!item.children?.length;
   return <div className="live-sketch-tool-slot" key={item.id} onPointerEnter={e=>beginHover(item,e.currentTarget)} onPointerLeave={clearHover}>
    <button type="button" className={`live-tool live-sketch-tool${active?' is-active':''}`} data-native-command={item.nativeId} data-command-id={a?.id||item.actionId}
     aria-label={item.label} aria-pressed={active} aria-haspopup={chooser?'menu':undefined} aria-expanded={chooser?menus.some(menu=>menu.items===item.children):undefined}
-    disabled={!chooser&&!a?.enabled} onFocus={e=>beginHover(item,e.currentTarget)} onBlur={clearHover}
+    disabled={!chooser&&!select(item)&&!a?.enabled} onFocus={e=>beginHover(item,e.currentTarget)} onBlur={clearHover}
     onClick={e=>chooser?open(item.children!,e.currentTarget,0,item.label,false,item.nativeId):invoke(item)}
     onKeyDown={e=>{if(chooser&&e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();open(item.children!,e.currentTarget,0,item.label,true,item.nativeId);}}}>
     <LiveIcon id={item.icon} size={32}/>
@@ -99,11 +106,11 @@ export function SketchRibbon({getAction}:{getAction:SketchActionGetter}){
     style={{position:'fixed',left:menu.left,top:menu.top,maxHeight:innerHeight-menu.top-8,width:menu.width,zIndex:1000+level}} onKeyDown={e=>menuKeyboard(e,level)}>
     {menu.items.map((item,index)=>{
      if(item.separator)return <hr key={`${item.id}-${index}`} role="separator"/>;
-     const a=itemAction(item,getAction),hasMenu=!!item.children?.length,active=!!a&&(a.checked===true||activeCommand===a.id),nativeDropdown=item.nativeType==='DropDownControl';
+     const a=itemAction(item,getAction),hasMenu=!!item.children?.length,active=select(item)?!pan&&!activeCommand:!!a&&(a.checked===true||activeCommand===a.id),nativeDropdown=item.nativeType==='DropDownControl';
      return <button key={`${item.id}-${index}`} className={`live-sketch-menu-item${active?' is-active':''}`} type="button" role="menuitem"
       data-native-menu-command={nativeDropdown?undefined:item.nativeId} data-native-dropdown={nativeDropdown?item.id:undefined} data-command-id={hasMenu?undefined:a?.id||item.actionId}
       data-authored-command={item.authored||undefined} aria-label={item.label} aria-haspopup={hasMenu?'menu':undefined} aria-expanded={hasMenu?menus[level+1]?.items===item.children:undefined}
-      disabled={!hasMenu&&!a?.enabled} title={unavailableReason(item)||undefined}
+      disabled={!hasMenu&&!select(item)&&!a?.enabled} title={unavailableReason(item)||undefined}
       onPointerEnter={e=>{if(hasMenu)open(item.children!,e.currentTarget,level+1,item.label,false,item.id);else setMenus(previous=>previous.slice(0,level+1));}}
       onClick={e=>hasMenu?open(item.children!,e.currentTarget,level+1,item.label,false,item.id):invoke(item)}
       onKeyDown={e=>{if(e.key==='ArrowRight'&&hasMenu){e.preventDefault();e.stopPropagation();open(item.children!,e.currentTarget,level+1,item.label,true,item.id);}}}>

@@ -9,6 +9,7 @@ import { validateHoleModifier } from '../../contracts/holeModifier';
 import { analyzeSketchProfile } from '../SketchProfile';
 import type { CadCommandId, CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
 import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFeature';
+import { editExtrusion } from './EditExtrusion';
 import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
@@ -70,6 +71,7 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       return result;
     }
     case 'feature.extrude': {
+      if (command.payload.editId !== undefined) return editExtrusion(part, command);
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
       }
@@ -95,6 +97,7 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
     }
 
     case 'feature.cutExtrude': {
+      if (command.payload.editId !== undefined) return editExtrusion(part, command);
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
       }

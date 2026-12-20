@@ -5,6 +5,18 @@ import {home, makeXYRectangleSketch, runExtrudeCase, clickWorld, projectWorld} f
 // Sample the captured WebGL frame itself. Selection state alone cannot detect
 // the old regression where all 12 edges changed colour at once.
 async function stroke(page,points,file){
+  // Measure the projection only after the new command panel has resized
+  // the canvas. Otherwise the screenshot and probes can use different poses.
+  await page.locator('.cad-viewport').evaluate(async view=>{
+    const pose=()=>[view.dataset.cameraPosition,view.dataset.cameraTarget,view.clientWidth,view.clientHeight].join('/');
+    let last=pose(), frames=0;
+    for(let i=0;i<40&&frames<3;i++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const now=pose();
+      frames=now===last?frames+1:0;
+      last=now;
+    }
+  });
   const probes=await Promise.all(points.map(async p=>{
     const {x,y}=await projectWorld(page,p);
     return [Math.round(x),Math.round(y)];

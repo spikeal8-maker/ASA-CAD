@@ -1,3 +1,4 @@
+import { ProfileScene } from './viewport/ProfileScene';
 import React from 'react';
 import { KompasMain } from './kompas/KompasMain';
 import { CadShellMain as FusionMain } from './fusion/LiveMain';
@@ -25,5 +26,5 @@ export interface CadShellMainProps {
 
 /** The KOMPAS #170 composition is canonical on desktop, tablet and phone. */
 export function CadShellMain(props: CadShellMainProps) {
-  return useEditorMode() === 'fusion' ? <FusionMain {...props} /> : <KompasMain {...props} />;
+  return <ProfileScene shell={props}>{useEditorMode() === 'fusion' ? <FusionMain {...props} /> : <KompasMain {...props} />}</ProfileScene>;
 }
