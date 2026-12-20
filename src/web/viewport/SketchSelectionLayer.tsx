@@ -8,6 +8,10 @@ import { useSketchViewportFrame } from './SketchViewportFrameContext';
 import { screenPointToSketchPoint } from './SketchViewportGeometry';
 import './sketch-selection.css';
 
+// Give Chromium a clickable target on the SVG itself. Otherwise a touch near the
+// tree can snap to its search field. Selection already ran on pointerup.
+const consumeSketchClick = (event: React.MouseEvent<SVGElement>) => event.stopPropagation();
+
 export interface SketchSelectionLayerProps {
   model: SketchOverlayModel | null;
   enabled: boolean;
@@ -115,7 +119,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
       {/* Back-to-front fills give nested circles to the smaller profile. Every stroke,
           including intersecting segments, stays above them. A fill tap never starts a drag. */}
       {props.enabled && !gated && circles.map(({id,data}) => (
-        <circle key={id} className="cad-sketch-profile-hit" data-sketch-profile-id={id}
+        <circle key={id} onClick={consumeSketchClick} className="cad-sketch-profile-hit" data-sketch-profile-id={id}
           cx={data.center[0]} cy={-data.center[1]} r={data.diameter/2}
           onPointerDown={event => {
             pressedProfile.current = event.isPrimary && event.button === 0 && pointFromEvent(event)
@@ -144,6 +148,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
             'cad-sketch-selection-hit-target',
             { 'data-sketch-select-id': entity.id },
             {
+              onClick: props.enabled && !gated ? consumeSketchClick : undefined,
               onPointerDown: pointerDown(entity.id),
               onPointerMove: pointerMove,
               onPointerUp: (event) => {
@@ -167,6 +172,7 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
 }
 
 type GeometryPointerHandlers = {
+  onClick?: React.MouseEventHandler<SVGElement>;
   onPointerDown?: (event: React.PointerEvent<SVGElement>) => void;
   onPointerMove?: (event: React.PointerEvent<SVGElement>) => void;
   onPointerUp?: (event: React.PointerEvent<SVGElement>) => void;

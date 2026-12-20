@@ -101,13 +101,15 @@ async function selectedTouchPoint(page, entityId) {
   return point;
 }
 
-async function touchCase(fixture, count) {
+async function touchCase(fixture, count, viewport) {
   const { context, page, errors } = await newTouchPage(browser);
   const client = await context.newCDPSession(page);
   try {
+    if (viewport) await page.setViewportSize(viewport);
     const { visual, entityId } = await fixtureEntity(page, fixture, count);
     const selectPoint = await entityScreenPoint(visual);
     await page.touchscreen.tap(selectPoint.x, selectPoint.y);
+    assert.equal(await page.locator('.k-tree-search :focus').count(), 0, 'touch on visible edge stolen by tree');
     await page.locator(`.cad-app[data-selected-sketch-entity-id="${entityId}"]`).waitFor();
 
     const point = await selectedTouchPoint(page, entityId);
@@ -122,7 +124,7 @@ async function touchCase(fixture, count) {
     await page.getByText('Элемент эскиза перемещён', { exact: true }).waitFor();
     await assertSketchOnlyWasm(page, `${fixture} touch rigid drag`);
     assertNoPageErrors(errors, `${fixture} touch rigid drag`);
-    console.log(`  ✓ touch ${fixture}: selected stable-ID rigid drag`);
+    console.log(`  ✓ touch ${page.viewportSize().width}px ${fixture}: selected stable-ID rigid drag`);
   } finally { await context.close(); }
 }
 
@@ -130,5 +132,7 @@ try {
   console.log('\nASA-CAD M3.6B rigid entity drag browser');
   for (const [fixture, count] of cases) await desktopCase(fixture, count, fixture === 'line');
   for (const [fixture, count] of cases) await touchCase(fixture, count);
+  // Side-mounted tablet tree, in addition to the bottom-mounted phone tree.
+  await touchCase('rectangle', 4, { width: 600, height: 800 });
   console.log('ASA-CAD M3.6B rigid entity drag browser PASS\n');
 } finally { await browser.close(); }
