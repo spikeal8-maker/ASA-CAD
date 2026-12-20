@@ -29,6 +29,12 @@ export function workplane(T:typeof import('three')):ViewportReferenceLayer {
     const [u,v,w]=plane.axes.map(a=>new T.Vector3(...a));
     group.position.set(...plane.origin);
     group.setRotationFromMatrix(new T.Matrix4().makeBasis(u,v,w));
+    // Draw the default sheet in the opaque pass before the parts, without writing
+    // depth. Imported and drawing-derived bodies can straddle the global XY plane.
+    if(pad.material.transparent!==active){
+      pad.material.transparent=active;
+      pad.material.needsUpdate=true;
+    }
     pad.position.z=active?.045:-.035;
     const compact=window.matchMedia('(max-width: 800px)').matches;
     const key=JSON.stringify([mat.width,mat.depth,mat.interval,mat.economy,mat.units,active,compact]);

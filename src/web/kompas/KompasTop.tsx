@@ -1,4 +1,8 @@
 import React from 'react';
+import { LocalEditorContext } from '../launcher/LocalEditorContext';
+import { useCadGoHome } from '../launcher/CadNavigation';
+import { M } from './kompasMenuTypes';
+import { redrawReferences } from '../viewport/referenceVisibility';
 import type { CadUiAction } from '../CadUiAction';
 import type { CadShellTopProps } from '../CadShellTop';
 import { KompasDocumentTabs } from './KompasDocumentTabs';
@@ -68,6 +72,8 @@ export function KompasTop(props: CadShellTopProps) {
     if (!sketchMode && next !== 'sketch') props.setActiveWorkspace(next);
   }, [sketchMode, props.setActiveWorkspace]);
 
+  const session = React.useContext(LocalEditorContext)?.session;
+  const home = useCadGoHome() ?? undefined;
   const canUndo = lookup(getAction, 'system.undo')?.enabled ?? false;
   const canRedo = lookup(getAction, 'system.redo')?.enabled ?? false;
   const lists = React.useMemo(() => kompasMenus({
@@ -75,16 +81,23 @@ export function KompasTop(props: CadShellTopProps) {
     canRedo,
     get panelsOpen() { return kompasShell.get().panelOpen; },
     fit: () => resolver.run('view.fit', 'Показать все'),
-    zoom: () => kompasShell.toast('Масштабируйте колесом мыши: команды масштаба в меню ASA-CAD пока нет'),
+    requestView: label => kompasShell.hooks.requestView?.(label),
+    selection: () => kompasShell.hooks.selection?.() ?? [],
+    editSketch: () => kompasShell.hooks.editSketch?.() ?? M('Редактировать', { d: true }),
+    home,
+    closeTab: session ? () => session.close(session.active) : home,
+    windows: () => session?.tabs.map(tab => M(tab.title + (tab.dirty ? ' *' : ''), {
+      ck: () => session.active === tab.id, a: () => session.focus(tab),
+    })) ?? [],
     view: (name) => { const id = VIEW_ACTIONS[name]; if (id) resolver.run(id, name); else kompasShell.toast('Диметрии в ASA-CAD пока нет'); },
     normal: () => kompasShell.hooks.normal?.(),
-    refreshView: () => kompasShell.toast('Изображение обновлено'),
+    refreshView: redrawReferences,
     togglePanels: () => kompasShell.requestPanel('toggle'),
     showTab: (tab) => kompasShell.requestPanel(tab),
     openSettings: () => kompasShell.set({ dialog: 'settings' }),
     openAbout: () => kompasShell.set({ dialog: 'about' }),
     openDocInfo: () => kompasShell.set({ dialog: 'docinfo' }),
-  }), [canUndo, canRedo, resolver]);
+  }), [canUndo, canRedo, resolver, session, home]);
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

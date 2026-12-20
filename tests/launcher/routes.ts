@@ -1,3 +1,4 @@
+import { asaLabCadLaunchPath, labEntry, labReturnPath } from '../../src/browser/asaLabLaunch';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -115,4 +116,18 @@ await test('invalid mount metadata cannot turn local navigation into an external
     assert.equal(cadBasePath(), '', content);
     assert.equal(cadPath('/'), '/', content);
   });
+});
+
+await test('one ASA Lab project can open through the chooser or an explicit editor', () => {
+  assert.equal(asaLabCadLaunchPath('abc'),'/cad/projects/abc?editor=choose&returnTo=%2Fhome');
+  for (const mode of ['choose','kompas','fusion','vassalite'] as const) {
+    const path=asaLabCadLaunchPath('a/b',mode,'/projects');
+    const url=new URL(path,'https://lab.invalid');
+    assert.deepEqual(parseCadClientRoute(path),{kind:'editor',projectId:'a/b'});
+    assert.equal(labEntry(url.search),mode);
+    assert.equal(labReturnPath(url.search),'/#/projects');
+  }
+  assert.equal(labEntry(''),'kompas');
+  assert.equal(labEntry('?editor=unexpected'),'kompas');
+  assert.equal(labReturnPath('?returnTo=https://example.org'),'/#/home');
 });

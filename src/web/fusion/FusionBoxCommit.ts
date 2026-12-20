@@ -1,3 +1,4 @@
+import {primitiveCommand,primitiveError} from './FusionRound';
 import type { CadApplication } from '../../contracts/application';
 import type { CadCommandMap } from '../../contracts/commands';
 import { serializeCadDocument, type CadDocument } from '../../contracts/document';
@@ -51,10 +52,11 @@ export async function commitFusionBox(document?: Readonly<CadDocument> | null): 
       (document !== undefined && document !== null && document !== current) ||
       !boxAdditiveAvailability(current).enabled) {
     resetSession(session);
-    report('Документ изменился — создание бруска отменено');
+    report(session.state.draft?'Документ изменился — операция отменена':'Документ изменился — создание бруска отменено');
     return;
   }
-  const invalid = boxSizeError(session.state.sizeX, session.state.sizeY, session.state.sizeZ);
+  const draft=session.state.draft;
+  const invalid = draft?primitiveError(draft):boxSizeError(session.state.sizeX, session.state.sizeY, session.state.sizeZ);
   if (invalid) { updateSession(session, { error: invalid }); return; }
   const beforeDocument = current;
   const beforeSnapshot = serializeCadDocument(beforeDocument);
@@ -83,21 +85,24 @@ export async function commitFusionBox(document?: Readonly<CadDocument> | null): 
     const additive = beforeDocument.sketches.length > 0 || beforeDocument.bodies.length > 0 || beforeDocument.features.length > 0 ||
       beforeDocument.constraints.length > 0 || beforeDocument.dimensions.length > 0 || beforeDocument.stableReferences.length > 0;
     const payload: CadCommandMap['feature.box'] = { sizeX, sizeY, sizeZ, ...(additive ? { additive: true } : {}) };
-    const created = await app.execute({ id: 'feature.box', payload });
+    const priorVolume=draft&&!draft.free?app.getModelVolume?.():null;
+    const created = await app.execute(draft?primitiveCommand(current,draft):{ id: 'feature.box', payload });
     if (!created.ok) {
-      finishError(op, created.error?.message ?? 'Не удалось создать брусок', beforeDocument);
+      finishError(op, created.error?.message ?? (draft?'Не удалось создать тело':'Не удалось создать брусок'), beforeDocument);
       return;
     }
     committedDocument = app.getDocument();
     committedSnapshot = serializeCadDocument(committedDocument);
     if (committedDocument !== beforeDocument) {
-      finishError(op, 'Документ изменился — брусок не создан', beforeDocument);
+      finishError(op, draft?'Документ изменился — тело не создано':'Документ изменился — брусок не создан', beforeDocument);
       return;
     }
     const rebuilt = await app.execute({ id: 'document.rebuild', payload: {} });
-    if (!rebuilt.ok) {
+    const volume=priorVolume==null?null:app.getModelVolume?.();
+    const unchanged=priorVolume!=null&&volume!=null&&Math.abs(priorVolume-volume)<1e-8;
+    if (!rebuilt.ok||unchanged) {
       const restored = await rollback(committedDocument, committedSnapshot);
-      const message = (rebuilt.error?.message ?? 'Не удалось построить тело бруска') + (restored ? '' : ' · откат не подтверждён');
+      const message = (unchanged?'Фигура не меняет объём детали':rebuilt.error?.message ?? (draft?'Не удалось построить тело':'Не удалось построить тело бруска')) + (restored ? '' : ' · откат не подтверждён');
       finishError(op, message, beforeDocument);
       return;
     }

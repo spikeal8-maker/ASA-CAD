@@ -1,9 +1,11 @@
 import React from 'react';
 import type { CadPlaneName } from '../../contracts/commands';
-import type { CadDimensionId, CadSketchId } from '../../contracts/ids';
+import { selectPartSketch, useSelectedPartSketchId } from '../PartSketchSelection';
+import type { CadDimensionId } from '../../contracts/ids';
 import type { CadSketch, CadSketchEntity } from '../../contracts/sketch';
 import type { DocumentTreeProps } from '../DocumentTree';
 import { dimensionLabel, dimensionUnit } from '../SketchDimensionPresentation';
+import { GuideEye } from './KompasGuides';
 import { KIcon } from './KompasIcon';
 import { kompasShell } from './kompasShellStore';
 
@@ -17,10 +19,10 @@ interface RowProps {
   label: string;
   expanded?: boolean;
   onToggle?(): void;
-  /** Test/automation hook of the disclosure button, e.g. data-tree-disclosure. */
   disclosure?: Record<string, string>;
   selected?: boolean;
   eye?: boolean;
+  guide?: CadPlaneName | 'origin';
   dot?: boolean;
   aux?: string;
   onClick?(): void;
@@ -29,7 +31,7 @@ interface RowProps {
   children?: React.ReactNode;
 }
 
-/** One KOMPAS tree row: visibility gutter, auxiliary gutter and the object itself. */
+/** KOMPAS tree row with visibility and auxiliary columns. */
 function Row(props: RowProps) {
   const hasToggle = props.expanded !== undefined;
   return (
@@ -44,7 +46,7 @@ function Row(props: RowProps) {
       {...props.data}
     >
       <span className="k-c-eye">
-        {props.eye && (
+        {props.guide ? <GuideEye name={props.guide} label={props.label} /> : props.eye && (
           <button type="button" className="k-eye-btn" aria-label="Видимость" data-tip="Видимость" data-dis="Управления видимостью в ASA-CAD пока нет"
             onClick={(event) => { event.stopPropagation(); kompasShell.toast('Управления видимостью в ASA-CAD пока нет'); }}>
             <KIcon name="eye" size={14} />
@@ -78,7 +80,7 @@ function entityName(entities: readonly CadSketchEntity[], index: number): string
 export function KompasTree(props: DocumentTreeProps) {
   const { document } = props;
   const [open, setOpen] = React.useState<Record<string, boolean>>({ root: true, origin: true });
-  const [selectedSketch, setSelectedSketch] = React.useState<CadSketchId | null>(null);
+  const selectedSketch = useSelectedPartSketchId(document);
   const [query, setQuery] = React.useState('');
   const toggle = (key: string) => setOpen((value) => ({ ...value, [key]: !(value[key] ?? true) }));
   const isOpen = (key: string) => open[key] ?? true;
@@ -92,13 +94,13 @@ export function KompasTree(props: DocumentTreeProps) {
     <Row key="root" depth={0} icon="part" label={title} expanded={isOpen('root')} onToggle={() => toggle('root')} disclosure={{ 'data-tree-disclosure': 'part-root' }} data={{ 'data-tree-branch': 'part-root' }} />,
   );
   if (part && isOpen('root')) {
-    rows.push(<Row key="origin" depth={1} icon="origin" label="Начало координат" expanded={isOpen('origin')} onToggle={() => toggle('origin')} eye dot disclosure={{ 'data-tree-disclosure': 'origin' }} data={{ 'data-tree-branch': 'origin' }} />);
+    rows.push(<Row key="origin" depth={1} icon="origin" label="Начало координат" expanded={isOpen('origin')} onToggle={() => toggle('origin')} guide="origin" dot disclosure={{ 'data-tree-disclosure': 'origin' }} data={{ 'data-tree-branch': 'origin' }} />);
     if (isOpen('origin')) {
       for (const plane of part.origin.planes) {
         const label = `Плоскость ${plane}`;
         if (!visible(label)) continue;
         rows.push(
-          <Row key={plane} depth={2} icon="planeTree" iconClass={PLANE_ICON_CLASS[plane]} label={label} eye selected={plane === props.selectedPlane}
+          <Row key={plane} depth={2} icon="planeTree" iconClass={PLANE_ICON_CLASS[plane]} label={label} guide={plane} selected={plane === props.selectedPlane}
             onClick={() => props.onSelectPlane?.(plane)}
             data={{ 'data-plane-id': plane, 'data-tree-node': `plane-${plane.toLowerCase()}` }} />,
         );
@@ -137,7 +139,7 @@ export function KompasTree(props: DocumentTreeProps) {
       <div key={key} role="group" aria-label={sketch.name} data-sketch-branch-id={sketch.id}>
         <Row depth={1} icon="ts_sketch" label={sketch.name} aux="∈" eye selected={selected}
           expanded={isOpen(key)} onToggle={() => toggle(key)} disclosure={{ 'data-sketch-disclosure': sketch.id }}
-          onClick={() => setSelectedSketch(sketch.id)}
+          onClick={() => { props.onSelectBody(null); selectPartSketch(document, sketch.id); }}
           onDoubleClick={() => props.onEditSketch(sketch.id)}
           data={{ 'data-tree-branch': key, 'data-sketch-id': sketch.id }}>
           {sketch.id === selectedSketch && sketch.id !== props.activeSketchId && (

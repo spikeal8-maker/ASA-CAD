@@ -1,5 +1,7 @@
 import type { CadRenderModel } from '../../contracts/render';
 import { FUSION_VISUAL_TOKENS, VIEWPORT_VISUAL_TOKENS } from '../viewportTokens';
+import { modelDisplay, subscribeReferences } from './referenceVisibility';
+import { wireContour } from './ViewportWireContour';
 import type { ViewportSelectionSnapshot } from './ViewportSelectionController';
 
 type Three = typeof import('three');
@@ -88,8 +90,36 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
     records.push({ mesh, source, materials, edges, edgeMaterial });
   }
 
+  // Wire mode uses the same face geometry and face IDs for picking. Only the
+  // material changes. Allocate it once on demand, alongside the sharp edges.
+  const contours = new Map<ViewportMeshRecord, ReturnType<typeof wireContour>>();
+  let selectingEdge = false;
+  const applyDisplay = () => {
+    const style = modelDisplay();
+    for (const record of records) {
+      if (style === 'wire') {
+        let contour = contours.get(record);
+        if (!contour) {
+          contour = wireContour(THREE, record.edgeMaterial.color);
+          contours.set(record, contour);
+        }
+        record.mesh.material = contour;
+      } else {
+        record.mesh.material = record.materials;
+      }
+      record.edges.visible = style !== 'shaded' || selectingEdge;
+      if (style !== 'wire') record.edgeMaterial.color.setHex(VIEWPORT_VISUAL_TOKENS.edge);
+    }
+  };
+  const detach = mode === 'kompas' && subscribeReferences(applyDisplay);
+  if (detach) applyDisplay();
+
   const refresh = (snapshot: Readonly<ViewportSelectionSnapshot>) => {
     if(mode==='vassalite')return;
+    if (detach && selectingEdge !== (snapshot.mode === 'edge')) {
+      selectingEdge = snapshot.mode === 'edge';
+      applyDisplay();
+    }
     const ordinaryMode = snapshot.mode === 'none';
     const selectedCandidate = snapshot.selectedCommandCandidate;
     const hoverCandidate = snapshot.hoverCandidate;
@@ -116,6 +146,11 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
           ? 2
           : bodyHovered || faceHovered ? 1 : 0;
       }
+      if (detach && record.mesh.material !== record.materials) {
+        record.edgeMaterial.color.setHex(bodySelected || anyFaceSelected
+          ? VIEWPORT_VISUAL_TOKENS.faceSelection
+          : bodyHovered || anyFaceHovered ? VIEWPORT_VISUAL_TOKENS.facePreselection : VIEWPORT_VISUAL_TOKENS.edge);
+      }
       if (fusion) {
         // Fusion keeps face and edge highlights in one palette: hovering or
         // selecting a body/face/edge also tints that body's visible B-Rep edges.
@@ -137,6 +172,9 @@ export function createViewportMeshLayer(THREE: Three, meshes: readonly RenderMes
   };
 
   const dispose = () => {
+    if (detach) detach();
+    for (const contour of contours.values()) contour.dispose();
+    contours.clear();
     for (const record of records) {
       record.mesh.geometry.dispose();
       record.materials.forEach((material) => material.dispose());

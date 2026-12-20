@@ -49,7 +49,7 @@ export function KompasDocumentTabs(props: { kind: CadDocumentKind; title: string
       {local ? <ProjectTabs/>:<div className="k-doc-tab" role="tab" aria-selected="true" data-document-dirty={props.dirty}>
         <KIcon name={KIND_ICON[props.kind]} size={15} />
         <span className="k-doc-title">{props.title}{props.dirty ? ' *' : ''}</span>
-        <button type="button" className="k-tab-x" aria-label="Закрыть документ" data-tip="Закрыть документ" onClick={() => kompasShell.toast('Закрытия вкладок в ASA-CAD пока нет: создайте или откройте документ')}><KIcon name="cross" size={11} /></button>
+        <button type="button" className="k-tab-x" aria-label="Закрыть документ" data-tip="Закрыть документ" disabled={!home} onClick={home??undefined}><KIcon name="cross" size={11} /></button>
       </div>}
       {props.kind === 'part' && <PartEditorSelect />}
       <div className="k-proto-tools">

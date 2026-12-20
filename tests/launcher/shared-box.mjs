@@ -68,7 +68,11 @@ export async function verifySharedBox(page, { id, saved }, { stored, artifacts }
   await bounds(65);
   assert.match(await field.innerText(), /65 мм/);
   await show('kompas');
-  await field.click();
+  await button('Раскладка окна').click();
+  await page.locator('.k-mi[aria-label="Переменные"]').click();
+  const parameter=page.locator('.k-var-table [data-variable-id="'+width+'"]');
+  assert.match(await parameter.innerText(),/65 мм/);
+  await parameter.click();
   const numeric = page.locator(':is(.numeric-field, .k-pp-row)').filter({ hasText: 'Размер' }).locator('input');
   assert.equal(await numeric.inputValue(), '65');
   await numeric.fill('60');

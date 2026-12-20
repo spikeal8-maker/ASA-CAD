@@ -212,18 +212,33 @@ function pickTolerance(diagonal: number): number {
   return Math.max(0.25, Number.isFinite(diagonal) ? diagonal * 0.01 : 0.25);
 }
 
-function edgeResult(signature: EdgeSig): CadSolidEdgeResult {
-  const clean = edgeSignature(signature);
-  if (!Number.isFinite(clean.length) || clean.length <= 0) throw new CadSolidMeasurementError(
-    'MEASURE_EDGE_NOT_FOUND', 'Measured edge has no positive finite length');
-  return { kind: 'solid-edge', entity: 'edge', length: clean.length, curve: clean.curve, signature: clean };
+// StableRef may use display triangles for matching. Read the measured value
+// from the underlying B-Rep even when a coarse mesh is already attached.
+function property(oc: any, shape: any, index: number, face: boolean): number {
+  const scope = new WasmScope();
+  try {
+    const type = oc.TopAbs_ShapeEnum;
+    const map = scope.keep(subShapeMap(oc, shape, face ? type.TopAbs_FACE : type.TopAbs_EDGE));
+    const item = scope.keep(map.FindKey(index + 1));
+    const props = scope.keep(new oc.GProp_GProps_1());
+    if (face) oc.BRepGProp.SurfaceProperties_1(item, props, false, false);
+    else oc.BRepGProp.LinearProperties(item, props, false, false);
+    return props.Mass();
+  } finally { scope.free(); }
 }
 
-function faceResult(signature: FaceSig): CadSolidFaceResult {
+function edgeResult(signature: EdgeSig, length: number): CadSolidEdgeResult {
+  const clean = edgeSignature(signature);
+  if (!Number.isFinite(length) || length <= 0) throw new CadSolidMeasurementError(
+    'MEASURE_EDGE_NOT_FOUND', 'Measured edge has no positive finite length');
+  return { kind: 'solid-edge', entity: 'edge', length, curve: clean.curve, signature: clean };
+}
+
+function faceResult(signature: FaceSig, area: number): CadSolidFaceResult {
   const clean = faceSignature(signature);
-  if (!Number.isFinite(clean.area) || clean.area <= 0) throw new CadSolidMeasurementError(
+  if (!Number.isFinite(area) || area <= 0) throw new CadSolidMeasurementError(
     'MEASURE_FACE_NOT_FOUND', 'Measured face has no positive finite area');
-  return { kind: 'solid-face', entity: 'face', area: clean.area, surf: clean.surf, signature: clean };
+  return { kind: 'solid-face', entity: 'face', area, surf: clean.surf, signature: clean };
 }
 
 function edgeFailure(reason: string | undefined): never {
@@ -267,7 +282,7 @@ export function measureSolidEdge(
     const signature = captureEdge(oc, shape, resolved.index);
     if (!signature) throw new CadSolidMeasurementError(
       'MEASURE_EDGE_NOT_FOUND', 'Resolved edge is missing from the current model');
-    return edgeResult(signature);
+    return edgeResult(signature, property(oc, shape, resolved.index, false));
   }
   const point = pickPoint(request.point);
   const nearest = nearestEdge(oc, shape, point);
@@ -278,7 +293,7 @@ export function measureSolidEdge(
   const signature = captureEdge(oc, shape, nearest.index);
   if (!signature) throw new CadSolidMeasurementError(
     'MEASURE_EDGE_NOT_FOUND', 'Picked edge is missing from the current model');
-  return edgeResult(signature);
+  return edgeResult(signature, property(oc, shape, nearest.index, false));
 }
 
 export function measureSolidFace(
@@ -300,7 +315,7 @@ export function measureSolidFace(
     const signature = captureFace(oc, shape, resolved.index);
     if (!signature) throw new CadSolidMeasurementError(
       'MEASURE_FACE_NOT_FOUND', 'Resolved face is missing from the current model');
-    return faceResult(signature);
+    return faceResult(signature, property(oc, shape, resolved.index, true));
   }
   const point = pickPoint(request.point);
   const nearest = nearestFace(oc, shape, point);
@@ -311,5 +326,5 @@ export function measureSolidFace(
   const signature = captureFace(oc, shape, nearest.index);
   if (!signature) throw new CadSolidMeasurementError(
     'MEASURE_FACE_NOT_FOUND', 'Picked face is missing from the current model');
-  return faceResult(signature);
+  return faceResult(signature, property(oc, shape, nearest.index, true));
 }

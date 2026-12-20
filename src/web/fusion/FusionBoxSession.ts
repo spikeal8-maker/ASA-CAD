@@ -1,3 +1,5 @@
+import {objectsOf} from '../../contracts/objects';
+import {independentBox,type PrimitiveDraft,type PrimitiveField} from './FusionRound';
 import type { CadApplication } from '../../contracts/application';
 import type { CadDocument } from '../../contracts/document';
 import { boxAdditiveAvailability } from '../../application/commands/BoxFeature';
@@ -6,6 +8,7 @@ export type FusionBoxField = 'sizeX' | 'sizeY' | 'sizeZ';
 export type FusionBoxWorkspace = 'solid' | 'sketch';
 
 export interface FusionBoxState {
+  draft?:PrimitiveDraft;
   open: boolean;
   sizeX: number;
   sizeY: number;
@@ -156,7 +159,7 @@ export function subscribeFusionBox(listener: () => void): () => void {
   return () => { subscribers.delete(listener); };
 }
 
-export function openFusionBox(document?: Readonly<CadDocument> | null): void {
+export function openFusionBox(document?: Readonly<CadDocument> | null, draft?:PrimitiveDraft): void {
   const session = openSessionFor(document);
   if (!session || session.pending) return;
   const current = session.app.getDocument();
@@ -164,7 +167,8 @@ export function openFusionBox(document?: Readonly<CadDocument> | null): void {
   if (document && current !== document) return;
   session.lastDocument = current;
   session.opened = { app: session.app, document: current, documentId: current.documentId };
-  updateSession(session, { open: true, sizeX: 60, sizeY: 40, sizeZ: 10, error: null, busy: false });
+  if(!draft&&objectsOf(current)&&session.app.getCommandAvailability('feature.objects').enabled)draft=independentBox();
+  updateSession(session, { open: true, draft, sizeX: 60, sizeY: 40, sizeZ: 10, error: null, busy: false });
 }
 
 export function closeFusionBox(document?: Readonly<CadDocument> | null): void {
@@ -205,4 +209,10 @@ export function setFusionBoxField(document: Readonly<CadDocument> | null, field:
   const session = sessionForDocument(document);
   if (!session || session.state.busy || !session.state.open) return;
   updateSession(session, { [field]: value, error: null } as Partial<FusionBoxState>);
+}
+
+export function setPrimitiveField(document:Readonly<CadDocument>|null,field:PrimitiveField,value:number){
+  const session=sessionForDocument(document);
+  if(!session?.state.open||session.state.busy||!session.state.draft)return;
+  updateSession(session,{draft:{...session.state.draft,[field]:value},error:null});
 }

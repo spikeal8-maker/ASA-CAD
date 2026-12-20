@@ -1,5 +1,7 @@
+import { homeLabel, LabMark } from '../launcher/LabBrand';
 import React from 'react';
 import { flushSync } from 'react-dom';
+import { M, S } from './kompasMenuTypes';
 import { KIcon } from './KompasIcon';
 import type { KompasMenuLists } from './kompasMenus';
 import { KOMPAS_TOOLSETS, type KompasCommand } from './kompasToolsets';
@@ -41,9 +43,7 @@ export function KompasMenuBar(props: { names: readonly string[]; lists: KompasMe
   const names = props.names;
   const lists = props.lists;
   const goHome = useCadGoHome();
-  const appMark = (
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="3" fill="#1f6fd1" /><path d="M7 18 12 5.5 17 18M8.9 13.5h6.2" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-  );
+  const appMark = <LabMark/>;
 
   const open = React.useCallback((name: string) => {
     const button = nav.current?.querySelector(`[data-menu="${name}"]`);
@@ -68,8 +68,8 @@ export function KompasMenuBar(props: { names: readonly string[]; lists: KompasMe
   return (
     <header className="k-ui k-main-menu-bar">
       {goHome
-        ? <button type="button" className="k-app-mark" title="ASA CAD — на главную" aria-label="ASA CAD — на главную" onClick={goHome}>
-            {appMark}<span className="k-app-name">ASA CAD</span>
+        ? <button type="button" className="k-app-mark" title={homeLabel()} aria-label={homeLabel()} onClick={goHome}>
+            {appMark}<span className="k-app-name">ASA Lab</span>
           </button>
         : <div className="k-app-mark" title="ASA-CAD">{appMark}</div>}
       <nav className="k-main-menu-items" ref={nav} aria-label="Главное меню">
@@ -95,7 +95,18 @@ export function KompasMenuBar(props: { names: readonly string[]; lists: KompasMe
         ))}
       </nav>
       <div className="k-title-tools">
-        <button type="button" data-tip="Раскладка окна" aria-label="Раскладка окна" onClick={() => kompasShell.toast('Раскладка окна в ASA-CAD пока нет')}><KIcon name="layout" size={15} /></button>
+        <button type="button" data-tip="Раскладка окна" aria-label="Раскладка окна" data-k-pop-trigger="" aria-haspopup="menu" aria-expanded={shell.drop==='layout'}
+          onClick={e=>{
+            if (shell.drop==='layout') { kompasShell.closeAll(); return; }
+            kompasShell.set({panelDrop:null});
+            kompasShell.openPop(0,{anchor:anchorOf(e.currentTarget),below:true,label:'Раскладка окна',items:[
+              M('Панель управления',{ck:()=>kompasShell.get().panelOpen,a:()=>kompasShell.requestPanel('toggle')}),
+              M('Дерево модели',{a:()=>kompasShell.requestPanel('tree')}),
+              M('Параметры операции',{a:()=>kompasShell.requestPanel('params')}),
+              M('Переменные',{a:()=>kompasShell.requestPanel('vars')}),
+              S,M('Показать всё',{id:'view.fit'}),
+            ]},{drop:'layout',menu:null});
+          }}><KIcon name="layout" size={15} /></button>
         <button type="button" data-tip="Параметры" aria-label="Параметры" onClick={() => kompasShell.set({ dialog: 'settings' })}><KIcon name="gear" size={15} /></button>
       </div>
       <KompasCommandSearch />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { choosingPlane, guidesHidden, guidesShown, modelDisplay, planesSelectable, setGuides, setModelDisplay, subscribeReferences, togglePlaneFilter } from '../viewport/referenceVisibility';
 import { KIcon } from './KompasIcon';
 import { M, type KompasMenuEntry, type KompasViewName } from './kompasMenuTypes';
 import type { KompasMenuLists } from './kompasMenus';
@@ -21,6 +22,14 @@ const NOT_YET = (label: string) => () => kompasShell.toast(`«${label}» в ASA-
 /** Quick-access toolbar of the graphics area: 16 buttons, widths 26/47 as in layout.json v25. */
 export function KompasQuickAccess(props: KompasQuickAccessProps) {
   const shell = useKompasShell();
+  const style = React.useSyncExternalStore(subscribeReferences, modelDisplay);
+  const filtered = !React.useSyncExternalStore(subscribeReferences, planesSelectable);
+  const shown = React.useSyncExternalStore(subscribeReferences, () => guidesShown('origin'));
+  const hidden = React.useSyncExternalStore(subscribeReferences, () => guidesHidden('origin'));
+  const toggle = (visible: boolean) => () => {
+    if (choosingPlane()) kompasShell.toast('Сначала завершите выбор плоскости');
+    else setGuides('origin', visible);
+  };
   const drops: Record<string, () => KompasMenuEntry[]> = {
     zoom: props.lists.zoom,
     display: () => props.lists.display(false),
@@ -89,10 +98,13 @@ export function KompasQuickAccess(props: KompasQuickAccessProps) {
   items.push(B('iso', 'orient', 'Изометрия', () => props.view('iso'), { commandId: 'view.iso' }));
   items.push(SB('orient', 'triad', 'Ориентация', () => props.view('iso'), 'views', { w46: true }));
   items.push(sep('s1'));
-  items.push(B('shadedEdges', 'shaded', 'Полутоновое с каркасом', () => undefined, { on: true, pressed: true }));
-  items.push(SB('display', 'ts_solid', 'Отображение модели', NOT_YET('Другие режимы отображения'), 'display'));
-  items.push(SB('hide', 'hide', 'Скрыть', NOT_YET('Скрытие объектов'), 'hide'));
-  items.push(SB('vis', 'eye', 'Видимость', NOT_YET('Управление видимостью'), 'vis'));
+  items.push(B('shadedEdges', 'shaded', 'Полутоновое с каркасом', () => setModelDisplay('shadedEdges'),
+    { on: style === 'shadedEdges', pressed: style === 'shadedEdges' }));
+  items.push(SB('display', style === 'wire' ? 'wire' : 'ts_solid', 'Отображение модели',
+    () => setModelDisplay(style === 'shaded' ? 'wire' : 'shaded'), 'display',
+    { on: style !== 'shadedEdges', pressed: style !== 'shadedEdges' }));
+  items.push(SB('hide', 'hide', 'Скрыть', toggle(hidden), 'hide', { pressed: hidden, on: hidden }));
+  items.push(SB('vis', 'eye', 'Видимость', toggle(!shown), 'vis', { pressed: shown, on: shown }));
   items.push(sep('s2'));
   if (!props.sketch) {
     items.push(B('snaps', 'snap', 'Привязки', NOT_YET('Привязки')));
@@ -101,7 +113,7 @@ export function KompasQuickAccess(props: KompasQuickAccessProps) {
   items.push(B('layers', 'layers', 'Слои', NOT_YET('Слои')));
   items.push(SB('section', 'sectionview', 'Сечение модели', NOT_YET('Сечение модели'), 'section'));
   items.push(sep('s3'));
-  items.push(SB('filter', 'filter', 'Фильтр выбора', NOT_YET('Фильтр выбора'), 'filter', { on: true }));
+  items.push(SB('filter', 'filter', 'Фильтр выбора плоскостей', togglePlaneFilter, 'filter', { on: filtered, pressed: filtered }));
   items.push(B('measure', 'measure', 'Расстояние и угол', () => kompasShell.run('part.measureDistanceAngle', 'Расстояние и угол')));
   items.push(B('pipette', 'pipette', 'Копировать свойства', NOT_YET('Копирование свойств')));
   if (props.commandActive) {

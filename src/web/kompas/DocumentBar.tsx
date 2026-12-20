@@ -1,3 +1,4 @@
+import { homeLabel, LabBrand } from '../launcher/LabBrand';
 import { curveIcons } from './drawing/curveIcons';
 import { usePortable } from './usePortable';
 import { PartEditorSelect } from '../launcher/PartEditorSelect';
@@ -99,7 +100,7 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
   return <div className="cad-app kd-workspace" data-document-kind={info.doc.kind} data-shortcuts="central">
     <header className="kd-head" ref={header}>
       <div className="kd-menu">
-        <button className="kd-brand" disabled={!home} aria-label="ASA CAD — на главную" onClick={home ?? undefined}><b>A</b> ASA CAD</button>
+        <button className="kd-brand" disabled={!home} aria-label={homeLabel()} onClick={home ?? undefined}><LabBrand/></button>
         {items.map(([name,ids]) => <div key={name}>
           <button aria-expanded={menu===name} onClick={() => { search(''); open(menu===name?'':name); }}>{name}</button>
           {menu===name && popup(ids.filter(id => actions.has(id)).map(id => actions.get(id)!))}
@@ -116,7 +117,7 @@ export function DocumentBar({ info,actions,menus={},children, shortcuts }: {
           {portable&&['system.save','system.undo','system.redo'].map(id=><span className="kd-quick" key={id}><Tool action={actions.get(id)!}/></span>)}</>:[...files,...history].map(id=><Tool key={id} action={actions.get(id)!}/>)}
         {local ? <ProjectTabs create={drawing?()=>invoke('system.new'):undefined}/>:<div className="kd-title" data-document-dirty={info.dirty}><KIcon name={info.doc.kind==='text'?'textT':'linkdraw'}/>
           <strong>{info.doc.title}{info.dirty?' *':''}</strong><span>{documentNames[info.doc.kind]}</span></div>}
-        {local && (info.doc.kind==='drawing'||info.doc.kind==='fragment') && <PartEditorSelect kind={info.doc.kind}/>}
+        {(info.doc.kind==='drawing'||info.doc.kind==='fragment') && <PartEditorSelect kind={info.doc.kind}/>}
         <span className="kd-message" role="status">{info.notice}</span>
       </div>
     </header>

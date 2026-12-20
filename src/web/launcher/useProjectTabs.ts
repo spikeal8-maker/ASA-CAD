@@ -36,9 +36,10 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
   const [tabs,put]=useState<Tab[]>(()=>route.kind==='local-editor'?restore(catalog):[]);
   const layout=JSON.stringify(tabs.map(({id,mode})=>({id,mode})));
   useEffect(()=>{
+    if(route.kind==='editor')return;
     try {sessionStorage.setItem(sessionKey,layout);}
     catch { /* Storage may be unavailable in private browsing. */ }
-  },[layout]);
+  },[layout,route.kind]);
   const pending=useRef<{apply():Promise<boolean>}|null>(null);
   const {memory,camera}=useTabMemory(route.kind==='local-editor'?route.projectId:null,tabs);
   if(route.kind!=='local-editor')return null;
