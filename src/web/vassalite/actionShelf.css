@@ -1,0 +1,44 @@
+.a3-editor .a3-shelf{grid-column:1/-1;position:relative;display:flex;align-items:center;min-width:0;
+  padding-inline:6px;gap:4px;background:#f0f1f4;z-index:4;border-bottom:1px solid var(--line)}
+.a3-editor .a3-shelf .a3-actions{flex:1;min-width:0;scrollbar-width:none;border:0;padding:0;overflow-y:hidden}
+.a3-editor .a3-shelf>button{flex:none;min-height:31px;border-radius:9px;border-color:#cedce8;
+  background:#fff;color:#214e71;padding:0 8px;gap:5px;white-space:nowrap;font-size:12px}
+.a3-editor .a3-shelf>button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6}
+.a3-editor .a3-shelf>button:is([aria-pressed=true],[aria-expanded=true]){background:#126fbc;color:white;border-color:#0b65ac}
+.a3-editor .a3-shelf>.a3-more{width:34px;margin-left:auto}
+.a3-marks{position:absolute;inset:0;pointer-events:none}
+.a3-marks svg{position:absolute;top:-10px;left:-10px;filter:drop-shadow(0 1px 2px #21406342)}
+.a3-editor .a3-select-hint{position:absolute;pointer-events:none;top:9px;left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 116px);width:max-content;color:#105487;background:#f3fafff7;font-weight:600;
+  text-align:center;border:1px solid #bcdef5;border-radius:14px;font-size:12px;padding:5px 11px}
+@media(max-width:1240px),(max-height:520px){
+ .a3-editor .a3-shelf .a3-actions [aria-label=Отменить]{order:-24}
+ .a3-editor .a3-shelf .a3-actions [aria-label=Повторить]{order:-23}
+ .a3-editor .a3-shelf .a3-actions [aria-label=Дублировать]{order:-22}
+ .a3-editor .a3-shelf .a3-actions [aria-label="Удалить объекты"]{order:-21;margin:0}
+ .a3-editor .a3-shelf .a3-actions [aria-label=Сгруппировать]{order:-20}
+ .a3-editor .a3-shelf .a3-actions [aria-label=Выровнять]{order:-19}
+ .a3-editor .a3-shelf .a3-actions [aria-label="Список объектов"]{order:-18;margin-left:0}
+ .a3-editor .a3-shelf .a3-actions [aria-label="Изменить фигуру"]{order:-17}
+ .a3-editor .a3-shelf .a3-actions .a3-mode{margin-left:0}
+}
+.a3-editor .a3-shelf[data-open=true] .a3-actions{
+  position:absolute;top:100%;right:4px;display:grid;align-items:stretch;
+  grid-template-columns:repeat(auto-fit,minmax(113px,1fr));width:min(614px,calc(100% - 8px));
+  height:auto;max-height:calc(100dvh - 110px);background:white;border-radius:12px;
+  box-shadow:0 8px 32px #20395433;border:1px solid #cfdeeb;padding:6px;overflow:auto;gap:4px}
+.a3-editor .a3-shelf[data-open=true] .a3-actions .a3-mode{display:contents}
+.a3-editor .a3-shelf[data-open=true] .a3-actions :is(hr,span){display:none}
+.a3-editor .a3-shelf[data-open=true] .a3-actions button{
+  margin:0;width:auto;min-height:46px;padding:3px 5px;font-size:12px;line-height:1.1;white-space:normal;
+  text-align:left;justify-content:start;gap:5px;border:1px solid #e4ebf1;border-radius:8px}
+.a3-editor .a3-shelf[data-open=true] .a3-actions button[aria-label]::after{content:attr(aria-label)}
+.a3-editor .a3-shelf[data-open=true] .a3-actions button svg{flex:none;display:block;width:21px;height:21px}
+.a3-editor .a3-shelf[data-open=true] .a3-actions button:disabled{opacity:.43}
+@media(max-width:480px){
+ .a3-editor .a3-shelf{padding-inline:4px;gap:3px}
+ .a3-editor .a3-shelf>.a3-multi{width:84px;padding:0 4px}
+ .a3-editor .a3-shelf[data-open=true] .a3-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .a3-editor .a3-shelf[data-open=true] .a3-actions button{justify-content:center;text-align:center;flex-direction:column;
+   min-height:53px;gap:2px;font-size:11px;overflow-wrap:anywhere}
+}

@@ -1,7 +1,7 @@
-import {apply,plus,type V3} from '../../contracts/spatial';
+import {type V3} from '../../contracts/spatial';
 import type {Motion} from './ObjectView';
 import {atGrip,grips,type Sizing} from './Stretch';
-import {type Pixel,type MapPoint,axisIndex} from './GripMotion';
+import {type Pixel,type MapPoint,axisIndex,dialPlane} from './GripMotion';
 
 const distance=(a:Pixel,b:Pixel)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const limit=(v:number,n:number)=>Math.max(17,Math.min(v,n-17));
@@ -21,7 +21,6 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   const left=Math.min(...xs),right=Math.max(...xs),high=Math.min(...ys),low=Math.max(...ys);
   const short=Math.min(width,height)<600;
   const reach=short?32:26;
-  const front=xy(plus(s.base,apply(s.axes,[0,0,s.size[2]/2])));
   const dense=Math.min(...base.map((p,i)=>distance(p,base[(i+1)%4])))<43;
   el.toggleAttribute('data-dense',dense);
   const collision=[anchor,...base,points[4],points[5],points[11],points[12]].some(p=>distance(p,actualTop)<(dense?13:20));
@@ -30,18 +29,16 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
   const top=Math.min(high,points[6][1]);
   const lift=points[7]=[limit(actualTop[0],width),limit(top-reach*2-4,height)];
   line.setAttribute('points',[lift,points[6],actualTop].join(' '));
-  // Fixed screen positions while hovering a size grip. Keep the upper arc
-  // and the lift vertically separated and put the second arc to one side.
-  const rise=limit(top-reach,height);
-  const room=left>reach+16;
-  points[8]=[limit(room?left+4:right-4,width),rise];
-  if(Math.abs(points[8][0]-lift[0])<reach+5)points[8][0]=limit(lift[0]+(room?-1:1)*(reach+6),width);
-  points[9]=[lift[0],rise];
-  if(distance(points[9],lift)<reach)points[9]=[limit(lift[0]+reach+6,width),rise];
-  if(distance(points[8],points[9])<reach)points[8]=[limit(left-reach,width),limit(front[1],height)];
-  points[10]=[limit(anchor[0],width),limit(low+reach+4,height)];
-  if(distance(points[10],anchor)<reach+44)
-    points[10]=[limit(left-reach,width),limit(anchor[1],height)];
+  // One vertical dial at the side and the other above the model. The
+  // workplane turn always stays below, even if the object is very small.
+  const planes=[8,9,10].map(k=>dialPlane(k,s,xy));
+  const side=Math.abs(planes[0].shaft[0])>=Math.abs(planes[1].shaft[0])?8:9;
+  const room=left>reach+19;
+  points[side]=[limit(room?left-reach-3:right+reach+3,width),limit(planes[0].center[1],height)];
+  const overhead:Pixel=[lift[0],limit(top-reach,height)];
+  if(distance(overhead,lift)<reach+2)overhead[0]=limit(lift[0]+(lift[0]>width-60?-1:1)*(reach+9),width);
+  points[side===8?9:8]=overhead;
+  points[10]=[limit(anchor[0],width),limit(low+reach+5,height)];
   el.toggleAttribute('data-outside',left>width||right<0||high>height||low<0);
   const visible:Pixel[]=[];
   el.querySelectorAll<HTMLButtonElement>('[data-handle]').forEach((button,k)=>{
@@ -56,9 +53,7 @@ export function projectGrips(el:HTMLDivElement,map:MapPoint,pose:Motion,s:Sizing
     const clip=j<7&&dense?Math.max(5,Math.min(11,gap*.48,distance(pt,anchor)*.47)):0;
     button.style.clipPath=clip?'circle('+clip+'px)':'';
     if(k>=8&&k<=10){
-      const pivot=k===10?anchor:front;
-      const bearing=Math.atan2(pt[1]-pivot[1],pt[0]-pivot[0]);
-      button.style.setProperty('--tangent',(bearing-Math.PI/2)+'rad');
+      button.style.setProperty('--tangent',planes[k-8].tangent(pt)+'rad');
     }
   });
   return [...corners,points[6]];

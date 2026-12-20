@@ -116,7 +116,10 @@ export function FieldControls({surface:s,children}:Props&{children:import('react
     {s.selecting&&<button className="a3-reading" onClick={()=>s.pick(false)}>Выберите грань · Отмена</button>}
     <div className="a3-field-controls">
     {s.plane!==floor&&<button className="a3-flat" onClick={s.reset}>Вернуться к XY</button>}
-    <button className="a3-config" aria-label="Параметры поля" onClick={()=>s.show(true)}>Параметры</button>
+    <button className="a3-config" aria-label="Параметры поля" title="Параметры поля" onClick={()=>s.show(true)}>
+      <svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M2 5h3m4 0h7M2 13h7m4 0h3"/><circle cx="7" cy="5" r="2"/><circle cx="11" cy="13" r="2"/>
+      </svg><span>Параметры</span></button>
     {children}
     </div>
     {s.settings&&<FieldSettings surface={s}/>}

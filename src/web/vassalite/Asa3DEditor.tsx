@@ -1,3 +1,4 @@
+import {ActionShelf,CatalogToggle} from './ActionShelf';
 import {objectPlane} from './useWorkKeys';
 import { PaletteEdge } from './PaletteEdge';
 import { Share, AccountTools } from './WorkspaceTools';
@@ -120,7 +121,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       <AccountTools local={!!local} share={()=>share(true)}/>
     </header>
     {sharing&&<Share data={serializeCadDocument(doc)} title={doc.title} close={()=>share(false)} download={download}/>}
-    <div className="a3-actions" role="toolbar" aria-label="Инструменты">
+    <ActionShelf o={o} busy={busy||!!tool.draft||!!tool.direct.armed||tool.ruler.active||tool.surface.selecting||tool.wrap.active}>
       {local && <>
         <button title="Создать проект" aria-label="Создать проект" disabled={busy} onClick={()=>local.choose('new',()=>{})}><ToolIcon name="add"/></button>
 
@@ -150,16 +151,15 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         onClick={()=>local.choose('open',()=>{})}><ToolIcon name="open"/><span>Импорт</span></button>}
       <button className="a3-export" disabled={busy} aria-label="Скачать деталь" title="Скачать деталь ASA-CAD"
         onClick={download}><ToolIcon name="download"/><span>Экспорт</span></button>
-      <button className="a3-send" title="Отправить копию" onClick={()=>share(true)}><ToolIcon name="send"/><span>Отправить</span></button>
-      <button className="a3-collapse" aria-label="Каталог фигур" aria-expanded={palette} onClick={()=>{
+      <button aria-label="Отправить" className="a3-send" title="Отправить копию" onClick={()=>share(true)}><ToolIcon name="send"/><span>Отправить</span></button>
+    </ActionShelf>
+    <CatalogToggle open={palette} toggle={()=>{
         tool.direct.cancel();
         if(o.active&&o.panel&&!tool.draft){o.open(false);reveal(true);return;}
         if ((tool.draft || (!o.active&&doc.bodies.length && tool.show)) && matchMedia('(max-width:800px),(max-height:520px)').matches) {
           tool.close(); reveal(true);
         } else reveal(!palette);
-      }}>
-        <span>Фигуры</span><ToolIcon name={palette ? 'show' : 'hide'}/></button>
-    </div>
+    }}/>
     <WorkStage tool={tool} busy={busy} message={state.status==='error'?state.message??'Ошибка построения':busy?'Выполняется…':props.notice} viewCommand={props.viewCommand} requestView={props.requestView}/>
     {palette && <PaletteEdge/>}
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}

@@ -1,4 +1,5 @@
-import { animateTile,leaveTile } from './ShapeMotion';
+import {PaletteStrip} from './PaletteStrip';
+import { hoverTile,leaveTile } from './ShapeMotion';
 import { Notes } from './WorkspaceTools';
 import { useEffect, useState } from 'react';
 import type { CadApplication } from '../../contracts/application';
@@ -31,7 +32,7 @@ export function ShapePanel(props: Props) {
   useEffect(()=>{
     let live = true;
     void studio().then(data=>{if(live)setImages(data);});
-    return ()=>{live=false;};
+    return ()=>{live=false;leaveTile();};
   },[]);
   const { tool } = props;
   const [favorites, setFavorites] = useState<string[]>(()=>{
@@ -51,11 +52,11 @@ export function ShapePanel(props: Props) {
   return <aside aria-label="Фигуры">
     <div className="a3-library-tools">
       <button aria-label="Рабочая плоскость" title={tool.free?'Выбрать рабочую плоскость на грани':'Показать сетку'} disabled={props.busy||!!tool.draft} aria-pressed={tool.surface.selecting}
-        onClick={()=>{tool.direct.cancel();tool.ruler.stop();tool.objects.tab('move');if(!tool.free){tool.toggle(!tool.grid);return;}
+        onClick={()=>{tool.direct.cancel();tool.objects.multiple(false);tool.ruler.stop();tool.objects.tab('move');if(!tool.free){tool.toggle(!tool.grid);return;}
           tool.toggle(true);tool.objects.open(false);tool.surface.pick(!tool.surface.selecting);}}>
         <ToolIcon name="plane"/></button>
       <button disabled={props.busy || !!tool.draft} aria-label="Линейка на плоскости" title="Линейка на плоскости"
-        aria-pressed={tool.ruler.active} onClick={()=>{tool.direct.cancel();tool.surface.pick(false);tool.objects.tab('move');tool.objects.open(false);tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
+        aria-pressed={tool.ruler.active} onClick={()=>{tool.direct.cancel();tool.objects.multiple(false);tool.surface.pick(false);tool.objects.tab('move');tool.objects.open(false);tool.inspect(false);tool.ruler.toggle();}}><ToolIcon name="ruler"/></button>
       {tool.free?<Notes o={tool.objects}/>:<button aria-label="Избранное" title="Избранное" aria-pressed={group==='favorites'}
         onClick={()=>filter(group==='favorites'?'all':'favorites')}><ToolIcon name="star"/></button>}
     </div>
@@ -70,7 +71,7 @@ export function ShapePanel(props: Props) {
       <button aria-label={searching?'Закрыть поиск':'Поиск фигур'} onClick={()=>{search('');showSearch(!searching);}}>
         <ToolIcon name={searching?'close':'search'}/></button>
     </div>
-    <div className="a3-list">
+    <PaletteStrip filter={JSON.stringify([group,query,searching,tool.free,items.length])}>
       {!items.length && <span>{group==='favorites'?'Отметьте фигуру звёздочкой в каталоге':'Фигуры не найдены'}</span>}
       {items.map(tile => {
         const [action] = createCadUiActions([
@@ -80,7 +81,7 @@ export function ShapePanel(props: Props) {
         return <div key={tile.name} className="a3-card">
         <button className="a3-tile" disabled={!action.enabled} data-command-id={id}
           aria-pressed={props.selected === tile.name} aria-label={tile.name} title={tile.name} onClick={()=>{if(!tool.skipClick())void action.execute();}}
-          onPointerEnter={e=>{if(e.pointerType==='mouse'&&!e.buttons)void animateTile(e.currentTarget,tile);}}
+          onPointerEnter={e=>{if(e.pointerType==='mouse'&&!e.buttons)hoverTile(e.currentTarget,tile);}}
           onPointerLeave={leaveTile} draggable={false} onPointerDown={e=>tool.beginDrag(e,tile)}
           onPointerMove={tool.dragTile} onPointerUp={tool.endDrag} onPointerCancel={tool.cancelDrag} onLostPointerCapture={tool.cancelDrag}>
           {images?.has(tile.name) ? <img alt="" draggable={false} src={images.get(tile.name)}/> : <Thumbnail tile={tile}/>}
@@ -93,6 +94,6 @@ export function ShapePanel(props: Props) {
         }}><ToolIcon name="star"/></button>
         </div>;
       })}
-    </div>
+    </PaletteStrip>
   </aside>;
 }

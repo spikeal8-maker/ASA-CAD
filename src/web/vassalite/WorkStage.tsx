@@ -1,3 +1,4 @@
+import {SelectionMarks} from './SelectionMarks';
 import {useWorkKeys} from './useWorkKeys';
 import {Cruise} from './Cruise';
 import {Coordinates} from './Coordinates';
@@ -60,10 +61,11 @@ export function WorkStage(props:StageProps){
         onClickCapture={e=>{if((o.active || tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
       <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
-      {wrap.active?wrap.overlay:field&&o.page==='cruise'?<Cruise o={o} frame={tool.frame}/>:field?<FieldGuides key={o.page} o={o} frame={tool.frame}/>:o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
+      {wrap.active?wrap.overlay:field&&o.page==='cruise'?<Cruise o={o} frame={tool.frame}/>:field?<FieldGuides key={o.page} o={o} frame={tool.frame}/>:!o.multi&&o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
         !o.chosen.some(i=>i.hidden)&&<SelectionFrame key={JSON.stringify(o.chosen.map(c=>c.id))} o={o} frame={tool.frame} step={tool.step}/>}
       <div className="a3-marquee" ref={o.marquee} hidden/>
-      {!field&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&!o.panel&&
+      {o.active&&o.multi&&!armed&&!field&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&<SelectionMarks o={o} frame={tool.frame}/>}
+      {!o.multi&&!field&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&!o.panel&&
         <QuickTools tool={tool} busy={busy}/>}
       <Feedback value={props.message}/>
       {tool.ruler.overlay}
@@ -71,7 +73,9 @@ export function WorkStage(props:StageProps){
         <Coordinates o={o} datum={tool.ruler.datum} close={tool.ruler.clear}/>}
       <ViewTools cube={tool.cube} request={props.requestView}/>
       <FieldControls surface={tool.surface}>
-      <label className="a3-snap"><span>Сетка шаговой привязки</span><select aria-label="Шаг сетки" value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
+      <label className="a3-snap"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+        <rect x="2" y="2" width="14" height="14" rx="2"/><path d="M7 2v14m4-14v14M2 7h14M2 11h14"/>
+      </svg><span>Шаг привязки</span><select aria-label="Шаг сетки" value={tool.step} onChange={e=>tool.snap(Number(e.target.value))}>
         <option value={0}>Откл.</option>{[.1,.25,.5,1,2,5,10].map(n=><option key={n} value={n}>{n.toLocaleString("ru-RU",{minimumFractionDigits:1})} мм</option>)}
       </select></label>
       </FieldControls>
