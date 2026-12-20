@@ -1,3 +1,4 @@
+import {cutEnvelope} from './CutEnvelope';
 import type { CadSketchProfile } from '../../application/SketchProfile';
 import type { CadFeature } from '../../contracts/document';
 import type { CadPoint3, CadSketchPlaneFrame } from '../../contracts/sketchWorkplane';
@@ -5,7 +6,7 @@ import type { CadRenderModel } from '../../contracts/render';
 
 type Ray = { x: number; y: number; heights: number[] };
 type Span = { lo: number; hi: number };
-type Limits = { forward: number; reverse: number };
+type Limits = { forward: number; reverse: number; envelope: ReturnType<typeof cutEnvelope>; uncertainBelow?: number };
 const EPS = 1e-5;
 const FLOOR = 1e-4;
 
@@ -38,12 +39,18 @@ function rays(profile: CadSketchProfile, editing: boolean): Ray[] {
       for (const f of [inset, .25, .49, .51, .75, 1 - inset]) probes.push({ x: x + width * f, y, heights: [] });
     }
   }
+  if (!editing && profile.outer.circle && !profile.holes.length) {
+    const {center:[x,y],radius} = profile.outer.circle;
+    const d = radius * (1-1e-6), offset = radius * 1e-4;
+    // Include the analytic extrema. Polygon vertices can sit just inside a step.
+    for (const [dx,dy] of [[d,offset],[-offset,d],[-d,-offset],[offset,-d]]) probes.push({x:x+dx,y:y+dy,heights:[]});
+  }
   return probes;
 }
 
 /** Intersect lines parallel to the workplane normal in the local (u,v,h)
  * frame. Shared edges can produce duplicate heights, not two crossings. */
-function trace(model: CadRenderModel, frame: CadSketchPlaneFrame, probes: Ray[]) {
+function trace(model: CadRenderModel, frame: CadSketchPlaneFrame, probes: Ray[], envelope: Limits['envelope']) {
   const [x, y, z] = frame.origin;
   for (const { positions: p, indices } of model.meshes) {
     const dot = (i: number, axis: CadPoint3) =>
@@ -56,6 +63,7 @@ function trace(model: CadRenderModel, frame: CadSketchPlaneFrame, probes: Ray[])
     }
     for (let j = 0; j < indices.length; j += 3) {
       const a = indices[j] * 3, b = indices[j + 1] * 3, c = indices[j + 2] * 3;
+      envelope.visit(local,a,b,c);
       const ax = local[a], ay = local[a+1];
       const bx = local[b] - ax, by = local[b+1] - ay, cx = local[c] - ax, cy = local[c+1] - ay;
       const det = bx * cy - by * cx;
@@ -75,7 +83,8 @@ function trace(model: CadRenderModel, frame: CadSketchPlaneFrame, probes: Ray[])
 function material(model: CadRenderModel, frame: CadSketchPlaneFrame, profile: CadSketchProfile, prior?: CadFeature): Limits | null {
   const probes = rays(profile, !!prior);
   if (!probes.length) return null;
-  trace(model, frame, probes);
+  const envelope=cutEnvelope(profile, prior ? Number(prior.parameters.distance ?? 0) : 0);
+  trace(model, frame, probes, envelope);
   const columns: Span[][] = [];
   for (const ray of probes) {
     const hits = ray.heights.sort((a,b) => a-b).filter((h, i, all) => !i || h - all[i-1] > EPS);
@@ -85,6 +94,7 @@ function material(model: CadRenderModel, frame: CadSketchPlaneFrame, profile: Ca
     columns.push(column);
   }
 
+  let forward = Infinity, reverse = Infinity, negativeFloor = 0;
   if (prior) {
     // The final mesh is missing the old cut. Only restore an unambiguous,
     // continuous floor at its saved depth, never infer it from overall bounds.
@@ -93,19 +103,26 @@ function material(model: CadRenderModel, frame: CadSketchPlaneFrame, profile: Ca
     const plus = columns.every(c => c.some(s => Math.abs(s.lo - old) < EPS));
     const minus = columns.every(c => c.some(s => Math.abs(s.hi + old) < EPS));
     if (plus === minus) return null;
+    // A negative floor proves that the positive side failed the kernel's
+    // full-profile test at this depth. Insets can miss a thin overhang.
+    if (minus) negativeFloor = old;
     for (const c of columns) {
       if (plus) c.find(s => Math.abs(s.lo - old) < EPS)!.lo = 0;
       else c.find(s => Math.abs(s.hi + old) < EPS)!.hi = 0;
     }
   }
-  let forward = Infinity, reverse = Infinity;
   for (const column of columns) {
     const above = column.find(s => s.lo <= EPS && s.hi > EPS);
     const below = column.find(s => s.hi >= -EPS && s.lo < -EPS);
     forward = Math.min(forward, above?.hi ?? 0);
     reverse = Math.min(reverse, -(below?.lo ?? 0));
   }
-  return { forward, reverse };
+  if (negativeFloor && forward + EPS >= negativeFloor + FLOOR) {
+    // The sampled columns disagree with the actual floor. A shallower
+    // operation could fit either side, so don't guess its direction.
+    return {forward:0, reverse:Math.min(reverse,envelope.reverse.hit), uncertainBelow:negativeFloor, envelope};
+  }
+  return {forward:Math.min(forward,envelope.forward.hit),reverse:Math.min(reverse,envelope.reverse.hit),envelope};
 }
 
 /** The kernel has the last word on containment. Mirror its positive-first
@@ -116,9 +133,13 @@ export function cutDirection(model: CadRenderModel, frame: CadSketchPlaneFrame, 
     const key = prior?.id ?? '';
     if (!cache.has(key)) cache.set(key, material(model, frame, profile, prior));
     const limits = cache.get(key);
-    if (!limits) return 0;
-    if (depth + FLOOR <= limits.forward + EPS) return 1;
-    if (depth + FLOOR <= limits.reverse + EPS) return -1;
+    if (!limits || depth < (limits.uncertainBelow ?? 0)) return 0;
+    if (depth + FLOOR <= limits.forward + EPS) {
+      return depth + FLOOR <= limits.envelope.forward.possible + EPS ? 1 : 0;
+    }
+    if (depth + FLOOR <= limits.reverse + EPS) {
+      return depth + FLOOR <= limits.envelope.reverse.possible + EPS ? -1 : 0;
+    }
     return 0;
   };
 }
