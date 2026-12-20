@@ -79,6 +79,21 @@ export async function checkCompact({page,phone,canvas,ready,click,btn,field}){
   assert.equal(await btn('Все инструменты').getAttribute('aria-expanded'),'false');
   await click('Отменить');
   await page.locator('[data-objects="2"]').waitFor();
+  for(const size of [viewport,{width:667,height:375}]){
+    await page.setViewportSize(size);
+    await click('Брусок');
+    await click('Задать размеры');
+    await visible('Отмена');
+    assert.equal(await btn('Каталог фигур').isVisible(),false);
+    await click('Отмена');
+    await click('Все инструменты');
+    await click('Видимость фигур');
+    const menu=await page.locator('.a3-visibility').boundingBox();
+    const bar=await page.locator('.a3-shelf').boundingBox();
+    assert.ok(menu.y<=bar.y+bar.height+8&&menu.y+menu.height<=size.height);
+    await page.keyboard.press('Escape');
+    await page.locator('.a3-visibility').waitFor({state:'detached'});
+  }
   await page.setViewportSize(previous);
   console.log('PASS stable catalog and multiple selection '+(phone?'touch':'square'));
 }
