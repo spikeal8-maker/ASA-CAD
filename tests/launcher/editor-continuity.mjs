@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkBodyGuides } from './body-guides.mjs';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 
 const baseURL = process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/';
@@ -58,6 +59,7 @@ async function run(phone) {
     await ready();
     const partId = id(), before = await stored(partId);
     assert.equal(await selector.inputValue(),'fusion');
+    await checkBodyGuides(page,hit);
     await hit(page.locator('.live-navigation [aria-label="Приблизить"]'));
     if(!phone) {
       const box = await view.boundingBox();

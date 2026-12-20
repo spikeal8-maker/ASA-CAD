@@ -91,9 +91,17 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  // extent (no radial fade), X/Y axes through the origin and a small origin marker.
  const positions:number[]=[];const colors:number[]=[];
  const gridGeometry=new THREE.BufferGeometry();
- const gridMaterial=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
+ // The layout is a background, even under a solid crossing the XY plane.
+ // Keep alpha blending but submit these lines before opaque faces. No extra
+ // render pass, depth clear or camera-dependent displacement is needed.
+ const background={
+  transparent:false,depthWrite:false,blending:THREE.CustomBlending,
+  blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,
+ } as const;
+ const gridMaterial=new THREE.LineBasicMaterial({...background,vertexColors:true});
  const grid=new THREE.LineSegments(gridGeometry,gridMaterial);
- grid.rotation.x=Math.PI/2;grid.position.z=-.01;
+ grid.rotation.x=Math.PI/2;grid.renderOrder=-3;
  grid.frustumCulled=false;
  const majorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMajor),minorColor=new THREE.Color(FUSION_VISUAL_TOKENS.gridMinor);
  const half=span/2,groundExtent=half*4;
@@ -140,10 +148,10 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  const axisCount=64;
  const makeAxis=(from:Vector3,to:Vector3,color:number)=>{
   const g=new THREE.BufferGeometry().setFromPoints([from,to]);
-  const m=new THREE.LineBasicMaterial({color,transparent:true,opacity:FUSION_VISUAL_TOKENS.axisOpacity,depthWrite:false,depthTest:false});
-  const line=new THREE.Line(g,m);line.frustumCulled=false;line.renderOrder=5;return line;
+  const m=new THREE.LineBasicMaterial({...background,color,opacity:FUSION_VISUAL_TOKENS.axisOpacity});
+  const line=new THREE.Line(g,m);line.frustumCulled=false;line.renderOrder=-2;return line;
  };
- const axes=[makeAxis(new THREE.Vector3(-groundExtent,0,.004),new THREE.Vector3(groundExtent,0,.004),FUSION_VISUAL_TOKENS.axisX),makeAxis(new THREE.Vector3(0,-groundExtent,.004),new THREE.Vector3(0,groundExtent,.004),FUSION_VISUAL_TOKENS.axisY)];
+ const axes=[makeAxis(new THREE.Vector3(-groundExtent,0,0),new THREE.Vector3(groundExtent,0,0),FUSION_VISUAL_TOKENS.axisX),makeAxis(new THREE.Vector3(0,-groundExtent,0),new THREE.Vector3(0,groundExtent,0),FUSION_VISUAL_TOKENS.axisY)];
  // Fusion shows a bright dashed vertical third axis above the origin while
  // asking for a sketch plane; idle ground stays red/blue-violet only.
  const dashRanges:readonly [number,number][]=[[2.4,12.1],[13.6,15.9],[17.4,27.1],[28.6,30.9]];
@@ -153,16 +161,16 @@ export function createViewportReferenceLayer(THREE:typeof import('three'),refere
  }
  const verticalAxis=new THREE.LineSegments(
   new THREE.BufferGeometry().setFromPoints(dashPoints),
-  new THREE.LineBasicMaterial({color:0x0aff0a,transparent:true,opacity:1,depthWrite:false,depthTest:false}),
+  new THREE.LineBasicMaterial({...background,color:0x0aff0a}),
  );
- verticalAxis.frustumCulled=false;verticalAxis.renderOrder=5;verticalAxis.visible=false;
+ verticalAxis.frustumCulled=false;verticalAxis.renderOrder=-1;verticalAxis.visible=false;
  // Saturated near-origin axis stubs: bright +X red and short blue -Y segment.
  const axisStub=(to:Vector3,color:number)=>{
-  const line=makeAxis(new THREE.Vector3(0,0,.006),to,color);
+  const line=makeAxis(new THREE.Vector3(0,0,0),to,color);
   line.material.opacity=1;line.visible=false;return line;
  };
- const redStub=axisStub(new THREE.Vector3(29,0,.006),0xff0000);
- const blueStub=axisStub(new THREE.Vector3(0,-29,.006),0x0000ff);
+ const redStub=axisStub(new THREE.Vector3(29,0,0),0xff0000);
+ const blueStub=axisStub(new THREE.Vector3(0,-29,0),0x0000ff);
  const originRadius=Math.max(2,span*.004),originPoints:Vector3[]=[];
  for(let i=0;i<=axisCount;i++){const a=i/axisCount*Math.PI*2;originPoints.push(new THREE.Vector3(Math.cos(a)*originRadius,Math.sin(a)*originRadius,.006));}
  const originGeometry=new THREE.BufferGeometry().setFromPoints(originPoints);
