@@ -1,4 +1,6 @@
 import { fusionMeasurePanel } from '../fusion/FusionMeasureState';
+import { PressPullCompact } from '../fusion/PressPullPanel';
+import { KompasFullFillet } from '../FullFilletPanel';
 import { KompasChamfer } from './KompasChamfer';
 import './kompas-solids.css';
 import { KompasSketchTools } from './KompasSketchTools';
@@ -82,7 +84,8 @@ export function KompasMain(props: CadShellMainProps) {
     closeKompasHole();
     props.setActivePanel(desktop ? 'tree' : 'closed');
   }} />;
-  const chamfer = props.activeCommand==='part.chamfer' && params;
+  const full = props.activeCommand==='part.fullFillet' && params;
+  const blend = (props.activeCommand==='part.chamfer' || props.activeCommand==='part.fillet') && params;
   const picking = !hole && props.activeCommand === 'part.sketch.create';
   const solid = stage?.renderModel?.meshes.some(mesh => mesh.indices.length >= 3) ?? false;
   React.useLayoutEffect(() => {
@@ -101,7 +104,7 @@ export function KompasMain(props: CadShellMainProps) {
     if (hole) { props.setActivePanel(desktop ? 'parameters' : 'closed'); return; }
     if (measuring) { if (!desktop) props.setActivePanel('closed'); return; }
     if (!props.activeCommand) return;
-    if (!desktop && props.activeCommand==='part.chamfer') { props.setActivePanel('closed'); return; }
+    if (!desktop && (props.activeCommand==='part.chamfer' || props.activeCommand==='part.fillet' || props.activeCommand==='part.fullFillet' || props.activeCommand==='part.offsetFace')) { props.setActivePanel('closed'); return; }
     if (desktop) props.setActivePanel('parameters');
     else if (/^sketch\.(line|rectangle|circle|arc)$/.test(props.activeCommand)) props.setActivePanel('closed');
   }, [desktop, props.activeCommand, props.setActivePanel, measuring, hole?.stage]);
@@ -170,7 +173,7 @@ export function KompasMain(props: CadShellMainProps) {
       </nav>
       <aside className="k-management-panel">
         {tab === 'tree' && (tree ? <KompasTree {...tree} /> : props.treeContent)}
-        {tab === 'params' && (wizard || (chamfer && <KompasChamfer panel={chamfer} />) || <KompasParameters panel={params} legacy={props.parametersContent} />)}
+        {tab === 'params' && (wizard || (full && <KompasFullFillet panel={full}/>) || (blend && <KompasChamfer panel={blend} />) || <KompasParameters panel={params} legacy={props.parametersContent} />)}
         {tab === 'tools' && <div className="k-mobile-tools-panel">{props.toolsContent}</div>}
         {tab === 'vars' && (
           <>
@@ -221,7 +224,9 @@ export function KompasMain(props: CadShellMainProps) {
         <KompasLegend />
         {sketchMode && loaded && stage?.activeSketch && <KompasSketchTools doc={loaded} sketch={stage.activeSketch}
           selected={props.selectedSketchEntityId ?? null} command={props.activeCommand ?? null} />}
-        {!desktop && !open && chamfer && <KompasChamfer panel={chamfer} compact/>}
+        {!desktop && !open && params?.activeCommand==='part.offsetFace' && <PressPullCompact p={params}/>}
+        {!desktop && !open && full && <KompasFullFillet panel={full} compact/>}
+        {!desktop && !open && blend && <KompasChamfer panel={blend} compact/>}
         {shellPanel}
         <FusionRevolvePanel document={part} activeSketch={part?.sketches.find(s=>s.id===tree?.activeSketchId)??null}
           activeCommand={props.activeCommand} workspace={sketchMode?'sketch':'solid'}/>

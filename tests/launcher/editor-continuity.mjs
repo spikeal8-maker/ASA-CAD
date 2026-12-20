@@ -1,3 +1,7 @@
+import { checkSideCut } from './side-cut.mjs';
+import { checkFullRound } from './full-round.mjs';
+import { checkDraftAngle } from './draft-angle.mjs';
+import { checkEdgeTools } from './edge-tools.mjs';
 import { checkKompasSolids } from './kompas-solids.mjs';
 import { checkPanelControls } from './panel-controls.mjs';
 import { checkKompasSketch } from './kompas-sketch-tools.mjs';
@@ -171,14 +175,19 @@ async function run(phone) {
 try {
   await run(false);
   await run(true);
+  await checkSideCut(browser);
   for (const phone of [false, true]) {
     await checkKompasHoles(browser, phone);
     await checkKompasSketch(browser, phone);
     await checkKompasRevolve(browser, phone);
     await checkKompasSolids(browser, phone);
+    await checkEdgeTools(browser, phone);
+    await checkFullRound(browser, phone);
+    await checkDraftAngle(browser, phone);
     await checkPanelControls(browser, phone);
     await checkRoundWire(browser, phone);
     await checkMeasurements(browser, phone);
   }
 }
 finally { await browser.close(); }
+await import('../m3/offset-face-browser.mjs');

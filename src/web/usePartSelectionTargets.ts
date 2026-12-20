@@ -9,11 +9,8 @@ export interface PartSelectionTarget {
   plane?: CadPlaneName;
 }
 
-/**
- * Mutually exclusive Part selection targets: a command B-Rep pick, a body or a
- * document origin plane. Selecting one replaces the others and any Sketch
- * entity selection, so scene, tree and parameters read one state.
- */
+/** A viewport pick also identifies its parent in the tree until a tool starts.
+ * Tree-only body selection has no implicit face, and datums clear both. */
 export function usePartSelectionTargets(clearSketchEntitySelection: () => void) {
   const [selectedPick, setSelectedPick] = useState<CadViewportPick | null>(null);
   const [selectedBodyId, setSelectedBodyId] = useState<CadBodyId | null>(null);

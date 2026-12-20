@@ -32,11 +32,11 @@ export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
   SYS,SKETCH_P,
   {label:'Элементы тела',cols:[
    [T('Элемент выдавливания','extrude','part.extrude',{v:'add'}),T('Вырезать выдавливанием','cut','part.cutExtrude',{v:'cut'}),T('Скругление','fillet','part.fillet',{v:'fillet'})],
-   [T('Придать толщину','thicken'),T('Отверстие простое','hole','part.hole.simple',{v:'hole'}),T('Полное скругление','fullfillet')],
+   [T('Придать толщину','thicken'),T('Отверстие простое','hole','part.hole.simple',{v:'hole'}),T('Полное скругление','fullfillet','part.fullFillet')],
    [T('Ребро жесткости','rib','part.rib'),T('Сечение','section'),T('Уклон','draft','part.draft',{v:'draft'})],
    [T('Добавить деталь-заготовку','addpart'),T('Оболочка','shell','part.shell'),T('Булева операция','boolean')]],
    x:[[T('Масштабировать','scale3d'),T('Параллелепипед по точке и трем точкам','pbox')],[T('Изменить положение','move3d')],[T('Разрезать','slice')],[T('Удалить тело/поверхность','delbody')]]},
-  {label:'Прямое моделирование',cols:[[T('Удалить грани','delface'),T('Переместить грани','moveface'),T('Заменить грани','replaceface')]],
+  {label:'Прямое моделирование',cols:[[T('Удалить грани','delface'),T('Переместить грани','moveface','part.offsetFace'),T('Заменить грани','replaceface')]],
    x:[[T('Изменить размер скругления','resizefillet'),T('Изменить размер грани','resizeface')]]},
   {label:'Элементы каркаса',cols:[[T('Точка по координатам','pointxyz'),T('Контур','contour'),T('Спираль цилиндрическая','helix')]],
    x:[[T('Сплайн по точкам','spline')]]},

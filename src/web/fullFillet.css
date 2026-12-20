@@ -1,0 +1,115 @@
+.cad-fillet-kind,.cad-fillet-picks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 8px;
+  color: #364d60;
+}
+.cad-fillet-kind button,.cad-fillet-picks :is(button,span:not(:first-child)) {
+  box-sizing: border-box;
+  border-radius: 3px;
+  padding: 4px 6px;
+  border: 1px solid #bdc9d3;
+  text-align: center;
+  flex: 1;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
+  background: white;
+  min-height: 26px;
+}
+.cad-fillet-kind button[aria-pressed=true],.cad-fillet-picks button {
+  border-color: #1785cb;
+  background: #e5f3ff;
+  color: #0b538b;
+}
+.cad-fillet-kind button:hover,.cad-fillet-picks button:hover { background: #d4ebff; }
+.cad-fillet-picks { margin: 5px; }
+.cad-fillet-picks :first-child { padding-right: 8px; }
+.cad-full-fillet p { margin: 6px 0; line-height: 1.25; }
+@media (pointer:coarse) {
+  .cad-fillet-kind button,.cad-fillet-picks :is(button,span:not(:first-child)) { min-height: 32px; }
+}
+
+.asa-editor-root[data-mode=fusion] .live-create-sketch-hint > .live-commit {
+  pointer-events: auto;
+  padding: 6px 10px;
+  min-height: 34px;
+  border: 0;
+  background: #087cae;
+  color: white;
+  cursor: pointer;
+}
+@media(max-width:600px) and (orientation:portrait) {
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace] .live-parameters:is([data-command="part.fullFillet"],[data-command="part.fillet"]) {
+    &::before { display:none!important; }
+    & > header:has([aria-expanded=true]) {
+      position:absolute!important;
+      top:4px!important;
+      right:5px!important;
+      min-height:32px!important;
+      height:32px!important;
+      width:36px!important;
+      padding:0!important;
+      border:0!important;
+      background:none!important;
+    }
+    & > header:has([aria-expanded=true]) > :not(:first-child) { display:none!important; }
+    & .live-param-body { padding:4px 8px!important; }
+    & .cad-fillet-kind { margin:0 38px 4px 0; }
+    & .cad-fillet-picks { margin:2px 0; }
+    & .cad-full-fillet p { margin:2px 0; font-size:12px; }
+    & .live-param-row { min-height:30px!important; padding-block:0!important; margin:0!important; }
+    & footer { padding-block:4px!important; }
+    & footer > small { display:none!important; }
+  }
+}
+
+@media (orientation:portrait) and (max-height:730px) and (max-width:600px) {
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace]:has(.live-parameters:is([data-command="part.fullFillet"],[data-command="part.fillet"],[data-command="part.chamfer"],[data-command="part.offsetFace"])) {
+    & .live-timeline { display:none!important; }
+    & .live-navigation { bottom:1px!important; }
+    & .live-parameters:not(.live-parameters-embedded) { bottom:calc(52px + var(--fp-safe-bottom,0px))!important; }
+    & .cad-full-fillet .live-param-note { display:none; }
+    & .live-scene { bottom:132px!important; }
+  }
+}
+
+@media (max-width:600px) and (orientation:portrait) {
+  .asa-editor-root[data-mode=fusion] .cad-app:has(.live-parameters:is([data-command="part.fullFillet"],[data-command="part.fillet"],[data-command="part.chamfer"],[data-command="part.offsetFace"])) .live-toast {
+    top:calc(202px + var(--fp-safe-top,0px))!important;
+    bottom:auto!important;
+    left:6px!important;
+    transform:none!important;
+    max-width:calc(100vw - 150px);
+    pointer-events:none;
+  }
+}
+@media (max-width:600px) and (orientation:portrait) and (min-height:731px) {
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace] .live-parameters:is([data-command="part.fullFillet"],[data-command="part.fillet"],[data-command="part.chamfer"],[data-command="part.offsetFace"]):not(.live-parameters-embedded) {
+    bottom:calc(106px + var(--fp-safe-bottom,0px))!important;
+  }
+}
+
+/* Keep the part centred in the free space above a touch panel. */
+@media (max-width:600px) and (orientation:portrait) {
+  .live-measure-panel:is([data-measure-mode=edge],[data-measure-mode=face],[data-measure-mode=area]) .live-measure-hint { display:none; }
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace]:has(.live-measure-panel:is([data-measure-mode=edge],[data-measure-mode=face],[data-measure-mode=area])) .live-scene {
+    bottom:min(220px,35dvh)!important;
+  }
+}
+@media (max-width:600px) and (orientation:portrait) and (min-height:731px) {
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace]:has(.live-parameters:is([data-command="part.fullFillet"],[data-command="part.fillet"],[data-command="part.chamfer"])) .live-scene {
+    bottom:186px!important;
+  }
+}
+
+@media (orientation:portrait) and (max-height:730px) and (max-width:600px) {
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace]:has(.live-measure-panel:is([data-measure-mode=edge],[data-measure-mode=face])) {
+    & .live-timeline { display:none!important; }
+    & .live-navigation { bottom:1px!important; }
+    & .live-measure-panel { bottom:calc(52px + var(--fp-safe-bottom,0px))!important; }
+    & .live-measure-panel > header { display:none; }
+    & .live-measure-panel > footer { padding-block:3px; }
+  }
+}

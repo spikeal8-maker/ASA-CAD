@@ -10,7 +10,7 @@ import { KIcon } from './KompasIcon';
 import { kompasShell } from './kompasShellStore';
 
 const PLANE_ICON_CLASS: Record<CadPlaneName, string> = { XY: 'k-ic-xy', XZ: 'k-ic-zx', YZ: 'k-ic-zy' };
-const FEATURE_ICON: Record<string, string> = { extrude: 'extrude', 'cut-extrude': 'cut', fillet: 'fillet', chamfer: 'chamfer3d' };
+const FEATURE_ICON: Record<string, string> = { extrude: 'extrude', 'cut-extrude': 'cut', fillet: 'fillet', chamfer: 'chamfer3d', shell: 'shell', draft: 'draft', 'full-fillet': 'fullfillet', 'face-prism': 'moveface', revolve: 'rotate', 'cut-revolve': 'rotate' };
 
 interface RowProps {
   depth: number;

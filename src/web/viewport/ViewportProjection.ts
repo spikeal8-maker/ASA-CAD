@@ -1,3 +1,4 @@
+import {rememberCamera} from './FaceProjection';
 import type { PerspectiveCamera, Vector3 } from 'three';
 import type { CadPlaneName } from '../../contracts/commands';
 import { originPlaneFrame } from '../../contracts/sketchWorkplane';
@@ -8,6 +9,7 @@ export type StoredViewportPose = ViewportCameraPose & {fromFusion?: boolean};
 
 export function storeViewportPose(host: HTMLElement, camera: PerspectiveCamera, target: Vector3,
   changes: number, fusion = false): StoredViewportPose {
+  rememberCamera(host,camera);
   const format = (v: readonly number[]) => v.map(n => n.toFixed(6)).join(',');
   const pose = { fromFusion: fusion, position: camera.position.toArray(), target: target.toArray(), up: camera.up.toArray() };
   host.dataset.cameraPosition = format(pose.position);

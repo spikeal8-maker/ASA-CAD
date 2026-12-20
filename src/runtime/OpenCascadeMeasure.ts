@@ -228,9 +228,10 @@ function property(oc: any, shape: any, index: number, face: boolean): number {
 }
 
 function edgeResult(signature: EdgeSig, length: number): CadSolidEdgeResult {
-  const clean = edgeSignature(signature);
   if (!Number.isFinite(length) || length <= 0) throw new CadSolidMeasurementError(
     'MEASURE_EDGE_NOT_FOUND', 'Measured edge has no positive finite length');
+  // Match against the exact edge after a rebuild, independent of any display mesh at pick time.
+  const clean = edgeSignature({ ...signature, length });
   return { kind: 'solid-edge', entity: 'edge', length, curve: clean.curve, signature: clean };
 }
 

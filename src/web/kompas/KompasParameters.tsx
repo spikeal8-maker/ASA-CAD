@@ -1,3 +1,4 @@
+import { KompasPressPull } from '../fusion/PressPullPanel';
 import { KompasExtrusion } from './KompasExtrusion';
 import type { ParameterPanelProps } from '../ParameterPanel';
 import { KIcon } from './KompasIcon';
@@ -19,6 +20,7 @@ export function KompasParameters(props: { panel: ParameterPanelProps | null; leg
     );
   }
   switch (p.activeCommand) {
+    case 'part.offsetFace': return <KompasPressPull p={p} />;
     case 'part.extrude':
     case 'part.cutExtrude': return <KompasExtrusion p={p} />;
     case 'part.sketch.create': return <PlaceSketchPanel p={p} />;
