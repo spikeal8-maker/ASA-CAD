@@ -30,6 +30,7 @@ RUN node -e "const fs=require('node:fs'); const p='dist/asa/index.html'; const s
 FROM ${CADDY_IMAGE} AS runtime
 ENV XDG_CONFIG_HOME=/tmp/caddy-config
 ENV XDG_DATA_HOME=/tmp/caddy-data
+RUN setcap -r /usr/bin/caddy
 
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /workspace/dist/asa /srv

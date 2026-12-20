@@ -1,5 +1,4 @@
-import {meshAction,type MeshSource} from '../fusion/FusionMeshExport';
-import {MeshExportDialog} from '../fusion/MeshExportDialog';
+import {useBodyExchange} from '../exchange/useBodyExchange';
 import React from 'react';
 import { registerSketchWorkspaceExit } from '../fusion/sketchView';
 import { closeKompasHole, holeRestriction, undoPendingHole } from './useHoleRollback';
@@ -36,11 +35,7 @@ function lookup(getAction: (id: string) => CadUiAction, id: string | null): CadU
  * same registry id; commands that ASA-CAD does not have yet explain their status.
  */
 export function KompasTop(props: CadShellTopProps) {
-  const [output,exportFile] = React.useState<MeshSource|null>(null);
-  const closeExport = React.useCallback(()=>exportFile(null),[]);
-  const getAction = React.useCallback((id:string)=>id==='system.export'
-    ? meshAction(props.activeWorkspace==='sketch',exportFile,id)
-    : props.getAction(id),[props.activeWorkspace,props.getAction]);
+  const {action:getAction,dialogs}=useBodyExchange(props.getAction,props.activeWorkspace==='sketch');
   React.useLayoutEffect(() => bindActions(getAction), [getAction]);
   React.useLayoutEffect(() => {
     const release = registerSketchWorkspaceExit(() => props.setActiveWorkspace('solid'));
@@ -142,7 +137,7 @@ export function KompasTop(props: CadShellTopProps) {
       <KompasRibbon toolset={toolset} setToolset={setToolset} activeCommand={shell.activeCommand} />
       <KompasPopups />
       <KompasTooltip />
-      {output && <MeshExportDialog source={output} close={closeExport}/>}
+      {dialogs}
     </>
   );
 }

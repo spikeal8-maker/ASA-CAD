@@ -21,8 +21,10 @@ function soften(points:XY[],amount:number,steps:number){
   });
 }
 
-function shapeLine(value:string,style:LetterStyle,detail:number):{outlines:Glyph[];width:number;length:number}{
-  const {glyphs,aspect}=trace(value,style.font);
+export type VectorFont=(text:string)=>ReturnType<typeof trace>;
+function shapeLine(value:string,style:LetterStyle,detail:number,vector?:VectorFont):{outlines:Glyph[];width:number;length:number}{
+  if(style.family==='noto'&&!vector)throw Error('Не загружен шрифт Noto Sans');
+  const {glyphs,aspect}=style.family==='noto'?vector!(value):trace(value,style.font);
   const sweep=style.arc*Math.PI/180;
   // Keep the inner radius positive even for a single narrow character.
   const radius=Math.max(.6,aspect/Math.abs(sweep));
@@ -42,7 +44,7 @@ function shapeLine(value:string,style:LetterStyle,detail:number):{outlines:Glyph
   const outlines:Glyph[]=glyphs.map(g=>({outline:contour(g.outline),holes:g.holes.map(contour)}));
   const vertices=outlines.flatMap(g=>[g.outline,...g.holes]).flat();
   if(!vertices.length)return {outlines,width:1,length:1};
-  if(vertices.length>2200&&detail>1)return shapeLine(value,style,detail-1);
+  if(vertices.length>3000&&detail>1)return shapeLine(value,style,detail-1,vector);
   function normalize(i:number){
     const coords=vertices.map(p=>p[i]),low=Math.min(...coords),span=Math.max(...coords)-low;
     for(const p of vertices)p[i]=+((p[i]-low)/span-.5).toFixed(8);
@@ -53,9 +55,9 @@ function shapeLine(value:string,style:LetterStyle,detail:number):{outlines:Glyph
 
 /** Keep the user's letter scale as the number of characters changes.
  * The saved paths, including holes, are the geometry used by OpenCascade. */
-export function typeset(p:Primitive,value:string,style:LetterStyle):Primitive{
-  const prior=shapeLine(p.text??'',p.lettering??plain,4);
-  const line=shapeLine(value,style,4);
+export function typeset(p:Primitive,value:string,style:LetterStyle,vector?:VectorFont):Primitive{
+  const prior=shapeLine(p.text??'',p.lettering??plain,4,vector);
+  const line=shapeLine(value,style,4,vector);
   const valid=line.outlines.length&&prior.outlines.length;
   return {...p,text:value,lettering:style,outlines:line.outlines,
     width:valid?+(p.width*line.width/prior.width).toFixed(8):p.width,

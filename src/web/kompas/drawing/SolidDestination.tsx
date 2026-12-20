@@ -5,6 +5,7 @@ import type { SolidRecipe } from '../../../application/DrawingSolidRecipe';
 import type { LocalCadProject } from '../../../host/LocalCadProjects';
 import type { ProjectTabs } from '../../launcher/useProjectTabs';
 import { download } from './DrawingFiles';
+import { useLabCopy } from '../../launcher/useLabCopy';
 
 type Props={
   target?:import('../../../browser/LinkedDrawingHost').LinkedPart;
@@ -13,6 +14,7 @@ type Props={
 };
 export function SolidDestination({doc,session,linked,part,recipe,busy,work,warn,reset,target}:Props){
   const [choices,show]=useState<LocalCadProject[]>(),[index,select]=useState(0);
+  const copy=useLabCopy();
   async function run(action:()=>Promise<void>){
     try{work(true);warn('');await action();}
     catch(e){warn((e as Error).message);}
@@ -41,5 +43,7 @@ export function SolidDestination({doc,session,linked,part,recipe,busy,work,warn,
     })}>Связать существующую</button>}
     {session&&<button className="primary" disabled={busy}
       onClick={()=>run(()=>session.copy(part,part.title,true,linked?{doc,recipe}:undefined))}>Создать в новой вкладке</button>}
+    {copy&&<button className="primary" disabled={busy}
+      onClick={()=>run(()=>copy(part,part.title))}>Создать деталь в ASA Lab</button>}
   </>;
 }

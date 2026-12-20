@@ -19,7 +19,8 @@ function allCommands(): SearchHit[] {
     {id:'part.chamfer', label:'Фаска', icon:'chamfer3d', kind:'t', toolset:'Моделирование'},
     {id:'part.hole.counterbore', label:'Отверстие с цековкой', icon:'hole', kind:'t', toolset:'Моделирование'},
     {id:'part.hole.countersink', label:'Отверстие с зенковкой', icon:'hole', kind:'t', toolset:'Моделирование'},
-    {id:'system.export', label:'Экспорт STL', icon:'saveas', kind:'t', toolset:'Файл'},
+    {id:'system.importBodies', label:'Импорт 3D · STL, OBJ, STEP', icon:'open', kind:'t', toolset:'Файл'},
+    {id:'system.export', label:'Экспорт STL, OBJ, STEP', icon:'saveas', kind:'t', toolset:'Файл'},
     {id:'part.createDrawing', label:'Чертёж из детали', icon:'linkdraw', kind:'t', toolset:'Файл'},
   ];
   for (const toolset of Object.values(KOMPAS_TOOLSETS)) {
@@ -38,6 +39,7 @@ function allCommands(): SearchHit[] {
 }
 const ALL_COMMANDS = allCommands();
 
+import { LabAvatar } from '../launcher/LabAvatar';
 export function focusKompasPop(level: number) {
   requestAnimationFrame(() => document.querySelector<HTMLElement>(`.k-pop[data-level="${level}"] .k-mi:not([aria-disabled="true"])`)?.focus());
 }
@@ -121,7 +123,7 @@ export function KompasMenuBar(props: { names: readonly string[]; lists: KompasMe
           }}><KIcon name="layout" size={15} /></button>
         <button type="button" data-tip="Параметры" aria-label="Параметры" onClick={() => kompasShell.set({ dialog: 'settings' })}><KIcon name="gear" size={15} /></button>
       </div>
-      <KompasCommandSearch />
+      <KompasCommandSearch /><LabAvatar/>
     </header>
   );
 }

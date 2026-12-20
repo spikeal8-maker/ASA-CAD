@@ -1,0 +1,62 @@
+.kd-notes.kd-assembly article {
+  padding: clamp(14px, 2.5vw, 36px);
+  max-width: 1480px;
+}
+.kd-assembly .kd-build {
+  display: grid;
+  grid-template-columns: minmax(360px, 1.1fr) minmax(380px, 1fr);
+  gap: 24px;
+}
+.kd-assembly .kd-build > section { min-width: 0; }
+.kd-assembly .kd-build h2 { font-size: 17px; line-height: 1.4; margin: 0 0 12px; }
+.kd-assembly .kd-build p { line-height: 1.5; }
+.kd-local-assembly .kd-build { grid-template-columns:1fr }
+.kd-assembly article h1 { margin-bottom:16px; overflow-wrap:anywhere }
+.kd-assembly .kd-build header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap }
+.kd-assembly .kd-build header span { font-size:13px; color:#45637d }
+.kd-assembly .kd-build header strong { overflow-wrap:anywhere; font-size:15px; font-weight:600 }
+.kd-assembly .kd-build header h2 { margin:0 }
+.kd-assembly .kd-component { display:grid; grid-template-columns:minmax(0,1fr); gap:10px;
+  border:1px solid #cfdeeb; border-radius:5px; padding:14px; margin-bottom:20px; background:#f5f9fd }
+.kd-assembly .kd-component select { width:100%; max-width:100% }
+.kd-assembly .kd-component p { margin:0 }
+.kd-assembly :is(.kd-build,.kd-revision) :is(input:not([type=checkbox]),select,button) {
+  padding:5px 8px; border:1px solid #b4c7da; border-radius:4px; min-height:32px; font-size:13px }
+.kd-assembly .kd-component>button:enabled,.kd-assembly .kd-revision .kd-confirm:enabled { background:#176fb3; color:white; border-color:#176fb3 }
+.kd-assembly .kd-component>button:hover:enabled,.kd-assembly .kd-revision .kd-confirm:hover:enabled { background:#0f598f }
+.kd-assembly button:disabled { opacity:.58 }
+.kd-assembly .kd-build table { border-collapse:separate; border-spacing:0 10px; margin:0; table-layout:fixed }
+.kd-assembly .kd-build td { border:1px solid #cbd8e4; border-radius:5px; padding:12px; text-align:left }
+.kd-assembly .kd-location { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; color:#43617a; margin:6px 0 10px }
+.kd-assembly .kd-location span { overflow-wrap:anywhere }
+.kd-assembly .kd-axis-inputs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:center; gap:8px; color:#354c60 }
+.kd-assembly .kd-axis-inputs label,.kd-assembly .kd-rotate label { display:flex; align-items:center; gap:5px; font-size:13px }
+.kd-assembly .kd-axis-inputs input { width:100%; min-width:0 }
+.kd-assembly .kd-edit-component { margin:14px 0 0; padding:10px 0 0; border:none; border-top:1px solid #d2dce6; min-width:0 }
+.kd-assembly .kd-edit-component legend { color:#45637d; font-size:13px; padding-right:8px }
+.kd-assembly .kd-component-buttons,.kd-assembly .kd-rotate,.kd-assembly .kd-revision footer { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px }
+.kd-assembly .kd-rotate input { width:76px }
+.kd-assembly .kd-edit-component small { display:block; color:#4e6173; margin:6px 0 14px; font-size:13px; line-height:1.4 }
+.kd-assembly .kd-edit-component .kd-remove-component { color:#9c332e; background:white; margin-left:auto }
+.kd-assembly [role=alert] { color:#a6221c; overflow-wrap:anywhere }
+.kd-assembly .kd-revision { width:min(480px,94vw); box-sizing:border-box; max-height:94dvh; border:1px solid #acbdce;
+  border-radius:8px; padding:20px; color:#152637; background:white; font-size:14px; line-height:1.45; overflow-wrap:anywhere }
+.kd-assembly .kd-revision::backdrop { background:#1a2a3966 }
+.kd-assembly .kd-revision h2 { font-size:18px; margin:0 }
+.kd-assembly .kd-revision-model { height:clamp(150px,34vh,300px); margin-bottom:12px; background:#f2f6fb; border-radius:5px }
+.kd-assembly .kd-revision footer { justify-content:flex-end; border-top:1px solid #d3dde8; padding-top:12px }
+.kd-assembly .kd-revision label { display:flex; gap:6px; align-items:center }
+.kd-assembly-view {
+  margin: 0; position: relative; overflow: hidden; min-height: 340px;
+  height: clamp(340px, 61vh, 780px); align-self: start;
+  background: linear-gradient(#edf3f9, #fafcfe); border: 1px solid #c5d4e2; border-radius: 4px;
+}
+.kd-assembly-stage { position: absolute; inset: 0; }
+.kd-assembly-info {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px;
+  align-items: center; justify-content: center; text-align: center; color: #475d76; padding: 25px;
+}
+@media (max-width: 975px) {
+  .kd-assembly .kd-build { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .kd-assembly-view { min-height: 205px; height: clamp(205px, 32vh, 355px); }
+}

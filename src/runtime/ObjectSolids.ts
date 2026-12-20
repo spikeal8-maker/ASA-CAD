@@ -110,6 +110,14 @@ function flattened(nodes:Item[]):Item[]{
   return nodes.flatMap(item=>item.children&&item.mode==='group'?flattened(item.children):[item]);
 }
 
+// Display state belongs to the render adapter. Rebuilding a native solid on
+// every colour, visibility or name change is especially costly for STL/OBJ.
+function solidInput(item:Item):unknown{
+  return item.children
+    ? {mode:item.mode,children:item.children.map(solidInput)}
+    : {shape:item.shape,z:item.z};
+}
+
 /** Native solids belong to the runtime only. Moving one object keeps its neighbours' triangulations. */
 export class ObjectSolids {
   adaptive=false;
@@ -120,7 +128,8 @@ export class ObjectSolids {
     this.entries=[];
   }
   build(oc:any,items:Item[]){
-    const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):!!(item.shape.independent||item.shape.archRatio||item.shape.deform);
+    const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):
+      !!(item.shape.independent||item.shape.archRatio||item.shape.deform||item.shape.source?.format==='step');
     this.adaptive=items.some(stretched);
     const present=new Map(this.entries.map(e=>[e.id,e]));
     const next:typeof this.entries=[];
@@ -129,7 +138,7 @@ export class ObjectSolids {
     try{
       builder.MakeCompound(output);
       for(const item of flattened(items)){
-        const key=JSON.stringify(item);
+        const key=JSON.stringify(solidInput(item));
         const prior=present.get(item.id);
         const entry=prior?.key===key?prior:{id:item.id,key,shape:solid(oc,item),tool:!!item.shape?.cut};
         next.push(entry);

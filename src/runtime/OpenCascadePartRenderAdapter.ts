@@ -7,6 +7,10 @@ import type {
   CadRenderModelProvider,
 } from '../contracts/render';
 import { shapeBounds } from './ShapeAnalysis';
+import {stepBounds,writeStep} from './StepExchange';
+import type {StepSource} from '../contracts/importedBody';
+import {objectsOf} from '../contracts/objects';
+import {partColor,visibleObjects} from '../contracts/partColor';
 import { OccConverter } from '../../vendor/toubkal/src/services/OccConverter';
 import type { OpenCascadePartRuntime } from './OpenCascadePartRuntime';
 
@@ -47,6 +51,20 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
   private cache: RenderCacheEntry | null = null;
 
   constructor(private readonly runtime: OpenCascadePartRuntime) {}
+
+  async inspectStep(source:StepSource){
+    return stepBounds((this.runtime as unknown as OpenCascadeRuntimeInternals).oc,source);
+  }
+
+  exportStep(doc:Readonly<CadDocument>,ids:string[]){
+    const {oc,finalShape}=this.runtime as unknown as OpenCascadeRuntimeInternals;
+    if(!finalShape||doc.kind!=='part'||doc.units!=='mm'||!ids.length)throw Error('Для STEP нужна деталь в миллиметрах');
+    const entries=this.runtime.objects.entries;
+    const objects=doc.features.length===1&&doc.features[0].type==='objects';
+    const shapes=objects?ids.map(id=>entries.find(e=>e.id===id&&!e.tool)?.shape):[finalShape];
+    if(shapes.some(s=>!s)||shapes.length!==ids.length)throw Error('Модель изменилась. Повторите экспорт.');
+    return writeStep(oc,shapes);
+  }
 
   getRenderModel(
     document: Readonly<CadDocument>,
@@ -110,6 +128,13 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         if(separate)this.objects.set(entry.shape,{deflection,mesh});
         meshes.push(mesh);
       } finally { geometry.dispose(); }
+    }
+    // Appearance changes can reuse a cached shape. Resolve colour outside
+    // the geometry cache so undo and repaint cannot inherit an older tint.
+    const styles=separate?visibleObjects(objectsOf(part)!):undefined;
+    for(const mesh of material){
+      const color=styles?styles.get(mesh.meshId)?.color:partColor(part);
+      if(color)mesh.color=color;
     }
     // Keep the current planes of upstream features, even after further cuts
     // have split the faces or changed their indices in the displayed mesh.

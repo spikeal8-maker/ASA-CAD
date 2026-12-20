@@ -1,0 +1,60 @@
+import { validateCadDocument, type CadPartDocument, type CadTransform } from '../contracts/document';
+import { partColor, visibleObjects } from '../contracts/partColor';
+import { objectsOf } from '../contracts/objects';
+import { displayDirect } from './PreviewDirect';
+
+export type PreviewMesh = {
+  positions: Float32Array; indices: Uint32Array; normals: Float32Array; edges: Float32Array;
+  color: string; opacity: number; transform?: CadTransform;
+};
+export type PreviewGeometry=Pick<PreviewMesh,'positions'|'indices'|'normals'|'edges'>&{meshId:string};
+
+// Work only with the complete authorised payload. Resolve each component
+// separately: a simple part next to an imported STEP need not be rebuilt by OCC.
+async function tessellate(value: unknown) {
+  validateCadDocument(value);
+  const parts: {part: CadPartDocument; transform?: CadTransform}[] = [];
+  if (value.kind === 'part') parts.push({part:value});
+  else if (value.kind === 'assembly') {
+    for (const item of value.occurrences) {
+      if (!item.visible || item.suppressed) continue;
+      if (!item.part) throw Error('Missing component');
+      parts.push({part:item.part, transform:item.transform});
+    }
+  } else throw Error('Not a solid');
+  const meshes: PreviewMesh[] = [];
+  const built=new Map<string,PreviewGeometry[]>();
+  // Each range indexes local-space buffers before the occurrence transform.
+  const components:{key:string;first:number;end:number}[]=[];
+  let count = 0;
+  for (const {part,transform} of parts) {
+    if (!part.features.some(f => !f.suppressed)||!part.bodies.some(b=>b.visible)) continue;
+    const styles=part.features.length===1&&objectsOf(part)?visibleObjects(objectsOf(part)!):undefined;
+    const tint=partColor(part)??(part.metadata?.cadEditor==='vassalite' ? '#e91d2d' :
+      part.metadata?.cadEditor==='fusion' ? '#b1bfcb' : '#c8d3df');
+    const key=value.kind==='assembly'?JSON.stringify(part):'';
+    const first=meshes.length;
+    let geometry=built.get(key);
+    if(!geometry){
+      geometry=await displayDirect(part)??await (await import('./PreviewBrep')).displayExact(part);
+      built.set(key,geometry);
+    }
+    for(const {meshId,...buffers} of geometry){
+      const style=styles?.get(meshId);
+      if(styles&&!style)continue;
+      count+=buffers.indices.length;
+      if(count>6000000)throw Error('Preview triangle limit');
+      meshes.push({...buffers,color:style?.color??tint,opacity:style?.opacity??1,transform});
+    }
+    if(key&&meshes.length>first&&components.length<6&&!components.some(c=>c.key===key))
+      components.push({key,first,end:meshes.length});
+  }
+  return {meshes,components};
+}
+
+self.onmessage = ({data}:MessageEvent) => {
+  void tessellate(JSON.parse(data)).then(({meshes,components}) => {
+    const transfer = [...new Set(meshes.flatMap(m=>[m.positions.buffer,m.normals.buffer,m.indices.buffer,m.edges.buffer]))];
+    self.postMessage({meshes,components},{transfer});
+  }).catch(()=>self.postMessage({failed:true}));
+};

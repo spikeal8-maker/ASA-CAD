@@ -26,6 +26,12 @@ try {
         return route.fulfill({json:{created:true,project:{...project,id:'new-project'}}});
       }
       if(target===path&&req.method()==='GET'){loads++;return route.fulfill({json:{project,draft}});}
+      if(target==='/api/projects/new-project'&&req.method()==='GET'){
+        const next=structuredClone(fixture.open.response);
+        next.project.id=next.draft.projectId='new-project';
+        next.draft.document.metadata.cadEditor='kompas';
+        return route.fulfill({json:next});
+      }
       if(target===path+'/draft'&&req.method()==='PUT'){
         if(failSave){ failed++;return route.fulfill({status:503,json:{}}); }
         const body=req.postDataJSON();
@@ -56,24 +62,10 @@ try {
     const change = async mode=>{await editor.selectOption(mode);await ready(mode);};
     const back=phone?'/projects':'//invalid.example';
     await page.goto(url+'?editor=choose&returnTo='+encodeURIComponent(back));
-    await page.locator('.lab-choices .editor-screen').first().waitFor();
-    assert.equal(await page.locator('.lab-choices .editor-screen').count(),3);
-    await page.evaluate(()=>sessionStorage.setItem('asa-cad:open-local-tabs:v1','["unrelated"]'));
-    const pictures=page.locator('.lab-choices .editor-screen img');
-    await pictures.evaluateAll(async imgs=>Promise.all(imgs.map(img=>img.decode())));
-    assert.deepEqual(await pictures.evaluateAll(imgs=>imgs.map(img=>img.naturalWidth)),[1152,1152,1152]);
-    await hit(page.locator('.editor-enlarge').nth(1));
-    const zoom=page.locator('dialog.editor-lightbox[open] .editor-zoom');
-    const width=(await zoom.boundingBox()).width;
-    await hit(zoom);
-    assert.ok((await zoom.boundingBox()).width>width);
-    await hit(zoom);
-    assert.equal((await zoom.boundingBox()).width,width);
-    await button('Закрыть превью');
-    await snap('choose');
-    assert.equal(loads,0);
-    await hit(page.locator('.lab-choices [data-editor=vassalite]'));
     await ready('vassalite',0);
+    assert.equal(await page.locator('.lab-choices').count(),0);
+    await page.evaluate(()=>sessionStorage.setItem('asa-cad:open-local-tabs:v1','["unrelated"]'));
+    assert.equal(loads,1);
     await button('Деталь');
     await button('Брусок');
     await button('Добавить');
@@ -90,7 +82,8 @@ try {
     await snap('fusion');
     if(!phone){
       await hit(page.locator('.live-quickbuttons [data-command-id="system.new"]'));
-      const dialog=page.getByRole('dialog',{name:'Новая модель в ASA Lab'});
+      await hit(page.locator('.lab-choices [data-editor=kompas]'));
+      const dialog=page.getByRole('dialog',{name:'Новый проект ASA Lab'});
       await dialog.waitFor();
       await page.keyboard.press('Control+z');
       await page.keyboard.press('Control+s');
@@ -118,6 +111,7 @@ try {
     await button('Сохранить');
     await page.locator('.a3-editor[data-document-dirty=false]').waitFor();
     assert.equal(writes.length,1);
+    assert.equal(writes[0].document.metadata.cadEditor,'vassalite');
     await change('fusion');
     await page.reload();
     await ready('fusion');
@@ -130,18 +124,20 @@ try {
       await page.goto(url+'?editor=fusion');
       await ready('fusion');
       await hit(page.locator('.live-quickbuttons [data-command-id="system.new"]'));
+      await hit(page.locator('.lab-choices [data-editor=kompas]'));
       await button('Отмена');
       assert.equal(attempts.length,0);
       await hit(page.locator('.live-quickbuttons [data-command-id="system.new"]'));
+      await hit(page.locator('.lab-choices [data-editor=kompas]'));
       await button('Создать проект');
       await page.locator('dialog [role=alert]').waitFor();
       assert.equal(writes.length,1);
       await button('Создать проект');
-      await page.locator('.lab-choices').waitFor();
+      await ready('kompas',0);
       assert.equal(attempts.length,2);
       assert.ok(attempts[0].key);
       assert.deepEqual(attempts[1],attempts[0]);
-      assert.deepEqual(attempts[1].body,{scope:'personal',classroomId:null,module:'cad',automaticTitle:true});
+      assert.deepEqual(attempts[1].body,{scope:'personal',classroomId:null,module:'cad',automaticTitle:true,cadKind:'part',cadEditor:'kompas'});
       assert.equal(new URL(page.url()).pathname,'/cad/projects/new-project');
     }
     assert.deepEqual(errors,[]);

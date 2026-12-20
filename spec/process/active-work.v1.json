@@ -19,7 +19,7 @@
     "docs/STATUS.md"
   ],
   "scope": [
-    "Owner priority #366. D1 reached main in #445. CAD client recovery #448 verified for release. Server #374 requires selection of ASA Lab #1460. No #380 until server and milestone acceptance.",
+    "Owner priority #366. D1 reached main in #445. CAD client recovery #448 verified for release. ASA Lab #1460 selected for the #374 test pilot only. No #380 until server and milestone acceptance.",
     "Continue U2 through the owner-requested Fusion browser specification and numbered task queue #237; issue dispatch contracts select one narrow task.",
     "Within the separate Fusion queue preserve its own Circle, camera, plane and picking prerequisites before ViewCube and context-menu expansion.",
     "Use one CadApplication/CadDocument/history/solver and real OpenCascade B-Rep; protect user projects and cross-shell persistence.",
@@ -449,9 +449,9 @@
     ]
   },
   "observedRepositoryState": {
-    "integrationHead": "5aa1724637b007c54b77c2e8f259ba6303a68ea2",
-    "mainHead": "d103c8278b76a45027d27a1e5628e869847d91a3",
-    "verifiedOn": "2026-12-15",
+    "integrationHead": "218eb3eaef9eba3111f056cc19cbbb4e86b5d40c",
+    "mainHead": "b70453aab17841699068fa18b149e2f4745d5587",
+    "verifiedOn": "2026-12-20",
     "headPolicy": "RESOLVE_LIVE_AND_GUARD_BEFORE_MERGE"
   },
   "fusionWork": {

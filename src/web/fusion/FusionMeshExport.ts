@@ -1,23 +1,15 @@
-import {objectsOf,type Item} from '../../contracts/objects';
+import {objectsOf} from '../../contracts/objects';
+import {visibleObjects,type VisibleObject} from '../../contracts/partColor';
 import type {CadRenderMesh,CadRenderModelProvider} from '../../contracts/render';
 import {createCadUiActions} from '../CadUiAction';
 import {getFusionMeasureHost} from './FusionMeasureState';
 
 export const meshId='fusion.export.stl';
-export const meshLabel='Сохранить как сетку (STL)';
+export const meshLabel='Экспорт 3D · STL, OBJ, STEP';
 export const printId='ThreeDprintCmdDef';
 
 function canRender(adapter:object):adapter is CadRenderModelProvider{
   return 'getRenderModel' in adapter&&typeof adapter.getRenderModel==='function';
-}
-
-function visibleObjects(nodes:Item[],visible=new Map<string,string>()){
-  for(const item of nodes){
-    if(item.hidden||item.shape?.cut)continue;
-    if(item.children&&item.mode==='group')visibleObjects(item.children,visible);
-    else visible.set(item.id,item.name);
-  }
-  return visible;
 }
 
 // Use only the active application's accepted render model. No camera, guides,
@@ -32,12 +24,13 @@ export function meshSource(){
   const objects=part.features.length===1?objectsOf(part):undefined;
   const visible=objects?visibleObjects(objects):undefined;
   const bodies=new Map(part.bodies.filter(body=>body.visible).map(body=>[body.id,body.name]));
-  const entries:{mesh:CadRenderMesh;name:string}[]=[];
+  const entries:{mesh:CadRenderMesh;name:string;style?:VisibleObject}[]=[];
   for(const mesh of model.meshes){
     if(mesh.bodyId&&!bodies.has(mesh.bodyId)||!bodies.size)continue;
     if(visible&&!visible.has(mesh.meshId))continue;
-    const name=visible?.get(mesh.meshId)??(mesh.bodyId&&bodies.get(mesh.bodyId))??part.title;
-    entries.push({mesh,name});
+    const style=visible?.get(mesh.meshId);
+    const name=style?.name??(mesh.bodyId&&bodies.get(mesh.bodyId))??part.title;
+    entries.push({mesh,name,style});
   }
   return entries.length?{part,model,entries}:null;
 }

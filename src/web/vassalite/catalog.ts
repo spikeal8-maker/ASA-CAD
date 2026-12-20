@@ -56,15 +56,14 @@ export const allTiles=[...catalog.slice(0,3),cube,catalog[4],catalog[5],
   catalog[6],pyramid,architecture[0],text,roundRoof,catalog[13],catalog[12],catalog[10],ring,
   architecture[2],catalog[7],crystal,pointStar,catalog[8],catalog[11],catalog[9],catalog[15],quarter,...others,
   ...[catalog[14],architecture[1],architecture[3],architecture[4]].map(t=>({...t,extra:true}))];
-export const titleFor = (p: Primitive) => allTiles.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
+export const titleFor = (p: Primitive) => p.kind==='imported'?'Модель '+p.source!.format.toUpperCase():
+  allTiles.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
 
+/** Local colours from older releases are read only until a project colour is chosen. */
 export function tintFor(documentId: string, bodyId?: string) {
   try {
     const color = bodyId && localStorage.getItem('asa-3d-tint:' + JSON.stringify([documentId, bodyId]));
     if (color && /^#[0-9a-f]{6}$/i.test(color)) return color;
   } catch { /* Private mode */ }
   return colors[12];
-}
-export function rememberTint(documentId: string, bodyId: string, color: string) {
-  try { localStorage.setItem('asa-3d-tint:' + JSON.stringify([documentId, bodyId]), color); } catch { /* Current view only */ }
 }

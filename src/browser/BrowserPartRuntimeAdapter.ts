@@ -9,6 +9,7 @@ import type {
   CadRuntimeRequest,
 } from '../contracts/runtime';
 import type { CadRenderModel, CadRenderModelProvider } from '../contracts/render';
+import type { StepExchange, StepSource } from '../contracts/importedBody';
 import type { CadMeasurementAdapter, CadMeasurementRequest, CadMeasurementResult } from '../contracts/measurement';
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
 import { SolvedSketchPartRuntimeAdapter } from '../runtime/SolvedSketchPartRuntimeAdapter';
@@ -23,7 +24,7 @@ interface LoadedPartRuntime {
   runtime: CadRuntimeAdapter;
   /** Dedicated solved adapter for read-only measurement; never shares app request ids. */
   measurementRuntime?: CadRuntimeAdapter;
-  render: CadRenderModelProvider;
+  render: CadRenderModelProvider & Partial<StepExchange>;
   releaseKernel?: () => void;
 }
 interface AcceptedRender {
@@ -170,6 +171,20 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     accepted.model = loaded.render.getRenderModel(accepted.snapshot, options);
     accepted.deflection = deflection;
     return accepted.model;
+  }
+
+  async inspectStep(source:StepSource){
+    const {render}=await this.load();
+    if(!render.inspectStep)throw Error('Импорт STEP недоступен');
+    return render.inspectStep(source);
+  }
+
+  exportStep(document:Readonly<CadDocument>,ids:string[]){
+    const loaded=this.loader.getIfReady();
+    const model=this.getRenderModel(document);
+    if(!this.accepted?.ownership.isCurrent()||!model||!loaded?.render.exportStep||
+      ids.some(id=>!model.meshes.some(m=>m.meshId===id)))throw Error('Перестройте деталь перед экспортом STEP');
+    return loaded.render.exportStep(this.accepted.snapshot,ids);
   }
 
   dispose(): void {

@@ -49,5 +49,5 @@ export function binaryStl(meshes:readonly CadRenderMesh[],unit:CadLengthUnit):Bl
 }
 
 export function stlBaseName(name:string){
-  return name.trim().replace(/\.stl$/i,'').replace(/[\\/:*?"<>|\x00-\x1F]/g,'_').slice(0,128).replace(/[. ]+$/g,'');
+  return name.trim().replace(/\.(stl|obj|step|stp)$/i,'').replace(/[\\/:*?"<>|\x00-\x1F]/g,'_').slice(0,128).replace(/[. ]+$/g,'');
 }

@@ -1,4 +1,5 @@
 import type { Primitive,XY } from './primitive';
+import { localFacets } from './importedBody';
 import type { V3 } from './spatial';
 export const solidKinds=['pyramid','crystal','pointStar','pentagon','diamond','chevron','gear','roundRoof','quarter','text','drop','trapezoid','frustum','capsule'] as const;
 export type Glyph={outline:XY[];holes:XY[][]};
@@ -7,8 +8,8 @@ export function validateText(p:Primitive){
     if(p.outlines||p.text||p.lettering!==undefined||p.wrapRadius!==undefined)throw Error('Неожиданные контуры');
     return;
   }
-  const error=()=>{throw Error('Введите текст до 24 знаков');};
-  if(typeof p.text!=='string'||!p.text.trim()||p.text.length>24||!Array.isArray(p.outlines)||!p.outlines.length||p.outlines.length>80)error();
+  const error=()=>{throw Error('Введите текст до 32 знаков');};
+  if(typeof p.text!=='string'||!p.text.trim()||p.text.length>32||!Array.isArray(p.outlines)||!p.outlines.length||p.outlines.length>80)error();
   const r=p.wrapRadius;
   if(r!==undefined){
     if(!Number.isFinite(r)||r<.1||r>100000)throw Error('Проверьте радиус надписи');
@@ -17,13 +18,14 @@ export function validateText(p:Primitive){
   }
   const style=p.lettering;
   if(style!==undefined&&(!style||!['sans','serif','mono'].includes(style.font)||
+     (style.family!==undefined&&(style.family!=='noto'||style.font!=='sans'))||
      !Number.isFinite(style.arc)||Math.abs(style.arc)>180||
      !Number.isFinite(style.rounding)||style.rounding<0||style.rounding>100))error();
   let total=0;
   for(const g of p.outlines!){
     if(!Array.isArray(g.holes)||g.holes.length>16)error();
     for(const path of [g.outline,...g.holes]){
-      if(!Array.isArray(path)||path.length<3||(total+=path.length)>2200||
+      if(!Array.isArray(path)||path.length<3||(total+=path.length)>3000||
         path.some(pt=>!Array.isArray(pt)||pt.length!==2||pt.some(n=>!Number.isFinite(n)||Math.abs(n)>.501)))error();
     }
   }
@@ -59,6 +61,7 @@ function fitXY(paths:V3[][],p:Primitive):V3[][]{
   return paths.map(path=>path.map(([u,v,h])=>[x(u),y(v),h]));
 }
 export const solidFacets=(p:Primitive):V3[][]|undefined=>{
+  if(p.kind==='imported'&&p.source&&p.source.format!=='step')return localFacets(p,p.source);
   const w=p.width/2,d=p.length/2,h=p.height;
   if(p.kind==='pyramid'||p.kind==='pointStar'||p.kind==='frustum'){
     const r:V3[]=p.kind==='pointStar'?Array.from({length:10},(_,i)=>{

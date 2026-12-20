@@ -1,10 +1,11 @@
 import { solidKinds,specialPolygon,validateText,type Glyph } from './formProfiles';
+import {checkSource,type BodySource} from './importedBody';
 import { cross, dot, frameOK, vectorOK, type Basis } from './spatial';
 /** Input to the primitive tool. Only its resolved sketch and feature are persisted. */
 export const primitiveKinds = ['box', 'cylinder', 'sphere', 'cone', 'hexagon', 'star', 'triangle',
   'tube', 'heart', 'torus', 'dome', 'cross', 'octagon'] as const;
 export const architectureKinds = ['roof','arch','wedge','lancet','parapet'] as const;
-export type PrimitiveKind = typeof primitiveKinds[number] | typeof architectureKinds[number] | typeof solidKinds[number];
+export type PrimitiveKind = typeof primitiveKinds[number] | typeof architectureKinds[number] | typeof solidKinds[number] | 'imported';
 export interface Primitive {
   kind: PrimitiveKind;
   cut: boolean;
@@ -23,14 +24,17 @@ export interface Primitive {
   independent?: true;
   /** Rise of an affinely resized arch as a fraction of its height. */
   archRatio?: number;
+  /** Preserve the semicircle divisions of migrated roof profiles. */
+  segments?: number;
   text?:string;
   /** Cylinder radius at the text baseline, in mm. */
   wrapRadius?:number;
   wrapLink?:import('./WallLinks').WallLink;
-  lettering?:{font:'sans'|'serif'|'mono';rounding:number;arc:number};
+  lettering?:{family?:'noto';font:'sans'|'serif'|'mono';rounding:number;arc:number};
   outlines?:Glyph[];
+  source?:BodySource;
 }
-export const asymmetric=(kind:PrimitiveKind)=>['wedge','quarter','text','crystal'].includes(kind);
+export const asymmetric=(kind:PrimitiveKind)=>['wedge','quarter','text','crystal','imported'].includes(kind);
 export function turned(kind: PrimitiveKind) {
   return kind === 'sphere' || kind === 'cone' || kind === 'dome' || kind === 'torus';
 }
@@ -50,7 +54,9 @@ export function axialScale(p:Primitive){
   return [1,p.length/p.width,p.height/heightOf({...p,independent:undefined})] as const;
 }
 export function checkPrimitive(p: Primitive, free = false) {
-  if (!(free ? [...primitiveKinds,...architectureKinds,...solidKinds] : primitiveKinds as readonly PrimitiveKind[]).includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
+  if (!(free ? [...primitiveKinds,...architectureKinds,...solidKinds,'imported'] : primitiveKinds as readonly PrimitiveKind[]).includes(p.kind) || typeof p.cut !== 'boolean') throw Error('Неизвестная фигура');
+  if(p.kind==='imported')checkSource(p.source);
+  else if(p.source!==undefined)throw Error('Источник импорта допустим только для загруженной модели');
   if (![p.width, p.length, p.height, p.wall].every(n => Number.isFinite(n) && n >= .01 && n <= 100000)
     || ![p.x, p.y, p.angle].every(n => Number.isFinite(n) && Math.abs(n) <= 100000))
     throw Error('Проверьте размеры и координаты фигуры');
@@ -59,6 +65,8 @@ export function checkPrimitive(p: Primitive, free = false) {
   if(d!==undefined&&(!free||!Array.isArray(d)||d.length!==3||!d.every(vectorOK)||
     dot(d[0],cross(d[1],d[2]))<=1e-12))throw Error('Проверьте растяжение фигуры');
   if(p.wrapLink!==undefined&&(!free||p.kind!=='text'||!p.wrapRadius))throw Error('Проверьте опору надписи');
+  if(p.segments!==undefined&&(!free||p.kind!=='roundRoof'||!Number.isInteger(p.segments)||p.segments<3||p.segments>128))
+    throw Error('Проверьте число сегментов дуги');
   validateText(p);
   if(p.basis!==undefined&&(!free||!frameOK(p.basis)))throw Error('Недопустимая ориентация фигуры');
   if(p.flip!==undefined && (typeof p.flip!=='boolean'||!asymmetric(p.kind)))throw Error('Проверьте отражение фигуры');

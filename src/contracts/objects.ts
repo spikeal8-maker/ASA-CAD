@@ -1,4 +1,5 @@
 import {wallLinks} from './WallLinks';
+import {maxFaces,maxStepBytes} from './importedBody';
 import { checkPattern, type Pattern } from './spatial';
 import type { CadPartDocument } from './document';
 import { checkPrimitive, type Primitive, type XY } from './primitive';
@@ -12,6 +13,8 @@ interface Properties {
   hidden?:boolean;
   locked?:boolean;
   transparent?:boolean;
+  /** Retain the material's alpha when temporarily switching to opaque. */
+  opacity?:number;
 }
 export type Block = Properties & {shape:Primitive; z:number; children?:never};
 export type Collection = Properties & {children:Item[]; mode:Join; pattern?:Pattern; shape?:never};
@@ -24,12 +27,14 @@ export function objectsOf(doc:CadPartDocument):Item[] | undefined {
 
 export function validateObjects(items:Item[],previous?:Item[]) {
   const ids=new Set<string>();
+  let facets=0,stepBytes=0;
   function walk(nodes:Item[],level:number) {
     if(!Array.isArray(nodes)||!nodes.length||nodes.length>600||level>12)throw Error('Недопустимый состав группы');
     for(const item of nodes){
       if(typeof item.id!=='string'||!item.id||item.id.length>120||ids.has(item.id)||ids.size>=600 ||
         typeof item.name!=='string'||!item.name.trim()||item.name.length>96||
         (item.note!==undefined&&(typeof item.note!=='string'||item.note.length>500))||typeof item.color!=='string'||!/^#[\da-f]{6}$/i.test(item.color)||
+        (item.opacity!==undefined&&(!Number.isFinite(item.opacity)||item.opacity<=0||item.opacity>1))||
         [item.locked,item.hidden,item.transparent].some(v=>v!==undefined&&typeof v!=='boolean'))
         throw Error('Проверьте имена, цвета и количество объектов (до 600)');
       ids.add(item.id);
@@ -45,6 +50,11 @@ export function validateObjects(items:Item[],previous?:Item[]) {
           throw Error('Для операции нужно тело');
       } else {
         checkPrimitive(item.shape,true);
+        const source=item.shape.source;
+        if(source?.format==='step')stepBytes+=new TextEncoder().encode(source.text).length;
+        else if(source)facets+=source.indices.length/3;
+        if(facets>maxFaces||stepBytes>2*maxStepBytes)
+          throw Error('На одну деталь доступно до 8192 треугольников STL и OBJ и до 4 МиБ исходников STEP');
         if(!Number.isFinite(item.z)||Math.abs(item.z)>100000) throw Error('Проверьте высоту над плоскостью');
       }
     }
@@ -55,7 +65,10 @@ export function validateObjects(items:Item[],previous?:Item[]) {
 
 export function elevation(p:Primitive):XY[] {
   const a=p.width/2,h=p.height;
-  if(p.kind==='roundRoof')return Array.from({length:33},(_,i)=>[a*Math.cos(Math.PI*i/32),h*Math.sin(Math.PI*i/32)]);
+  if(p.kind==='roundRoof'){
+    const segments=p.segments??32;
+    return Array.from({length:segments+1},(_,i)=>[a*Math.cos(Math.PI*i/segments),h*Math.sin(Math.PI*i/segments)]);
+  }
   if(p.kind==='quarter'){
     const start=p.flip?a:-a;
     return [[start,0],...Array.from({length:25},(_,i):XY=>[start*(1-2*Math.cos(Math.PI*i/48)),h*Math.sin(Math.PI*i/48)])];

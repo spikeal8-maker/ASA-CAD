@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ToolIcon } from './ToolIcon';
 import type { Objects } from './useObjects';
 
+import { LabAvatar } from '../launcher/LabAvatar';
 export function Notes({o}:{o:Objects}){
   const [open,toggle]=useState(false);
   const [text,set]=useState('');
@@ -48,7 +49,7 @@ export function AccountTools({local,share}:{local:boolean;share:()=>void}){
   return <>
     <button className="a3-invite" title="Пригласить с копией проекта" aria-label="Пригласить с копией проекта" onClick={share}>
       <ToolIcon name="invite"/></button>
-    <button ref={profile} aria-expanded={open} className="a3-profile" aria-label="Профиль" title="Профиль" onClick={()=>toggle(!open)}><ToolIcon name="user"/></button>
+    <button ref={profile} aria-expanded={open} className="a3-profile" aria-label="Профиль" title="Профиль" onClick={()=>toggle(!open)}><LabAvatar fallback={<ToolIcon name="user"/>}/></button>
     {open&&<div ref={menu} className="a3-mat a3-account"><strong>{local?'Локальный проект':'Проект ASA Lab'}</strong>
       <p>{local?'Проекты сохраняются в этом браузере.':'Управление доступом выполняется в ASA Lab.'}</p>
       <button onClick={()=>{toggle(false);settings();}}>Настройки интерфейса</button>

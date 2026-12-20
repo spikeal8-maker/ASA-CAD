@@ -102,7 +102,10 @@
     "test:m3:selection-delete": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/sketch-entity-delete.ts && node tests/m3/sketch-selection-delete-boundary.mjs",
     "test:m3:fixed-freeze": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m3/sketch-fixed-freeze.ts && node tests/m3/sketch-fixed-freeze-boundary.mjs",
     "test:m2o:visibility": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/m2o/action-visibility.ts",
-    "test:launcher": "node --import ./vendor/toubkal/node_modules/tsx/dist/loader.mjs tests/launcher/local-projects.ts && node --import ./vendor/toubkal/node_modules/tsx/dist/loader.mjs tests/launcher/routes.ts && node --import ./vendor/toubkal/node_modules/tsx/dist/loader.mjs tests/launcher/navigation.ts && node --test tests/launcher/server.mjs && node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/launcher/primitives.ts && node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/launcher/objects.ts",
+    "test:launcher": "node tests/launcher/preview-prisms.mjs && node tests/launcher/preview-boolean.mjs && node --import ./vendor/toubkal/node_modules/tsx/dist/loader.mjs tests/launcher/local-projects.ts && node --import ./vendor/toubkal/node_modules/tsx/dist/loader.mjs tests/launcher/routes.ts && node --import ./vendor/toubkal/node_modules/tsx/dist/loader.mjs tests/launcher/navigation.ts && node --test tests/launcher/server.mjs && node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/launcher/primitives.ts && node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/launcher/objects.ts",
+    "test:body-exchange": "node vendor/toubkal/node_modules/tsx/dist/cli.mjs tests/launcher/body-exchange.ts",
+    "test:body-exchange:browser": "node tests/launcher/body-exchange-browser.mjs",
+    "test:part-card:browser": "node tests/launcher/part-card-browser.mjs",
     "test:process:fusion-tasks": "node tests/process/fusion-tasks-policy.mjs",
     "test:process:product-recovery": "node tests/process/product-recovery-contract.mjs"
   },

@@ -1,13 +1,14 @@
 import type { SceneTool } from '../ViewportPresentation';
 import type { Mat } from './Workplane';
 import type { FusionProjectionCamera } from '../fusion/ProjectionCamera';
+import {modelFrame} from './ModelFrame';
 
-/** The home view frames the physical sheet. Fit and the six face buttons can still
+/** Home frames the sheet, or the visible solids if they overflow it. Fit and the six face buttons can still
  * zoom to a model without moving it or changing the saved drawing. */
 export function tableView(args:Parameters<SceneTool>,read:()=>Mat){
   const [T,scene,camera,canvas,records,,orbit]=args;
   const cam=camera as FusionProjectionCamera;
-  const controls=orbit as typeof orbit & {zoomSpeed:number;maxDistance:number};
+  const controls=orbit as typeof orbit & {zoomSpeed:number;maxDistance:number;minDistance:number};
   camera.fov=45;
   camera.updateProjectionMatrix();
   const minLimit=controls.maxDistance;
@@ -22,10 +23,20 @@ export function tableView(args:Parameters<SceneTool>,read:()=>Mat){
     const focal=.5/Math.tan(camera.fov*Math.PI/360);
     const inset=.5-Math.max(.035,Math.min(36/h,.1));
     const min=focal*Math.max(width*1.025/(a*(w<610?.94:.99)),s*length/inset);
-    const d=min+(cam.projectionMode==='orthographic'?0:c*length);
-    camera.position.set(0,-d*c,d*s);
+    const ortho=cam.projectionMode==='orthographic';
+    const sheet=min+(ortho?0:c*length);
+    const model=modelFrame(T,records,a,.5/focal,pitch,sheet,ortho);
+    const d=model?.offset.length()??sheet;
+    if(model){
+      controls.target.copy(model.target);
+      camera.position.copy(model.target).add(model.offset);
+    }else{
+      controls.target.set(0,0,0);
+      camera.position.set(0,-d*c,d*s);
+    }
     camera.up.set(0,0,1);
-    controls.target.set(0,0,0);
+    controls.minDistance=Math.min(controls.minDistance,d*.1);
+    camera.near=Math.min(camera.near,d*.01);
     controls.maxDistance=Math.max(controls.maxDistance,2*d);
     camera.far=Math.max(camera.far,2*controls.maxDistance);
     cam.fitScale(d);

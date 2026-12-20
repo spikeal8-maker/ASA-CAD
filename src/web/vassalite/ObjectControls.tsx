@@ -104,7 +104,7 @@ export function ObjectPanel({o,busy,edit,wrap,preview}:Props&{wrap(p:Draft['valu
         </div>}
         <fieldset disabled={!o.allowed}>
           <TransformPanel o={o} key={chosen.map(c=>c.id).join(',')+o.page+JSON.stringify(pivot(chosen,o.exact))+o.one?.name}/>
-          <Swatches persisted color={chosen[0].color} paint={o.paint}/>
+          <Swatches color={chosen[0].color} paint={o.paint}/>
           <div className="a3-row">
             <button onClick={o.transparent} disabled={!o.canFade} aria-pressed={o.allTransparent}>Прозрачность</button>
             <button onClick={()=>o.copy()}>Копия</button><button onClick={o.remove}>Удалить</button>

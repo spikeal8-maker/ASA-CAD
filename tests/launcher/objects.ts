@@ -1,4 +1,5 @@
 import './field-geometry';
+import {objectChanges} from '../../src/web/vassalite/ObjectChanges';
 import {verifyWalls} from './wall-links';
 import {dialAt} from '../../src/web/vassalite/GripMotion';
 import {atGrip,grips,planeBounds,resizeProfile,sizing,stretching} from '../../src/web/vassalite/Stretch';
@@ -29,6 +30,21 @@ function create() {
 const app=create();
 const obj=(kind:PrimitiveKind,id:string):Block=>({id,name:kind,color:'#e91d2d',z:5,
  shape:{kind,x:3,y:5,height:20,width:20,length:8,wall:4,angle:0,cut:false}});
+// Nudging the first entry must not reorder the list or the saved operands.
+{
+  const original=[obj('box','left'),obj('box','middle'),obj('box','right')];
+  const edited=transform(original[0],{x:1});
+  const session=create();
+  let saved:Promise<void>|undefined;
+  const props={app:session,busy:false,setNotice:()=>{},run:(fn:()=>Promise<void>)=>{saved=fn();}};
+  const ops=objectChanges(props as unknown as Parameters<typeof objectChanges>[0],
+    original,[original[0]],original.slice(1),false,true,()=>{});
+  ops.change([edited],'Move');
+  await saved;
+  const part=session.getDocument();
+  assert.ok(part.kind==='part');
+  assert.deepEqual(part.features[0].parameters.objects,[edited,original[1],original[2]]);
+}
 async function build(...objects:Item[]){
  const change=await app.execute({id:'feature.objects',payload:{objects}});
  assert.ok(change.ok,change.error?.message);
