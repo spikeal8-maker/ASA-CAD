@@ -59,24 +59,32 @@ function solverLabel(snapshot: Readonly<CadSketchSolveSnapshot>|null, entityCoun
   return entityCount === 0 ? 'Пустой эскиз' : 'Не рассчитан';
 }
 
+function useMedia(media:string) {
+  const [matches,setMatches] = useState(()=>typeof matchMedia==='function' && matchMedia(media).matches);
+  useEffect(()=>{
+    if(typeof matchMedia!=='function')return;
+    const query=matchMedia(media);
+    const sync=()=>setMatches(query.matches);
+    sync();
+    query.addEventListener('change',sync);
+    return ()=>query.removeEventListener('change',sync);
+  },[media]);
+  return matches;
+}
+
 /** Native-observed layout; solver, geometry changes and finish remain product actions. */
 export function SketchPalette(p: SketchPaletteProps) {
   const view = useSketchView();
   const [desktopCollapsed, setCollapsed] = useState(false);
   const [showSettings, setShowSettings] = useState<boolean|null>(null);
-  const media = '(max-width:599px) and (orientation:portrait), (max-width:899px) and (orientation:landscape)';
-  const [phone, setPhone] = useState(()=>typeof matchMedia==='function' && matchMedia(media).matches);
-  useEffect(()=>{
-    if(typeof matchMedia!=='function') return;
-    const query = matchMedia(media);
-    const sync = () => setPhone(query.matches);
-    query.addEventListener('change',sync);
-    return ()=>query.removeEventListener('change',sync);
-  },[media]);
+  const phone = useMedia('(max-width:599px) and (orientation:portrait), (max-width:899px) and (orientation:landscape)');
+  const short = useMedia('(max-width:599px) and (orientation:portrait) and (max-height:740px)');
   useEffect(()=>registerSketchSelect(()=>{ if(phone) setShowSettings(false); }),[phone]);
   useEffect(()=>setShowSettings(null),[view.active?.id]);
   const collapsed = !phone && desktopCollapsed;
-  const settings = showSettings ?? (view.active?.projection !== 'stable-reference');
+  const settings = showSettings ?? (!short && view.active?.projection !== 'stable-reference');
+  const enteringTool = !!p.parameters;
+  useEffect(()=>{ if(short && enteringTool)setShowSettings(false); },[short,enteringTool]);
   const reduced = phone && (!settings || !!p.parameters);
   const expand = () => phone ? setShowSettings(!settings) : setCollapsed(value=>!value);
   const [statusOpen, setStatusOpen] = useState(true);

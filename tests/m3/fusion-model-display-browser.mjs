@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { activateFusionCircle, assertNoPageErrors, createFusionPart, createFusionXYSketch, launchFusionBrowser, newFusionPage } from './FusionBrowserHarness.mjs';
+import { finishSketch, openExtrude, waitReady } from './fusion-solid-flow-support.mjs';
 import { waitSolvedOverlay } from './M3BrowserHarness.mjs';
 
-// Fusion display pixel checks for a real cylinder.
-const home = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:18190/').href;
+const home = process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:18190/';
 let browser, page, errors = [];
 const vp = () => page.locator('[data-testid="cad-viewport"]');
 const cv = () => vp().locator('canvas');
@@ -48,13 +48,11 @@ async function buildSolid() {
   await circle.getByLabel(/^Диаметр(?:, мм)?$/, { exact: true }).fill('40');
   await page.keyboard.press('Enter'); await circle.waitFor({ state: 'detached' });
   await waitSolvedOverlay(page, 1, 'Circle');
-  await page.locator('[data-palette-command="sketch.finish"]').click();
-  await page.locator('.live-workarea[data-workspace="solid"]').waitFor();
-  await page.locator('.live-top [data-native-command="Extrude"]').click();
-  const panel = page.locator('.live-parameters[data-command="part.extrude"]');
+  await finishSketch(page);
+  const panel = await openExtrude(page);
   await panel.getByRole('spinbutton', { name: 'Расстояние', exact: true }).fill('20');
   await panel.locator('.live-commit').click();
-  await page.locator('.cad-app[data-feature-count="1"][data-runtime-status="ready"]').waitFor({ timeout: 120_000 });
+  await waitReady(page, 1);
   await page.getByRole('button', { name: 'Показать всё', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('[data-testid="cad-viewport"]')?.dataset.viewName === 'fit');
   await raf();
@@ -96,20 +94,32 @@ try {
   const [hoverTop] = await sample(await page.screenshot(), [{ at: topAt }]);
   check('hover', dist(hoverTop, top) >= 25 && hoverTop[2] - hoverTop[0] > chroma + 10, [top, hoverTop]);
 
+  const app = page.locator('.cad-app');
   const revision = await vp().getAttribute('data-runtime-revision');
   await page.mouse.click(topAt[0], topAt[1]);
   await page.locator('.cad-app[data-selected-body-id]:not([data-selected-body-id=""])').waitFor();
   const bodyId = await vp().getAttribute('data-selected-body-id');
-  assert.ok(bodyId && bodyId === await page.locator('.cad-app').getAttribute('data-selected-body-id'), 'shared bodyId');
+  assert.ok(bodyId && bodyId === await app.getAttribute('data-selected-body-id'), 'shared bodyId');
   assert.equal(await vp().getAttribute('data-runtime-revision'), revision, 'no recompute');
   await page.waitForTimeout(200);
   const [selTop] = await sample(await page.screenshot(), [{ at: topAt }]);
   check('selection', dist(selTop, hoverTop) >= 25 && selTop[2] - selTop[0] > hoverTop[2] - hoverTop[0] + 15 && lum(selTop) >= 70 && lum(selTop) <= 238, [hoverTop, selTop, lum(selTop)]);
 
-  await page.locator('.live-top [data-command-id="part.sketch.create"]').click();
-  await page.locator('[data-testid="cad-viewport"][data-selection-mode="face"]').waitFor();
+  const create = page.locator('.live-top [data-command-id="part.sketch.create"]');
+  assert.equal(await app.getAttribute('data-selected-kind'), 'face');
+  await create.click();
+  await page.locator('.live-workarea[data-workspace="sketch"]').waitFor();
+  await page.locator('.cad-app[data-sketch-count="2"][data-stable-reference-count="1"]').waitFor();
+  assert.equal(await page.locator('.live-parameters[data-command="part.sketch.create"]').count(), 0);
+  await finishSketch(page);
+
+  await page.mouse.click(420,220);
+  await page.locator('.cad-app[data-selected-body-id=""]').waitFor();
+  await create.click();
+  const mode = value => vp().and(page.locator('[data-selection-mode="'+value+'"]')).waitFor();
+  await mode('face');
   await page.keyboard.press('Escape');
-  await page.locator('[data-testid="cad-viewport"][data-selection-mode="none"]').waitFor();
+  await mode('none');
   assertNoPageErrors(errors, 'Fusion model display');
   console.log('Fusion model display PASS');
 } finally {

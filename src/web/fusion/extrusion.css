@@ -24,7 +24,7 @@
     & .live-param-body {grid-area:2/1/3/-1}
   }
 }
-.asa-editor-root[data-mode=fusion] .live-workarea .live-parameters>footer button.live-commit:disabled {
+.asa-editor-root[data-mode=fusion] .live-workarea .live-parameters:is([data-command="part.extrude"],[data-command="part.cutExtrude"])>footer button.live-commit:disabled {
   color:#68737b;
   border-color:#cbd1d6;
   background:#e7eaec;

@@ -38,6 +38,11 @@
     width:max-content; max-width:calc(100% - 110px); padding:5px 9px;
   }
 }
+@media (max-width:599px) and (min-height:441px) {
+  .k-content[data-panel-tab=tree]:not(:has(.cad-sketch-selection-layer)) .k-management-panel:has(.k-tree-tools) {
+    height:clamp(188px,42%,315px);
+  }
+}
 @media (max-width:599px) {
   body:has(.k-content:not(.k-collapsed) .k-management-panel .k-tree-tools) .k-toast-fixed {
     bottom:calc(70px + min(42dvh - 93px,315px) + env(safe-area-inset-bottom,0px));
@@ -72,4 +77,18 @@
 @media(max-width:899px) and (max-height:680px) {
   .k-tree-panel .k-tree-lower[data-open=true] { height:calc(100% - 40px); }
   .k-tree-panel:has(.k-tree-lower[data-open=true]) .k-tree-rows { display:none; }
+}
+/* On short landscape windows keep the object tabs beside the scrollable
+   tree, leaving three full rows below the search tools. */
+@media (max-width:899px) and (max-height:440px) {
+  .k-content .k-management-panel:has(.k-tree-tools) {
+    zoom:min(1,var(--k-zoom)); top:calc(26px * var(--k-zoom) + 1px);
+  }
+  .k-tree-tools .k-tree-search {display:flex}
+  .k-tree-panel:has(.k-tree-lower[data-open=false]) .k-tree-rows {margin-right:40px}
+  .k-tree-panel .k-tree-lower[data-open=false] {
+    position:absolute;top:40px;right:0;bottom:0;width:40px;overflow:auto;
+  }
+  .k-tree-lower[data-open=false] .k-lower-tabs {flex-direction:column;height:auto}
+  .k-tree-lower[data-open=false] .k-lower-tabs button {width:100%;min-height:38px;font-size:0;gap:0}
 }
