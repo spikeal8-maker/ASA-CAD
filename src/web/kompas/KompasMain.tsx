@@ -1,3 +1,4 @@
+import { SupportFit } from './useKompasSupportView';
 import { fusionMeasurePanel } from '../fusion/FusionMeasureState';
 import { PressPullCompact } from '../fusion/PressPullPanel';
 import { KompasFullFillet } from '../FullFilletPanel';
@@ -132,7 +133,10 @@ export function KompasMain(props: CadShellMainProps) {
   const view = (name: KompasViewName) => {
     props.requestView(VIEW_LABELS[name]);
   };
+  const supportFit = React.useRef<(() => void) | null>(null);
+  const fit = () => supportFit.current ? supportFit.current() : props.requestView('Показать всё');
   const normal = () => {
+    if (supportFit.current) return supportFit.current();
     const plane = sketchMode ? sketchPlane : tree?.selectedPlane ?? null;
     if (plane) view(NORMAL_VIEW[plane]);
     else kompasShell.toast('Выберите плоскость или эскиз — вид встанет нормально к нему');
@@ -144,7 +148,7 @@ export function KompasMain(props: CadShellMainProps) {
 
   const lists = kompasMenus({
     canUndo: false, canRedo: false, panelsOpen: open,
-    fit: () => props.requestView('Показать всё'),
+    fit,
     requestView: props.requestView,
     view, normal,
     refreshView: redrawReferences,
@@ -206,12 +210,12 @@ export function KompasMain(props: CadShellMainProps) {
       </aside>
       <div className="k-splitter" />
       <section className="k-work-area" aria-label="Графическая область">
-        <div className="k-model-stage">{modelContent}</div>
+        <div className="k-model-stage"><SupportFit.Provider value={supportFit}>{modelContent}</SupportFit.Provider></div>
         <KompasQuickAccess
           sketch={sketchMode}
           lists={lists}
           view={view}
-          fit={() => props.requestView('Показать всё')}
+          fit={fit}
           normal={normal}
           commandActive={Boolean(props.activeCommand) && !measuring && !hole}
           commit={() => { void props.commitActiveCommand(); }}

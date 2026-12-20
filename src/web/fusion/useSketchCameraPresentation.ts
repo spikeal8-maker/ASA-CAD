@@ -2,9 +2,8 @@ import {
   createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from 'react';
 import type { RefObject } from 'react';
-import type { CadSketchSupport } from '../../contracts/document';
+import type { SketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
 import type { SketchDisplayFrame, SketchScreenRect } from '../viewport/SketchViewportGeometry';
-import { resolveSketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
 import { createSketchCameraMapping, type SketchCameraMappingReady, type SketchCameraMappingReason } from './SketchCameraMapping';
 import { alignedWithFrame, normalBasisScale } from './SketchCameraAlignment';
 import { navigation } from './navigation';
@@ -17,7 +16,7 @@ export type SketchCameraPresentation =
   | { mode: 'camera'; ready: true; revision: number; matrix: string; a: number; b: number; c: number; d: number; e: number; f: number; width: number; height: number; aligned: boolean; mapping: SketchCameraMappingReady; normal: readonly [number, number, number] };
 
 export interface SketchCameraPresentationOptions {
-  support: CadSketchSupport;
+  projection: SketchWorkplaneProjection;
   stageRef: RefObject<HTMLDivElement | null>;
   frame: SketchDisplayFrame;
   /** Edit stages adopt the actual framing into the 2D state; read-only stages leave it untouched. */
@@ -27,11 +26,10 @@ export interface SketchCameraPresentationOptions {
 }
 
 export function useSketchCameraPresentation(options: SketchCameraPresentationOptions): SketchCameraPresentation {
-  const { support, stageRef, frame, applyInitialFrame, readOnly = false } = options;
-  const workplane = useMemo(() => resolveSketchWorkplaneProjection(support), [support]);
+  const { projection: workplane, stageRef, frame, applyInitialFrame, readOnly = false } = options;
   const snapshot = useSyncExternalStore(navigation.subscribeCamera, navigation.cameraSnapshot, navigation.cameraSnapshot);
   const mapping = useMemo(
-    () => (workplane.kind === 'origin-plane' ? createSketchCameraMapping(snapshot, workplane) : null),
+    () => (workplane.modelContextReady ? createSketchCameraMapping(snapshot, workplane) : null),
     [workplane, snapshot],
   );
   const ready = mapping && mapping.ready === true ? mapping : null;
@@ -63,12 +61,14 @@ export function useSketchCameraPresentation(options: SketchCameraPresentationOpt
   const oriented = useRef(false);
   const adopted = useRef(false);
   const stage = stageRef.current;
-  useEffect(() => { oriented.current = false; adopted.current = false; }, [stage, snapshot === null, workplane]);
+  const direction = workplane.modelContextReady ? workplane.normal.join(',') : null;
+  useEffect(() => { oriented.current = false; adopted.current = false; },
+    [stage, snapshot === null, workplane.support, direction]);
   useEffect(() => {
-    if (readOnly || workplane.kind !== 'origin-plane' || snapshot === null || oriented.current) return;
+    if (readOnly || !workplane.modelContextReady || snapshot === null || oriented.current) return;
     oriented.current = true;
     navigation.orient(workplane.normal);
-  }, [readOnly, workplane, snapshot]);
+  }, [readOnly, workplane, snapshot, stage]);
   // Safe initial aligned input only: adopt the actual framing into the 2D state once.
   useEffect(() => {
     if (readOnly || !applyInitialFrame || adopted.current || !ready || !rect) return;
@@ -86,7 +86,7 @@ export function useSketchCameraPresentation(options: SketchCameraPresentationOpt
   );
 
   return useMemo<SketchCameraPresentation>(() => {
-    if (workplane.kind !== 'origin-plane') return { mode: 'legacy' };
+    if (!workplane.modelContextReady) return { mode: 'legacy' };
     if (!ready || !rect) {
       return { mode: 'camera', ready: false, reason: mapping && mapping.ready === false ? mapping.reason : 'unavailable', aligned: false };
     }
@@ -99,7 +99,7 @@ export function useSketchCameraPresentation(options: SketchCameraPresentationOpt
       width: rect.width, height: rect.height, aligned,
       mapping: ready, normal: workplane.normal,
     };
-  }, [workplane.kind, ready, rect, mapping, aligned]);
+  }, [workplane, ready, rect, mapping, aligned]);
 }
 
 export const SketchCameraPresentationContext = createContext<SketchCameraPresentation>({ mode: 'legacy' });

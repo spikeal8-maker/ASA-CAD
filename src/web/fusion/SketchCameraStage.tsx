@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
-import type { CadSketchSupport } from '../../contracts/document';
+import type { SketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
 import type { CadRenderModel } from '../../contracts/render';
 import type { SketchDisplayFrame, SketchViewportState } from '../viewport/SketchViewportGeometry';
 import { DEFAULT_SKETCH_VIEWPORT_STATE } from '../viewport/SketchViewportGeometry';
@@ -61,7 +61,7 @@ export function SketchCameraPresentationProvider(props: {
  * and a stale cleanup token never removes a newer attachment.
  */
 export function useSketchCameraStage(options: {
-  support: CadSketchSupport;
+  projection: SketchWorkplaneProjection;
   renderModel: CadRenderModel | null;
   stageRef: RefObject<HTMLDivElement | null>;
   frame: SketchDisplayFrame;
@@ -78,7 +78,7 @@ export function useSketchCameraStage(options: {
       return next === previous.span ? previous : { center: [0, 0], span: next };
     });
   }, [options.setViewport]);
-  const presentation = useSketchCameraPresentation({ support: options.support, stageRef: options.stageRef, frame: options.frame, applyInitialFrame });
+  const presentation = useSketchCameraPresentation({ projection: options.projection, stageRef: options.stageRef, frame: options.frame, applyInitialFrame });
   const latest = useRef(presentation);
   latest.current = presentation;
   useEffect(() => {

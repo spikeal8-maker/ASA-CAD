@@ -1,3 +1,4 @@
+import {verifySideProjection} from './side-projection.mjs';
 import assert from 'node:assert/strict';
 import { createFusionPart, saveFusionDocument } from '../m3/FusionBrowserHarness.mjs';
 import {
@@ -10,7 +11,8 @@ export async function checkSideCut(browser) {
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  const shot = name => page.screenshot({ path: 'artifacts/launcher-browser/side-cut-' + name + '.png' });
+  const path = name => 'artifacts/launcher-browser/side-cut-' + name + '.png';
+  const shot = name => page.screenshot({path:path(name)});
   const homeView = async () => {
     await page.locator('.live-viewcube .cube-home').click();
     await page.waitForFunction(() => {
@@ -47,6 +49,7 @@ export async function checkSideCut(browser) {
       await circle.getByLabel(/^Диаметр/).fill('4');
       await page.keyboard.press('Enter');
       await circle.waitFor({ state: 'detached' });
+      await verifySideProjection(page,z,path(z>0?'sketch':'miss'));
       await finishSketch(page);
       const doc = await save();
       const sketch = doc.sketches.at(-1);
