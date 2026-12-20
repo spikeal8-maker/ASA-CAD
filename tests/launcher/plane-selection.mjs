@@ -70,7 +70,7 @@ export async function checkBounds({page,phone,canvas,ready,click,btn,field}){
   await selected(2);
   const label=field('Текст надписи');
   await label.waitFor();
-  await click('Свойства выделения');
+  await click('Список объектов');
   await field('Толщина надписи, мм').clear();
   await click('Отверстие');
   await selected(2);
@@ -92,8 +92,7 @@ export async function checkBounds({page,phone,canvas,ready,click,btn,field}){
   await btn('Отменить оборачивание').waitFor({state:'hidden'});
   await selected(2);
   if(await btn('Свернуть объекты').isVisible())await click('Свернуть объекты');
-  if(!await btn('Свойства').isVisible())await click('Показать параметры фигуры');
-  await click('Свойства');
+  assert.ok(await field('Ширина в свойствах').isVisible());
   const arc=field('Ширина в свойствах');
   await arc.fill('54');
   await arc.press('Enter');

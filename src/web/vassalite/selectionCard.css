@@ -1,62 +1,71 @@
-.a3-stage .a3-info{border:0;margin:0;padding:0;min-width:0;position:absolute;right:12px;top:12px;width:min(256px,30%);background:#f4f5f6;
- box-shadow:0 1px 3px #172d432d;max-height:calc(100% - 92px);overflow:auto;font:14px 'Segoe UI',sans-serif;color:#37485a}
-.a3-editor .a3-info button{background:none;border:0;padding:0 4px;min-height:30px;color:inherit}
-.a3-info-head{display:grid;align-items:center;grid-template-columns:38px 1fr 32px 32px;background:white;padding:3px 6px 3px 0;height:40px}
-.a3-info-head button:nth-child(2){font-size:15px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.a3-info-head svg{width:26px;height:26px;stroke-width:1.7;fill:none}
-.a3-info-head button:first-child svg,.a3-basic button svg{fill:none;transform:rotate(90deg)}
-.a3-info button[aria-expanded=true] svg{transform:rotate(-90deg)}
-.a3-info-body{padding:2px 4px;display:grid;gap:2px}
-.a3-kind-select,.a3-basic,.a3-paints{border-radius:6px;background:white}
-.a3-kind-select{display:flex;align-items:center;justify-content:space-evenly;min-height:43px}
-.a3-editor .a3-kind-select button{flex-direction:row;font-size:12px;gap:9px;min-width:0;padding:4px 6px}
-.a3-editor .a3-kind-select i{width:26px;height:26px;border-radius:50%;box-shadow:none;flex:none}
-.a3-editor .a3-kind-select i.a3-stripe{background:repeating-linear-gradient(135deg,#ddd 0 6px,#aeaeae 6px 12px)}
-.a3-kind-select button[aria-pressed=true] i{outline:2px solid #72a9db;outline-offset:2px}
-.a3-kind-select button[aria-pressed=true]{color:#458dd0}
-.a3-editor .a3-basic>button{width:100%;justify-content:space-between;font-size:13px;font-weight:600;padding:6px 9px}
-.a3-basic label{display:grid;grid-template-columns:53px minmax(0,1fr);align-items:center;gap:3px;margin:0 7px;min-height:31px;font-size:12px}
-.a3-editor .a3-basic input[type=range]{margin:0;padding:0;border:none}
-.a3-editor .a3-basic.a3-diameter{border-radius:0;padding-block:2px}
-.a3-editor :is(.a3-kind-select,.a3-kind) button i{
+.a3-stage .a3-info{
+ --cell:32px;--ball:20px;position:absolute;right:10px;top:10px;width:min(254px,48%);
+ margin:0;padding:0;min-width:0;border:1px solid #dce5ed;border-radius:11px;overflow:auto;
+ max-height:calc(100% - var(--field-gap) - 14px);scrollbar-width:thin;overscroll-behavior:contain;
+ box-shadow:0 2px 8px #172d4314;background:white;color:#354f66;font:13px 'Segoe UI',sans-serif}
+.a3-editor .a3-info button{background:none;border:0;padding:0;min-height:0;color:inherit}
+.a3-info-head{display:flex;align-items:center;padding:3px;position:sticky;top:0;z-index:1;background:#fff}
+.a3-editor .a3-info-head button{flex:none;width:var(--cell);height:var(--cell);border-radius:7px}
+.a3-editor .a3-info-head button:enabled:hover{background:#eef5fb}
+.a3-editor .a3-info-head .a3-title{
+ flex:1;display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ color:#2d495f;font:600 13px/1.2 'Segoe UI',sans-serif;background:none;border:0;min-height:0;height:27px;padding:0 3px}
+.a3-editor .a3-info-head input.a3-title:is(:hover,:focus){background:#f3f7fb}
+.a3-info-head svg,.a3-info .a3-edit-members svg{width:19px;height:19px;stroke-width:1.65;fill:none}
+.a3-info-head button:first-child svg{transform:rotate(90deg)}
+.a3-info-head button:first-child[aria-expanded=true] svg{transform:rotate(-90deg)}
+.a3-editor .a3-info-head button[data-mode]{background:none}
+.a3-editor .a3-info-head button i{width:var(--ball);height:var(--ball);border-radius:50%}
+.a3-info-head button[aria-pressed=true] i{outline:1.5px solid #3a96dc;outline-offset:2px}
+.a3-editor .a3-info-head [data-mode]+button:not([data-mode]){margin-left:3px}
+.a3-info-body,.a3-paints{border-top:1px solid #edf1f5}
+.a3-basic{display:grid;gap:2px;padding:5px 9px 7px}
+.a3-size{display:grid;grid-template-columns:52px minmax(0,1fr) 56px;align-items:center;gap:5px;min-height:28px;font-size:12px}
+.a3-editor .a3-basic input{
+ width:100%;min-width:0;min-height:0;height:25px;border:1px solid #d2e0eb;border-radius:6px;
+ background:#f8fafc;font-size:12px;accent-color:#2289c1}
+.a3-editor .a3-basic input[type=range]{margin:0;padding:0;cursor:ew-resize;touch-action:pan-y;border:0;background:none}
+.a3-editor .a3-basic input[type=range]::-webkit-slider-runnable-track{
+  height:4px;border-radius:3px;background:linear-gradient(to right,#469ccf var(--fill),#dfebf3 var(--fill))}
+@supports selector(::-webkit-slider-thumb){
+ .a3-editor .a3-basic input[type=range]{appearance:none}
+}
+.a3-editor .a3-basic input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:14px;height:14px;margin-top:-5px;background:#2086bf;border:1.5px solid white;border-radius:50%;
+  box-shadow:0 0 0 1px #3680b546,0 1px 2px #1a5e8f33}
+.a3-editor .a3-basic input[type=range]:disabled{filter:grayscale(1);opacity:.65;cursor:default}
+.a3-editor .a3-basic input[aria-invalid=true]{border-color:#c65e43}
+.a3-editor .a3-info .a3-edit-members{width:100%;justify-content:space-between;padding:6px 9px;font-size:12px;color:#166396}
+.a3-editor .a3-paints{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:8px}
+.a3-editor .a3-paints button{min-height:0;width:100%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px #1c45631a}
+.a3-editor .a3-paints button:is([aria-pressed=true],:hover){outline:2px solid #3598e3;outline-offset:1px}
+.a3-editor :is(.a3-info-head,.a3-kind) button i{
  display:block;flex:none;box-shadow:inset 0 0 0 1px #152e4b29;
  background-image:radial-gradient(at 34% 22%,#ffffff68,transparent 49%,#11253c22)}
-.a3-editor :is(.a3-kind-select,.a3-kind) button i.a3-stripe{
+.a3-editor :is(.a3-info-head,.a3-kind) button i.a3-stripe{
  background:repeating-linear-gradient(135deg,#a3adb9 0 3px,#e6eaf0 3px 6px)}
 .a3-editor .a3-inspector .a3-kind{margin:4px 6px;gap:3px;max-width:100%;display:flex}
 .a3-editor .a3-inspector .a3-kind button{flex-direction:row;gap:7px;min-height:36px;min-width:0;padding:3px}
 .a3-editor .a3-inspector .a3-fields{row-gap:3px}
 .a3-editor .a3-inspector .a3-sizes{gap:3px}
-.a3-basic span{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:center}
-.a3-editor .a3-basic input{width:100%;min-width:0;accent-color:#108cb4;border:1px solid #ced2d9;border-radius:16px;height:26px;min-height:0;font-size:12px}
-.a3-editor .a3-paints{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:8px}
-.a3-editor .a3-paints button{min-height:0;width:100%;aspect-ratio:1;border-radius:50%}
-@media(max-width:1059px),(max-height:679px){
- .a3-stage .a3-info{top:6px;right:6px;width:min(220px,52%)}
- .a3-stage .a3-info:has(.a3-info-head [aria-expanded=false]){width:min(185px,50%)}
- .a3-info-head{grid-template-columns:27px minmax(0,1fr) 29px 28px;height:34px;padding:1px 3px}
- .a3-editor .a3-info-head button{font-size:12px;min-width:0;padding:0 2px}
- .a3-info-head svg{width:20px;height:20px}
- .a3-kind-select{min-height:38px}
- .a3-info-body{padding:4px;gap:4px}
- .a3-editor .a3-kind-select button{gap:6px;font-size:11px;padding:3px}
- .a3-editor .a3-kind-select i{width:20px;height:20px}
-}
-
 .a3-editor :is(.a3-info,.a3-inspector,.a3-objects) input[type=number]{
   appearance:textfield;text-align:center;padding-inline:3px;font-variant-numeric:tabular-nums}
 .a3-editor :is(.a3-info,.a3-inspector,.a3-objects) input[type=number]::-webkit-inner-spin-button,
 .a3-editor :is(.a3-info,.a3-inspector,.a3-objects) input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
-.a3-editor .a3-info .a3-basic span{grid-template-columns:minmax(0,1fr) 56px}
-@media(max-width:800px),(max-height:590px){
- .a3-editor .a3-info .a3-basic label{grid-template-columns:46px minmax(0,1fr);margin:0 4px;font-size:11px}
- .a3-editor .a3-info .a3-basic span{grid-template-columns:minmax(0,1fr) 47px}
- .a3-editor .a3-stage .a3-info:not(:has(.a3-text)){max-height:calc(100% - var(--field-gap) - 10px)}
-}
 
-.a3-editor .a3-stage .a3-basic label span{column-gap:5px}
-.a3-editor:has(.a3-tile[data-carry]) :is(.a3-frame,.a3-info){visibility:hidden}
-@media(max-width:800px),(max-height:590px){
- .a3-editor .a3-stage:has(.a3-frame[data-turning]) .a3-info{visibility:hidden}
+@media(max-width:1059px),(max-height:679px){
+ .a3-stage .a3-info{--cell:28px;--ball:18px;top:6px;right:6px;width:min(218px,calc(100% - 70px))}
+ .a3-info-head{padding:2px}
+ .a3-editor .a3-info-head .a3-title{font-size:12px;padding-inline:1px}
+ .a3-info-head svg{width:17px;height:17px}
+ .a3-basic{gap:1px;padding:4px 7px 6px}
+ .a3-size{grid-template-columns:46px minmax(0,1fr) 48px;font-size:11px;gap:4px}
+ .a3-editor .a3-paints{gap:4px;padding:6px}
+ .a3-editor .a3-stage:has(.a3-frame:is([data-turning],[data-sizing])) .a3-info{visibility:hidden}
 }
+@media(max-height:520px) and (min-width:640px){
+ .a3-stage .a3-info{width:min(206px,44%);right:24px}
+ .a3-editor[data-palette=false] .a3-info{right:6px}
+}
+.a3-editor:has(.a3-tile[data-carry]) :is(.a3-frame,.a3-info){visibility:hidden}
 .a3-editor .a3-frame[data-outside]{visibility:hidden}

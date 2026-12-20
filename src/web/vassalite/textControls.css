@@ -21,7 +21,7 @@
  .a3-editor .a3-text input:not([type=range]){height:30px;font-size:16px}
  .a3-editor .a3-text label{font-size:11px}
  .a3-editor .a3-text label:has(output){grid-template-columns:auto minmax(28px,1fr) 31px}
- .a3-editor .a3-stage .a3-info:has(.a3-text){width:min(201px,56%);top:6px;bottom:auto;max-height:calc(100% - var(--field-gap) - 10px)}
+ .a3-editor .a3-stage .a3-info:has(.a3-text){max-height:min(40dvh,calc(100% - var(--field-gap) - 10px))}
  .a3-editor .a3-info:has(.a3-text:focus-within){z-index:4}
 }
 .a3-editor .a3-wrap-row{grid-column:1/-1;display:flex;align-items:center;gap:5px;min-width:0}
