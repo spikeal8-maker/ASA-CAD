@@ -1,69 +1,116 @@
-import React,{useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {meshAction,meshId,type MeshSource} from './FusionMeshExport';
+import {MeshExportDialog} from './MeshExportDialog';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {CadShellTopProps} from '../CadShellTop';
 import {LiveIcon} from './LiveIcon';
-import {ref,tr,bindActions,nativeLabel,reason,run,action,nativeMap} from './liveActions';
+import {ref,tr,bindActions,run,action} from './liveActions';
 import {holeWizard} from './HoleWizard';
 import {SketchRibbon} from './SketchRibbon';
 import {registerSketchWorkspaceExit} from './sketchView';
-import {contextualDimension,itemAction,sketchSearchItems} from './sketchCommands';
-import { LiveQuickBar } from './LiveQuickBar';
-type Item={id:string;kind:string;name?:string;commandId?:string;enabled?:boolean;children?:Item[]};
-type Menu={items:Item[];left:number;top:number};
+import {contextualDimension} from './sketchCommands';
+import {LiveQuickBar} from './LiveQuickBar';
+import {modelMenu,ribbonCommand,ribbonPanels} from './ribbonCommands';
+import {moveMenuFocus,useRibbonMenus} from './RibbonMenus';
+import {RibbonSearch} from './RibbonSearch';
+
 export function CadShellTop(p:CadShellTopProps){
- useLayoutEffect(()=>registerSketchWorkspaceExit(()=>p.setActiveWorkspace('solid')),[p.setActiveWorkspace]);
- const [tab,setTab]=useState('SolidTab'),[menus,setMenus]=useState<Menu[]>([]),[search,setSearch]=useState('');
- const holeState=useSyncExternalStore(holeWizard.subscribe,holeWizard.snapshot);
+ const [tab,setTab]=useState('SolidTab'),[search,setSearch]=useState('');
  const root=useRef<HTMLDivElement>(null);
  const hasSketch=p.getAction('sketch.finish').enabled;
  const sketchWorkspace=p.activeWorkspace==='sketch'&&hasSketch;
+ useSyncExternalStore(holeWizard.subscribe,holeWizard.snapshot);
+ const [exportSource,setExportSource]=useState<MeshSource|null>(null);
+ const closeExport=useCallback(()=>setExportSource(null),[]);
+ const command=(id:string)=>id===meshId?meshAction(sketchWorkspace,setExportSource):p.getAction(id);
+ const menus=useRibbonMenus(command,sketchWorkspace);
  useLayoutEffect(()=>bindActions(p.getAction));
+ useLayoutEffect(()=>registerSketchWorkspaceExit(()=>p.setActiveWorkspace('solid')),[p.setActiveWorkspace]);
  useEffect(()=>{if(p.activeWorkspace==='sketch'&&!hasSketch)p.setActiveWorkspace('solid');},[p.activeWorkspace,hasSketch,p.setActiveWorkspace]);
- useEffect(()=>{setMenus([]);},[p.activeWorkspace]);
- useEffect(()=>{setTab(sketchWorkspace?'SketchTab':'SolidTab');},[sketchWorkspace]);
- useEffect(()=>{const outside=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setMenus([]);};const key=(e:KeyboardEvent)=>{
-  if(e.key==='Escape'){setMenus([]);setSearch('');}
+ useEffect(()=>{
+   setTab(sketchWorkspace?'SketchTab':'SolidTab');
+   menus.close();setSearch('');
+ },[sketchWorkspace]);
+ useEffect(()=>{
+  const key=(e:KeyboardEvent)=>{
   if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||!(e.target instanceof Element)
    ||e.target.closest('input,textarea,select,[contenteditable],[role="dialog"],[role="menu"]'))return;
   if(e.key.toLowerCase()==='h'&&holeWizard.snapshot().eligible&&holeWizard.snapshot().stage==='idle'){e.preventDefault();holeWizard.start();return;}
   if(e.key.toLowerCase()==='d'&&document.querySelector('.live-sketch-ribbon')){const a=contextualDimension(id=>action(id)!);if(a?.enabled){e.preventDefault();run(a.id);}return;}
   const id=({e:'part.extrude',f:'part.fillet',r:'sketch.rectangle',c:'sketch.circle',l:'sketch.line'} as Record<string,string>)[e.key.toLowerCase()];
   if(id&&action(id)?.enabled){e.preventDefault();run(id);}if(e.key.toLowerCase()==='s'){e.preventDefault();root.current?.querySelector<HTMLInputElement>('.live-search')?.focus();}
- };document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);};},[]);
- const invoke=(id:string)=>{setMenus([]);run(id);};
- const isHole=(id:string)=>id==='FusionHoleCommand';
- const holeEnabled=holeState.eligible&&p.documentKind==='part'&&p.activeWorkspace==='solid'&&holeState.stage==='idle';
- const nativeAction=(id:string)=>{
-  if(id==='Extrude'){const a=p.getAction('part.extrude');if(!a.enabled){const c=p.getAction('part.cutExtrude');if(c.enabled)return c;}return a;}
-  const mapped=nativeMap[id];return mapped?p.getAction(mapped):null;
- };
- const nativeEnabled=(id:string)=>isHole(id)?holeEnabled:!!nativeAction(id)?.enabled;
- const nativeReason=(id:string)=>isHole(id)?holeState.disabledReason:reason(nativeAction(id));
- const invokeNative=(id:string)=>{
-  setMenus([]);
-  if(isHole(id)){holeWizard.start();return;}
-  const a=nativeAction(id);if(a?.enabled)run(a.id);
- };
- const group=(items:Item[],el:HTMLElement,level=0)=>{const r=el.getBoundingClientRect(),width=280;let left=level?r.right-1:r.left;if(left+width>innerWidth-5)left=level?Math.max(4,r.left-width):innerWidth-width-5;setMenus(prev=>[...prev.slice(0,level),{items,left:Math.max(4,left),top:Math.max(32,Math.min(level?r.top:r.bottom,innerHeight-120))}]);};
- const nativeButton=(id:string)=>{const a=nativeAction(id),name=nativeLabel(id),enabled=nativeEnabled(id);return <button key={id} type="button" className="live-tool" data-native-command={id} data-command-id={isHole(id)?'fusion.hole.guided':a?.id||nativeMap[id]} aria-label={name} disabled={!enabled} title={name+(isHole(id)?' · Простое отверстие, цековка или зенковка':'')+(!enabled?' — '+nativeReason(id):'')} onClick={()=>invokeNative(id)}><LiveIcon id={id} size={32}/></button>;};
- const panel=(ref.panels as unknown as Record<string,{name:string;menu:Item[];promoted:Item[]}>);
+
+  };
+  document.addEventListener('keydown',key);
+  return()=>document.removeEventListener('keydown',key);
+ },[]);
+ useEffect(()=>{
+   if(!search)return;
+   const outside=(e:Event)=>{
+     if(!(e.target instanceof Element)||!e.target.closest('.live-search,.live-search-results'))setSearch('');
+   };
+   const keys=(e:KeyboardEvent)=>{
+     if(e.isComposing)return;
+     const results=root.current?.querySelector<HTMLElement>('.live-search-results');
+     const input=root.current?.querySelector<HTMLInputElement>('.live-search');
+     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();setSearch('');input?.focus();return;}
+     if(!results)return;
+     if(e.target===input&&e.key==='Enter'){
+       e.preventDefault();results.querySelector<HTMLButtonElement>('button:enabled')?.click();
+     }else if((e.target!==input||e.key.startsWith('Arrow'))&&moveMenuFocus(results,e.key))e.preventDefault();
+     else if(e.key==='Tab')setSearch('');
+   };
+   document.addEventListener('pointerdown',outside);
+   document.addEventListener('focusin',outside);
+   window.addEventListener('keydown',keys,true);
+   return()=>{
+     document.removeEventListener('pointerdown',outside);
+     document.removeEventListener('focusin',outside);
+     window.removeEventListener('keydown',keys,true);
+   };
+ },[!!search]);
+
  const active=ref.tabs.find(t=>t.id===tab)||ref.tabs[0];
- const sketchResults=search&&sketchWorkspace?sketchSearchItems.filter(item=>item.label.toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru'))&&(!item.children||itemAction(item,p.getAction))).slice(0,15):[];
- const sheet=p.getAction('part.createDrawing');
- const sheetHit=!!search.trim()&&sheet.label.toLowerCase().replaceAll('ё','е').includes(search.trim().toLowerCase().replaceAll('ё','е'));
- const results=search?Object.entries(ref.commands).filter(([id])=>nativeLabel(id).toLocaleLowerCase('ru').includes(search.toLocaleLowerCase('ru'))).slice(0,15):[];
+ const tabButton=(id:string,name:string)=><button key={id} type="button" role="tab" data-native-tab={id}
+   aria-selected={tab===id} onClick={()=>{setTab(id);menus.close();}}>{name}</button>;
+ const workspace=modelMenu(sketchWorkspace);
  return <div className="live-top" ref={root} data-sketch-active={sketchWorkspace}>
-  <LiveQuickBar shell={p} search={search} setSearch={setSearch} invoke={invoke} />
-  <section className="live-ribbon" aria-label="Лента инструментов"><div className="live-workspace">МОДЕЛЬ <span>⌄</span></div><div className="live-ribbon-content">
-   <div className="live-tabs" role="tablist">{ref.tabs.map(t=><button key={t.id} type="button" role="tab" data-native-tab={t.id} aria-selected={tab===t.id} onClick={()=>{setTab(t.id);setMenus([]);}}>{tr(t.name).toLocaleUpperCase('ru')}</button>)}{sketchWorkspace&&<button type="button" role="tab" data-native-tab="SketchTab" aria-selected={tab==='SketchTab'} onClick={()=>{setTab('SketchTab');setMenus([]);}}>ЭСКИЗ</button>}</div>
-   <div className="live-groups">{sketchWorkspace&&tab==='SketchTab'?<SketchRibbon getAction={p.getAction}/>:active.panels.map(id=><section className="live-group" data-native-panel={id} key={id}><div className="live-tools">{panel[id].promoted.map(c=>nativeButton(c.commandId!))}</div><button className="live-group-title" data-native-group={id} type="button" aria-haspopup="menu" onClick={e=>menus.length?setMenus([]):group(panel[id].menu,e.currentTarget)}>{tr(panel[id].name)} <span>⌄</span></button></section>)}
+  <LiveQuickBar shell={p} search={search} setSearch={setSearch} invoke={id=>{menus.close();run(id);}}/>
+  <section className="live-ribbon" aria-label="Лента инструментов">
+   <button type="button" className="live-workspace" {...menus.trigger('workspace',workspace)}>
+    МОДЕЛЬ <span aria-hidden="true">⌄</span>
+   </button>
+   <div className="live-ribbon-content">
+    <div className="live-tabs">
+     <button type="button" className="live-workspace-compact" aria-label="Модель" {...menus.trigger('compact',workspace)}>
+      <LiveIcon id="PrimitiveBox" size={22}/><span aria-hidden="true">⌄</span>
+     </button>
+     <div role="tablist" style={{display:'contents'}}>
+      {ref.tabs.map(t=>tabButton(t.id,tr(t.name).toLocaleUpperCase('ru')))}
+      {sketchWorkspace&&tabButton('SketchTab','ЭСКИЗ')}
+     </div>
+    </div>
+    <div className="live-groups" onScroll={menus.close}>
+     {sketchWorkspace&&tab==='SketchTab'?<SketchRibbon getAction={p.getAction}/>:active.panels.map(id=>{
+      const panel=ribbonPanels[id];
+      return <section className="live-group" data-native-panel={id} key={id}>
+       <div className="live-tools">{panel.promoted.map(item=>{
+        const cmd=ribbonCommand(item,command,sketchWorkspace,true);
+        return <button key={item.id} type="button" className="live-tool" data-native-command={item.commandId}
+          data-command-id={cmd.id} aria-label={cmd.name} disabled={!cmd.enabled} title={cmd.title}
+          onClick={()=>{menus.close();cmd.execute();}}>
+          <LiveIcon id={item.commandId!} size={32}/>
+        </button>;
+       })}</div>
+       <button className="live-group-title" data-native-group={id} type="button" {...menus.trigger(id,panel.menu)}>
+        {tr(panel.name)} <span aria-hidden="true">⌄</span>
+       </button>
+      </section>;
+     })}
+    </div>
    </div>
-  </div></section>
-  {menus.map((menu,level)=><div className="live-menu" key={level} role="menu" data-menu-level={level} style={{left:menu.left,top:menu.top,maxHeight:innerHeight-menu.top-8}} onKeyDown={e=>{const list=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')),i=list.indexOf(document.activeElement as HTMLButtonElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();list[(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length]?.focus();}if(e.key==='Escape'){e.stopPropagation();setMenus([]);}}}>
-   {menu.items.map(c=>{if(c.kind==='SeparatorControl')return <hr key={c.id}/>;const a=c.commandId?nativeAction(c.commandId):null;const name=c.commandId?nativeLabel(c.commandId):tr(c.name||c.id);const enabled=c.commandId?nativeEnabled(c.commandId):false;return <button key={c.id} type="button" role="menuitem" data-native-menu-command={c.commandId} disabled={!c.children&&!enabled} title={!c.children&&!enabled?nativeReason(c.commandId||''):name} onPointerEnter={e=>{if(c.children)group(c.children,e.currentTarget,level+1);else setMenus(prev=>prev.slice(0,level+1));}} onClick={e=>c.children?group(c.children,e.currentTarget,level+1):invokeNative(c.commandId!)}><LiveIcon id={c.commandId||c.id} size={20}/><span>{name}</span><small>{c.children?'›':!a?.enabled?'—':''}</small></button>;})}
-  </div>)}
-  {search&&sketchWorkspace&&<div className="live-menu live-search-results" role="menu">{sketchResults.map(item=>{const a=itemAction(item,p.getAction);return <button key={item.id} type="button" role="menuitem" data-native-menu-command={item.nativeId} data-command-id={a?.id||item.actionId} disabled={!a?.enabled} title={item.label+(!a?.enabled?' — '+reason(a):'')} onClick={()=>{setSearch('');if(a?.enabled)invoke(a.id);}}><LiveIcon id={item.icon} size={20}/><span>{item.label}</span></button>;})}{!sketchResults.length&&<p>Команды не найдены</p>}</div>}
-  {search&&!sketchWorkspace&&<div className="live-menu live-search-results" role="menu">
-   {sheetHit&&<button type="button" data-command-id={sheet.id} disabled={!sheet.enabled} title={sheet.disabledReason} onClick={()=>{setSearch('');invoke(sheet.id);}}><span>{sheet.label}</span></button>}
-   {results.map(([id])=>{const enabled=nativeEnabled(id);return <button key={id} type="button" disabled={!enabled} title={!enabled?nativeReason(id):nativeLabel(id)} onClick={()=>{setSearch('');invokeNative(id);}}><LiveIcon id={id} size={20}/><span>{nativeLabel(id)}</span></button>;})}{!sheetHit&&!results.length&&<p>Команды не найдены</p>}</div>}
+  </section>
+  {menus.layers}
+  {exportSource&&<MeshExportDialog source={exportSource} close={closeExport}/>}
+  {search&&<RibbonSearch search={search} get={command} sketch={sketchWorkspace} close={()=>setSearch('')}/>}
  </div>;
 }

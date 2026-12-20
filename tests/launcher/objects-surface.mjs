@@ -1,3 +1,4 @@
+import {checkToolSwitching} from './tool-transitions.mjs';
 import {checkCompact} from './compact-controls.mjs';
 import {checkLettering} from './linked-lettering.mjs';
 import {checkBounds} from './plane-selection.mjs';
@@ -18,4 +19,5 @@ export async function checkSurface(surface){
   await checkLettering(surface);
   await checkCompact(surface);
   await checkCard(surface);
+  await checkToolSwitching(surface);
 }

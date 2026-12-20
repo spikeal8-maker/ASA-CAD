@@ -44,6 +44,11 @@ export function tableView(args:Parameters<SceneTool>,read:()=>Mat){
   sun.shadow.normalBias=.14;
   sun.shadow.radius=3;
   const shade=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShadowMaterial({opacity:.23,depthWrite:false}));
+  // Composite only on the mat, before any solid. A negative-Z face is still opaque.
+  shade.material.transparent=false;
+  shade.material.blending=T.CustomBlending;
+  shade.material.blendSrc=T.SrcAlphaFactor;
+  shade.material.blendDst=T.OneMinusSrcAlphaFactor;
   shade.receiveShadow=true;shade.renderOrder=-1;shade.position.z=.006;
   scene.add(sun,shade);
   const background=new T.Color();

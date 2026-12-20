@@ -19,9 +19,10 @@ export function useFieldKeys(o:Objects,busy:boolean){
         ArrowUp:nudge(2,1),ArrowDown:nudge(2,-1)
       }:{
         Escape:()=>o.field?o.tab('move'):o.pick(),Delete:o.remove,Backspace:o.remove,
-        KeyC:()=>{if(o.items.some(c=>!c.hidden&&!o.chosen.includes(c)))o.guides('cruise');},
+        ...(e.shiftKey&&{KeyI:o.invert,KeyB:o.byShape}),
+        KeyC:e.shiftKey?o.byColor:()=>{if(o.items.some(c=>!c.hidden&&!o.chosen.includes(c)))o.guides('cruise');},
         KeyT:o.transparent,KeyL:()=>o.guides('field-align'),KeyM:()=>o.guides('field-mirror'),KeyD:o.drop,
-        KeyH:()=>o.kind(true),KeyS:()=>o.kind(false),KeyV:o.transparent,
+        KeyH:e.shiftKey?o.hideOthers:()=>o.kind(true),KeyS:()=>o.kind(false),KeyV:o.transparent,
         ArrowUp:nudge(1,1),ArrowDown:nudge(1,-1),ArrowLeft:nudge(0,-1),ArrowRight:nudge(0,1)
       };
       const action=actions[e.code];

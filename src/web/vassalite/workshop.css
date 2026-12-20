@@ -5,6 +5,7 @@
 }
 .asa-editor-root[data-mode=vassalite] .a3-editor.a3-editor[data-palette=false]{grid-template-columns:minmax(0,1fr) 0}
 .a3-editor.a3-editor>header{background:#fafafa;padding:0 9px;gap:9px;box-shadow:0 1px 4px #24344a22;z-index:4}
+.a3-editor.a3-editor>header:has(.a3-account){z-index:6}
 .a3-editor.a3-editor .a3-home{border:0;padding:0;background:none}
 .a3-editor .a3-home svg{width:32px}
 .a3-editor .a3-home span{display:none}
@@ -46,6 +47,7 @@
 .a3-mat input,.a3-mat select{width:87px;height:31px;padding:5px}
 .a3-mat p{margin:0}
 .a3-editor .a3-share,.a3-editor .a3-account,.a3-editor .a3-notes{bottom:auto;top:52px;max-height:65vh}
+.a3-editor dialog.a3-share{position:fixed;left:auto;margin:0;color:var(--ink);font:inherit}
 .a3-editor .a3-notes{top:164px}
 .a3-notes label{display:grid}
 .a3-notes textarea{min-height:60px;width:100%}

@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import { CAD_MODES } from '../../browser/editorModes';
 import { parseCadClientRoute } from '../../browser/routes';
 import { CadNavigationContext } from './CadNavigation';
+import { LabMode } from './LabProject';
 import { PartSheetAction } from './usePartSheet';
 import './part-editor-select.css';
 
@@ -10,9 +11,11 @@ import './part-editor-select.css';
 export function PartEditorSelect({kind='part'}:{kind?:'part'|'drawing'|'fragment'}={}) {
   const action = useContext(PartSheetAction);
   const navigation = useContext(CadNavigationContext);
+  const lab = useContext(LabMode);
   if (!navigation) return null;
   const route = parseCadClientRoute(navigation.pathname);
-  if (route.kind !== 'local-editor') return null;
+  const mode = route.kind === 'local-editor' ? route.mode : lab?.mode;
+  if (!mode) return null;
   const label = 'Редактор ' + ({part:'детали', drawing:'чертежа', fragment:'фрагмента'})[kind];
   const modes = CAD_MODES.filter(mode => mode.available && mode.launch.kind === 'local' &&
     (kind === 'part' || mode.id !== 'vassalite'));
@@ -26,10 +29,14 @@ export function PartEditorSelect({kind='part'}:{kind?:'part'|'drawing'|'fragment
       </button>
     }
     <select className="part-editor-select" aria-label={label} title={label}
-    value={route.mode} onChange={event => {
-      const launch = modes.find(mode => mode.id === event.target.value)?.launch;
-      if (launch?.kind === 'local') void navigation.go(launch.projectPath(route.projectId));
+    data-editor={mode} value={mode} onChange={event => {
+      const target = modes.find(m => m.id === event.target.value);
+      if (!target) return;
+      if (lab) lab.select(target.id);
+      else if (route.kind === 'local-editor' && target.launch.kind === 'local')
+        void navigation.go(target.launch.projectPath(route.projectId));
     }}>
+    {!modes.some(m=>m.id===mode) && <option disabled value={mode}>Выберите редактор</option>}
     {modes.map(mode => <option key={mode.id} value={mode.id}>{mode.title}</option>)}
   </select></>;
 }

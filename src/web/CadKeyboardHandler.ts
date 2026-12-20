@@ -28,11 +28,11 @@ export function cadKeyboardHandler(options: CadKeyboardOptions) {
   return (event: React.KeyboardEvent<HTMLDivElement>): void => {
     // Native IME owns composition keys; never dispatch global shortcuts from them.
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-    const inputKind = shortcutInputKind(event.target);
     const target = event.target instanceof Element ? event.target : null;
     const line = options.activeCommand === 'sketch.line' ? options.lineInput : null;
-    const isolated = target?.closest('[role="dialog"], [role="menu"]');
-    if (line && !isolated && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+    if (event.defaultPrevented || target?.closest('dialog, [role="menu"]')) return;
+    const inputKind = target?.closest('select, [role="dialog"]') ? 'editable' : shortcutInputKind(event.target);
+    if (line) {
       if (event.key === 'Escape') {
         focusCadEditor(event.currentTarget);
         if (line.cancelDraft()) { event.preventDefault(); return; }
@@ -55,7 +55,7 @@ export function cadKeyboardHandler(options: CadKeyboardOptions) {
       }
     }
     const arc = options.activeCommand === 'sketch.arc' ? options.arcInput : null;
-    if (arc && !isolated && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+    if (arc) {
       if (event.key === 'Escape') {
         focusCadEditor(event.currentTarget);
         if (arc.cancelDraft()) { event.preventDefault(); return; }
@@ -78,7 +78,7 @@ export function cadKeyboardHandler(options: CadKeyboardOptions) {
       }
     }
     const circle = options.activeCommand === 'sketch.circle' ? options.circleInput : null;
-    if (circle && !isolated && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+    if (circle) {
       if (event.key === 'Escape') {
         focusCadEditor(event.currentTarget);
         if (circle.cancelDraft()) { event.preventDefault(); return; }

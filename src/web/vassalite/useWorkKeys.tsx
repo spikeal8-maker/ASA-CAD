@@ -24,7 +24,7 @@ export function useWorkKeys(tool:ReturnType<typeof useShapeTool>,busy:boolean,re
       }else if(e.code==='Equal'||e.code==='NumpadAdd')request('zoom-in');
       else if(e.code==='Minus'||e.code==='NumpadSubtract')request('zoom-out');
       else if(e.code==='KeyE'||(e.code==='KeyW'&&e.shiftKey)){
-        objectPlane(tool,e.code==='KeyW');
+        objectPlane(tool,e.shiftKey);
       }else if(e.code==='KeyR'||e.code==='KeyW'||e.code==='KeyN'){
         const name=e.code==='KeyR'?'Линейка на плоскости':e.code==='KeyN'?'Примечания':'Рабочая плоскость';
         document.querySelector<HTMLButtonElement>('.a3-library-tools [aria-label="'+name+'"]')?.click();

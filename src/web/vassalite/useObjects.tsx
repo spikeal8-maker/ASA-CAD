@@ -1,3 +1,4 @@
+import {visibilityTools} from './visibilityTools';
 import {objectChanges} from './ObjectChanges';
 import {cylinderControl} from './Diameter';
 import {fieldGeometry,mirrorReason} from './FieldGeometry';
@@ -39,9 +40,8 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
 
   function pick(id?:string,add=false) {
     tab('move');repeat.clear();
-    if(!id){select([]);open(false);multiple(false);return;}
-    const next=add||multi?keys.includes(id)?keys.filter(k=>k!==id):[...keys,id]:[id];
-    select(next);
+    if(!id||!add){select(id?[id]:[]);open(false);multiple(false);return;}
+    select(keys.includes(id)?keys.filter(k=>k!==id):[...keys,id]);
   }
   const {save,apply,change,array,detach}=objectChanges(props,items,chosen,other,panel,allowed,(ids,details)=>{
     tab('move');select(ids);open(details);toggle(true);
@@ -150,7 +150,8 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       const at=pivot(chosen,exact);
       change(chosen.map(c=>reshape(c,at,scale)),'Изменён масштаб');
     },
-    selectAll(){tab('move');select(items.filter(c=>!c.hidden).map(c=>c.id));},
+    ...visibilityTools(items,chosen,allowed,ids=>{tab('move');repeat.clear();select(ids);},
+      (next,selection,message)=>void props.run(()=>save(next,selection,message))),
     remove(){if(allowed)change([],'Объекты удалены');},
     align(axis:Axis,index:number){
       if(!allowed)return;
@@ -172,13 +173,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       });
       change(moved,'На рабочей плоскости');
     },
-    reveal(id?:string){
-      const show=(c:Item)=>c.hidden&&(!id||c.id===id);
-      if(items.some(show))void props.run(()=>save(items.map(c=>show(c)?{...c,hidden:false}:c),[],id?'Фигура показана':'Показаны все объекты'));
-    },
     lock(){if(chosen.length)change(chosen.map(c=>({...c,locked:!locked})),'Блокировка изменена');},
-    hide(){if(allowed)void props.run(()=>save([...other,...chosen.map(c=>({...c,hidden:true}))],[],'Скрыто'));},
-    transparent(){if(allowed)change(chosen.map(c=>({...c,transparent:!c.transparent})),'Прозрачность изменена');},
     paint(color:string){if(allowed)change(chosen.map(c=>paint(c,color)),'Цвет изменён');},
     kind(cut:boolean){
       if(!allowed||!chosen.some(c=>c.shape&&c.shape.cut!==cut))return;

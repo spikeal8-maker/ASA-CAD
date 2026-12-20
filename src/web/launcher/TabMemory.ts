@@ -1,5 +1,6 @@
+import { useEditorMode } from '../EditorMode';
 import { LocalEditorContext } from './LocalEditorContext';
-import { useMemo, useState, useEffect, useContext } from 'react';
+import { createContext, useMemo, useState, useEffect, useContext } from 'react';
 import { sameJsonValue } from '../../host/sameJsonValue';
 import type { CadDocument } from '../../contracts/document';
 import type { CadApplicationImpl } from '../../application/CadApplicationImpl';
@@ -44,7 +45,7 @@ class TabMemory {
   }
 }
 
-export function cameraMemory() {
+function cameraRefs() {
   return {
     cameraStateRef: { current: null as StoredViewportPose | null },
     cameraTouchedRef: { current: false },
@@ -53,10 +54,19 @@ export function cameraMemory() {
   };
 }
 
+export function cameraMemory() {
+  return { ...cameraRefs(), workplane:cameraRefs() };
+}
+
+export const LabCamera = createContext<ReturnType<typeof cameraMemory> | null>(null);
+
 export function useViewportMemory(shared: boolean) {
+  const hosted = useContext(LabCamera);
   const session = useContext(LocalEditorContext)?.session;
-  const fallback = useMemo(cameraMemory, []);
-  return shared && session ? session.camera : fallback;
+  const fallback = useMemo(cameraRefs, []);
+  const camera = session?.camera ?? hosted;
+  if (useEditorMode()==='vassalite') return camera?.workplane ?? fallback;
+  return shared ? camera ?? fallback : fallback;
 }
 
 export function useTabMemory(active: string | null, tabs: {id:string}[]) {

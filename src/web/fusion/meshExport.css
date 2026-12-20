@@ -1,0 +1,45 @@
+.asa-editor-root[data-mode=fusion] .live-mesh-export {
+  box-sizing:border-box;
+  border:1px solid #aab5bb;
+  border-radius:5px;
+  padding:0;
+  width:min(336px,calc(100vw - 24px));
+  margin:auto;
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  box-shadow:0 8px 32px #112b3a38;
+  background:#fff;
+  color:#26333d;
+  font:13px "Segoe UI",Arial,sans-serif;
+}
+.asa-editor-root[data-mode=fusion] .live-mesh-export::backdrop{background:#172c3840}
+.asa-editor-root[data-mode=fusion] .live-mesh-export form {
+  display:grid;
+  gap:12px;
+  padding:14px;
+  & header {font-size:14px;font-weight:600}
+  & label {display:grid;gap:5px;min-width:0}
+  & span {display:flex;align-items:center;gap:5px}
+  & input,& select,& button {
+    box-sizing:border-box;
+    border:1px solid #aab5bb;
+    border-radius:3px;
+    min-width:0;
+    padding:5px 8px;
+    font:inherit;
+    min-height:32px;
+    background:white;
+    color:inherit;
+  }
+  & input,& select {width:100%}
+  & small {font-size:13px}
+  & p {margin:0;color:#52636c}
+  & [role=alert] {color:#ac281b}
+  & footer {display:flex;justify-content:flex-end;gap:8px}
+  & button[type=submit] {color:white;background:#146c99;border-color:#146c99}
+  & button:disabled {opacity:.5}
+  & button:hover:enabled {filter:brightness(.93)}
+}
+@media(max-width:899px),(pointer:coarse){
+  .asa-editor-root[data-mode=fusion] .live-mesh-export form :is(button,input,select){min-height:44px;font-size:16px}
+}

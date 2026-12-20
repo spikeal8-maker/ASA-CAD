@@ -1,3 +1,6 @@
+import { SheetLink } from '../launcher/PartAssociation';
+import { homeLabel, LabBrand } from '../launcher/LabBrand';
+import { ProjectTabs } from '../launcher/ProjectTabs';
 import {ActionShelf,CatalogToggle} from './ActionShelf';
 import {objectPlane} from './useWorkKeys';
 import { PaletteEdge } from './PaletteEdge';
@@ -68,6 +71,7 @@ export function Asa3DEditor(props: Props) {
   if (doc.kind !== 'part') return <main className="cad-startup">
     <h1>ASA 3D открывает только детали</h1>
     <p>Выберите другой редактор для этого документа.</p>
+    {(doc.kind==='drawing'||doc.kind==='fragment')&&<PartEditorSelect kind={doc.kind}/>}
     <button onClick={home ?? undefined}>На главную</button>
   </main>;
 
@@ -107,14 +111,12 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
     data-feature-count={doc.features.length} data-recompute-status={state.status} data-document-dirty={dirty}
     data-palette={palette} data-objects={o.items.length} data-selected={o.chosen.length}>
     <header>
-      <button className="a3-home" aria-label="ASA CAD — на главную" onClick={home ?? undefined}>
-        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-          <path fill="#ff6939" d="M2 10 18 1 34 10 18 19Z"/>
-          <path fill="#049fd3" d="M2 11 17 20V35L2 26Z"/>
-          <path fill="#156ed7" d="M19 20 34 11V26L19 35Z"/>
-        </svg><span>ASA 3D</span>
+      <button className="a3-home" aria-label={homeLabel()} onClick={home ?? undefined}>
+        <LabBrand/>
       </button>
-      <strong title={doc.title}>{doc.title}{dirty && ' *'}</strong>
+      {local && local.session.tabs.length > 1
+        ? <div className="a3-documents"><ProjectTabs/></div>
+        : <strong title={doc.title}>{doc.title}{dirty && ' *'}</strong>}
       <span>{dirty ? 'Есть изменения' : local ? 'Проект в браузере' : 'Проект ASA Lab'}</span>
       <PartEditorSelect />
       {button('system.save','Сохранить','save')}
@@ -122,12 +124,11 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
     </header>
     {sharing&&<Share data={serializeCadDocument(doc)} title={doc.title} close={()=>share(false)} download={download}/>}
     <ActionShelf o={o} busy={busy||!!tool.draft||!!tool.direct.armed||tool.ruler.active||tool.surface.selecting||tool.wrap.active}>
-      {local && <>
-        <button title="Создать проект" aria-label="Создать проект" disabled={busy} onClick={()=>local.choose('new',()=>{})}><ToolIcon name="add"/></button>
-
-      </>}
+      {local ? <button title="Создать проект" aria-label="Создать проект" disabled={busy} onClick={()=>local.choose('new',()=>{})}><ToolIcon name="add"/></button>
+        : home && button('system.new','Создать проект','add')}
       {button('system.undo','Отменить','undo')}
       {button('system.redo','Повторить','redo')}
+      <SheetLink/>
       <hr/>
       {o.available && !doc.features.length && !tool.draft && !tool.direct.armed && <ConstructionMode o={o} busy={busy}/>}
       {o.active && <ObjectBar o={o} busy={busy||!!tool.draft||!!tool.direct.armed} edit={tool.edit}/>}
@@ -147,8 +148,9 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         onClick={()=>tool.toggle(!tool.grid)}><ToolIcon name="grid"/></button>
       {!o.active && doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
         aria-pressed={tool.show} onClick={()=>tool.inspect(!tool.show)}><i style={{background:tool.tint}}/><span>Деталь</span></button>}
-      {local&&<button className="a3-import" aria-label="Открыть проект" title="Импорт проекта ASA CAD" disabled={busy}
-        onClick={()=>local.choose('open',()=>{})}><ToolIcon name="open"/><span>Импорт</span></button>}
+      {local ? <button className="a3-import" aria-label="Открыть проект" title="Импорт проекта ASA CAD" disabled={busy}
+        onClick={()=>local.choose('open',()=>{})}><ToolIcon name="open"/><span>Импорт</span></button>
+        : home && button('system.open','Открыть проект','open')}
       <button className="a3-export" disabled={busy} aria-label="Скачать деталь" title="Скачать деталь ASA-CAD"
         onClick={download}><ToolIcon name="download"/><span>Экспорт</span></button>
       <button aria-label="Отправить" className="a3-send" title="Отправить копию" onClick={()=>share(true)}><ToolIcon name="send"/><span>Отправить</span></button>

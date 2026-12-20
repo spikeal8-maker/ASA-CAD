@@ -42,10 +42,9 @@ export function usePartMeasureController(options: PartMeasureControllerOptions):
   const lastPick = useRef<CadViewportPick | null>(null);
   const lastResolveKey = useRef('');
   const hostKey = useRef('');
-  // The controller is mounted through the shared workspace hook, which also runs
-  // for KOMPAS documents. Subscribing to the Fusion host only for Fusion parts
-  // avoids extra host notifications interfering with KOMPAS drawing saves.
-  const enabled = useEditorMode() === 'fusion' && options.document.kind === 'part';
+  // Avoid host notifications during drawing saves. Only parts support picking.
+  const editor = useEditorMode();
+  const enabled = (editor === 'fusion' || editor === 'kompas') && options.document.kind === 'part';
   const host = useFusionMeasureHost(enabled);
   const snapshot = useSyncExternalStore(
     fusionMeasureEdgeAreaStore.subscribe,
@@ -66,7 +65,7 @@ export function usePartMeasureController(options: PartMeasureControllerOptions):
     resetLocal();
     fusionMeasureEdgeAreaStore.cancel();
     options.setActiveCommand(null);
-    options.setPanel('tree');
+    if (editor === 'fusion') options.setPanel('tree');
     options.setActiveWorkspace('solid');
     options.clearTransientSelection();
     options.setNotice('Команда отменена');
