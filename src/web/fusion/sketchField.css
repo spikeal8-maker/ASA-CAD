@@ -28,23 +28,6 @@
   pointer-events: none;
 }
 
-.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace="sketch"] .live-tree{
-  left: 5px;
-  top: 5px;
-  width: 343px;
-  font-size: 14px;
-}
-
-.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace="sketch"] .live-tree > header{
-  height: 28px;
-  font-size: 12px;
-}
-
-.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace="sketch"] .live-tree .tree-row,.asa-editor-root[data-mode="fusion"] .live-workarea[data-workspace="sketch"] .live-tree .tree-row button{
-  min-height: 27px;
-  font-size: 14px;
-}
-
 .asa-editor-root[data-mode="fusion"] .live-scene .live-sketch-field{
   background: #fff;
 }
