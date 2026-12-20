@@ -155,7 +155,8 @@ function PopLevel(props: { pop: KompasPopLevel; level: number; openChild?: numbe
     setPlace({ left, top, maxHeight });
   }, [pop, level]);
 
-  React.useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  const cancelHover = React.useCallback(() => window.clearTimeout(hoverTimer.current), []);
+  React.useLayoutEffect(() => cancelHover, [cancelHover, pop, props.openChild]);
 
   const onHover = (event: React.PointerEvent) => {
     if (event.pointerType !== 'mouse' || event.buttons) return;
@@ -163,7 +164,7 @@ function PopLevel(props: { pop: KompasPopLevel; level: number; openChild?: numbe
     if (!button) return;
     const index = Number(button.dataset.idx);
     const item = pop.items[index];
-    window.clearTimeout(hoverTimer.current);
+    cancelHover();
     const opensSub = item && item !== S && item.s && !item.d;
     hoverTimer.current = window.setTimeout(() => {
       if (kompasShell.get().pops[level] !== pop) return;
@@ -180,7 +181,11 @@ function PopLevel(props: { pop: KompasPopLevel; level: number; openChild?: numbe
       aria-label={pop.label}
       data-level={level}
       style={{ left: place.left, top: place.top, maxHeight: place.maxHeight, minWidth: pop.minWidth }}
-      onPointerOver={onHover}
+      // A touch can open a popup under a stationary mouse, emitting pointerover
+      // for an unrelated row. Only actual mouse movement should change submenus.
+      onPointerMove={onHover}
+      onPointerDownCapture={cancelHover}
+      onPointerLeave={cancelHover}
       onClick={(event) => {
         event.stopPropagation();
         const button = (event.target as Element).closest<HTMLElement>('.k-mi');
