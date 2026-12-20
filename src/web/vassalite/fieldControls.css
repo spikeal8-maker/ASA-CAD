@@ -1,31 +1,26 @@
-.a3-stage{--field-gap:82px}
+.a3-stage{--field-gap:51px}
 .a3-stage .a3-field-controls{
-  position:absolute;right:12px;bottom:10px;display:grid;align-items:center;justify-items:end;
-  grid-template-columns:auto auto;gap:9px 10px;font:12px "Segoe UI",sans-serif;color:#405467;
-  pointer-events:none
+  position:absolute;right:10px;bottom:9px;display:flex;align-items:center;gap:10px;
+  font:500 12px "Segoe UI",sans-serif;color:#344f68;pointer-events:none
 }
 .a3-field-controls>*{pointer-events:auto}
-.a3-editor .a3-field-controls :is(button,select){
-  min-height:26px;font:inherit;line-height:1.25;border:1px solid #ced6de;background-color:#fff;
-  color:inherit;padding:3px 10px;border-radius:3px;box-shadow:0 1px 2px #2238560a
+.a3-editor .a3-field-controls :is(button,.a3-snap){
+  display:flex;align-items:center;gap:7px;height:33px;min-height:33px;font:inherit;
+  border:1px solid #d6e2ec;background:#fffffffa;color:inherit;padding:0 12px;border-radius:18px;
+  box-shadow:0 2px 6px #324f6810;white-space:nowrap;cursor:pointer
 }
-.a3-editor .a3-field-controls .a3-config{grid-column:2;min-width:120px}
-.a3-editor .a3-field-controls .a3-flat{grid-column:1;grid-row:1;color:#8f4c17}
-.a3-field-controls .a3-snap{display:flex;align-items:center;gap:9px;grid-column:1/-1;white-space:nowrap}
-.a3-field-controls .a3-snap span{background:#ffffffea;padding:3px 4px;border-radius:3px;pointer-events:none}
+.a3-editor .a3-field-controls svg{stroke:#246595;fill:none;stroke-width:1.5;stroke-linecap:round}
+.a3-editor .a3-field-controls .a3-flat{color:#8f4c17}
+.a3-editor .a3-field-controls .a3-snap{padding-right:6px}
 .a3-editor .a3-field-controls .a3-snap select{
-  box-sizing:border-box;width:102px;padding:2px 7px;font-variant-numeric:tabular-nums;cursor:pointer
+  box-sizing:border-box;color:#115684;font:600 12px "Segoe UI",sans-serif;min-height:25px;
+  border:0;border-radius:13px;padding:0 4px;width:82px;background-color:#eaf5fe;font-variant-numeric:tabular-nums
 }
-.a3-editor .a3-field-controls :is(button,select):hover{border-color:#76a6cf;background-color:#f4faff}
+.a3-editor .a3-field-controls :is(button,label):hover{border-color:#76a6cf;background-color:#f4faff}
 @media(max-width:800px),(max-height:520px){
-  .a3-stage{--field-gap:49px}
-  .a3-stage .a3-field-controls{right:8px;bottom:7px;display:flex;font-size:12px;gap:10px}
-  .a3-editor .a3-field-controls .a3-config{min-width:0;padding-inline:11px}
-  .a3-editor .a3-field-controls :is(button,select){min-height:32px}
-  .a3-field-controls .a3-snap{gap:4px}
-  .a3-field-controls .a3-snap span{font-size:0}
-  .a3-field-controls .a3-snap span:after{content:'Шаг привязки';font-size:12px}
-  .a3-editor .a3-field-controls .a3-snap select{width:81px}
+  .a3-stage .a3-field-controls{right:7px;bottom:7px;gap:8px}
+  .a3-editor .a3-field-controls :is(button,.a3-snap){gap:5px;padding-inline:9px}
+  .a3-editor .a3-field-controls .a3-snap{padding-right:4px}
 }
 @media(max-width:640px){
   .a3-editor .a3-stage .a3-flat{position:absolute;bottom:41px;right:0}
@@ -33,6 +28,9 @@
   .a3-stage:has(.a3-flat) .a3-datum{bottom:91px}
   .a3-editor .a3-stage .a3-feedback{top:46px;left:65px;bottom:auto;max-width:70%;max-height:52px;overflow:hidden}
 }
-@media(max-width:359px),(max-height:520px){
-  .a3-field-controls .a3-snap span:after{content:'Шаг'}
+@media(max-width:480px),(max-height:520px){
+  .a3-editor .a3-field-controls .a3-snap span{display:none}
+}
+@media(max-width:360px){
+  .a3-editor .a3-field-controls .a3-config span{display:none}
 }

@@ -1,6 +1,6 @@
-import type {Dial} from './GripMotion';
+import type {Dial,Pixel} from './GripMotion';
 
-export interface Rotation { dial:Dial; zero:number; angle:number; axis:number }
+export interface Rotation { dial:Dial; grab:Pixel; zero:number; angle:number; axis:number }
 export function Protractor({dial,zero,angle,axis,open}:Rotation & {open(button:HTMLButtonElement):void}){
   const {center:[cx,cy],x:[a,b],y:[c,d]}=dial;
   const r=(zero+angle)*Math.PI/180;
@@ -22,6 +22,8 @@ export function Protractor({dial,zero,angle,axis,open}:Rotation & {open(button:H
         {[64,82].map(rad=><circle key={rad} r={rad} stroke="#21a1c0" vectorEffect="non-scaling-stroke"/>)}
         {Array.from({length:16},(_,i)=>
           <path key={i} d="M64 0H82" transform={'rotate('+i*22.5+')'} stroke="#279fbd" vectorEffect="non-scaling-stroke"/>)}
+        {angle!==0&&<path d={`M95 0 A95 95 0 0 ${angle>0?1:0} ${95*Math.cos(angle*Math.PI/180)} ${95*Math.sin(angle*Math.PI/180)}`}
+          stroke={ink} strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>}
         <path d="M0 0H102" stroke="#637688" strokeDasharray="4 3" vectorEffect="non-scaling-stroke"/>
       </g>
       <path d={'M'+[cx-ux,cy-uy]+'L'+[cx+ux,cy+uy]} stroke={ink} strokeWidth="1" opacity=".52" strokeDasharray="6 4"/>

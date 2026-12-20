@@ -78,11 +78,13 @@ export function SelectionFrame({o,frame,step}:Props){
       if(drag.current?.moved)o.preview(ids);
     };
   },[]);
-  function rotation(k:number,e:PointerEvent){
+  function rotation(k:number,e:PointerEvent<HTMLButtonElement>){
     if(!view.current||k<8||k>10)return;
     const b=root.current!.getBoundingClientRect();
     const dial=dialAt(k,s,mapping(view.current,b.width,b.height),b.width,b.height,o.workAxes);
-    return {dial,axis:k-8,angle:0,zero:dial.read([e.clientX-b.left,e.clientY-b.top]).angle};
+    const rect=e.currentTarget.getBoundingClientRect();
+    const grab:Pixel=[rect.left+rect.width/2-b.left,rect.top+rect.height/2-b.top];
+    return {dial,axis:k-8,angle:0,grab,zero:dial.read(grab).angle};
   }
   function down(e:PointerEvent<HTMLButtonElement>,k:number){
     if(!e.isPrimary||e.button!==0||!view.current||drag.current)return;
@@ -102,8 +104,7 @@ export function SelectionFrame({o,frame,step}:Props){
     if(!d.moved&&Math.hypot(end[0]-start[0],end[1]-start[1])<(e.pointerType==='touch'?4:2))return;
     d.moved=true;
     if(turn){
-      const b=el.getBoundingClientRect();
-      const {angle,distance}=turn.dial.read([end[0]-b.left,end[1]-b.top]);
+      const {angle,distance}=turn.dial.read([turn.grab[0]+end[0]-start[0],turn.grab[1]+end[1]-start[1]]);
       if(distance<.08)return;
       el.dataset.turning=String(turn.axis);
       if(d.duplicate!==e.altKey){
@@ -111,7 +112,9 @@ export function SelectionFrame({o,frame,step}:Props){
         o.ghost(d.duplicate?new Map(ids.map(id=>[id,(p:V3)=>p])):undefined);
       }
       const tick=e.shiftKey?45:distance<=.83?22.5:1;
-      d.value=Math.round(((angle-turn.zero+540)%360-180)/tick)*tick;
+      const next=Math.round(((angle-turn.zero+540)%360-180)/tick)*tick;
+      if(next===d.value&&!e.altKey)return;
+      d.value=next;
       show({...turn,angle:d.value});
       const rot=spin(o.workAxes[turn.axis],d.value);
       d.bounds=planeBounds(o.chosen,o.meshes,o.workAxes,{rotation:rot,center});

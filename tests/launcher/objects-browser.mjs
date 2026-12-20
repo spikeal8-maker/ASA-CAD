@@ -1,3 +1,4 @@
+import {checkCompact} from './compact-controls.mjs';
 import {checkLettering} from './linked-lettering.mjs';
 import {checkBounds} from './plane-selection.mjs';
 import {checkRepeat} from './repeat-copy.mjs';
@@ -169,6 +170,7 @@ try{
     await checkRepeat(surface);
     await checkBounds(surface);
     await checkLettering(surface);
+    await checkCompact(surface);
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('PASS ASA 3D gates '+(phone?'touch':'desktop'));
