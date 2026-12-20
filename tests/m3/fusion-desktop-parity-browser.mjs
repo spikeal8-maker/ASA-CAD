@@ -33,6 +33,7 @@ async function inspect(page) {
       sketchRibbon: rect('.live-sketch-ribbon'),
       eyeCount: eyes.length, eyeDisplay: eyes[0] ? getComputedStyle(eyes[0]).display : '',
       closedEyes: eyes.filter(eye => eye.querySelectorAll('path').length > 1).length,
+      origin: rect('.live-tree [data-tree-branch="origin"]'),
       row: rect('.live-tree .tree-row'), label: rect('.live-tree .tree-row:not(.bold) .tree-label'),
       cubeTexts: texts, axisLetters: texts.filter(text => /^[XYZ]$/.test(text)).length,
       bevels: [...document.querySelectorAll('.live-viewcube svg > g > polygon[stroke="#ffffff"]')].length,
@@ -76,7 +77,9 @@ try {
   near(solid.tree.w, 343, 0.5, 'browser width');
   near(solid.treeHead.h, 28, 0.5, 'browser header height');
   assert.equal(solid.treeHead.bg, 'rgb(245, 245, 245)', 'browser header fill');
-  near(solid.row.h, 28, 0.5, 'browser row height');
+  near(solid.origin.y - solid.row.y, 28, 0.5, 'browser row pitch');
+  near(solid.row.h, 24, 0.5, 'browser row hit area');
+  near(solid.origin.y - solid.row.bottom, 4, 0.5, 'real space between rows');
   assert.equal(solid.eyeDisplay, 'grid', 'browser eye column visible on desktop');
   assert.ok(solid.eyeCount >= 5, `browser eye indicators ${solid.eyeCount}`);
   assert.ok(solid.closedEyes >= 4, `closed origin/plane eyes ${solid.closedEyes}`);

@@ -23,15 +23,6 @@
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group{height:88px}
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group .live-sketch-group-title{height:44px;line-height:40px}
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish{width:auto;min-width:88px;height:88px}
-.asa-editor-root[data-mode=fusion] .live-tree{left:4px!important;top:4px!important;width:224px!important;max-width:calc(100vw - 152px)!important;max-height:calc(100% - 160px)!important;background:rgba(255,255,255,.86)!important;border:1px solid #d7dadd!important;border-radius:4px}
-.asa-editor-root[data-mode=fusion] .live-workarea[data-workspace] .live-tree>header{height:44px}
-.asa-editor-root[data-mode=fusion] .live-tree>header button{flex:none;width:44px;height:44px;font-size:16px}
-.asa-editor-root[data-mode=fusion] .live-tree>header span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-row{min-height:44px!important;font-size:13px!important}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-header{padding-inline-start:0!important;padding-inline-end:2px!important}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-select{height:44px!important;min-height:44px}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-sketch-edit{width:44px;min-width:44px;height:44px;min-height:44px}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-disclosure{flex:none;width:44px;height:44px}
 .asa-editor-root[data-mode=fusion] .live-viewcube{right:6px;top:8px;width:112px!important}
 .asa-editor-root[data-mode=fusion] .live-viewcube.live-sketch-cube{right:10px;top:16px;width:104px!important;height:110px!important}
 .asa-editor-root[data-mode=fusion] .live-viewcube>button,.asa-editor-root[data-mode=fusion] .live-viewcube .cube-roll button{width:44px;height:44px;font-size:20px}

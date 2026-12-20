@@ -54,6 +54,8 @@ const tg = L('.live-tree > header button').first(); A.equal(await tg.getAttribut
 await tg.click(); await L('.live-tree-body').waitFor();
 s = await check(p, m, size);
 A.ok(s.b['.live-tree'].w >= 220 && s.b['.live-tree'].h >= 180 && (!s.b['.live-viewcube'] || s.b['.live-tree'].r <= s.b['.live-viewcube'].l), m);
+no(s.b['.live-navigation'], s.b['.live-tree'], m + ' navigation/tree');
+no(s.b['.live-timeline'], s.b['.live-tree'], m + ' timeline/tree');
 const tr = await p.evaluate(() => [Math.min(...[...document.querySelectorAll('.live-tree .tree-row')].filter((e) => e.offsetHeight).map((e) => e.offsetHeight)), [...document.querySelectorAll('.live-tree .tree-label')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).length]); A.ok(tr[0] >= 43.5 && tr[1] === 0, m + ' tree rows/labels');
 await L('.live-tree > header button').first().click(); await L('.live-tree-body').waitFor({ state: 'detached' });
 await L('.live-top [data-command-id="part.sketch.create"]').click(); await L(PS).waitFor(); await check(p, m, size);
