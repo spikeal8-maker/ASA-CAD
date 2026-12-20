@@ -14,6 +14,7 @@ export interface ActiveSketchView {
   planeLabel: string;
   projection: 'origin-plane' | 'stable-reference';
   modelContextReady: boolean;
+  normal?: readonly [number, number, number];
   entityCount: number;
   dimensionCount: number;
   constraintCount: number;

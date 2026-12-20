@@ -132,7 +132,7 @@
     "src/web/PartSketchWorkspaceModel.ts": 1015,
     "src/web/PartSketchWorkspaceTypes.ts": 112,
     "src/web/PartModelStage.tsx": 2436,
-    "src/web/SketchEditingStage.tsx": 5989,
+    "src/web/SketchEditingStage.tsx": 5961,
     "src/runtime/OpenCascadePartRuntime.ts": 9356,
     "tests/m3/M3BrowserHarness.mjs": 7873
   },

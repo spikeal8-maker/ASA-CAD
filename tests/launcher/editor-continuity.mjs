@@ -1,3 +1,4 @@
+import { checkKompasFaceSketch } from './kompas-face-sketch.mjs';
 import { checkSideCut } from './side-cut.mjs';
 import { checkFullRound } from './full-round.mjs';
 import { checkDraftAngle } from './draft-angle.mjs';
@@ -179,6 +180,7 @@ try {
   for (const phone of [false, true]) {
     await checkKompasHoles(browser, phone);
     await checkKompasSketch(browser, phone);
+    await checkKompasFaceSketch(browser, phone);
     await checkKompasRevolve(browser, phone);
     await checkKompasSolids(browser, phone);
     await checkEdgeTools(browser, phone);

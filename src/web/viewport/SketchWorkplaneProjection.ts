@@ -1,7 +1,8 @@
-import type { CadPoint2, CadSketchSupport } from '../../contracts/document';
+import type { CadRenderModel } from '../../contracts/render';
+import type { CadPartDocument, CadPoint2, CadSketchSupport } from '../../contracts/document';
 import type { CadPlaneName } from '../../contracts/commands';
 import type { CadStableReferenceId } from '../../contracts/ids';
-import { originPlaneFrame } from '../../contracts/sketchWorkplane';
+import { originPlaneFrame, sketchPlaneFrame, type CadSketchPlaneFrame } from '../../contracts/sketchWorkplane';
 
 export type { CadPoint3 } from '../../contracts/sketchWorkplane';
 import type { CadPoint3 } from '../../contracts/sketchWorkplane';
@@ -24,23 +25,35 @@ export interface UnresolvedStableReferenceWorkplaneProjection {
 
 export type SketchWorkplaneProjection =
   | ResolvedOriginWorkplaneProjection
+  | (CadSketchPlaneFrame & { kind: 'stable-reference'; support: CadStableReferenceId; modelContextReady: true })
   | UnresolvedStableReferenceWorkplaneProjection;
 
-/**
- * Defines how local Sketch x/y maps to model space.
- *
- * StableRef-backed face planes intentionally remain unresolved until a runtime
- * plane-frame resolver is introduced. M3.2 therefore keeps active Sketches in
- * the isolated 2D workplane instead of drawing a visually false B-Rep context.
- */
+const vector = (value: unknown): value is CadPoint3 =>
+  Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+
+/** A freshly captured face may precede the next render revision. Its exact
+ * signature uses the same plane convention as the kernel. A later evaluated
+ * frame takes precedence, including an explicit resolution failure. */
 export function resolveSketchWorkplaneProjection(
   support: CadSketchSupport,
+  document?: Readonly<Pick<CadPartDocument, 'stableReferences'>>,
+  model?: Pick<CadRenderModel, 'sketchPlanes'> | null,
 ): SketchWorkplaneProjection {
   if (support === 'XY' || support === 'XZ' || support === 'YZ') {
     // One frame definition shared with the B-Rep runtime (contracts/sketchWorkplane).
     const plane = support as CadPlaneName;
     return { kind: 'origin-plane', support: plane, ...originPlaneFrame(plane), modelContextReady: true };
   }
+  const id = support as CadStableReferenceId;
+  let frame = model?.sketchPlanes?.[id];
+  if (frame === undefined) {
+    const face = document?.stableReferences.find(ref => ref.id === id)?.locator;
+    if (face?.kind === 'face' && face.surf === 'plane' && vector(face.axis)
+      && Math.hypot(...face.axis) > 1e-9 && vector(face.centroid)) {
+      frame = sketchPlaneFrame(face.axis, face.centroid);
+    }
+  }
+  if (frame) return { kind: 'stable-reference', support: id, ...frame, modelContextReady: true };
   return {
     kind: 'stable-reference',
     support: support as CadStableReferenceId,
@@ -52,7 +65,7 @@ export function sketchPointToModelPoint(
   projection: SketchWorkplaneProjection,
   point: CadPoint2,
 ): CadPoint3 | null {
-  if (projection.kind !== 'origin-plane') return null;
+  if (!projection.modelContextReady) return null;
   const [x, y] = point;
   return [
     projection.origin[0] + projection.u[0] * x + projection.v[0] * y,

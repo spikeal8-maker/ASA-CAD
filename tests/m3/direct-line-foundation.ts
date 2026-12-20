@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { sketchPlaneFrame } from '../../src/contracts/sketchWorkplane';
 import type { CadStableReferenceId } from '../../src/contracts/ids';
 import {
   panSketchViewport,
@@ -60,5 +61,20 @@ const stable = resolveSketchWorkplaneProjection('ref_face' as CadStableReference
 assert.equal(stable.kind, 'stable-reference');
 assert.equal(stable.modelContextReady, false);
 assert.equal(sketchPointToModelPoint(stable, [2, 3]), null);
+
+// Sketch creation can precede tessellation. Once the owner is rebuilt, the
+// live plane (including an explicit rejection) must beat the capture pose.
+const key = 'ref_face' as CadStableReferenceId;
+const locator = {kind:'face', surf:'plane', axis:[1,0,0], centroid:[30,0,5]};
+const document = {stableReferences:[{id:key, semanticRole:'sketch-support', locator}]};
+const support = resolveSketchWorkplaneProjection(key, document);
+assert.equal(support.modelContextReady, true);
+assert.deepEqual(sketchPointToModelPoint(support, [2, 3]), [30, 2, 3]);
+const rebuilt = {sketchPlanes:{[key]:sketchPlaneFrame([1,0,0], [40,0,5])}};
+assert.deepEqual(sketchPointToModelPoint(resolveSketchWorkplaneProjection(key, document, rebuilt), [2, 3]), [40, 2, 3]);
+const broken = resolveSketchWorkplaneProjection(key, document, {sketchPlanes:{[key]:null}});
+assert.equal(broken.modelContextReady, false);
+locator.surf = 'cylinder';
+assert.equal(resolveSketchWorkplaneProjection(key, document).modelContextReady, false);
 
 console.log('ASA-CAD M3.2 direct Line foundation PASS (stable view + pan/zoom + workplanes)');

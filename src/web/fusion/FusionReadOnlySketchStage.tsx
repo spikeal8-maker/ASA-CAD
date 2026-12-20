@@ -46,9 +46,10 @@ export function FusionReadOnlySketchStage({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [viewport] = useState(() => resetSketchViewportState());
   const frame = sketchDisplayFrame(viewport);
-  const projection = resolveSketchWorkplaneProjection(sketch.support);
+  const projection = React.useMemo(() => resolveSketchWorkplaneProjection(sketch.support, document, renderModel),
+    [sketch.support, document.stableReferences, renderModel]);
   const solve = useActiveSketchSolveOverlay({ document, sketch, active: true, revisionToken });
-  const presentation = useSketchCameraPresentation({ support: sketch.support, stageRef, frame, readOnly: true });
+  const presentation = useSketchCameraPresentation({ projection, stageRef, frame, readOnly: true });
   const cameraReady = presentation.mode === 'camera' && presentation.ready;
   const dimensions = document.dimensions.filter((item) => sketch.dimensionIds.includes(item.id));
 

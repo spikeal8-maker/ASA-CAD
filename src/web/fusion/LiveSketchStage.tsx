@@ -84,13 +84,15 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
     [overlay, view.settings.construction]);
   const displayedEntities = displayOverlay?.entities ?? entities;
   const displayedIds = useMemo(() => new Set(displayedEntities.map(entity => entity.id)), [displayedEntities]);
+  const projection = useMemo(() => resolveSketchWorkplaneProjection(props.activeSketch.support, props.document, props.renderModel),
+    [props.activeSketch.support, props.document.stableReferences, props.renderModel]);
   const resetSnap = useCallback(() => setSnap(null), []);
   const { stageRef, viewport, setViewport, stageSize, panning, pan, frame, step, current,
     startPan, movePan, endPan, resetLostCapture, panByArrow } = useLiveSketchNavigation({
     sketchId: props.activeSketch.id, displayedEntities, panMode: view.panMode, onSnapReset: resetSnap,
-    support: props.activeSketch.support,
+    projection,
   });
-  const camera = useSketchCameraStage({ support: props.activeSketch.support, renderModel: props.renderModel ?? null, stageRef, frame, setViewport,
+  const camera = useSketchCameraStage({ projection, renderModel: projection.modelContextReady ? props.renderModel ?? null : null, stageRef, frame, setViewport,
     documentId: props.document.documentId, sketchId: props.activeSketch.id });
   // A06 gate: keyboard commits need a live inverse-ready actual camera.
   const pres = camera.presentation;
@@ -102,7 +104,6 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
   useLiveLineContextReset({ activeCommand: props.activeCommand, sketchId: props.activeSketch.id, snapEnabled: view.settings.snap,
     constructionVisible: view.settings.construction, reset: resetSnap });
 
-  const projection = resolveSketchWorkplaneProjection(props.activeSketch.support);
   const unitPerPixel = viewport.span / Math.max(1, Math.min(stageSize.width, stageSize.height));
   const points = useMemo(() => sketchPointMarks(displayedEntities), [displayedEntities]);
   const profile = useMemo(() => sketchProfilePath(props.activeSketch, entities), [props.activeSketch, entities]);
