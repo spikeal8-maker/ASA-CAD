@@ -1,23 +1,32 @@
 import { createContext, lazy, Suspense, useContext, useState } from 'react';
-import type { CadLengthUnit } from '../../contracts/document';
+import type { CadDocument } from '../../contracts/document';
 import type { CadRenderModel } from '../../contracts/render';
 import type { CadUiAction } from '../CadUiAction';
 import { LocalEditorContext } from './LocalEditorContext';
 
+const SavePartDialog = lazy(() => import('./SavePartDialog'));
 const PartSheetDialog = lazy(() => import('./PartSheetDialog'));
 export const PartSheetAction = createContext<CadUiAction|null>(null);
 
-export function usePartSheet(units:CadLengthUnit, model?:CadRenderModel|null) {
+export function usePartSheet(doc:CadDocument, model?:CadRenderModel|null) {
   const local = useContext(LocalEditorContext);
   const [open,show] = useState(false);
+  const [saving,saveAs] = useState(false);
   const enabled = !!local && !!model?.meshes.length;
   return {
-    binding:{
-      enabled, execute:()=>show(true),
-      disabledReason:enabled ? undefined : !local ? 'Откройте локальный проект' : 'Постройте объёмную деталь',
+    bindings:{
+      'system.saveAs':{
+        enabled:doc.kind==='part', execute:()=>saveAs(true),
+        disabledReason:doc.kind==='part'?undefined:'Откройте деталь',
+      },
+      'part.createDrawing':{
+        enabled, execute:()=>show(true),
+        disabledReason:enabled ? undefined : !local ? 'Откройте локальный проект' : 'Постройте объёмную деталь',
+      },
     },
-    dialog:open && enabled && <Suspense fallback={null}>
-      <PartSheetDialog units={units} model={model!} close={()=>show(false)}/>
+    dialog:<Suspense fallback={null}>
+      {saving && doc.kind==='part' && <SavePartDialog doc={doc} close={()=>saveAs(false)}/>}
+      {open && enabled && <PartSheetDialog units={doc.units} model={model!} close={()=>show(false)}/>}
     </Suspense>,
   };
 }

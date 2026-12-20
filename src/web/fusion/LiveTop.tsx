@@ -1,3 +1,6 @@
+import {bodyAction,type BodySource} from './FusionBodyAction';
+import {FusionBodyDialog} from './FusionBodyDialog';
+import {isObjectTool} from './FusionObjectOps';
 import {meshAction,meshId,type MeshSource} from './FusionMeshExport';
 import {MeshExportDialog} from './MeshExportDialog';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
@@ -21,7 +24,9 @@ export function CadShellTop(p:CadShellTopProps){
  useSyncExternalStore(holeWizard.subscribe,holeWizard.snapshot);
  const [exportSource,setExportSource]=useState<MeshSource|null>(null);
  const closeExport=useCallback(()=>setExportSource(null),[]);
- const command=(id:string)=>id===meshId?meshAction(sketchWorkspace,setExportSource):p.getAction(id);
+ const [bodySource,setBodySource]=useState<BodySource|null>(null);
+ const closeBodies=useCallback(()=>setBodySource(null),[]);
+ const command=(id:string)=>isObjectTool(id)?bodyAction(id,p.getAction('part.box'),setBodySource):id===meshId?meshAction(sketchWorkspace,setExportSource):p.getAction(id);
  const menus=useRibbonMenus(command,sketchWorkspace);
  useLayoutEffect(()=>bindActions(p.getAction));
  useLayoutEffect(()=>registerSketchWorkspaceExit(()=>p.setActiveWorkspace('solid')),[p.setActiveWorkspace]);
@@ -110,6 +115,7 @@ export function CadShellTop(p:CadShellTopProps){
    </div>
   </section>
   {menus.layers}
+  {bodySource&&<FusionBodyDialog context={bodySource} close={closeBodies}/>}
   {exportSource&&<MeshExportDialog source={exportSource} close={closeExport}/>}
   {search&&<RibbonSearch search={search} get={command} sketch={sketchWorkspace} close={()=>setSearch('')}/>}
  </div>;

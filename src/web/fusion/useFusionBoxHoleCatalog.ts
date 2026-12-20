@@ -8,8 +8,9 @@ type PartSketchWorkspace = ReturnType<typeof usePartSketchWorkspace>;
 /** Shared Hole Wizard and additive Box availability plus honest disabled reasons. */
 export function useFusionBoxHoleCatalog(workspace: PartSketchWorkspace, editorMode: string) {
   const holeState = useSyncExternalStore(holeWizard.subscribe, holeWizard.snapshot);
-  const canHoleWizard = editorMode === 'fusion' && holeState.eligible && holeState.stage === 'idle' && !workspace.activeCommand;
-  const holeWizardDisabledReason = editorMode !== 'fusion' ? 'Мастер отверстий доступен в оболочке Fusion'
+  const supportsHoles = editorMode === 'fusion' || editorMode === 'kompas';
+  const canHoleWizard = supportsHoles && holeState.eligible && holeState.stage === 'idle' && !workspace.activeCommand;
+  const holeWizardDisabledReason = !supportsHoles ? 'Мастер отверстий доступен в КОМПАС и Fusion'
     : !holeState.eligible ? holeState.disabledReason
     : workspace.activeCommand ? 'Завершите текущую операцию' : undefined;
   const additiveBox = workspace.part ? boxAdditiveAvailability(workspace.part) : null;

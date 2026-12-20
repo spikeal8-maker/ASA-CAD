@@ -18,14 +18,16 @@ export interface RevolveWorkspaceView {
   activeCommand: string | null;
 }
 
+const supportsRevolve = (mode: string) => mode === 'fusion' || mode === 'kompas';
+
 export function revolveActionReason(
   workspace: RevolveWorkspaceView,
   editorMode: string,
   cut: boolean,
   panelOpen = false,
 ): string | undefined {
-  if (editorMode !== 'fusion') {
-    return cut ? 'Вырезание вращением доступно в оболочке Fusion' : 'Элемент вращения доступен в оболочке Fusion';
+  if (!supportsRevolve(editorMode)) {
+    return cut ? 'Вырезание вращением доступно в КОМПАС и Fusion' : 'Элемент вращения доступен в КОМПАС и Fusion';
   }
   const availability = revolveAvailability(workspace.part, workspace.sketch, workspace.activeSketchId, cut);
   if (!availability.enabled) return availability.reason;
@@ -45,7 +47,7 @@ export function useRevolveUiCatalog(workspace: RevolveWorkspaceView, editorMode:
   const addReason = revolveActionReason(workspace, editorMode, false, state.open);
   const cutReason = revolveActionReason(workspace, editorMode, true, state.open);
   const open = (operation: FusionRevolveOperation) => {
-    if (editorMode !== 'fusion' || workspace.activeCommand) return;
+    if (!supportsRevolve(editorMode) || workspace.activeCommand) return;
     closeFusionBox(workspace.part ?? undefined);
     closeFusionOffset(workspace.part ?? null);
     closeFusionParameters(workspace.part ?? undefined);

@@ -25,7 +25,7 @@ export function useFusionSketchFilletCatalog(workspace: PartSketchWorkspace, edi
       activeCommand: workspace.activeCommand,
     });
   }, [workspace.part, workspace.activeWorkspace, workspace.activeSketchId, workspace.activeCommand]);
-  const filletDisabledReason = editorMode !== 'fusion' ? 'Скругление доступно в оболочке Fusion'
+  const filletDisabledReason = editorMode !== 'fusion' && editorMode !== 'kompas' ? 'Скругление доступно в КОМПАС и Fusion'
     : !workspace.sketch ? 'Сначала создайте эскиз'
     : workspace.activeCommand ? 'Завершите текущую операцию'
     : !hasFilletEligibleLines(workspace.sketch) ? 'Создайте два отрезка эскиза'

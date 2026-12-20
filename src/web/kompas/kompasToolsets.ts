@@ -47,7 +47,7 @@ export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
   {label:'Обозначения',cols:[[I('Условное изображение резьбы','helix'),I('Линия-выноска','leader'),I('Допуск формы','tolframe')],[I('Осевая линия','centerline'),I('Обозначение позиции','posnum'),I('Знаки','datum')],[I('Шероховатость','rough'),I('База','datum'),I('Надпись','textT')]],
    x:[[I('Таблица','grid')]]},
   DIAG_P,
-  {label:'Чертеж',cols:[[I('Создать чертеж','linkdraw',null,{dis:'Сначала сохраните деталь'}),I('Управление связанными чертежами','linkdraw','part.linkedDrawings',{dis:'Связанных чертежей нет'})]]}
+  {label:'Чертеж',cols:[[I('Создать чертеж','linkdraw','part.createDrawing'),I('Управление связанными чертежами','linkdraw','part.linkedDrawings',{dis:'Связанных чертежей нет'})]]}
  ]},
  surfaces:{label:'Каркас и поверхности',icon:'ts_surf',panels:[
   SYS,SKETCH_P,

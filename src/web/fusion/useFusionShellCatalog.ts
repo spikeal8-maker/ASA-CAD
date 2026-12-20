@@ -15,7 +15,7 @@ export function useFusionShellCatalog(
     () => getFusionShellStateFor(workspace.part ?? null),
     () => getFusionShellStateFor(workspace.part ?? null),
   );
-  const shellDisabledReason = editorMode !== 'fusion' ? 'Оболочка доступна в оболочке Fusion'
+  const shellDisabledReason = editorMode !== 'fusion' && editorMode !== 'kompas' ? 'Откройте деталь в КОМПАС или Fusion'
     : !workspace.part ? 'Оболочка доступна только для детали'
     : workspace.activeWorkspace === 'sketch' || workspace.sketch ? 'Завершите редактирование эскиза'
     : blockedReason ?? undefined;

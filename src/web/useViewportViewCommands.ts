@@ -12,7 +12,7 @@ const viewportViewByLabel: Record<string, CadViewportViewName> = {
   'Влево': 'pan-left', 'Вправо': 'pan-right', 'Вверх': 'pan-up', 'Вниз': 'pan-down',
   'Увеличить масштаб': 'zoom-in', 'Уменьшить масштаб': 'zoom-out',
   'Показать всё': 'fit', 'Спереди': 'front', 'Сзади': 'back', 'Сверху': 'top',
-  'Снизу': 'bottom', 'Слева': 'left', 'Справа': 'right', 'Изометрия': 'isometric',
+  'Снизу': 'bottom', 'Слева': 'left', 'Справа': 'right', 'Изометрия': 'isometric', 'Диметрия': 'dimetric',
 };
 
 /** Ribbon, quick-access and shortcut view requests as one viewport camera command stream. */

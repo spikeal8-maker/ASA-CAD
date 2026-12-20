@@ -15,6 +15,8 @@ try {
     <script src="/cad/choose-editor.js"></script>
     <button id="start" onclick="chooseAsaCadEditor().then(mode=>document.body.dataset.result=String(mode))">+ 3D-модель</button></html>`}));
   await page.goto(portal);
+  assert.equal(await page.evaluate(()=>typeof window.chooseAsaCadEditor),'function',
+    'The portal must load /cad/choose-editor.js from the CAD asset mount');
   const open=()=>page.locator('#start').click();
   const modal=page.locator('dialog.lab-chooser:modal');
   const check=async()=>{

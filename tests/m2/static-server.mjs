@@ -46,7 +46,10 @@ const server = createServer(async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
 
     const pathName = new URL(request.url ?? '/', `http://${request.headers.host ?? '127.0.0.1'}`).pathname;
-    let file = await existingFile(safePath(pathName));
+    // Serve shell assets both standalone and at the same /cad/ mount as Caddy.
+    // The portal itself has no CAD <base> and loads /cad/choose-editor.js directly.
+    const asset = pathName.startsWith('/cad/') ? pathName.slice(4) : pathName;
+    let file = await existingFile(safePath(asset));
     if (!file) file = join(root, 'index.html');
 
     const extension = extname(file).toLowerCase();

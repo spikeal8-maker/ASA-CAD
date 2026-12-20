@@ -110,8 +110,8 @@ export function FusionRevolvePanel(props: FusionRevolvePanelProps) {
     setAngleText(formatNumber(state.angle));
   };
   const note = state.operation === 'cut'
-    ? 'Контур вращается вокруг выбранной оси и вычитается из существующего тела.'
-    : 'Профиль вращается вокруг выбранной оси. В существующей детали результат объединяется с телом.';
+    ? 'Объём вращения вычитается из тела.'
+    : hasBody ? 'Объём вращения объединяется с телом.' : 'Профиль вращается вокруг выбранной оси.';
   return <section ref={panel} className="live-parameters live-revolve-parameters" role="dialog" aria-label={title}
     data-command={commandId} data-testid="fusion-revolve-panel" data-revolve-operation={state.operation}
     data-revolve-profile-id={state.sketchId ?? ''}
@@ -137,7 +137,7 @@ export function FusionRevolvePanel(props: FusionRevolvePanelProps) {
             <select aria-label="Операция" value={state.operation} disabled={state.busy}
               data-revolve-operation-select
               onChange={event => changeOperation(event.currentTarget.value === 'cut' ? 'cut' : 'add')}>
-              <option value="add">Новое тело</option>
+              <option value="add">{hasBody ? 'Объединение' : 'Новое тело'}</option>
               <option value="cut" disabled={!hasBody}>Вырезание</option>
             </select>
           </div>

@@ -5,7 +5,7 @@ import { M, S } from './kompasMenuTypes';
 import { KIcon } from './KompasIcon';
 import type { KompasMenuLists } from './kompasMenus';
 import { KOMPAS_TOOLSETS, type KompasCommand } from './kompasToolsets';
-import { anchorOf, kompasShell, useKompasShell } from './kompasShellStore';
+import { KOMPAS_STATUS_TEXT, anchorOf, kompasShell, useKompasShell } from './kompasShellStore';
 import { useCadGoHome } from '../launcher/CadNavigation';
 
 interface SearchHit extends KompasCommand { toolset: string }
@@ -14,6 +14,12 @@ interface SearchHit extends KompasCommand { toolset: string }
 function allCommands(): SearchHit[] {
   const seen = new Set<string>();
   const out: SearchHit[] = [
+    {id:'part.revolve', label:'Элемент вращения', icon:'rotate', kind:'t', toolset:'Моделирование'},
+    {id:'part.cutRevolve', label:'Вырезать вращением', icon:'rotate', kind:'t', toolset:'Моделирование'},
+    {id:'part.chamfer', label:'Фаска', icon:'chamfer3d', kind:'t', toolset:'Моделирование'},
+    {id:'part.hole.counterbore', label:'Отверстие с цековкой', icon:'hole', kind:'t', toolset:'Моделирование'},
+    {id:'part.hole.countersink', label:'Отверстие с зенковкой', icon:'hole', kind:'t', toolset:'Моделирование'},
+    {id:'system.export', label:'Экспорт STL', icon:'saveas', kind:'t', toolset:'Файл'},
     {id:'part.createDrawing', label:'Чертёж из детали', icon:'linkdraw', kind:'t', toolset:'Файл'},
   ];
   for (const toolset of Object.values(KOMPAS_TOOLSETS)) {
@@ -83,7 +89,13 @@ export function KompasMenuBar(props: { names: readonly string[]; lists: KompasMe
             aria-haspopup="menu"
             aria-expanded={shell.menu === name}
             onClick={() => (kompasShell.get().menu === name ? kompasShell.closeAll() : open(name))}
-            onMouseOver={() => { const menu = kompasShell.get().menu; if (menu && menu !== name) open(name); }}
+            onPointerMove={event => {
+              // Scrolling a narrow strip under a stationary finger may emit a
+              // compatibility mouseover on the neighbour after the tap.
+              if (event.pointerType !== 'mouse' || event.buttons) return;
+              const menu = kompasShell.get().menu;
+              if (menu && menu !== name) open(name);
+            }}
             onKeyDown={(event) => {
               if (event.key !== 'ArrowDown' && event.key !== 'Enter' && event.key !== ' ') return;
               event.preventDefault();
@@ -124,7 +136,10 @@ function KompasCommandSearch() {
       .map((command, index) => ({ command, rank: (kompasShell.commands.status(command.id) === 'implemented' ? 0 : 1000) + index }))
       .sort((a, b) => a.rank - b.rank).slice(0, 9).map((item) => item.command)
     : [];
-  const blocked = (hit: SearchHit) => hit.dis ?? kompasShell.commands.unavailable(hit.id);
+  const blocked = (hit: SearchHit) => {
+    const status = kompasShell.commands.status(hit.id);
+    return hit.dis ?? (status==='implemented' ? kompasShell.commands.unavailable(hit.id) : KOMPAS_STATUS_TEXT[status]);
+  };
   const runnable = hits.find((hit) => kompasShell.commands.status(hit.id) === 'implemented' && !blocked(hit));
   const pick = (hit: SearchHit) => {
     setQuery('');

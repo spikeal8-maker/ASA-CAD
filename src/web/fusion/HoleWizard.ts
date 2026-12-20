@@ -68,7 +68,8 @@ function update(patch:Partial<HoleState>){
 function availability(e:HoleEditorSnapshot):{eligible:boolean;disabledReason:string}{
  if(!e.documentId)return {eligible:false,disabledReason:'Откройте документ «Деталь»'};
  if(!e.bodyCount)return {eligible:false,disabledReason:'Сначала постройте тело выдавливанием'};
- if(e.features.at(-1)?.type!=='extrude')return {eligible:false,disabledReason:'В этой версии отверстие доступно сразу после выдавливания'};
+ const last=e.features.at(-1)?.type;
+ if(last!=='extrude'&&last!=='cut-extrude')return {eligible:false,disabledReason:'Отверстие доступно после выдавливания или выреза'};
  if(e.activeWorkspace==='sketch'||e.activeSketchId)return {eligible:false,disabledReason:'Завершите текущий эскиз'};
  if(e.activeCommand)return {eligible:false,disabledReason:'Завершите текущую операцию'};
  if(!action('part.sketch.create')?.enabled)return {eligible:false,disabledReason:'Создание эскиза недоступно'};
