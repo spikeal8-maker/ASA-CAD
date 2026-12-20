@@ -1,7 +1,8 @@
+import { captureStableReference, referencedFeature } from './ReferencedFeature';
 import type { CadApplication, CadApplicationCheckpoint, CadApplicationListener, CadApplicationState } from '../contracts/application';
 import type { CadCommand, CadCommandAvailability, CadCommandId, CadCommandResult } from '../contracts/commands';
-import type { CadDocument, CadPartDocument, CadStableReference } from '../contracts/document';
-import { createCadId, type CadStableReferenceId } from '../contracts/ids';
+import type { CadDocument, CadPartDocument } from '../contracts/document';
+import type { CadStableReferenceId } from '../contracts/ids';
 import type { CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeRequest } from '../contracts/runtime';
 import { errorResult, recomputeOutcome, recomputeFailure, supersededResult } from './CadCommandOutcome';
 import {
@@ -112,6 +113,15 @@ export class CadApplicationImpl implements CadApplication {
     return result;
   }
 
+  async executeReferenced(requests: CadReferenceCaptureRequest[], build: (refs: CadStableReferenceId[])=>CadCommand) {
+    this.assertAlive();
+    if (!requests.length) return this.execute(build([]));
+    const result = await referencedFeature(this as unknown as CadCheckpointHost, this.runtime,
+      this.documentRequest(), requests, build, () => this.recompute());
+    if (result.ok && result.changed) this.emit();
+    return result;
+  }
+
   async captureReference(request: CadReferenceCaptureRequest): Promise<CadStableReferenceId> {
     this.assertAlive();
     this.requirePart();
@@ -127,21 +137,14 @@ export class CadApplicationImpl implements CadApplication {
     }
 
     this.assertCurrent(ownership);
-    const captured = await this.runtime.captureReference(this.document, input, ownership);
-    this.assertCurrent(ownership);
     const part = this.requirePart();
+    const reference = await captureStableReference(this.runtime,part,input,ownership);
+    this.assertCurrent(ownership);
     const before = cloneDocument(this.document);
-    const id = createCadId<CadStableReferenceId>('ref');
-    const reference: CadStableReference = {
-      id,
-      ownerFeatureId: captured.ownerFeatureId,
-      semanticRole: captured.semanticRole,
-      locator: structuredClone(captured.locator),
-    };
     part.stableReferences.push(reference);
     pushRollbackFrame(this as unknown as CadCheckpointHost, before, true);
     this.emit();
-    return id;
+    return reference.id;
   }
 
   undo(): Promise<CadCommandResult> {

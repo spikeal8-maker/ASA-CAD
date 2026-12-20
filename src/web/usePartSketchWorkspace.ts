@@ -2,6 +2,7 @@ import {useState} from 'react';
 import type {CadApplication} from '../contracts/application';
 import type {CadDocument} from '../contracts/document';
 import {useSketchSession} from './useSketchSession';
+import {useFullFillet} from './useFullFillet';
 import {usePartSelectionController} from './usePartSelectionController';
 import {useSketchEditingController} from './useSketchEditingController';
 import {useSketchDimensionController} from './useSketchDimensionController';
@@ -54,13 +55,10 @@ export function usePartSketchWorkspace(options: PartSketchWorkspaceOptions) {
     setActiveCommand,setPanel,setNotice,
   });
   const featureSketch=sketch??part?.sketches.at(-1)??null;
-  const features=usePartFeatureController({
-    app,document,renderModelAvailable,activeSketchId,sketch: featureSketch,
-    selectedPick: selection.selectedPick,selectedPlane: selection.selectedPlane,
-    selectBasePlane: selection.selectBasePlane,setActiveCommand,setActiveWorkspace,
-    setPanel,setNotice,activateSketch,beginPartSelection: selection.beginPartSelection,
-    clearTransientSelection: selection.clearTransientSelection,
-  });
+  const input={...selection,app,document,renderModelAvailable,activeSketchId,activeCommand,sketch:featureSketch,
+    setActiveCommand,setActiveWorkspace,setPanel,setNotice,activateSketch};
+  const features=usePartFeatureController(input);
+  const fullFillet=useFullFillet(input,selection,features.beginFillet);
   const navigation=usePartWorkspaceNavigation({
     app,setActiveCommand,setActiveWorkspace,setPanel,setNotice,
     activateSketch,clearActiveSketch,clearTransientSelection: selection.clearTransientSelection,
@@ -76,11 +74,8 @@ export function usePartSketchWorkspace(options: PartSketchWorkspaceOptions) {
       clearTransientSelection:selection.clearTransientSelection,setActiveCommand,setPanel,setActiveWorkspace,
       notice:setNotice,documentKind:document.kind});
   }
-  const commitActiveCommand=()=>dispatchCmd(gate,{activeCommand,commitLinePreview:editing.commitLinePreview,
-    commitArcPreview:editing.commitArcPreview,commitCreateSketch:features.commitCreateSketch,
-    commitRectanglePreview:editing.commitRectanglePreview,commitRectangle:editing.commitRectangle,
-    commitCirclePreview:editing.commitCirclePreview,commitCircle:editing.commitCircle,
-    hasRectangleDraft:editing.hasRectangleDraft,hasCircleDraft:editing.hasCircleDraft,
+  const commitActiveCommand=()=>fullFillet.active?fullFillet.commit():activeCommand==='part.offsetFace'?features.pressPull.commit():dispatchCmd(gate,{
+    ...editing,activeCommand,commitCreateSketch:features.commitCreateSketch,
     commitExtrude:features.extrude.commit,commitCut:features.commitCut,commitFillet:features.commitFillet,
     dimensionCreationMode:creation.dimensionCreation.mode,commitDimensionCreation:creation.dimensionCreation.commit,
     commitDimensionEdit:dimensions.commitDimensionEdit});
@@ -90,16 +85,12 @@ export function usePartSketchWorkspace(options: PartSketchWorkspaceOptions) {
     selectedSketchEntityId: selectedEntityId,
     ...constraints,
     ...creation,
-    selectionMode: selection.selectionMode,selectedPick: selection.selectedPick,
-    selectedBodyId: selection.selectedBodyId,
-    selectedPlane: selection.selectedPlane,selectBasePlane: selection.selectBasePlane,
+    ...selection, fullFillet,
     dimensionEditValue: dimensions.dimensionEditValue,setDimensionEditValue: dimensions.setDimensionEditValue,
     sketch,
-    selectedPointText: selection.selectedPointText,selectedBody: selection.selectedBody,
-    clearTransientSelection: selection.clearTransientSelection,clearSelectedPick: selection.clearSelectedPick,
     clearSketchEntitySelection: clearEntitySelection,...navigation,
-    handleViewportPick: selection.handleViewportPick,handleBodySelect: selection.handleBodySelect,
-    handleSketchEntitySelect: selection.handleSketchEntitySelect,
+    handleViewportPick: fullFillet.active ? fullFillet.pick : selection.handleViewportPick,
+    clearSelectedPick: fullFillet.active ? fullFillet.undo : selection.clearSelectedPick,
     deleteSelectedSketchEntity: entityMutations.deleteSelectedSketchEntity,
     toggleSelectedConstruction: entityMutations.toggleSelectedConstruction,
     translateSketchEntity: entityMutations.translateSketchEntity,

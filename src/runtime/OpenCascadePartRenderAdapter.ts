@@ -1,3 +1,5 @@
+import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
+import type { CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
 import type { CadDocument } from '../contracts/document';
 import type {
   CadRenderFaceGroup,
@@ -11,6 +13,7 @@ import type { OpenCascadePartRuntime } from './OpenCascadePartRuntime';
 interface OpenCascadeRuntimeInternals {
   oc: any;
   finalShape: any | null;
+  featureShapes: ReadonlyMap<string, any>;
 }
 
 interface RenderCacheEntry {
@@ -108,7 +111,20 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         meshes.push(mesh);
       } finally { geometry.dispose(); }
     }
-    const model={runtimeRevision:'occ-'+analysis.runtimeRevision,bounds,meshes:material,
+    // Keep the current planes of upstream features, even after further cuts
+    // have split the faces or changed their indices in the displayed mesh.
+    const sketchPlanes: Record<string, CadSketchPlaneFrame | null> = Object.create(null);
+    for (const sketch of part.sketches) {
+      const key = sketch.support;
+      if (key === 'XY' || key === 'XZ' || key === 'YZ' || key in sketchPlanes) continue;
+      try {
+        sketchPlanes[key] = resolveSketchReferenceFrame(internals.oc, part, sketch, internals.featureShapes);
+      } catch {
+        // An orphan sketch can remain in a document. Never show it over an unrelated face.
+        sketchPlanes[key] = null;
+      }
+    }
+    const model={...(Object.keys(sketchPlanes).length ? {sketchPlanes} : {}),runtimeRevision:'occ-'+analysis.runtimeRevision,bounds,meshes:material,
       ...(objectTools.length?{objectTools}:{})};
     this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, relTol, model };
     return model;

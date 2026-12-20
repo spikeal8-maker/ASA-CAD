@@ -51,6 +51,9 @@ try {
   assert.equal(await edgeButton.isEnabled(), true);
   assert.equal(await edgeButton.getAttribute('title'), 'Длина ребра');
   assert.equal(await areaButton.isEnabled(), true);
+  // In plan view the vertical edge projects to a point shared with two horizontal edges.
+  await page.locator('.live-cube-tile[data-cube-direction="1,1,1"]').click();
+  await page.waitForFunction(() => !document.querySelector('[data-testid="cad-viewport"]')?.getAttribute('data-camera-position')?.startsWith('0.000000,0.000000,'));
   await edgeButton.click();
   await panel(page).waitFor();
   assert.equal(await panel(page).getAttribute('data-measure-mode'), 'edge');
@@ -58,7 +61,7 @@ try {
   assert.equal(await mode(), 'edge');
   assert.equal(await panel(page).locator('[data-measure-prompt="edge"]').textContent(), 'Выберите ребро модели для измерения');
   await shot(page, 'desktop-01-edge-prompt.png');
-  await clickWorld(page, [0, -20, 0]);
+  await clickWorld(page, [0, 20, 10]);
   await waitMetric(page, 'solid-edge-length', 60);
   assert.match(await panel(page).locator('[data-measure="solid-edge-length"]').textContent(), /Длина ребра.*60 мм/s);
   assert.equal(await panel(page).locator('[data-measure="solid-face-area"]').count(), 0);
@@ -74,8 +77,6 @@ try {
   await page.waitForFunction(() => document.querySelector('.live-status')?.textContent?.includes('Команда отменена'));
 
   // Search activation: face area on top and side faces, close button cancel.
-  await page.locator('.live-cube-tile[data-cube-direction="1,1,1"]').click();
-  await page.waitForFunction(() => !document.querySelector('[data-testid="cad-viewport"]')?.getAttribute('data-camera-position')?.startsWith('0.000000,0.000000,'));
   await page.locator('.live-search').fill('Площадь');
   const areaResult = page.locator('.live-search-results button').filter({ hasText: 'Площадь' }).first();
   await areaResult.waitFor();
@@ -117,7 +118,7 @@ try {
   await edgeContext.click();
   await panel(page).waitFor();
   assert.equal(await panel(page).getAttribute('data-measure-mode'), 'edge');
-  await clickWorld(page, [0, -20, 0]);
+  await clickWorld(page, [0, 20, 10]);
   await waitMetric(page, 'solid-edge-length', 60);
   await page.locator('.live-measure-done').click();
   await panel(page).waitFor({ state: 'detached' });

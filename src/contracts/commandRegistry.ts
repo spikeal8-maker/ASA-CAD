@@ -39,8 +39,12 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'feature.revolve',
   'feature.cutRevolve',
   'feature.fillet',
+  'feature.fullFillet',
   'feature.chamfer',
+  'feature.facePrism',
+  'feature.draft',
   'feature.shell',
+  'feature.offsetFace',
   'part.dimension.setValue',
 ] as const satisfies readonly CadCommandId[];
 
@@ -59,8 +63,11 @@ export const CAD_BACKEND_COMMAND_ALIASES = {
   'part.revolve': 'feature.revolve',
   'part.cutRevolve': 'feature.cutRevolve',
   'part.fillet': 'feature.fillet',
+  'part.fullFillet': 'feature.fullFillet',
   'part.chamfer': 'feature.chamfer',
+  'part.draft': 'feature.draft',
   'part.shell': 'feature.shell',
+  'part.offsetFace': 'feature.offsetFace',
 } as const satisfies Record<string, CadCommandId>;
 
 export function resolveCadBackendCommandId(value: string): CadCommandId | null {

@@ -1,3 +1,4 @@
+import type { CadSketchPlaneFrame } from './sketchWorkplane';
 import type { CadDocument } from './document';
 import type { CadBodyId, CadFeatureId } from './ids';
 
@@ -37,6 +38,8 @@ export interface CadRenderModel {
   runtimeRevision: string;
   bounds: CadRenderBounds;
   meshes: CadRenderMesh[];
+  /** Evaluated support frames. null means that a saved face could not be resolved. */
+  sketchPlanes?: Readonly<Record<string, CadSketchPlaneFrame | null>>;
   /** Separate working geometry. Not part of the material, projection or section. */
   objectTools?: CadRenderMesh[];
 }

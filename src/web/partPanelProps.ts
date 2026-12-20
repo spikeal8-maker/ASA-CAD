@@ -9,6 +9,8 @@ export function partPanelProps(workspace: ReturnType<typeof usePartSketchWorkspa
     arcInput: workspace.arcInput,
     circleInput: workspace.circleInput,
     requiresFaceSelection: workspace.hasSolid && !workspace.selectedPlane && workspace.activeCommand === 'part.sketch.create',
+    fullFillet: workspace.fullFillet,
+    pressPull: workspace.pressPull,
     selectedPick: workspace.selectedPick,
     sketchPlane: workspace.sketchPlane,
     setSketchPlane: workspace.setSketchPlane,

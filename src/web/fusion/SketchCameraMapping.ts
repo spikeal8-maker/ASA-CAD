@@ -27,7 +27,7 @@ const ip = (a: readonly number[], b: readonly number[]) =>
 export function createSketchCameraMapping(snap: CameraSnapshot | null, wp: SketchWorkplaneProjection): SketchCameraMappingResult {
   const fail = (reason: SketchCameraMappingReason) => ({ ready: false as const, reason });
   if (!snap) return fail('missing-camera');
-  if (wp.kind !== 'origin-plane') return fail('unresolved-plane');
+  if (!wp.modelContextReady) return fail('unresolved-plane');
   if (snap.actualProjection !== 'orthographic') return fail('unsupported-projection');
   const rc = snap.rect, dpr = snap.devicePixelRatio;
   if (![rc.left, rc.top, rc.width, rc.height, dpr].every(fin) || !(rc.width > 0) || !(rc.height > 0) || !(dpr > 0)) return fail('invalid-input');

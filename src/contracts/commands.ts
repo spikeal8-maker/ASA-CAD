@@ -73,8 +73,12 @@ export type CadCommandId =
   | 'feature.revolve'
   | 'feature.cutRevolve'
   | 'feature.fillet'
+  | 'feature.fullFillet'
   | 'feature.chamfer'
+  | 'feature.facePrism'
+  | 'feature.draft'
   | 'feature.shell'
+  | 'feature.offsetFace'
   | 'part.dimension.setValue';
 
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
@@ -282,6 +286,10 @@ export interface CadCommandMap {
     axis: CadRevolveAxis;
     reverse?: boolean;
   };
+  'feature.fullFillet': {
+    /** Two parallel side faces and their shared end face, in any order. */
+    references: CadStableReferenceId[];
+  };
   'feature.fillet': {
     references: CadStableReferenceId[];
     radius: number;
@@ -290,10 +298,13 @@ export interface CadCommandMap {
     references: CadStableReferenceId[];
     distance: number;
   };
+  'feature.facePrism': { offset: number; references: CadStableReferenceId[] };
+  'feature.draft': { angle: number; plane: CadPlaneName | 'face'; references: CadStableReferenceId[] };
   'feature.shell': {
     thickness: number;
     references?: CadStableReferenceId[];
   };
+  'feature.offsetFace': { target: string; axis: 0|1|2; side: -1|1; offset: number };
   'part.dimension.setValue': {
     dimensionId: CadDimensionId;
     value: number;

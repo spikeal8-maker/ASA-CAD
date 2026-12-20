@@ -22,7 +22,17 @@
 }
 .asa-editor-root[data-mode="fusion"] .live-create-sketch-hint .live-param-note-secondary{display:none!important}
 /* Create Sketch is a canvas prompt; the command-start toast would duplicate it. */
-.asa-editor-root[data-mode="fusion"] .cad-app:has(main.live-workarea[data-active-command="part.sketch.create"]) .live-toast{display:none!important}
+.asa-editor-root[data-mode="fusion"] .cad-app:has(main.live-workarea[data-active-command="part.sketch.create"]) .live-toast:not([data-sketch-support-error]){display:none!important}
+.asa-editor-root[data-mode="fusion"] .cad-app .live-toast[data-sketch-support-error] {
+  top:128px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);
+  width:max-content;max-width:min(400px,calc(100vw - 20px));white-space:normal;pointer-events:none;
+}
+@media (max-width:720px) {
+  .asa-editor-root[data-mode="fusion"] .cad-app .live-toast[data-sketch-support-error] {
+    top:calc(203px + var(--fp-safe-top,0px));left:calc(6px + var(--fp-safe-left,0px));
+    max-width:calc(100vw - 132px);transform:none;line-height:1.35;
+  }
+}
 
 /* While Create Sketch asks for a plane, origin plane rows read like Fusion's
    browser: no fake active selection, open eye affordance. */

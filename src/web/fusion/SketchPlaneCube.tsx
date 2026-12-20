@@ -30,6 +30,7 @@ export function SketchPlaneCube({view}:{view:SketchViewSnapshot}) {
     return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);};
   },[]);
   const look=()=>{requestSketchView('look-at');setMenu(false);};
+  if(view.active?.normal)return <ViewCube sketch sketchNormal={view.active.normal}/>;
   if(originPlane)return<ViewCube sketch sketchNormal={originPlaneFrame(plane as CadPlaneName).normal}/>;
   return <div className={'live-viewcube live-sketch-cube'+(menu?' menu-open':'')} ref={root}
     style={{'--sketch-cube-unit':`${sceneHeight/946}px`} as React.CSSProperties}

@@ -47,7 +47,7 @@ export function usePartChamferController(options: PartChamferControllerOptions):
     options.setPanel('parameters');
     options.setActiveWorkspace('solid');
     options.beginPartSelection('edge');
-    options.setNotice('Выберите ребро модели для фаски');
+    options.setNotice(options.selectedPick?.kind==='edge' ? 'Задайте расстояние фаски' : 'Выберите ребро модели для фаски');
   }
 
   function cancel(): void {

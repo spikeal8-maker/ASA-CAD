@@ -15,26 +15,23 @@ export interface PartModelStageProps extends Omit<SketchEditingStageProps, 'acti
   runtimeStatus: string;
   fixtureError?: string;
   selectionMode: 'none' | 'face' | 'edge';
+  selectedPick?: CadViewportPick | null;
+  pickedFaces?: readonly CadViewportPick[];
+  fixedPick?: CadViewportPick | null;
   onPick(pick: CadViewportPick): void;
   viewCommand: CadViewportViewCommand;
   selectedBodyId: CadBodyId | null;
-  onBodySelect(bodyId: CadBodyId | null): void;
+  onBodySelect(bodyId: CadBodyId | null, pick?: CadViewportPick): void;
   selectedPlane: CadPlaneName | null;
   onPlaneSelect(plane: CadPlaneName): void;
 }
 
-/**
- * Part work-area mode coordinator.
- *
- * One persistent spatial scene: document origin planes always, B-Rep when
- * built. Active Sketch presentation is delegated wholesale to
- * SketchEditingStage so Sketch UI does not add branches to this owner.
- */
 export function PartModelStage(props: PartModelStageProps) {
   if (props.activeWorkspace === 'sketch' && props.activeSketch) {
     return <SketchEditingStage {...props} activeSketch={props.activeSketch} />;
   }
 
+  const {selectionMode,selectedPick,pickedFaces,fixedPick,onPick,viewCommand,selectedBodyId,onBodySelect,selectedPlane,onPlaneSelect} = props;
   return (
     <div
       className="part-model-stage"
@@ -51,14 +48,8 @@ export function PartModelStage(props: PartModelStageProps) {
     >
       <CadViewport
         model={props.renderModel}
-        selectionMode={props.selectionMode}
-        onPick={props.onPick}
-        viewCommand={props.viewCommand}
-        selectedBodyId={props.selectedBodyId}
-        onBodySelect={props.onBodySelect}
         referencePlanes={props.document.origin.planes}
-        selectedPlane={props.selectedPlane}
-        onPlaneSelect={props.onPlaneSelect}
+        {...{selectionMode,selectedPick,pickedFaces,fixedPick,onPick,viewCommand,selectedBodyId,onBodySelect,selectedPlane,onPlaneSelect}}
       />
       <ViewportTriad />
       <PartStageStatus runtimeStatus={props.runtimeStatus} fixtureError={props.fixtureError} />

@@ -88,6 +88,7 @@ export interface M2CadUiActionState {
   canCutRevolve?: boolean;
   cutRevolveDisabledReason?: string;
   canFillet: boolean;
+  solidFilletDisabledReason?: string;
   canChamfer: boolean;
   chamferDisabledReason?: string;
   canMeasureEdge?: boolean;

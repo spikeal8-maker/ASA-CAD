@@ -1,6 +1,6 @@
 import type * as React from 'react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CadSketchEntity, CadSketchSupport } from '../../contracts/document';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CadSketchEntity } from '../../contracts/document';
 import {
   panSketchViewport, resetSketchViewportState, screenPointToSketchPoint, zoomSketchViewport,
 } from '../viewport/SketchViewportGeometry';
@@ -8,18 +8,18 @@ import { registerSketchNavigation, useSketchView } from './sketchView';
 import type { SketchViewCommand } from './sketchView';
 import { fitSketchViewport, sketchFrameForScreen, sketchGridStep } from './sketchPresentation';
 import { navigation } from './navigation';
-import { resolveSketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
+import type { SketchWorkplaneProjection } from '../viewport/SketchWorkplaneProjection';
 
 export interface LiveSketchNavigationOptions {
   sketchId: string;
   displayedEntities: readonly CadSketchEntity[];
   panMode: boolean;
   onSnapReset: () => void;
-  support?: CadSketchSupport;
+  projection: SketchWorkplaneProjection;
 }
 
 /** Owns the transient Fusion Sketch 2D navigation: viewport, wheel, pan and registered navigation. */
-export function useLiveSketchNavigation({ sketchId, displayedEntities, panMode, onSnapReset, support }: LiveSketchNavigationOptions) {
+export function useLiveSketchNavigation({ sketchId, displayedEntities, panMode, onSnapReset, projection }: LiveSketchNavigationOptions) {
   const snapEnabled = useSketchView().settings.snap;
   const stageRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(resetSketchViewportState);
@@ -30,10 +30,7 @@ export function useLiveSketchNavigation({ sketchId, displayedEntities, panMode, 
   const step = sketchGridStep(viewport.span, Math.min(stageSize.width, stageSize.height));
   const current = useRef({ viewport, entities: displayedEntities, frame, snapEnabled, step });
   current.current = { viewport, entities: displayedEntities, frame, snapEnabled, step };
-  const originNormal = useMemo(() => {
-    const plane = support ? resolveSketchWorkplaneProjection(support) : null;
-    return plane && plane.kind === 'origin-plane' ? plane.normal : null;
-  }, [support]);
+  const supportNormal = projection.modelContextReady ? projection.normal : null;
 
   useEffect(() => { setViewport(resetSketchViewportState()); onSnapReset(); }, [sketchId, onSnapReset]);
 
@@ -63,17 +60,16 @@ export function useLiveSketchNavigation({ sketchId, displayedEntities, panMode, 
 
   useEffect(() => registerSketchNavigation((command: SketchViewCommand) => {
     onSnapReset();
-    // A06: toolbar zoom and normal recovery drive the actual camera on origin planes;
-    // unsupported supports keep the legacy 2D frame; Fit/reset stay legacy until A07.
-    if (navigation.snapshot().ready && originNormal) {
+    // Resolved faces and origin planes use the same camera for zoom and normal views.
+    if (navigation.snapshot().ready && supportNormal) {
       if (command === 'zoom-in') { navigation.zoom(0.8); return; }
       if (command === 'zoom-out') { navigation.zoom(1.25); return; }
-      if (command === 'look-at') { navigation.orient(originNormal); return; }
+      if (command === 'look-at') { navigation.orient(supportNormal); return; }
     }
     if (command === 'fit' || command === 'look-at') setViewport(fitSketchViewport(current.current.entities));
     else if (command === 'reset') setViewport(resetSketchViewportState());
     else setViewport(previous => zoomSketchViewport(previous, command === 'zoom-in' ? 0.8 : 1.25, previous.center));
-  }), [onSnapReset, originNormal]);
+  }), [onSnapReset, supportNormal]);
 
   const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.target instanceof Element && event.target.closest('input,textarea,select,button,label,[contenteditable="true"]')) return;

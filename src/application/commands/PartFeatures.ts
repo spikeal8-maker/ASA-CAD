@@ -1,15 +1,19 @@
+import { facePrismTarget, validateFacePrism } from '../../contracts/facePrism';
+import { validatePartDraft } from '../../contracts/partDraft';
+import {faceAdmission,offsetFace} from './OffsetFace';
 import {objectsFeature} from './ObjectsFeature';
 import { primitiveFeature } from './PrimitiveFeature';
+import { filletTarget, validateFullFillet, validatePartFillet } from '../../contracts/partFillet';
 import { tipLength } from '../../contracts/boreBottom';
 import { validateHoleModifier } from '../../contracts/holeModifier';
 import { analyzeSketchProfile } from '../SketchProfile';
-import type { CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
+import type { CadCommandId, CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
 import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFeature';
 import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
-type FeatureId = 'feature.objects' | 'feature.primitive' | 'feature.box' | 'feature.extrude' | 'feature.cutExtrude' | 'feature.revolve' | 'feature.cutRevolve' | 'feature.fillet' | 'feature.chamfer' | 'feature.shell';
+type FeatureId = Extract<CadCommandId, `feature.${string}`>;
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
   if(id==='feature.objects'){
@@ -27,14 +31,17 @@ export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCo
       return part.sketches.length > 0
         ? { enabled: true }
         : { enabled: false, reason: 'A sketch/profile is required' };
+    case 'feature.fullFillet':
     case 'feature.fillet':
-      return part.stableReferences.length > 0
-        ? { enabled: true }
-        : { enabled: false, reason: 'A stable edge/face reference is required' };
+      return filletTarget(part) ? { enabled: true } : { enabled: false, reason: 'Сначала постройте видимое тело' };
     case 'feature.chamfer':
       return part.stableReferences.length > 0
         ? { enabled: true }
         : { enabled: false, reason: 'A stable edge/face reference is required' };
+    case 'feature.offsetFace': return faceAdmission(part);
+    case 'feature.facePrism':
+      return facePrismTarget(part) ? { enabled: true } : { enabled: false, reason: 'Нужно видимое тело детали' };
+    case 'feature.draft':
     case 'feature.shell':
       return part.bodies.length > 0
         ? { enabled: true }
@@ -134,13 +141,18 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
     case 'feature.cutRevolve':
       return applyRevolveFeature(part, command);
 
+    case 'feature.fullFillet': {
+      const { references } = command.payload;
+      validateFullFillet(part, references);
+      const id = createCadId<CadFeatureId>('feature');
+      const number = part.features.filter(item=>item.type==='full-fillet').length+1;
+      part.features.push({ id, type: 'full-fillet', name: 'Полное скругление '+number,
+        suppressed: false, parameters: {}, inputReferences: [...references] });
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+
     case 'feature.fillet': {
-      if (command.payload.radius <= 0) throw new Error('Fillet radius must be positive');
-      for (const referenceId of command.payload.references) {
-        if (!part.stableReferences.some((reference) => reference.id === referenceId)) {
-          throw new Error(`Unknown stable reference: ${referenceId}`);
-        }
-      }
+      validatePartFillet(part, command.payload.radius, command.payload.references);
       const id = createCadId<CadFeatureId>('feature');
       part.features.push({
         id,
@@ -178,6 +190,29 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       return { ok: true, changed: true, createdIds: [id] };
     }
 
+    case 'feature.offsetFace': return offsetFace(part,command.payload);
+    case 'feature.facePrism': {
+      const { offset, references } = command.payload;
+      const id = createCadId<CadFeatureId>('feature');
+      const feature: CadFeature = {
+        id, type: 'face-prism', name: 'Смещение грани ' + (part.features.filter(f => f.type === 'face-prism').length + 1),
+        suppressed: false, parameters: { offset }, inputReferences: [...references],
+      };
+      validateFacePrism(part, feature, part.features.length);
+      part.features.push(feature);
+      return { ok: true, changed: true, createdIds: [id] };
+    }
+    case 'feature.draft': {
+      const { angle, plane, references } = command.payload;
+      const id = createCadId<CadFeatureId>('feature');
+      const feature: CadFeature = {
+        id, type: 'draft', name: 'Уклон ' + (part.features.filter(item => item.type === 'draft').length + 1),
+        suppressed: false, parameters: { angle, plane }, inputReferences: [...references],
+      };
+      validatePartDraft(part, feature, part.features.length);
+      part.features.push(feature);
+      return { ok: true, changed: true, createdIds: [id] };
+    }
     case 'feature.shell': {
       const thickness = command.payload.thickness;
       if (!Number.isFinite(thickness) || thickness <= 0) {

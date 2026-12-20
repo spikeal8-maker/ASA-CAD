@@ -1,3 +1,5 @@
+import type { CadSketch } from '../contracts/document';
+import { buildSketchProfile, CadSketchProfileError } from '../application/SketchProfile';
 import type { CadProfileLoop, CadSketchProfile } from '../application/SketchProfile';
 import type { CadPoint2 } from '../contracts/document';
 import { planeFramePoint, type CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
@@ -90,4 +92,11 @@ function translate(oc: any, shape: any, x: number, y: number, z: number): any {
   vector.delete?.();
   transform.delete?.();
   return result;
+}
+
+export function solvedSketchProfile(sketch: CadSketch): CadSketchProfile {
+  try { return buildSketchProfile(sketch); } catch (error) {
+    if (error instanceof CadSketchProfileError) throw new Error(`${sketch.name}: ${error.message}`);
+    throw error;
+  }
 }
