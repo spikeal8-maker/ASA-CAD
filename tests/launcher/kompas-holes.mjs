@@ -17,7 +17,7 @@ export async function checkKompasHoles(browser,phone) {
     await page.goto(home,{waitUntil:'networkidle',timeout:45000});
     const id=await createFusionPart(page,'Пластина с отверстиями');
     await makeXYRectangleSketch(page,60,40);
-    await runExtrudeCase(page,id,{direction:'forward', reverse:false,symmetric:false,
+    const base=await runExtrudeCase(page,id,{direction:'forward', reverse:false,symmetric:false,
       bounds:{minX:-30,minY:-20,minZ:0,maxX:30,maxY:20,maxZ:10},boundsText:'-30,-20,0,30,20,10',label:'base'});
     await page.locator('.part-editor-select').selectOption('kompas');
     if(phone)await page.setViewportSize({width:375,height:812});
@@ -29,8 +29,8 @@ export async function checkKompasHoles(browser,phone) {
       await stage('support');
     };
     const cancel=async method=>{
-      if(method==='editor') {
-        await page.locator('.part-editor-select').selectOption('fusion');
+      if(method==='editor'||method==='vassalite') {
+        await page.locator('.part-editor-select').selectOption(method==='editor'?'fusion':method);
         await page.locator('.part-editor-select').selectOption('kompas');
       } else if(method==='undo') {
         await menu('Правка'); await entry('Отменить');
@@ -41,6 +41,18 @@ export async function checkKompasHoles(browser,phone) {
         '[data-feature-count="1"][data-active-sketch-id=""][data-stable-reference-count="0"]').waitFor();
       console.log('hole dismissed',method);
     };
+    const unsaved=async()=>{
+      const app=page.locator('.cad-app');
+      await app.press('Control+s');
+      await cancel('escape');
+      await page.reload();
+      await canvas.waitFor({timeout:60000});
+      const saved=await page.evaluate(id=>JSON.parse(
+        localStorage.getItem('asa-cad-local-project:'+id+':state')).serializedDocument,id);
+      assert.deepEqual(JSON.parse(saved),base,'Ctrl+S must not persist a draft hole');
+      assert.equal(await app.getAttribute('data-sketch-count'),'1');
+      assert.equal(await app.getAttribute('data-stable-reference-count'),'0');
+    };
     const cut=async (label,x,kind,stop)=>{
       await start(label);
       await hit(page.locator('.k-qa [data-qa=fit]'));
@@ -50,6 +62,7 @@ export async function checkKompasHoles(browser,phone) {
       await panel.getByText("Плоская грань выбрана",{exact:true}).waitFor();
       await next();
       await stage('circle');
+      if(stop==='save-support')return unsaved();
       if(stop==='circle') {
         const tool=page.locator('.k-command-ribbon [data-command-id="sketch.line"]').first();
         assert.equal(await tool.getAttribute('aria-disabled'),'true');
@@ -60,6 +73,19 @@ export async function checkKompasHoles(browser,phone) {
       if(stop==='diameter')return cancel('editor');
       await next();
       await stage('finish');
+      if(stop==='save-circle'){
+        if(!phone){
+          await hit(page.locator('.kd-tab-close'));
+          const dialog=page.locator('dialog[open]');
+          await hit(dialog.getByText('Сохранить и выйти',{exact:true}));
+          await dialog.getByRole('alert').waitFor();
+          await hit(dialog.getByText('Остаться',{exact:true}));
+          await dialog.waitFor({state:'hidden'});
+          await stage('finish');
+        }
+        return unsaved();
+      }
+      if(stop==='vassalite')return cancel(stop);
       if(stop==='finish')return cancel('undo');
       if(kind==='counterbore'){await field('Диаметр цековки',10);await field('Глубина цековки',2);}
       if(kind==='countersink'){await field('Диаметр зенковки',10);await field('Угол зенковки',90);}
@@ -79,7 +105,7 @@ export async function checkKompasHoles(browser,phone) {
     };
     await start('Отверстие простое');
     await cancel('close');
-    for(const step of ['circle','diameter','finish','cut'])await cut('Отверстие простое',0,'simple',step);
+    for(const step of ['save-support','save-circle','circle','diameter','vassalite','finish','cut'])await cut('Отверстие простое',0,'simple',step);
     await cut('Отверстие простое',-16,'simple');
     await cut('Отверстие с цековкой',0,'counterbore');
     await cut('Отверстие с зенковкой',16,'countersink');

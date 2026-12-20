@@ -7,7 +7,7 @@ import { useFusionOffsetCatalog } from './fusion/useFusionOffsetCatalog';
 import { useFusionShellCatalog } from './fusion/useFusionShellCatalog';
 import { useFusionTrimExtendCatalog } from './fusion/useFusionTrimExtendCatalog';
 import { useFusionSketchFilletCatalog } from './fusion/useFusionSketchFilletCatalog';
-import { holeWizard } from './fusion/HoleWizard';
+import { temporaryHole, holeWizard } from './fusion/HoleWizard';
 import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useFusionMeasureEdgeAreaCatalog } from './fusion/useFusionMeasureEdgeAreaCatalog';
 import { useEditorMode } from './EditorMode';
@@ -188,5 +188,12 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     ...sf.props,
     canHoleWizard,
     holeWizardDisabledReason,
-  }, {...files, 'view.dim':{execute:()=>requestView('Диметрия')}});
+  }, {
+    ...files,
+    'view.dim':{execute:()=>requestView('Диметрия')},
+    ...(temporaryHole(editorMode,workspace.part?.documentId) && {
+      'system.save':{enabled:false,disabledReason:'Завершите или отмените создание отверстия'},
+      'system.saveAs':{enabled:false,disabledReason:'Завершите или отмените создание отверстия'},
+    }),
+  });
 }

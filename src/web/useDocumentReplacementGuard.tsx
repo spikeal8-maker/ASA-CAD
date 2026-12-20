@@ -1,3 +1,5 @@
+import { useEditorMode } from './EditorMode';
+import { temporaryHole } from './fusion/HoleWizard';
 import { LabMode } from './launcher/LabProject';
 import { LabNewProject } from './launcher/LabNewProject';
 import { CadNavigationContext } from './launcher/CadNavigation';
@@ -21,6 +23,7 @@ interface DocumentReplacementGuardOptions {
 }
 
 export function useDocumentReplacementGuard(options: DocumentReplacementGuardOptions) {
+  const editorMode = useEditorMode();
   const local = useContext(LocalEditorContext);
   const lab = useContext(LabMode);
   const navigation = useContext(CadNavigationContext);
@@ -58,7 +61,8 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
     return ()=>{ session.pending.current=null; };
   },[session?.pending,pendingEdit]);
   const saveDocument = useCallback(async () => {
-    if (activeSave.current) return false;
+    // Covers tab autosave and leave prompts, including callbacks captured before the wizard opened.
+    if (activeSave.current || temporaryHole(editorMode,options.document.documentId)) return false;
     const request = Symbol();
     activeSave.current = request;
     setSaving(true);
@@ -78,7 +82,7 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
         setSaving(false);
       }
     }
-  }, [options.document, pendingEdit, options.save, options.onNewerEdits]);
+  }, [editorMode, options.document, pendingEdit, options.save, options.onNewerEdits]);
 
   const perform = useCallback(async (action: ReplacementAction) => {
     if (action === 'new') {
