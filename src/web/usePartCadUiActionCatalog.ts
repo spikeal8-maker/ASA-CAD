@@ -1,3 +1,4 @@
+import { useDraftAngle } from './solidDraft/useDraftAngle';
 import type { CadUiActionBindings, CadUiActionExecutor } from './CadUiAction';
 import { closeFusionMeasurePanel, toggleFusionMeasurePanel } from './fusion/FusionMeasurePanelActions';
 import { closeFusionBox, openFusionBox } from './fusion/FusionBox';
@@ -35,13 +36,15 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     useFusionBoxHoleCatalog(workspace, editorMode);
   const oc = useFusionOffsetCatalog(workspace, editorMode);
   const te = useFusionTrimExtendCatalog(workspace, editorMode);
-  const shl = useFusionShellCatalog(workspace, editorMode,
-    holeState.stage !== 'idle' ? 'Завершите мастер отверстий' : undefined);
+  const wizardBusy = holeState.stage !== 'idle' ? 'Завершите мастер отверстий' : undefined;
+  const occupied = wizardBusy ?? (workspace.activeCommand ? 'Завершите текущую операцию' : undefined);
+  const shl = useFusionShellCatalog(workspace, editorMode, wizardBusy);
   const sf = useFusionSketchFilletCatalog(workspace, editorMode);
   const closeBox = () => closeFusionBox(workspace.part ?? undefined);
   const of = oc.dismiss;
   const pr = () => closeFusionParameters(workspace.part ?? undefined);
   const shut = shl.dismiss;
+  const draftAngle = useDraftAngle(workspace, editorMode, wizardBusy);
   const chamfer = useFusionChamferCatalog(workspace, editorMode);
   const dt = sf.dismissTools;
   const ms = useFusionMeasureEdgeAreaCatalog(workspace, editorMode);
@@ -164,9 +167,10 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canCutExtrude: workspace.canCut,
     cutExtrudeDisabledReason: workspace.cutDisabledReason,
     ...rv.state,
-    canFillet: workspace.canFillet,
-    canChamfer: chamfer.canChamfer,
-    chamferDisabledReason: chamfer.chamferDisabledReason,
+    canFillet: workspace.canFillet && !occupied,
+    solidFilletDisabledReason: occupied,
+    canChamfer: chamfer.canChamfer && !occupied,
+    chamferDisabledReason: occupied ?? chamfer.chamferDisabledReason,
     canMeasureEdge: ms.canMeasureEdge,
     measureEdgeDisabledReason: ms.measureEdgeDisabledReason,
     canMeasureArea: ms.canMeasureArea,
@@ -190,6 +194,13 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     holeWizardDisabledReason,
   }, {
     ...files,
+    'part.draft': draftAngle,
+    'part.fullFillet': {
+      enabled: workspace.canFillet && !occupied,
+      disabledReason: occupied ?? 'Сначала постройте тело',
+      execute: closing(workspace.fullFillet.begin),
+    },
+    'part.offsetFace': occupied ? {enabled:false,disabledReason:occupied} : workspace.pressPull.binding,
     'view.dim':{execute:()=>requestView('Диметрия')},
     ...(temporaryHole(editorMode,workspace.part?.documentId) && {
       'system.save':{enabled:false,disabledReason:'Завершите или отмените создание отверстия'},

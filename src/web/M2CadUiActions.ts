@@ -72,7 +72,7 @@ export function createM2CadUiActionBindings(
     'part.cutRevolve': handlers.cutRevolve
       ? binding(handlers.cutRevolve, state.canCutRevolve ?? false, state.cutRevolveDisabledReason ?? 'Вырезание вращением недоступно')
       : undefined,
-    'part.fillet': binding(handlers.fillet, state.canFillet, 'Сначала постройте сквозной вырез'),
+    'part.fillet': binding(handlers.fillet, state.canFillet, state.solidFilletDisabledReason ?? 'Завершите эскиз и постройте видимое тело'),
     'part.chamfer': binding(handlers.chamfer, state.canChamfer, state.chamferDisabledReason ?? 'Фаска недоступна'),
     'part.measure': binding(handlers.measure),
     ...measureEdgeAreaActionBindings(handlers, state),

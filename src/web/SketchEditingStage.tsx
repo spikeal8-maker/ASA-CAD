@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import type { CadRenderModel } from '../contracts/render';
 import type { CadSketchDelta } from '../application/SketchEntityTransform';
 import type { CadPartDocument, CadPoint2, CadSketch } from '../contracts/document';
 import type { CadSketchEntityId } from '../contracts/ids';
@@ -13,11 +14,12 @@ import type { SketchArcDraft } from './useSketchArcTool';
 import type { SketchRectangleDraft } from './useSketchRectangleTool';
 import { SketchSelectionLayer } from './viewport/SketchSelectionLayer';
 import { SketchViewportFrameProvider } from './viewport/SketchViewportFrameContext';
-import { resetSketchViewportState, sketchDisplayFrame } from './viewport/SketchViewportGeometry';
-import { resolveSketchWorkplaneProjection } from './viewport/SketchWorkplaneProjection';
+import { resetSketchViewportState } from './viewport/SketchViewportGeometry';
+import { useKompasSupportView } from './kompas/useKompasSupportView';
 
 export interface SketchEditingStageProps {
   document: Readonly<CadPartDocument>;
+  renderModel?: CadRenderModel | null;
   activeSketch: Readonly<CadSketch>;
   activeCommand: string | null;
   revisionToken: number;
@@ -43,11 +45,11 @@ export interface SketchEditingStageProps {
   onSketchArcPoint(point: CadPoint2): void | Promise<void>;
 }
 
-/** Sole owner of the active 2D Sketch presentation/editing surface. */
 export function SketchEditingStage(props: SketchEditingStageProps) {
   const selectionEnabled = props.activeCommand === null;
-  const [viewport, setViewport] = useState(resetSketchViewportState);
-  useEffect(() => setViewport(resetSketchViewportState()), [props.activeSketch.id]);
+  const [viewport, setViewport] = React.useState(resetSketchViewportState);
+  React.useLayoutEffect(() => setViewport(resetSketchViewportState()), [props.activeSketch.id]);
+  const { frame, projection, supportLayer } = useKompasSupportView(props, viewport, setViewport);
 
   const solve = useActiveSketchSolveOverlay({
     document: props.document, sketch: props.activeSketch, active: true,
@@ -62,8 +64,6 @@ export function SketchEditingStage(props: SketchEditingStageProps) {
     onRejected: props.onSketchDragRejected,
   });
   const overlay = solve.overlay;
-  const frame = sketchDisplayFrame(viewport);
-  const projection = resolveSketchWorkplaneProjection(props.activeSketch.support);
 
   return (
     <SketchViewportFrameProvider frame={frame}>
@@ -83,6 +83,7 @@ export function SketchEditingStage(props: SketchEditingStageProps) {
           <span className="axis-z">Z</span><span className="axis-x">X</span><span className="axis-y">Y</span>
         </div>
         <div className="stage-grid" />
+        {supportLayer}
         <CadViewport model={null} sketchOverlay={overlay} />
         <SketchSelectionLayer
           model={overlay}

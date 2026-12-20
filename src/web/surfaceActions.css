@@ -1,0 +1,41 @@
+.cad-surface-actions {
+  position: absolute;
+  display:flex;
+  z-index:12;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:54px;
+  padding:2px;
+  box-sizing:border-box;
+  max-width:calc(100% - 8px);
+  background:var(--k-bg,#fff);
+  border:1px solid var(--k-border,#bbc6d0);
+  color:var(--k-text,#2b3946);
+  box-shadow:0 2px 7px #24354c22;
+  border-radius:3px;
+  overflow-x:auto;
+}
+.live-workarea .cad-surface-actions { bottom:92px; border-radius:6px; }
+.cad-surface-actions button {
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:12px "Segoe UI",Arial,sans-serif;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-height:32px;
+  padding:3px 10px;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.cad-surface-actions button:hover,.cad-surface-actions button:focus-visible {
+  background:var(--k-hover,#d8ecfc);
+}
+.cad-app:has(.cad-surface-actions) .live-toast { pointer-events:none; }
+@media (max-width:899px),(pointer:coarse) {
+  .cad-surface-actions button { min-height:40px; padding-inline:7px; }
+  .cad-surface-actions {bottom:34px}
+  .live-workarea .cad-surface-actions { bottom:calc(108px + var(--fp-safe-bottom,0px)); }
+  .cad-app:has(.cad-surface-actions) .live-toast { top:205px!important; bottom:auto!important; }
+}

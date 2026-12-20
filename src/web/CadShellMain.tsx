@@ -6,6 +6,7 @@ import { useEditorMode } from './EditorMode';
 export type CadShellPanel = 'tree' | 'parameters' | 'tools' | 'closed';
 
 export interface CadShellMainProps {
+  getAction: (id:string) => import('./CadUiAction').CadUiAction;
   activePanel: CadShellPanel;
   setActivePanel: (panel: CadShellPanel) => void;
   requestView: (label: string) => void;

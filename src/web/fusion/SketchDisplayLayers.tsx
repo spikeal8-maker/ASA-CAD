@@ -27,17 +27,18 @@ export function useSketchViewPublish(options: {
   snapshot: Readonly<CadSketchSolveSnapshot>;
 }) {
   const { sketch, projection, entityCount, dimensionCount, constraintCount, viewport, snapshot } = options;
+  const normal = projection?.modelContextReady ? projection.normal : undefined;
   useEffect(() => {
     const support = String(sketch.support);
     const supportLabel = ['XY', 'XZ', 'YZ'].includes(support) ? support : 'Плоскость грани';
     publishSketchView({
       id: sketch.id, name: sketch.name, support,
-      supportLabel, planeLabel: supportLabel,
+      supportLabel, planeLabel: supportLabel, normal,
       projection: projection?.kind ?? 'stable-reference', modelContextReady: projection?.modelContextReady ?? false,
       entityCount, dimensionCount, constraintCount,
     }, viewport, snapshot);
   }, [sketch.id, sketch.name, sketch.support, entityCount, dimensionCount, constraintCount,
-    viewport, projection?.kind, projection?.modelContextReady, snapshot]);
+    viewport, projection?.kind, projection?.modelContextReady, normal, snapshot]);
 }
 
 /** Resets the live line pointer context on command/sketch/snap setting changes. */

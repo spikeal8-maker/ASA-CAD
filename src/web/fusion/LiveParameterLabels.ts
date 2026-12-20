@@ -8,6 +8,7 @@ export const names: Readonly<Record<string, string>> = {
  'sketch.fillet': 'Скругление',
  'part.extrude': 'Выдавливание',
  'part.cutExtrude': 'Выдавливание — вырез',
+ 'part.fullFillet': 'Полное скругление',
  'part.fillet': 'Скругление',
  'part.chamfer': 'Фаска',
  'dimension.edit': 'Изменить размер',

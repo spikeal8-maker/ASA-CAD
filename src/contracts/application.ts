@@ -56,6 +56,8 @@ export interface CadApplication {
   getState(): Readonly<CadApplicationState>;
   getCommandAvailability(id: CadCommandId): CadCommandAvailability;
   execute(command: CadCommand): Promise<CadCommandResult>;
+  /** Commit captured geometry references and the feature that consumes them in one undo step. */
+  executeReferenced?(requests: CadReferenceCaptureRequest[], build: (refs: CadStableReferenceId[]) => CadCommand): Promise<CadCommandResult>;
   captureReference(request: CadReferenceCaptureRequest): Promise<CadStableReferenceId>;
   undo(): Promise<CadCommandResult>;
   redo(): Promise<CadCommandResult>;

@@ -1,4 +1,5 @@
 import type { CadFeature, CadPartDocument } from '../contracts/document';
+import { evaluateFullFillet } from './OpenCascadeFullFillet';
 import { resolveFilletReferenceEdge } from './OpenCascadeReferenceResolver';
 
 function finiteNumber(value: unknown, label: string): number {
@@ -14,6 +15,7 @@ export function evaluateEdgeBlend(
   part: CadPartDocument,
   featureShapes: ReadonlyMap<string, any>,
 ): any {
+  if (feature.type === 'full-fillet') return evaluateFullFillet(oc, target, feature, part, featureShapes);
   const chamfer = feature.type === 'chamfer';
   const value = chamfer
     ? finiteNumber(feature.parameters.distance, `${feature.name}.distance`)
@@ -25,17 +27,20 @@ export function evaluateEdgeBlend(
     ? new oc.BRepFilletAPI_MakeChamfer(target)
     : new oc.BRepFilletAPI_MakeFillet(target, oc.ChFi3d_FilletShape?.ChFi3d_Rational ?? 0);
 
-  for (const referenceId of feature.inputReferences) {
-    const reference = part.stableReferences.find((item) => item.id === referenceId);
-    if (!reference) throw new Error(`${feature.name}: missing stable reference ${referenceId}`);
-    const edge = resolveFilletReferenceEdge(oc, target, reference, feature.name, featureShapes);
-    operation.Add_2(value, edge);
-    edge.delete?.();
+  try {
+    for (const referenceId of feature.inputReferences) {
+      const reference = part.stableReferences.find((item) => item.id === referenceId);
+      if (!reference) throw new Error(`${feature.name}: missing stable reference ${referenceId}`);
+      const edge = resolveFilletReferenceEdge(oc, target, reference, feature.name, featureShapes);
+      try { operation.Add_2(value, edge); } finally { edge.delete(); }
+    }
+    const progress = new oc.Message_ProgressRange_1();
+    try { operation.Build(progress); } finally { progress.delete(); }
+    if (!operation.IsDone()) {
+      throw new Error(`${feature.name}: OpenCascade ${chamfer ? 'chamfer' : 'fillet'} failed`);
+    }
+    return operation.Shape();
+  } finally {
+    operation.delete();
   }
-
-  operation.Build(new oc.Message_ProgressRange_1());
-  if (!operation.IsDone()) {
-    throw new Error(`${feature.name}: OpenCascade ${chamfer ? 'chamfer' : 'fillet'} failed`);
-  }
-  return operation.Shape();
 }

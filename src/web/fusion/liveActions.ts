@@ -5,10 +5,11 @@ export const ref=reference;
 export const russian=russianLabels;
 export const tr=(n:string)=>russian[n]||n;
 export const nativeMap:Readonly<Record<string,string>>={
+ FusionPressPullCommand:'part.offsetFace',FusionOffsetFacesCommand:'part.offsetFace',FusionDraftCommand:'part.draft',
  SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',Revolve:'part.revolve',FusionFilletEdgesCommand:'part.fillet',FusionChamferCommand:'part.chamfer',FusionShellBodyCommand:'part.shell',FusionComputeAllCommand:'system.rebuild',
  MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',MeasureEdgeLengthCommand:'part.measureEdge',MeasureFaceAreaCommand:'part.measureArea',
 };
-export const featureIconId=(type:string)=>type.endsWith('revolve')?'Revolve':type==='extrude'?'Extrude':type==='fillet'?'FusionFilletEdgesCommand':type==='chamfer'?'FusionChamferCommand':type==='shell'?'FusionShellBodyCommand':'part.cutExtrude';
+export const featureIconId=(type:string)=>type==='face-prism'?'FusionPressPullCommand':type==='draft'?'FusionDraftCommand':type==='full-fillet'?'FusionFilletEdgesCommand':type.endsWith('revolve')?'Revolve':type==='extrude'?'Extrude':type==='fillet'?'FusionFilletEdgesCommand':type==='chamfer'?'FusionChamferCommand':type==='shell'?'FusionShellBodyCommand':'part.cutExtrude';
 let bound:((id:string)=>CadUiAction)|null=null,last:string|null=null;
 export function bindActions(get:(id:string)=>CadUiAction){bound=get;return()=>{if(bound===get)bound=null;};}
 export function action(id:string):CadUiAction|null{try{return bound?.(id)||null;}catch{return null;}}
