@@ -7,7 +7,7 @@ import type { ViewportCameraPose } from '../viewport/ViewportCameraController';
 
 type Frame = {
   revision: number;
-  document: Readonly<CadDocument>;
+  snapshot: string;
   history: ReturnType<CadApplicationImpl['tabHistory']>;
   pose: ViewportCameraPose | null;
 };
@@ -21,7 +21,10 @@ class TabMemory {
     this.inactive.delete(id);
     const history = app.tabHistory();
     if (!pose && !history.undo.length && !history.redo.length) return;
-    this.inactive.set(id, { revision, document: app.getDocument(), history, pose });
+    // Compare the persisted representation, not optional properties that
+    // structuredClone retains but JSON omits (e.g. layer on a new segment).
+    const snapshot = JSON.stringify(app.getDocument());
+    this.inactive.set(id, { revision, snapshot, history, pose });
     for (const key of this.inactive.keys()) {
       if (this.inactive.size <= 6) break;
       this.inactive.delete(key);
@@ -31,7 +34,9 @@ class TabMemory {
   take(id: string, revision: number | null, document: CadDocument) {
     const entry = this.inactive.get(id);
     this.inactive.delete(id);
-    if (entry && entry.revision === revision && sameJsonValue(entry.document, document)) return entry;
+    if (!entry || entry.revision !== revision) return;
+    const loaded = JSON.stringify(document);
+    if (entry.snapshot === loaded || sameJsonValue(JSON.parse(entry.snapshot), JSON.parse(loaded))) return entry;
   }
 
   prune(ids: Set<string>) {

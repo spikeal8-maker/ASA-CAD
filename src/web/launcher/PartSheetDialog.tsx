@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { partSheet, type Layout, type Paper } from '../../application/PartSheet';
 import { scaleText } from '../kompas/drawing/stampCells';
 import { LocalEditorContext } from './LocalEditorContext';
+import type { CadLengthUnit } from '../../contracts/document';
 import type { CadRenderModel } from '../../contracts/render';
 import './part-sheet.css';
 
@@ -10,7 +11,7 @@ const views:Record<Layout,string> = {
   standard:'Три стандартных вида', front:'Спереди', top:'Сверху', left:'Слева', iso:'Изометрия',
 };
 
-export default function PartSheetDialog({model,close}:{model:CadRenderModel;close():void}) {
+export default function PartSheetDialog({model,units,close}:{model:CadRenderModel;units:CadLengthUnit;close():void}) {
   const local = useContext(LocalEditorContext)!;
   const session = local.session;
   const part = session.tabs.find(t => t.id===session.active)!;
@@ -27,9 +28,9 @@ export default function PartSheetDialog({model,close}:{model:CadRenderModel;clos
   const [busy,wait] = useState(false);
   const [error,warn] = useState('');
   const preview = useMemo(() => {
-    try { return partSheet(model,part.title,layout,paper); }
+    try { return partSheet(model,units,part.title,layout,paper); }
     catch (e) { return String((e as Error).message); }
-  }, [model,part.title,layout,paper]);
+  }, [model,units,part.title,layout,paper]);
   const sheet = typeof preview==='string' ? null : preview.doc.sheets[0];
   useLayoutEffect(()=>{
     const dialog=ref.current!;

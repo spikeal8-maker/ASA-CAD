@@ -1,3 +1,4 @@
+import type { CadLengthUnit } from '../contracts/document';
 import { meshSection } from './meshSection';
 import type { CadRenderModel } from '../contracts/render';
 import { distance, type DraftGeometry, type Point } from '../contracts/drafting';
@@ -75,15 +76,19 @@ function chains(edges:[Point,Point][]) {
   });
   return lines;
 }
-export function projectDrawing(model:CadRenderModel,view:ViewPlane|'standard',origin:Point,level:number,space:number):DraftGeometry[] {
+export const mmPerUnit:Readonly<Record<CadLengthUnit,number>> = {mm:1,cm:10,m:1000,inch:25.4};
+
+/** Source mesh in part units. Placement, section level, gap and result in drawing millimetres. */
+export function projectDrawing(model:CadRenderModel,view:ViewPlane|'standard',origin:Point,level:number,space:number,units:CadLengthUnit='mm'):DraftGeometry[] {
+  const mm=mmPerUnit[units];
   const {minX,minY,minZ,maxX,maxY,maxZ}=model.bounds;
-  const w=maxX-minX,h=maxZ-minZ,depth=maxY-minY;
-  if(view==='section' && (level<=minZ||level>=maxZ))throw Error('Для сечения укажите Z между '+minZ.toFixed(2)+' и '+maxZ.toFixed(2)+' мм');
+  const w=(maxX-minX)*mm,h=(maxZ-minZ)*mm,depth=(maxY-minY)*mm;
+  if(view==='section' && (level<=minZ*mm||level>=maxZ*mm))throw Error('Для сечения укажите Z между '+(minZ*mm).toFixed(2)+' и '+(maxZ*mm).toFixed(2)+' мм');
   function make(plane:ViewPlane,[x,y]:Point):DraftGeometry[] {
-    const lines=plane==='section'?meshSection(model,2,level).contours:chains(segments(model,plane));
+    const lines=plane==='section'?meshSection(model,2,level/mm).contours:chains(segments(model,plane));
     const [ox,oy]=project([(minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2],plane);
     return lines.map(line=>({type:line.length===2?'line':'polyline',style:'main',
-      points:line.map(p=>[p[0]-ox+x,p[1]-oy+y])}));
+      points:line.map(p=>[(p[0]-ox)*mm+x,(p[1]-oy)*mm+y])}));
   }
   const [x,y]=origin;
   const result=view==='standard'?[...make('front',origin),...make('top',[x,y-(depth+h)/2-space]),
