@@ -1,3 +1,5 @@
+import { download } from '../../launcher/downloadFile';
+export { download } from '../../launcher/downloadFile';
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { serializeCadDocument } from '../../../contracts/document';
 import type { DraftDocument } from '../../../contracts/drafting';
@@ -9,11 +11,6 @@ import { writeDxf } from './dxf';
 type NativePicker={showSaveFilePicker?:(options:{suggestedName:string})=>Promise<FileSystemFileHandle>};
 const hasPicker=typeof (window as NativePicker).showSaveFilePicker==='function';
 type Operation='saveAs'|'import'|'download'|'dxf'|'help';
-export function download(name:string,data:string,type:string) {
-  const blob=new Blob([data],{type}), link=document.createElement('a');
-  link.href=URL.createObjectURL(blob);link.download=name.replace(/[\\/:*?"<>|]/g,'_');
-  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-}
 export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
   const local=useContext(LocalEditorContext)?.session;
   const [op,show]=useState<Operation>();

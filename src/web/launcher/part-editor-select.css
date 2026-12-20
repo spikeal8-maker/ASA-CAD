@@ -3,7 +3,7 @@
   border:0; border-radius:4px; padding:0; cursor:pointer; color:#2f536c; background:#ffffffb8;
 }
 .asa-editor-root .make-part-sheet:hover { background:#dceaf2 }
-.asa-editor-root .kd-tabs .part-editor-select { padding:0 2px; font:500 12px/1.15 system-ui,sans-serif; color:#233750 }
+
 .asa-editor-root .part-editor-select {
   flex: none;
   align-self: center;
@@ -36,4 +36,60 @@
   .asa-editor-root .live-quickbar:has(.part-editor-select) { gap: 2px; padding-inline: 3px; }
   .asa-editor-root .live-quickbar:has(.part-editor-select) .live-search { min-width: 0; width: 14vw; }
   .asa-editor-root .part-editor-select { margin-inline: 1px; padding-inline: 1px; }
+}
+.asa-editor-root[data-mode] :is(.k-document-tabs,.kd-tabs,.live-quickbar,.a3-editor>header,.cad-startup) select.part-editor-select[data-editor] {
+  --mode-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%231276b6%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%202l8%204v8l-8%204-8-4V6zM2%206l8%204%208-4m-8%204v8%22%2F%3E%3C%2Fsvg%3E");
+  appearance:none;
+  background:var(--mode-icon) 7px center/16px 16px no-repeat,
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23275777%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%208l5%205%205-5%22%2F%3E%3C%2Fsvg%3E") right 5px center/13px 13px no-repeat,#f9fcff;
+  font:600 12px/1.2 "Segoe UI",sans-serif;
+  border:1px solid #bed1e0;
+  border-radius:7px;
+  color:#193f5b;
+  padding-inline:27px 21px;
+  width:106px;
+  text-overflow:ellipsis;
+}
+.asa-editor-root[data-mode] select.part-editor-select[data-editor=fusion] {
+  --mode-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23da7711%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%203h14l-3%204H8v2h6l-3%204H8v4l-5%201Z%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+.asa-editor-root[data-mode] select.part-editor-select[data-editor=kompas] {
+  --mode-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23115bc1%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%204v12M6%2011l8-7m-6%205%207%207M3%202H1v3m18%2010v3h-3%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+.asa-editor-root[data-mode] select.part-editor-select[data-editor]:hover { border-color:#5194c2; background-color:#eaf6ff }
+.asa-editor-root[data-mode=fusion] .live-quickbar .live-brand {
+  color:#153e5b; background:none; display:inline-flex; align-items:center; justify-content:center;
+  gap:4px; padding:0; height:16px; font-size:12px; font-weight:700; white-space:nowrap;
+}
+.live-quickbar .live-brand svg, .kd-brand svg { width:20px; height:20px }
+.asa-editor-root .a3-editor .a3-home .lab-name { display:inline; color:#153e5b; white-space:nowrap; font-size:15px; letter-spacing:-.35px }
+.a3-documents { display:flex; flex:1; min-width:0; overflow:hidden }
+.a3-documents .kd-documents { min-width:0; scrollbar-width:none; gap:3px }
+.a3-documents .kd-tab { color:#424f59; border:0; border-radius:8px }
+.a3-documents .kd-tab.kd-title { color:#105286; background:#dfeffc }
+.a3-editor.a3-editor header .a3-documents .kd-tab button { color:inherit; border:0; padding:2px 5px; min-height:30px; height:30px }
+.a3-editor.a3-editor header .a3-documents .kd-tab strong { padding:0; font-size:13px; border:0; max-width:15vw }
+@media(max-width:899px) {
+  .asa-editor-root .a3-editor .a3-home .lab-name, .live-quickbar .live-brand .lab-name, .kd-brand .lab-name { display:none }
+  .live-quickbar .live-brand svg { width:28px; height:28px }
+  .asa-editor-root[data-mode] :is(.k-document-tabs,.kd-tabs,.live-quickbar,.a3-editor>header,.cad-startup) select.part-editor-select[data-editor] {
+    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23275777%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%208l5%205%205-5%22%2F%3E%3C%2Fsvg%3E"); background-position:right 3px center; background-size:13px;
+    width:76px; padding-inline:6px 16px;
+  }
+  .a3-documents>.kd-tab-picker { display:grid; place-items:center; position:relative; align-self:center; background:#e3edf6; color:#17466f; border-radius:6px; width:34px; height:30px; flex:none }
+  .a3-documents>.kd-tab-picker span { display:inline; font:600 12px system-ui }
+}
+@media(max-width:599px) {
+  .a3-documents .kd-documents { display:none }
+}
+
+@media(max-width:599px),(max-width:899px) and (orientation:landscape) {
+  .asa-editor-root[data-mode=fusion] .live-top .live-quickbar select.part-editor-select[data-editor] {
+    font-size:16px; width:92px; max-width:92px; padding-inline:5px 16px;
+  }
+}
+@media(max-width:599px) {
+  .a3-documents>.kd-tab-picker { flex:1; min-width:0; width:auto; display:flex; padding-inline:5px; gap:3px }
+  .a3-documents>.kd-tab-picker::before { content:attr(data-title); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .a3-documents>.kd-tab-picker span { white-space:nowrap }
 }

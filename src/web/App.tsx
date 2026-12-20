@@ -52,7 +52,7 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
   };
   const undo = history('undo','Отменено'), redo = history('redo','Повторено');
   async function rebuild() { clearTransientSelection(); setNotice('Перестроение…'); const result = await app.execute({ id: 'document.rebuild', payload: {} }); setNotice(result.ok ? 'Перестроено' : result.error?.message ?? 'Ошибка перестроения'); }
-  const sheet = usePartSheet(document.units, state.recompute.status==='clean' ? renderModel : null);
+  const sheet = usePartSheet(document, state.recompute.status==='clean' ? renderModel : null);
   const uiActions = usePartCadUiActionCatalog({
     workspace, canUndo: state.canUndo, canRedo: state.canRedo,
     newDocument:r.newDocument, open:r.openDocument, save:r.saveDocument, undo, redo, rebuild,
@@ -64,7 +64,7 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
     symmetricConstraint: workspace.beginSymmetryConstraint,
     pointOnCurveConstraint: workspace.beginPointOnCurveConstraint,
     requestView,
-  },sheet.binding);
+  },sheet.bindings);
   const {uiAction} = uiActions;
   const searchableActions = uiActions.search(search);
 async function dispatchShortcutAction(action: ShortcutActionId) { const sharedActionId = cadUiActionIdForShortcut(action); if (sharedActionId) { const sharedAction = uiActions.byId.get(sharedActionId); if (!sharedAction) throw new Error(`Missing CadUiAction for shortcut: ${sharedActionId}`); if (!sharedAction.enabled) { setNotice(sharedAction.disabledReason ?? 'Команда недоступна'); return; } await sharedAction.execute(); return; } switch (action) { case 'interaction.cancel': if (activeCommand && selectedPick) { clearSelectedPick(); setNotice('Выбор очищен; команда остаётся активной'); return; } if (activeCommand) { cancelCommand(); return; } clearTransientSelection(); setNotice('Выбор очищен'); return; case 'interaction.commit': await commitActiveCommand(); return; case 'interaction.delete': await deleteSelectedSketchEntity(); return; case 'view.zoomIn': requestViewportCommand('zoom-in'); return; case 'view.zoomOut': requestViewportCommand('zoom-out'); return; case 'view.panLeft': requestViewportCommand('pan-left'); return; case 'view.panRight': requestViewportCommand('pan-right'); return; case 'view.panUp': requestViewportCommand('pan-up'); return; case 'view.panDown': requestViewportCommand('pan-down'); return; } }

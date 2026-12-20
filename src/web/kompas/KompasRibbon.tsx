@@ -4,7 +4,7 @@ import { KIcon } from './KompasIcon';
 import { M, S, type KompasMenuEntry } from './kompasMenuTypes';
 import { kompasModelingMenu } from './kompasModelingMenus';
 import { KOMPAS_MORE_TOOLSETS, KOMPAS_TOOLSETS, type KompasCommand, type KompasPanel, type KompasToolsetId, type KompasVariantKey } from './kompasToolsets';
-import { anchorOf, kompasShell, useKompasShell } from './kompasShellStore';
+import { KOMPAS_STATUS_TEXT, anchorOf, kompasShell, useKompasShell } from './kompasShellStore';
 
 const TOOLSET_ORDER: readonly KompasToolsetId[] = ['solid', 'surfaces', 'sketch'];
 
@@ -13,6 +13,10 @@ function submenuOf(label: string): KompasMenuEntry[] {
   const item = kompasModelingMenu().find((entry) => entry !== S && entry.l === label);
   return item && item !== S && item.s ? item.s() : [];
 }
+const variantNames: Record<KompasVariantKey,string> = {
+  add:'Добавить элемент',cut:'Вырезать элемент',hole:'Виды отверстий',fillet:'Обработка рёбер',
+  draft:'Изменение наклона',arrays:'Способы копирования',planes:'Построение плоскостей',axes:'Построение осей',
+};
 const VARIANTS: Record<KompasVariantKey, () => KompasMenuEntry[]> = {
   add: () => submenuOf('Добавить элемент'),
   cut: () => submenuOf('Вырезать элемент'),
@@ -180,9 +184,9 @@ function CommandButton(props: { command: KompasCommand; activeCommand: string | 
   const { command } = props;
   const commands = kompasShell.commands;
   const status = commands.status(command.id);
-  const unavailable = command.dis ?? (status === 'implemented' ? commands.unavailable(command.id) : undefined);
+  const unavailable = command.dis ?? (status === 'implemented' ? commands.unavailable(command.id) : KOMPAS_STATUS_TEXT[status]);
   const pressed = Boolean(command.id && command.id === props.activeCommand);
-  return (
+  const main = (
     <button
       type="button"
       className={`k-btn-${command.kind}${pressed ? ' k-on' : ''}${unavailable ? ' k-dim' : ''}`}
@@ -190,11 +194,11 @@ function CommandButton(props: { command: KompasCommand; activeCommand: string | 
       data-st={status}
       data-tip={command.label}
       data-dis={unavailable}
+      aria-description={unavailable}
       aria-disabled={unavailable ? true : undefined}
       aria-pressed={pressed || undefined}
       aria-label={`${command.label}${command.v ? ' (есть варианты: правая кнопка или ◢)' : ''}`}
-      onClick={(event) => {
-        if ((event.target as Element).closest('.k-var') && command.v) { openVariants(event.currentTarget, command.v); return; }
+      onClick={() => {
         if (unavailable) { kompasShell.closeAll(); kompasShell.toast(`«${command.label}»: ${unavailable}`); return; }
         kompasShell.run(command.id, command.label);
       }}
@@ -206,7 +210,14 @@ function CommandButton(props: { command: KompasCommand; activeCommand: string | 
     >
       <KIcon name={command.icon} size={16} />
       {command.kind === 't' && <span>{command.label}</span>}
-      {command.v && <span className="k-var" data-k-pop-trigger="" data-tip="Варианты команды" />}
     </button>
   );
+  const variant = command.v;
+  if (!variant) return main;
+  return <div className="k-variant">
+    {main}
+    <button type="button" className="k-var" data-k-pop-trigger="" aria-haspopup="menu"
+      aria-label={'Варианты — '+variantNames[variant]} data-tip={variantNames[variant]}
+      onClick={e=>openVariants(e.currentTarget.parentElement!,variant)} />
+  </div>;
 }

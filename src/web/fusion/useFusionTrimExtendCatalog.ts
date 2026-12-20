@@ -21,12 +21,12 @@ export function useFusionTrimExtendCatalog(workspace: PartSketchWorkspace, edito
       activeCommand: workspace.activeCommand,
     });
   }, [workspace.part, workspace.activeWorkspace, workspace.activeSketchId, workspace.activeCommand]);
-  const trimDisabledReason = editorMode !== 'fusion' ? 'Обрезка доступна в оболочке Fusion'
+  const trimDisabledReason = editorMode !== 'fusion' && editorMode !== 'kompas' ? 'Обрезка доступна в КОМПАС и Fusion'
     : !workspace.sketch ? 'Сначала создайте эскиз'
     : workspace.activeCommand ? 'Завершите текущую операцию'
     : !hasTrimExtendEligibleEntity(workspace.sketch, 'trim') ? 'Создайте отрезок, окружность или дугу эскиза'
     : undefined;
-  const extendDisabledReason = editorMode !== 'fusion' ? 'Продление доступно в оболочке Fusion'
+  const extendDisabledReason = editorMode !== 'fusion' && editorMode !== 'kompas' ? 'Продление доступно в КОМПАС и Fusion'
     : !workspace.sketch ? 'Сначала создайте эскиз'
     : workspace.activeCommand ? 'Завершите текущую операцию'
     : !hasTrimExtendEligibleEntity(workspace.sketch, 'extend') ? 'Создайте отрезок или дугу эскиза'

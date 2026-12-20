@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { asaLabCadLaunchPath, labReturnPath } from '../../browser/asaLabLaunch';
 import { cadPath, unmountCadPath } from '../../browser/editorModes';
 import { parseCadClientRoute } from '../../browser/routes';
 import { CadHistoryNavigation, CadHistoryStepper, type CadHistoryEntry, type CadLeaveGuard } from './CadHistoryNavigation';
 
 interface Navigation {
+  leavingLab(): boolean;
+  leaveLab(target: 'projects' | {projectId:string}): Promise<void>;
   pathname: string;
   go(path: string, beforePush?: () => boolean, switchTab?:boolean): Promise<void>;
   registerGuard(guard: CadLeaveGuard): () => void;
@@ -38,9 +41,11 @@ export function useCadNavigation(): Navigation {
         await stepper.traverse(target, read());
       },
     });
-    return { controller, stepper, read };
+    return { controller, stepper, read, leaving:false };
   });
   useEffect(() => {
+    const resume = () => { session.leaving = false; };
+    window.addEventListener('pageshow', resume);
     let previous = session.read();
     window.history.replaceState({ ...window.history.state, asaCadIndex: previous.index }, '');
     const pop = () => {
@@ -52,12 +57,32 @@ export function useCadNavigation(): Navigation {
     window.addEventListener('popstate', pop);
     return () => {
       window.removeEventListener('popstate', pop);
+      window.removeEventListener('pageshow', resume);
       session.controller.dispose(); session.stepper.dispose();
     };
   }, [session]);
+  function leave(destination: string, beforePush?: () => boolean) {
+    return session.controller.go('/', () => {
+      if (beforePush && !beforePush()) return false;
+      // The CAD guard has already handled save, discard or cancellation.
+      session.leaving = true;
+      try { window.location.assign(destination); }
+      catch (error) { session.leaving = false; throw error; }
+      return false;
+    });
+  }
   return {
     pathname,
-    go: (path, beforePush, switchTab) => session.controller.go(path, beforePush, switchTab),
+    leavingLab: () => session.leaving,
+    leaveLab(target) {
+      return leave(target === 'projects' ? '/#/projects'
+        : cadPath(asaLabCadLaunchPath(target.projectId, 'choose', '/projects')));
+    },
+    go(path, beforePush, switchTab) {
+      if (path === '/' && parseCadClientRoute(pathname).kind === 'editor')
+        return leave(labReturnPath(window.location.search), beforePush);
+      return session.controller.go(path, beforePush, switchTab);
+    },
     registerGuard: guard => session.controller.registerGuard(guard),
   };
 }
@@ -99,7 +124,7 @@ export function EditorNavigation(props: { dirty: boolean; save(): Promise<boolea
       },
     });
     const unload = (event: BeforeUnloadEvent) => {
-      if (state.current.dirty) { event.preventDefault(); event.returnValue = ''; }
+      if (state.current.dirty && !navigation.leavingLab()) { event.preventDefault(); event.returnValue = ''; }
     };
     window.addEventListener('beforeunload', unload);
     return () => {

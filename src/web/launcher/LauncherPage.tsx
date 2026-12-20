@@ -1,3 +1,5 @@
+import { EditorChooser } from './EditorChooser';
+import { LabMark } from './LabBrand';
 import React, { useRef,useState } from 'react';
 import { documentNames } from '../CadDocumentPresentation';
 import { LauncherArt } from './LauncherArt';
@@ -55,6 +57,7 @@ function SavedDate({ value }: { value?: string }) {
 
 /** Presentation only: all navigation, identity and project data belong to the host. */
 export function LauncherPage(props: LauncherPageProps) {
+  const [choosing,showChoices]=useState(false);
   const [query,find]=useState(''), [opening,setOpening]=useState(false);
   const filtered=props.recent.filter(p=>p.title.toLowerCase().includes(query.trim().toLowerCase()));
   const projects = useRef<HTMLElement>(null);
@@ -66,16 +69,19 @@ export function LauncherPage(props: LauncherPageProps) {
   return (
     <div className="asa-launcher" data-testid="three-mode-launcher">
       <header className="asa-launcher-header">
-        <div className="asa-launcher-brand" aria-label="ASA CAD">
-          <svg className="asa-launcher-logo" viewBox="0 0 44 44" fill="none" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#0B3558" /><path d="m22 9 12 7v13l-12 7-12-7V16L22 9Z" stroke="white" strokeWidth="1.7" /><path d="m10 16 12 7 12-7M22 23v13" stroke="#53D2E8" strokeWidth="1.7" /></svg>
-          <span>ASA <strong>CAD</strong></span>
+        <div className="asa-launcher-brand" aria-label="ASA Lab">
+          <LabMark className="asa-launcher-logo"/>
+          <span>ASA <strong>Lab</strong></span>
         </div>
         <nav className="asa-launcher-nav" aria-label="Главная навигация">
+          <button type="button" className="quick-model" aria-haspopup="dialog" onClick={()=>showChoices(true)}><Glyph name="plus"/>3D-модель</button>
           <button type="button" className="asa-launcher-projects-link" aria-label="Мои проекты" onClick={showProjects}><Glyph name="folder" /><span>Мои проекты</span></button>
           <button type="button" className="asa-launcher-settings" aria-label="Настройки интерфейса" title="Настройки интерфейса" aria-haspopup="dialog" onClick={props.onSettings}><Glyph name="settings" /></button>
         </nav>
       </header>
 
+      {choosing && <EditorChooser cancel={()=>showChoices(false)}
+        choose={mode=>{showChoices(false);props.onCreate(mode);}}/>}
       <main className="asa-launcher-main">
         <section className="asa-launcher-intro" aria-labelledby="asa-launcher-title">
           <p className="asa-launcher-eyebrow">Учебная мастерская</p>
@@ -87,9 +93,7 @@ export function LauncherPage(props: LauncherPageProps) {
         <section className="asa-launcher-modes" aria-label="Три режима моделирования">
           {props.modes.map((mode) => (
             <article className={`asa-launcher-card asa-launcher-card-${mode.id}`} key={mode.id} aria-labelledby={`asa-mode-${mode.id}`}>
-              <button type="button" className="asa-launcher-art" disabled={!mode.available} aria-label={`Выбрать ${mode.title}`} onClick={() => props.onCreate(mode.id)}>
-                {mode.id==='kompas'?<Blueprint/>:<LauncherArt mode={mode.id} />}
-              </button>
+              <LauncherArt mode={mode.id} disabled={!mode.available} choose={()=>props.onCreate(mode.id)}/>
               <div className="asa-launcher-card-body">
                 <span className="workshop-kind">{mode.id==='kompas'?'01  /  ЧЕРЧЕНИЕ И 3D':mode.id==='fusion'?'02  /  МОДЕЛИРОВАНИЕ':'03  /  ФИГУРЫ И ВЫРЕЗЫ'}</span>
                 <h2 id={`asa-mode-${mode.id}`}><button disabled={!mode.available} onClick={() => props.onCreate(mode.id)}>{mode.title}</button></h2>

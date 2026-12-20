@@ -38,7 +38,9 @@ try {
   const item = menu.locator('[data-native-menu-command="PrimitiveBox"]');
   ok(await item.isEnabled()); assert.match(await item.innerText(), /Брусок/);
   const cylinder = menu.locator('[data-native-menu-command="PrimitiveCylinder"]');
-  ok(await cylinder.isDisabled()); assert.match(await cylinder.getAttribute('title'), /не реализована/);
+  ok(await cylinder.isEnabled()); assert.match(await cylinder.getAttribute('title'), /Цилиндр/);
+  const coil=menu.locator('[data-native-menu-command="PrimitiveCoil"]');
+  ok(await coil.isDisabled()); assert.match(await coil.getAttribute('title'), /не реализована/);
   await item.click(); await panel().waitFor();
   eq(await Promise.all(['Длина', 'Ширина', 'Высота'].map(n => field(n).inputValue())), ['60', '40', '10']);
   const st = await panel().evaluate(el => { const c = getComputedStyle(el), r = el.getBoundingClientRect();
@@ -106,6 +108,8 @@ try {
   ok(await blocked.isDisabled());
   assert.match(await blocked.getAttribute('title'), /Завершите текущую операцию/);
   await page.keyboard.press('Escape'); await menu2.waitFor({ state: 'detached' });
+  ok(await sketchPanel.isVisible(), 'Escape closes the menu without abandoning the current sketch command');
+  await page.keyboard.press('Escape');
   await sketchPanel.waitFor({ state: 'detached' });
   await page.locator('.live-top [data-native-group="SolidCreatePanel"]').click();
   const menu3 = page.locator('.live-menu').first(); await menu3.waitFor();
@@ -116,3 +120,9 @@ try {
 } finally {
   await browser.close();
 }
+
+await import('./fusion-ribbon-menus-browser.mjs');
+await import('./fusion-round-primitives-browser.mjs');
+await import('./fusion-stl-export-browser.mjs');
+await import('./fusion-body-tools-browser.mjs');
+await import('./fusion-align-browser.mjs');

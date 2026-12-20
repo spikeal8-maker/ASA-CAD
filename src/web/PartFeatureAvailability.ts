@@ -34,8 +34,9 @@ export function cutAvailability(
   solved: Readonly<FeatureProfileSnapshot> | null = null,
 ): FeatureAvailability {
   if (!part?.bodies.length) return { enabled: false, reason: 'Сначала постройте тело выдавливанием' };
-  if (part.features.at(-1)?.type !== 'extrude') {
-    return { enabled: false, reason: 'Вырез пока доступен сразу после выдавливания' };
+  const previous = part.features.at(-1)?.type;
+  if (previous !== 'extrude' && previous !== 'cut-extrude') {
+    return { enabled: false, reason: 'Вырез доступен после выдавливания или выреза' };
   }
   if (!sketch) return { enabled: false, reason: 'Создайте и завершите эскиз выреза' };
   return profileAvailability(part, sketch, solved);

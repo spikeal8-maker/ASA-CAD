@@ -42,3 +42,11 @@
  .a3-editor .a3-shelf[data-open=true] .a3-actions button{justify-content:center;text-align:center;flex-direction:column;
    min-height:53px;gap:2px;font-size:11px;overflow-wrap:anywhere}
 }
+.a3-editor .a3-shelf .a3-actions button:is([title="Связь с чертежом"],[aria-label="Параметры детали"]) {
+  width:auto; padding-inline:6px; gap:5px; white-space:nowrap
+}
+@media(min-width:801px) and (max-width:1240px) {
+  .a3-editor .a3-shelf[data-open=false] :is(.a3-export,.a3-import,.a3-send) svg { display:block }
+  .a3-editor .a3-shelf[data-open=false] :is(.a3-export,.a3-import,.a3-send) span { display:none }
+  .a3-editor.a3-editor .a3-shelf[data-open=false] :is(.a3-export,.a3-import,.a3-send) { padding:4px; width:34px }
+}

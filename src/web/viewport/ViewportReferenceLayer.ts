@@ -7,6 +7,7 @@ import {
 import type { ViewportBasePlaneCandidate } from './ViewportPicking';
 import type { ViewportSelectionSnapshot } from './ViewportSelectionController';
 import { gatePlaneHover, subscribePlaneHover } from './planeHoverGate';
+import { guideVisible, planesSelectable, subscribeReferences } from './referenceVisibility';
 
 type Three = typeof import('three');
 
@@ -16,7 +17,7 @@ const FILL_OPACITY = { idle: 0, hover: 0.1, selected: 0.16 } as const;
  * Three adapter for the Part origin: axis lines and translucent base planes.
  * Plane identity crosses the picking seam as the document plane name only.
  */
-export function createViewportReferenceLayer(THREE: Three, reference: ViewportReferenceScene) {
+export function createViewportReferenceLayer(THREE: Three, reference: ViewportReferenceScene, redraw?: () => void) {
   const group = new THREE.Group();
   group.name = 'asa-part-origin';
 
@@ -54,8 +55,22 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
     return { line, material };
   });
 
+  // Fusion builds its own reference display from these meshes. Only the
+  // KOMPAS adapter supplies a redraw callback and consumes these preferences.
+  const syncVisibility = () => {
+    for (const { plane, outline, fill } of planes) {
+      outline.visible = fill.visible = guideVisible(plane.id);
+    }
+    for (const { line } of axes) line.visible = guideVisible('axes');
+  };
+  if (redraw) syncVisibility();
+  const unsubscribeVisibility = redraw && subscribeReferences(syncVisibility, redraw);
+
+  // Raycaster also intersects invisible objects. Exclude them before ranking.
   const hits = (raycaster: InstanceType<Three['Raycaster']>): ViewportBasePlaneCandidate[] =>
-    raycaster.intersectObjects(planes.map((record) => record.fill), false).flatMap((hit) => {
+    redraw && !planesSelectable() ? [] : raycaster.intersectObjects(
+      planes.filter(record => record.fill.visible).map(record => record.fill), false,
+    ).flatMap((hit) => {
       const record = planes.find((item) => item.fill === hit.object);
       return record
         ? [{
@@ -93,6 +108,7 @@ export function createViewportReferenceLayer(THREE: Three, reference: ViewportRe
 
   const dispose = () => {
     unsubscribeGate();
+    unsubscribeVisibility?.();
     for (const record of planes) {
       record.outline.geometry.dispose();
       record.outlineMaterial.dispose();

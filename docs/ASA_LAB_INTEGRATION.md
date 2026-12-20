@@ -82,6 +82,47 @@ fall back to the editable draft. Read older documents through the migration
 layer in memory. Persist v4 only on explicit save. Refuse future schemas
 without overwriting their data.
 
+## Entry from ASA Lab
+
+1. Load the same-origin classic script `/cad/choose-editor.js` in the portal
+   before handling **+ → 3D-модель**. The entry loads the small UI on demand.
+   Call it inside the existing quick-create flow, before issuing any POST.
+   The current page stays mounted. Cancellation returns null.
+
+   ```ts
+   const editor = await window.chooseAsaCadEditor();
+   if (!editor) return;
+   // Use the portal's existing createProject result and error handling.
+   const result = await api.createProject({
+     scope: 'personal', module: 'cad', automaticTitle: true, idempotencyKey,
+   });
+   if (result.ok) {
+     const id = encodeURIComponent(result.data.project.id);
+     location.assign('/cad/projects/' + id + '?editor=' + editor + '&returnTo=%2Fhome');
+   }
+   ```
+
+   Reuse the same idempotency key across retries. Existing `three-d` projects
+   continue to open in their original studio. Test with `tests/launcher/portal-picker.mjs`.
+2. For a project that already exists, `asaLabCadLaunchPath(project.id)` from
+   `src/browser/asaLabLaunch.ts` also supports the modal via `editor=choose`.
+   Selection does not create a second project.
+3. For direct or resumed links use `editor=kompas|fusion|vassalite`
+   (ASA 3D is for millimetre parts). Legacy links default to KOMPAS.
+   Switching updates the current URL and preserves document identity,
+   unsaved edits and undo in memory. Refresh reads the saved revision.
+4. The mark returns to `/#/home` or `/#/projects` for `returnTo=%2Fprojects`.
+   Open leads to Projects. New confirms a separate personal project and
+   saves pending changes first. A failed save stops creation.
+5. Before enabling the portal tile, register the CAD provider and permit
+   `cad` in Project Core's database module check. Verify creation, opening,
+   conflict handling and return on the ASA Lab staging origin.
+   `tests/launcher/lab-project.mjs` uses an isolated API fixture only.
+
+The ASA Lab emblem in `src/web/launcher/LabBrand.tsx` comes from ASA Lab
+`apps/web/public/asa-lab-mark.svg`. The name, mark and associated brand
+styles are reserved by ASA Lab and excluded from the code license.
+
 ## Runtime loading
 
 Target sequence:

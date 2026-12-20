@@ -22,7 +22,12 @@ export interface KompasMenuContext {
   canRedo: boolean;
   panelsOpen: boolean;
   fit(): void;
-  zoom(direction: 'in' | 'out'): void;
+  requestView(label: string): void;
+  closeTab?(): void;
+  home?(): void;
+  windows?(): KompasMenuEntry[];
+  selection?(): KompasMenuEntry[];
+  editSketch?(): KompasMenuItem;
   view(name: KompasViewName): void;
   normal(): void;
   refreshView(): void;

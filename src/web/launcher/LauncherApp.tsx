@@ -12,6 +12,7 @@ import { linkedDrawingHost } from '../../browser/LinkedDrawingHost';
 import { PartAssociation, type LinkMessage } from './PartAssociation';
 import { useProjectTabs } from './useProjectTabs';
 import { LocalEditorContext } from './LocalEditorContext';
+import { LabMode, LabProject } from './LabProject';
 import { LauncherPage } from './LauncherPage';
 import { ProjectDialog } from './ProjectDialog';
 import { CadNavigationContext, useCadNavigation } from './CadNavigation';
@@ -101,7 +102,9 @@ export function LauncherApp() {
           session:session!,
           choose: (kind, reopen) => launch(kind, route.mode, reopen), projects: () => catalog.list(() => undefined),
         } : null}>
-          <ProjectEditor key={identity} route={route} catalog={catalog} />
+          {route.kind === 'editor'
+            ? <LabProject><ProjectEditor route={route} catalog={catalog} /></LabProject>
+            : <ProjectEditor route={route} catalog={catalog} />}
         </LocalEditorContext.Provider>
       </EditorBoundary>}
     {dialog && <ProjectDialog initialKind={session?.switchTab?session.tabs.find(t=>t.id===session.active)?.kind:undefined} {...dialog} onImport={doc=>create(doc.title,doc.kind,'a4',doc)} error={createError} projects={recent} onCreate={create}
@@ -110,9 +113,8 @@ export function LauncherApp() {
 }
 
 function ProjectEditor({ route, catalog }: { route: CadClientRoute; catalog: LocalCadProjects }) {
-  const mode = route.kind === 'local-editor' ? route.mode
-    : route.kind === 'editor' && new URLSearchParams(window.location.search).get('editor') === 'vassalite'
-      ? 'vassalite' : 'kompas';
+  const lab = React.useContext(LabMode);
+  const mode = route.kind === 'local-editor' ? route.mode : lab?.mode ?? 'kompas';
   const [message,report]=useState<LinkMessage>();
   const modeRef = useRef(mode); modeRef.current = mode;
   const projectId = route.kind === 'local-editor' || route.kind === 'editor' ? route.projectId : null;
@@ -120,15 +122,17 @@ function ProjectEditor({ route, catalog }: { route: CadClientRoute; catalog: Loc
   const host = useMemo(() => route.kind === 'local-editor' ? linkedDrawingHost(catalog,route.projectId,()=>modeRef.current,(text,error)=>report({text,error}))
     : route.kind === 'editor' ? new AsaLabCadProjectHost({ projectId: route.projectId }) : undefined,
   [projectId]);
-  return <div className="asa-editor-root" data-mode={mode}>
-    {route.kind==='local-editor'&&<PartAssociation id={route.projectId} catalog={catalog} message={message} dismiss={()=>report(undefined)}/>}
-    <EditorModeContext.Provider value={mode}>
+  const editor = <EditorModeContext.Provider value={mode}>
       <Suspense fallback={<div className="cad-startup" role="status">Загрузка редактора…</div>}>
         <Editor projectHost={host} autoOpen={!!host}
           projectKey={route.kind === 'local-editor' ? localCadProjectRecoveryKey(route.projectId)
             : projectId ? `asa-cad:${projectId}` : undefined} />
       </Suspense>
-    </EditorModeContext.Provider>
+    </EditorModeContext.Provider>;
+  return <div className="asa-editor-root" data-mode={mode}>
+    {route.kind==='local-editor'
+      ? <PartAssociation id={route.projectId} catalog={catalog} message={message} dismiss={()=>report(undefined)}>{editor}</PartAssociation>
+      : editor}
   </div>;
 }
 

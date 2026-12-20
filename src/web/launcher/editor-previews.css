@@ -1,0 +1,25 @@
+.editor-preview { position:relative; width:100%; align-self:center; background:#f2f5f8 }
+.editor-screen { display:block; width:100%; border:0; padding:0; cursor:pointer; overflow:hidden }
+.editor-screen img,.editor-lightbox img { display:block; width:100%; height:auto }
+.editor-enlarge {
+  position:absolute; top:9px; right:9px; z-index:1; display:grid; place-content:center; cursor:zoom-in;
+  width:35px; height:35px; padding:0; color:#173b5b; background:#fffffff0;
+  border:1px solid #bdceda; border-radius:9px; box-shadow:0 2px 6px #25354a16;
+}
+.editor-enlarge:hover { color:white; background:#115b97 }
+.editor-lightbox {
+  box-sizing:border-box; padding:0; border:0; border-radius:13px;
+  width:min(96vw,1152px,calc(156dvh - 100px)); max-width:96vw; max-height:96dvh;
+  color:#123856; background:#fff; overflow:hidden; margin:auto;
+}
+.editor-lightbox::backdrop { background:#0b1c31b8 }
+.editor-lightbox header { display:flex; align-items:center; padding:7px 10px 7px 16px; gap:10px; border-bottom:1px solid #ccdae6 }
+.editor-lightbox header strong { margin-right:auto; font:700 18px system-ui }
+.editor-lightbox header button { padding:10px 17px; font:600 15px system-ui; border:0; border-radius:8px; background:#125b9b; color:white; cursor:pointer }
+.editor-lightbox header button:last-child { font-size:24px; padding:0; width:40px; height:40px; color:#173b5b; background:#eff4f8 }
+@media(max-width:800px) {
+  .editor-enlarge { top:4px; right:4px; width:32px; height:32px; border-radius:7px }
+}
+.editor-image-scroll { overflow:auto; max-height:calc(96dvh - 60px); overscroll-behavior:contain }
+.editor-image-scroll button.editor-zoom { display:block; padding:0; border:0; width:100%; cursor:zoom-in }
+.editor-image-scroll button.editor-zoom[aria-pressed=true] { width:max(175%,min(900px,128dvh)); cursor:zoom-out }

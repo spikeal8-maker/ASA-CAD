@@ -1,10 +1,16 @@
-import {useContext,useLayoutEffect,useRef,useState} from 'react';
+import {createContext,type ReactNode,useContext,useLayoutEffect,useRef,useState} from 'react';
 import type {LocalCadProjects} from '../../host/LocalCadProjects';
 import {LocalEditorContext} from './LocalEditorContext';
 import './association.css';
 
 export type LinkMessage={text:string;error?:boolean};
-export function PartAssociation({catalog,id,message,dismiss}:{
+const LinkedSheet = createContext<(() => void) | null>(null);
+export function SheetLink() {
+  const show = useContext(LinkedSheet);
+  return show && <button type="button" title="Связь с чертежом" onClick={show}>↗ Чертёж</button>;
+}
+export function PartAssociation({catalog,id,message,dismiss,children}:{
+  children:ReactNode;
   catalog:LocalCadProjects;id:string;message?:LinkMessage;dismiss:()=>void;
 }){
   const local=useContext(LocalEditorContext);
@@ -22,10 +28,12 @@ export function PartAssociation({catalog,id,message,dismiss}:{
     }catch(e){warn((e as Error).message);}
   }
   const doc=link&&open?local?.projects().find(d=>d.id===link.source):undefined;
+  const inline = local?.session.mode === 'vassalite';
   return <>
+    <LinkedSheet.Provider value={link && inline ? ()=>show(true) : null}>{children}</LinkedSheet.Provider>
     {message&&<div className="asa-link-report" role={message.error?'alert':'status'}>{message.text}
       <button onClick={dismiss} aria-label="Закрыть сообщение о связи">×</button></div>}
-    {link&&<button className="asa-link-button" onClick={()=>show(true)} title="Связь с чертежом">↗ Чертёж</button>}
+    {link&&!inline&&<button className="asa-link-button" onClick={()=>show(true)} title="Связь с чертежом">↗ Чертёж</button>}
     {open&&link&&<dialog ref={ref} className="launcher-project-dialog asa-link-dialog" onCancel={()=>show(false)}>
       <h2>Связь с чертежом</h2>
       <strong>{doc?.title??'Источник недоступен'} · ревизия {link.revision}</strong>

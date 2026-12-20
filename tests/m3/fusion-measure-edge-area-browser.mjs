@@ -37,7 +37,7 @@ try {
     const result = page.locator('.live-search-results button').filter({ hasText: label }).first();
     await result.waitFor();
     assert.equal(await result.isDisabled(), true);
-    assert.equal(await result.getAttribute('title'), 'Сначала постройте тело');
+    assert.equal(await result.getAttribute('title'), `${label} — Сначала постройте тело`);
   }
   await page.locator('.live-search').fill('');
   await makeXYRectangleSketch(page, 60, 40);

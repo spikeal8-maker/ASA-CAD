@@ -10,7 +10,14 @@ const isDev = process.argv.includes('serve');
 
 module.exports = {
   mode: isDev ? 'development' : 'production',
-  entry: path.join(root, 'src/web/index.tsx'),
+  entry: {
+    main: path.join(root,'src/web/index.tsx'),
+    picker: {
+      import:path.join(root,'src/web/launcher/portalEntry.tsx'),
+      filename:'choose-editor.js',
+      library:{type:'window',name:'chooseAsaCadEditor',export:'default'},
+    },
+  },
   output: {
     path: path.join(root, 'dist/asa'),
     filename: isDev ? '[name].js' : '[name].[contenthash:8].js',
@@ -72,7 +79,7 @@ module.exports = {
     ],
   },
   plugins: [
-    new HtmlRspackPlugin({ template: path.join(root, 'src/web/index.html') }),
+    new HtmlRspackPlugin({ chunks:['main'], template: path.join(root, 'src/web/index.html') }),
   ],
   optimization: {
     splitChunks: {

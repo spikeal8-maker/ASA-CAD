@@ -6,9 +6,14 @@
   max-height:calc(100dvh - 120px);overflow:auto;font:14px "Segoe UI",sans-serif;color:#23374e}
 .a3-visibility button{width:100%;min-height:41px;padding:6px 9px;display:grid;grid-template-columns:23px 1fr auto;
   align-items:center;text-align:left;gap:9px;background:white;color:inherit;border:0;border-radius:4px;font:inherit;cursor:pointer}
+.a3-visibility button svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.6;fill:none}
 .a3-visibility button:hover:enabled,.a3-visibility button:focus-visible{background:#e9f5ff}
 .a3-visibility button:disabled{opacity:.4;cursor:default}
 .a3-visibility kbd{font:12px "Segoe UI",sans-serif;background:#edf4fa;color:#375777;padding:2px 6px;border-radius:4px}
 .a3-visibility strong{display:block;border-top:1px solid #dfe6ee;padding:10px 9px 1px;font-size:12px;font-weight:600;color:#526984}
 .a3-visibility i{width:15px;height:15px;border:1px solid #0001;border-radius:50%;margin:auto}
+@media (pointer:coarse),(max-width:1024px){
+  .a3-editor.a3-editor .a3-shelf[data-open=false] .a3-visibility-toggle{width:34px}
+  .a3-visibility button{min-height:44px}
+}
 .a3-visibility span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

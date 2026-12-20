@@ -10,6 +10,10 @@ const tray=<path d="M3 13v8h18v-8h-4l-1.5 3H8.5L7 13Z" fill={blue}/>;
 const cube=<path d="m4 7 8-4 8 4v9l-8 5-8-5Zm0 0 8 4 8-4m-8 4v10" fill={blue}/>;
 export const drawings={
   reveal:bulb,
+  invert:<><rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="3 3"/>
+    <path d="M4 20 20 4v16Z" fill={blue}/></>,
+  palette:<><circle cx="8" cy="9" r="5.5" fill="#f6a9a0"/><circle cx="16" cy="9" r="5.5" fill="#ffde7e"/>
+    <circle cx="12" cy="16" r="5.5" fill={blue}/></>,
   hideBody:<>
     <path d="M8.5 16.5c0-3-3-3.6-3-8a7 7 0 0 1 .3-2M9.5 2.5A6.5 6.5 0 0 1 18.5 8.5c0 2-.6 3.4-1.5 4.5M9 19h6m-5 2.5h4M3 2l18 18"/>
   </>,

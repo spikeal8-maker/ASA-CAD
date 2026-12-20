@@ -10,13 +10,8 @@
   display:flex;flex-direction:column;border-radius:14px;box-shadow:0 4px 12px #162b4308}
 .asa-launcher-modes .asa-launcher-card-fusion {--accent:#a14910;--ink:#552b35;--glow:#96512d}
 .asa-launcher-modes .asa-launcher-card-vassalite {--accent:#00736d;--ink:#08434d;--glow:#0c8079}
-.asa-launcher-modes .asa-launcher-art {height:clamp(170px,15vw,218px);flex:none;position:relative;
-  background:linear-gradient(125deg,var(--ink),var(--glow));color:white;overflow:hidden;border:0}
-.asa-launcher-art::before {content:"";position:absolute;inset:0;background-image:linear-gradient(#fff1 1px,transparent 1px),linear-gradient(90deg,#fff1 1px,transparent 1px);background-size:20px 20px}
-.asa-launcher-art :is(.asa-launcher-model-art,.workshop-drawing) {display:block;position:absolute;width:100%;height:100%;filter:none;opacity:1;transform:none}
-.asa-launcher-art .workshop-drawing {height:92%;color:#e3f4ff}
-.asa-launcher-modes .asa-launcher-art:enabled:hover svg {transform:scale(1.05)}
-.asa-launcher-modes :is(.asa-launcher-art,h2 button):disabled {opacity:1}
+.asa-launcher-modes .editor-preview { border-bottom:1px solid #dce4ed }
+.asa-launcher-modes :is(.editor-screen,h2 button):disabled {opacity:1}
 .asa-launcher-card .asa-launcher-card-body {padding:20px;min-width:0}
 .asa-launcher-card .asa-launcher-description {font-size:14px;margin:0 0 15px;display:block}
 .asa-launcher-card .asa-launcher-unavailable {font-size:12px;margin:0 0 12px}
@@ -50,9 +45,7 @@
 @media(max-width:800px){
   .asa-launcher-modes,.workshop-lessons {grid-template-columns:1fr}
   .asa-launcher-modes {grid-auto-rows:1fr}
-  .asa-launcher-modes .asa-launcher-card {display:grid;grid-template-columns:32% minmax(0,1fr)}
-  .asa-launcher-modes .asa-launcher-art {height:100%;min-height:132px}
-  .asa-launcher-art :is(.asa-launcher-model-art,.workshop-drawing) {width:125%;max-width:none}
+  .asa-launcher-modes .asa-launcher-card {display:grid;grid-template-columns:44% minmax(0,1fr)}
   .asa-launcher-card .asa-launcher-card-body h2 {font-size:22px}
   .asa-launcher-card .asa-launcher-description {font-size:13px;margin-bottom:8px}
   .asa-launcher-card-actions button {font-size:13px;padding:4px}
@@ -61,4 +54,43 @@
   .asa-launcher-section-heading {align-items:stretch;flex-direction:column;gap:7px}
   .asa-launcher-section-heading input {margin:0}
   .workshop-lessons button {padding:11px;gap:10px}
+}
+
+@media(max-width:520px) {
+  .asa-launcher-modes .asa-launcher-card { grid-template-columns:45% minmax(0,1fr) }
+  .asa-launcher-modes { grid-auto-rows:auto }
+  .asa-launcher-card .asa-launcher-card-body { padding:10px }
+  .asa-launcher-card .workshop-kind { display:none }
+  .asa-launcher-card .asa-launcher-card-body h2 { margin:0 }
+  .asa-launcher-card .asa-launcher-description { font-size:12px; line-height:1.3; margin:3px 0 9px }
+}
+@media(max-width:520px){
+  .asa-launcher-card-actions button { padding:3px; min-height:37px; font-size:12px }
+  .asa-launcher-card .asa-launcher-card-body h2 { font-size:19px }
+  .asa-launcher-modes .editor-preview { border:0 }
+}
+
+.asa-launcher .asa-launcher-nav .quick-model { display:inline-flex; align-items:center; gap:7px; border:0; color:#fff; font-weight:600; background:#125c9c; border-radius:8px; padding:0 13px; white-space:nowrap; min-height:38px; width:auto }
+.asa-launcher .quick-model:hover { background:#174779 }
+@media(max-width:480px){
+  .asa-launcher-header { padding:6px 10px; gap:0; min-height:54px }
+  .asa-launcher-header .asa-launcher-nav { gap:4px }
+  .asa-launcher-header .asa-launcher-brand { gap:4px; font-size:16px }
+  .asa-launcher-header .asa-launcher-logo { width:28px; height:28px; flex-basis:28px }
+  .asa-launcher .asa-launcher-nav .quick-model { padding:0 8px; font-size:13px; gap:4px }
+  .asa-launcher-main { padding-top:14px }
+  .asa-launcher-intro { margin-bottom:12px }
+  .asa-launcher-eyebrow { display:none }
+}
+@media(max-height:620px) and (max-width:520px){
+  .asa-launcher-main { padding-top:8px }
+  .asa-launcher-intro h1 { font-size:21px }
+  .asa-launcher-modes .asa-launcher-card-body { padding:7px }
+  .asa-launcher-modes .asa-launcher-description { margin:3px 0 6px }
+}
+
+.asa-launcher:has(.lab-chooser[open]) :is(.asa-launcher-intro,.asa-launcher-modes) { display:none }
+@media(max-width:359px){
+  .asa-launcher-nav .quick-model svg { display:none }
+  .asa-launcher-header .asa-launcher-brand>span { font-size:14px }
 }
