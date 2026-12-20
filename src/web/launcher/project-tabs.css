@@ -8,7 +8,7 @@
   .kd-tab-picker:focus-within { outline:2px solid #187cce; outline-offset:-2px }
   :is(.kd-tabs,.live-document)>.kd-documents { container-type:inline-size }
   .kd-tabs .kd-documents .kd-tab strong { max-width:clamp(30px,100cqw - 53px,110px) }
-  .live-quickbar .live-document .kd-documents .kd-tab strong { max-width:clamp(30px,100cqw - 71px,118px) }
+  .live-quickbar .live-document .kd-documents .kd-tab strong { max-width:clamp(30px,100cqw - 85px,118px) }
 }
 .live-quickbar .live-document:has(.kd-documents) { display:flex; min-width:0; align-self:stretch }
 .live-quickbar .kd-documents { min-width:0; scrollbar-width:none; gap:2px; padding-top:2px }
@@ -28,7 +28,17 @@
 @media(max-width:899px) {
   .kd-tabs:has(.part-editor-select) .kd-documents { min-width:0; scrollbar-width:none }
   .kd-tabs .part-editor-select { max-width:78px; height:30px }
-  .live-quickbar .kd-documents .kd-tab .kd-tab-close { min-width:32px; justify-content:center }
+  .live-quickbar .kd-documents { padding:0; align-self:center; height:44px }
+  .live-quickbar .kd-documents .kd-tab button, .live-quickbar .kd-documents .kd-plus {
+    min-width:44px; min-height:44px; justify-content:center;
+  }
+  .live-quickbar .live-document>.kd-tab-picker { width:44px; min-height:44px }
+  .live-quickbar .kd-tab-picker select { font-size:16px }
+  .live-quickbar .make-part-sheet { min-width:44px; min-height:44px }
+  @container (width < 125px) {
+    .live-quickbar .kd-documents .live-document-cube { display:none }
+    .live-quickbar .kd-documents .kd-tab button[role=tab] { padding-inline:3px }
+  }
   .live-quickbar .kd-documents .kd-tab strong { max-width:min(26vw,118px) }
 }
 @media(max-width:640px) { .kd-documents .kd-tab strong { max-width:110px } }

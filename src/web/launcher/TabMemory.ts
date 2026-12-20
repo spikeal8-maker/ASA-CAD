@@ -3,13 +3,13 @@ import { useMemo, useState, useEffect, useContext } from 'react';
 import { sameJsonValue } from '../../host/sameJsonValue';
 import type { CadDocument } from '../../contracts/document';
 import type { CadApplicationImpl } from '../../application/CadApplicationImpl';
-import type { ViewportCameraPose } from '../viewport/ViewportCameraController';
+import type { StoredViewportPose } from '../viewport/ViewportProjection';
 
 type Frame = {
   revision: number;
   snapshot: string;
   history: ReturnType<CadApplicationImpl['tabHistory']>;
-  pose: ViewportCameraPose | null;
+  pose: StoredViewportPose | null;
 };
 
 // No apps, renderers or listeners in inactive tabs. A changed drawing link,
@@ -17,7 +17,7 @@ type Frame = {
 class TabMemory {
   private inactive = new Map<string, Frame>();
 
-  leave(id: string, revision: number, app: CadApplicationImpl, pose: ViewportCameraPose | null) {
+  leave(id: string, revision: number, app: CadApplicationImpl, pose: StoredViewportPose | null) {
     this.inactive.delete(id);
     const history = app.tabHistory();
     if (!pose && !history.undo.length && !history.redo.length) return;
@@ -46,7 +46,7 @@ class TabMemory {
 
 export function cameraMemory() {
   return {
-    cameraStateRef: { current: null as ViewportCameraPose | null },
+    cameraStateRef: { current: null as StoredViewportPose | null },
     cameraTouchedRef: { current: false },
     appliedViewSequenceRef: { current: null as number | null },
     sceneHadMeshesRef: { current: false },

@@ -69,7 +69,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     shut();
     te.toggle(tool);
   };
-  const catalog = useM2CadUiActions({
+  return useM2CadUiActions({
     newDocument: async () => { closeBox(); pr(); shut(); dt(); await newDocument(); },
     open: async () => { closeBox(); pr(); shut(); dt(); await open(); },
     save: ignoreResult(save), undo, redo, rebuild,
@@ -189,10 +189,4 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     canHoleWizard,
     holeWizardDisabledReason,
   }, {'part.createDrawing':sheet});
-  function uiAction(id: string) {
-    const action = catalog.byId.get(id);
-    if (!action) throw new Error(`Missing CadUiAction: ${id}`);
-    return action;
-  }
-  return {...catalog, uiAction};
 }

@@ -19,15 +19,15 @@
 }
 @media(max-width:899px) and (orientation:landscape) {
   .asa-editor-root[data-mode=fusion] .live-top.live-top .live-quickbar:has(.make-part-sheet) {
-    grid-template-columns:44px auto minmax(0,1fr) 36px auto clamp(64px,13vw,145px);
+    grid-template-columns:44px auto minmax(0,1fr) 44px auto clamp(64px,13vw,145px);
   }
-  .live-quickbar .make-part-sheet { width:36px; height:40px }
+  .live-quickbar .make-part-sheet { width:44px; height:44px }
 }
 @media(max-width:599px) and (orientation:portrait) {
   .asa-editor-root[data-mode=fusion] .live-top.live-top .live-quickbar:has(.make-part-sheet) {
-    grid-template-columns:44px minmax(0,1fr) 36px auto 44px;
+    grid-template-columns:44px minmax(0,1fr) 44px auto 44px;
   }
-  .live-quickbar .make-part-sheet { grid-area:1/3; width:36px; height:42px }
+  .live-quickbar .make-part-sheet { grid-area:1/3; width:44px; height:44px }
   .asa-editor-root[data-mode=fusion] .live-quickbar:has(.make-part-sheet) .part-editor-select { grid-area:1/4 }
   .asa-editor-root[data-mode=fusion] .live-quickbar:has(.make-part-sheet) .live-search:placeholder-shown:not(:focus) { grid-area:1/5 }
 }
