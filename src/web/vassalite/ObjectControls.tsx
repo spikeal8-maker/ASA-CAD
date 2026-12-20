@@ -24,7 +24,6 @@ export function ObjectBar({o,busy,edit}:Props){
   }
   return <>
     {button('list','Список объектов',()=>{o.tab('move');o.open(!o.panel);},true,o.panel)}
-    {button('multi','Выбор нескольких',()=>o.multiple(!o.multi),true,o.multi)}
     {button('edit','Изменить фигуру',()=>edit(),!!o.one&&o.allowed)}
     {button('copy','Копировать',o.copyTo,!!o.chosen.length)}
     {button('paste','Вставить',o.paste,o.clipboard)}

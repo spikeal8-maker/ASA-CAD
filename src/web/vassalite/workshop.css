@@ -28,10 +28,8 @@
 .a3-editor .a3-actions [aria-label=Повторить]{order:-3}
 .a3-editor .a3-actions [aria-label="Список объектов"]{margin-left:auto}
 .a3-editor.a3-editor .a3-actions :is(.a3-export,.a3-import,.a3-send){width:auto;background:#fafafc;border:1px solid #e1e3e7;padding:5px 10px;margin:0 2px}
-.a3-editor .a3-actions :is(.a3-export,.a3-import,.a3-send) svg,.a3-editor .a3-actions .a3-collapse span{display:none}
+.a3-editor .a3-actions :is(.a3-export,.a3-import,.a3-send) svg{display:none}
 .a3-editor .a3-actions:not(:has(.a3-import)) .a3-export{margin-left:auto}
-.a3-editor .a3-actions .a3-collapse{position:absolute;right:var(--catalog);top:50%;width:19px!important;min-height:48px!important;background:#f0f1f4;border:1px solid var(--line);padding:0!important}
-.a3-editor[data-palette=false] .a3-actions .a3-collapse{right:0}
 .a3-editor.a3-editor .a3-stage{background:#fafafa}
 .a3-editor .a3-stage nav{top:10px;left:9px;align-items:flex-start;gap:1px;flex-direction:column;pointer-events:none}
 .a3-editor .a3-stage nav>*{pointer-events:auto}
@@ -69,7 +67,6 @@
  .a3-editor .a3-actions .a3-mode button{min-width:63px;font-size:12px}
  .a3-editor .a3-actions .a3-mode{order:-12}
  .a3-editor .a3-actions [aria-label="Список объектов"]{order:-11;margin-left:0}
- .a3-editor .a3-actions .a3-collapse{right:2px;top:auto;bottom:6px;min-height:24px!important;position:absolute}
  .a3-editor .a3-actions :is(.a3-export,.a3-import,.a3-send) svg{display:block}
  .a3-editor .a3-stage nav{left:5px;top:3px;gap:3px}
  .a3-editor .a3-cube{transform:scale(.62);margin:-16px -15px -14px}
@@ -98,17 +95,13 @@ body:has(.a3-editor) .mobile-ui-settings-launcher{width:30px;min-height:30px;hei
 .a3-editor.a3-editor .a3-members .a3-row button{min-height:34px;text-align:center}
 @media(max-width:800px){
  .a3-editor.a3-editor .a3-stage nav .a3-cube{margin-left:-12px}
- .a3-editor .a3-actions .a3-collapse{top:auto;bottom:27px}
 }
 
 .asa-editor-root[data-mode=vassalite] .cad-app.a3-editor{padding-bottom:env(safe-area-inset-bottom,0px)}
 body:has(.a3-editor) .mobile-ui-settings-launcher{display:none}
 .a3-editor .a3-actions button[aria-label="Список объектов"]{min-width:34px}
 @media(max-width:800px),(max-height:520px){
- .a3-editor .a3-actions .a3-collapse{bottom:23px}
  .a3-editor .a3-stage nav{gap:2px}
- .a3-editor .a3-actions .a3-collapse{z-index:5}
- .a3-editor:has(.a3-inspector) .a3-actions .a3-collapse{display:none}
 }
 @media(max-width:800px){
 }

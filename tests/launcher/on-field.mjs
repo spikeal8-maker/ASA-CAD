@@ -49,6 +49,7 @@ export async function checkOnField({page,phone,canvas,ready,click,btn,field}){
   if(!phone)await page.keyboard.down('Shift');
   await tap(.39,.51);
   if(!phone)await page.keyboard.up('Shift');
+  else await click('Выбор нескольких'); // Finish picking and expose the transform handles.
   await state(2,2);
   if(phone)await click('Выровнять');else await page.keyboard.press('l');
   await page.locator('.a3-guides .dot').first().waitFor();

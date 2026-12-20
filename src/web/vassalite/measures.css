@@ -19,9 +19,19 @@
 .a3-editor .a3-frame button[data-handle][data-lit=true]{color:#e82313}
 .a3-editor .a3-frame .turn{cursor:grab}
 .a3-editor .a3-frame .turn:active{cursor:grabbing}
-.a3-editor .a3-frame[data-turning] .turn svg{opacity:0}
+.a3-editor .a3-frame[data-turning] .turn :is(svg,span){opacity:0}
+.a3-editor .a3-frame button.turn,.a3-editor .a3-frame button.turn:enabled:hover{
+  min-width:36px;min-height:36px;cursor:grab;border-radius:50%}
+.a3-editor .a3-frame button.turn:active{cursor:grabbing}
+.a3-editor .a3-frame button.turn span{position:absolute;pointer-events:none;font:700 10px/1 'Segoe UI',sans-serif;
+  color:var(--axis);text-shadow:0 0 2px white,0 0 2px white}
+.a3-frame .turn[data-handle="8"]{--axis:#be3933}
+.a3-frame .turn[data-handle="9"]{--axis:#117749}
+.a3-frame .turn[data-handle="10"]{--axis:#146fc5}
+.a3-editor .a3-frame:not([data-turning]) button.turn[data-lit=true]{
+  background:#ffffffee;color:var(--axis);box-shadow:0 0 0 1px var(--axis)}
 .a3-editor .a3-frame>svg:first-child{stroke:#171717;stroke-width:1.2;stroke-dasharray:3 2}
-.a3-editor .a3-frame .turn svg{width:26px;height:26px;transform:rotate(var(--tangent))}
+.a3-editor .a3-frame .turn svg{width:34px;height:34px;transform:rotate(var(--tangent))}
 .a3-editor .a3-frame .lift svg{width:26px;height:26px}
 .a3-editor .a3-frame[data-turning] :is(.lift,.turn:not([data-lit=true])){visibility:hidden}
 .a3-editor .a3-frame:not([data-active="-1"],[data-active="7"])>svg:first-child>polyline:nth-child(2),

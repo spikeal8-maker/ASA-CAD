@@ -35,11 +35,14 @@ export function HandleValue({entry,apply,close}:Props){
 
 export function GripSymbol({k}:{k:number}){
   if(k<7||k>10)return null;
-  return <svg viewBox="0 0 24 24" aria-hidden="true">
-    {k===7?<path d="M12 3 4.5 18Q12 22 19.5 18Z"/>:
+  if(k===7)return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 18Q12 22 19.5 18Z"/></svg>;
+  return <>
+    <svg viewBox="0 0 32 32" aria-hidden="true">
       <g stroke="none" fill="currentColor">
-        <path d="M4.2 12.4a10 10 0 0 0 15.6 0l-1.35-1.1a8.25 8.25 0 0 1-12.9 0Z"/>
-        <path d="M2.1 7.8 1 14l6.4-2.1ZM21.9 7.8 23 14l-6.4-2.1Z"/>
-      </g>}
-  </svg>;
+        <path d="M5.8 20.2a11 11 0 0 0 20.4 0l-2.1-.85a8.73 8.73 0 0 1-16.2 0Z"/>
+        <path d="M5 14 2.9 22.1 11 19.9ZM27 14l2.1 8.1-8.1-2.2Z"/>
+      </g>
+    </svg>
+    <span aria-hidden="true">{'XYZ'[k-8]}</span>
+  </>;
 }

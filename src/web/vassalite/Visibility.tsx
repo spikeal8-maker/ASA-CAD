@@ -6,7 +6,7 @@ import './visibility.css';
 
 export function Visibility({o,busy}:{o:Objects;busy:boolean}){
   const trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
-  const [at,place]=useState<{top:number;left:number}>();
+  const [at,place]=useState<{top:number;left:number;maxHeight:number}>();
   const hidden=o.items.filter(c=>c.hidden);
   useEffect(()=>{
     if(!at)return;
@@ -38,7 +38,9 @@ export function Visibility({o,busy}:{o:Objects;busy:boolean}){
     <button ref={trigger} className="a3-visibility-toggle" aria-label="Видимость фигур" title="Видимость фигур"
       disabled={busy} aria-expanded={!!at} onClick={e=>{
         const r=e.currentTarget.getBoundingClientRect();
-        place(at?undefined:{left:Math.max(6,Math.min(innerWidth-298,r.left-42)),top:r.bottom+6});
+        const bar=e.currentTarget.closest('.a3-shelf')?.getBoundingClientRect();
+        const top=(bar??r).bottom+6;
+        place(at?undefined:{left:Math.max(6,Math.min(innerWidth-298,r.left-42)),top,maxHeight:innerHeight-top-6});
       }}><ToolIcon name="visibility"/></button>
     {at&&createPortal(<div className="a3-visibility" style={at} ref={panel} role="group" aria-label="Управление видимостью">
       <button disabled={busy||!hidden.length} onClick={run(()=>o.reveal())}>
