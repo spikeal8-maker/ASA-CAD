@@ -73,7 +73,8 @@ export function useCadProjectPersistence(
       replaceDocument: document => {
         const frame = memory.take(id, session.getRevision(), document);
         if (frame?.pose) {
-          camera.cameraStateRef.current = frame.pose;
+          // A different document may now own Fusion's transient navigation state.
+          camera.cameraStateRef.current = {...frame.pose, fromFusion:false};
           camera.cameraTouchedRef.current = true;
           camera.appliedViewSequenceRef.current = 0;
         }

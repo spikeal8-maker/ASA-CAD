@@ -4,10 +4,12 @@ import { originPlaneFrame } from '../../contracts/sketchWorkplane';
 import type { ViewportCameraPose } from './ViewportCameraController';
 import { DEFAULT_SKETCH_VIEWPORT_STATE } from './SketchViewportGeometry';
 
+export type StoredViewportPose = ViewportCameraPose & {fromFusion?: boolean};
+
 export function storeViewportPose(host: HTMLElement, camera: PerspectiveCamera, target: Vector3,
-  changes: number, fusion = false): ViewportCameraPose {
+  changes: number, fusion = false): StoredViewportPose {
   const format = (v: readonly number[]) => v.map(n => n.toFixed(6)).join(',');
-  const pose = { position: camera.position.toArray(), target: target.toArray(), up: camera.up.toArray() };
+  const pose = { fromFusion: fusion, position: camera.position.toArray(), target: target.toArray(), up: camera.up.toArray() };
   host.dataset.cameraPosition = format(pose.position);
   host.dataset.cameraTarget = format(pose.target);
   host.dataset.cameraUp = format(pose.up);

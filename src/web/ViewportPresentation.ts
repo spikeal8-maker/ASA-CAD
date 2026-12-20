@@ -2,6 +2,7 @@ import { VIEWPORT_VISUAL_TOKENS } from './viewportTokens';
 import type { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import type { CadRenderBounds } from '../contracts/render';
 import type { CadViewportViewName, ViewportCameraPose } from './viewport/ViewportCameraController';
+import type { StoredViewportPose } from './viewport/ViewportProjection';
 import type { CadEditorMode } from '../browser/editorModes';
 import { createViewportReferenceLayer } from './viewport/ViewportReferenceLayer';
 import { createFusionRendererClass } from './fusion/fusionRenderBridge';
@@ -48,9 +49,10 @@ export function viewportFrame(three: typeof import('three'), camera: Perspective
  * new model. A workplane can be much larger than the geometry it holds. */
 export function restoreCamera(
   camera:PerspectiveCamera, controls:{ target:Vector3; maxDistance:number; minDistance:number },
-  pose:ViewportCameraPose, mode?:CadEditorMode,
+  pose:StoredViewportPose, mode?:CadEditorMode,
 ){
-  if (mode === 'fusion') camera.userData.restoredPose = true;
+  // Fusion already keeps the exact frustum of its own scene on a rebuild.
+  if (mode === 'fusion' && !pose.fromFusion) camera.userData.restoredPose = true;
   camera.position.set(...pose.position);
   controls.target.set(...pose.target);
   camera.up.set(...pose.up);
