@@ -1,16 +1,4 @@
 @media(max-width:899px){
 .asa-editor-root[data-mode=fusion] .live-sketch-tooltip{display:none}
-.asa-editor-root[data-mode=fusion] .live-tree{position:absolute!important;left:0!important;top:0!important;bottom:var(--fp-tl,56px)!important;width:min(252px,calc(100vw - 64px))!important;height:auto!important;max-width:none!important;max-height:none!important;z-index:45!important;background:#fff!important;border:0!important;border-right:1px solid #cfd7dc!important;border-radius:0!important;box-shadow:2px 0 18px #00000029!important}
-.asa-editor-root[data-mode=fusion] .live-tree>header{height:48px!important;min-height:48px!important;padding:0 4px!important;background:#f1f4f5!important;border-bottom:1px solid #dde2e5!important;font-weight:600;flex:none}
-.asa-editor-root[data-mode=fusion] .live-tree>header button{width:44px;height:44px;flex:none;font-size:20px;color:#52616a}
-.asa-editor-root[data-mode=fusion] .live-tree>header span{flex:1;min-width:0}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-root{display:block!important}
-.asa-editor-root[data-mode=fusion] .live-tree .live-tree-body{flex:1;min-height:0;overflow-y:auto;padding:2px 4px 8px}
-.asa-editor-root[data-mode=fusion] .live-tree .tree-row{min-height:44px!important;height:auto!important;font-size:13.5px!important}
-.asa-editor-root[data-mode=fusion] .live-tree.collapsed{left:4px!important;top:4px!important;bottom:auto!important;width:min(196px,calc(100vw - 126px))!important;height:44px!important;background:rgba(255,255,255,.95)!important;border:1px solid #d3dce1!important;border-radius:22px!important;box-shadow:0 1px 7px #00000024!important;z-index:16!important}
-.asa-editor-root[data-mode=fusion] .live-tree.collapsed>header{height:44px!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;gap:0}
-.asa-editor-root[data-mode=fusion] .live-tree.collapsed>header button:first-child{width:44px;height:44px;border-radius:22px;background:#e6f0f6;color:#2b6f8e;font-size:20px}
-.asa-editor-root[data-mode=fusion] .live-tree.collapsed>header button:last-child{display:none}
-.asa-editor-root[data-mode=fusion] .live-tree.collapsed>header span{padding-right:8px;font-size:11.5px;color:#475862}
 .asa-editor-root[data-mode=fusion] .live-workarea:has(.live-tree:not(.collapsed)) .live-viewcube{display:none}
 }

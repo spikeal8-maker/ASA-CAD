@@ -5,11 +5,14 @@ import type { CadBodyId, CadDimensionId, CadSketchId } from '../contracts/ids';
 import type { CadSketch } from '../contracts/sketch';
 import { CadIcon, type CadIconName } from './CadIcon';
 import { dimensionLabel, dimensionUnit } from './SketchDimensionPresentation';
+import { TreeBranchRow, TreeEye, TreeFolder } from './TreeBranches';
 import { SketchTreeBranch } from './SketchTreeBranch';
 import { selectPartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 
 export interface DocumentTreeProps {
   document: CadDocument;
+  grouped?: boolean;
+  revealOrigin?: boolean;
   selectedBodyId: CadBodyId | null;
   activeSketchId: CadSketchId | null;
   onSelectBody(id: CadBodyId | null): void;
@@ -22,6 +25,8 @@ export interface DocumentTreeProps {
 
 export function DocumentTree({
   document,
+  grouped = false,
+  revealOrigin = false,
   selectedBodyId,
   activeSketchId,
   onSelectBody,
@@ -32,12 +37,19 @@ export function DocumentTree({
 }: DocumentTreeProps) {
   const selectedSketch = useSelectedPartSketchId(document);
   const [partExpanded, setPartExpanded] = useState(true);
-  const [originExpanded, setOriginExpanded] = useState(true);
+  const showOrigin = !grouped || document.kind !== 'part' || !document.bodies.length;
+  const [originExpanded, setOriginExpanded] = useState(showOrigin);
 
   useEffect(() => {
     setPartExpanded(true);
-    setOriginExpanded(true);
+    setOriginExpanded(showOrigin);
   }, [document.documentId]);
+  useEffect(() => {
+    if (revealOrigin) {
+      setPartExpanded(true);
+      setOriginExpanded(true);
+    }
+  }, [document.documentId, revealOrigin]);
   const dimensionOwnerCounts = document.kind === 'part'
     ? countDimensionOwners(document.sketches)
     : new Map<CadDimensionId, number>();
@@ -52,7 +64,7 @@ export function DocumentTree({
         <button type="button" title="Параметры дерева">⋯</button>
       </div>
       <div className="tree-search"><CadIcon name="search" size={14} /><input placeholder="Найти в дереве" /></div>
-      <div className="tree-root">
+      <div className="tree-root" key={document.documentId}>
         {document.kind === 'part' ? (
           <>
             <TreeBranchRow
@@ -88,21 +100,32 @@ export function DocumentTree({
                     onClick={onSelectPlane ? () => onSelectPlane(plane) : undefined}
                   />
                 ))}
-                {document.sketches.map((sketch) => (
-                  <SketchTreeBranch
-                    key={sketch.id}
-                    sketch={sketch}
-                    dimensions={document.dimensions.filter(
-                      (dimension) => sketch.dimensionIds.includes(dimension.id)
-                        && dimensionOwnerCounts.get(dimension.id) === 1,
-                    )}
-                    selected={sketch.id === activeSketchId || sketch.id === selectedSketch}
-                    showEdit={sketch.id === selectedSketch}
-                    onSelect={() => selectPartSketch(document, sketch.id)}
-                    onEdit={() => onEditSketch(sketch.id)}
-                    onEditDimension={onEditDimension}
-                  />
-                ))}
+                {!!document.sketches.length && (
+                  <TreeFolder
+                    grouped={grouped}
+                    id="sketches"
+                    label="Эскизы"
+                    startOpen={document.sketches.length <= 2}
+                    reveal={activeSketchId ?? selectedSketch}
+                  >
+                    {document.sketches.map((sketch) => (
+                      <SketchTreeBranch
+                        key={sketch.id}
+                        sketch={sketch}
+                        compact={grouped && sketch.id !== activeSketchId}
+                        dimensions={document.dimensions.filter(
+                          (dimension) => sketch.dimensionIds.includes(dimension.id)
+                            && dimensionOwnerCounts.get(dimension.id) === 1,
+                        )}
+                        selected={sketch.id === activeSketchId || sketch.id === selectedSketch}
+                        showEdit={sketch.id === selectedSketch}
+                        onSelect={() => selectPartSketch(document, sketch.id)}
+                        onEdit={() => onEditSketch(sketch.id)}
+                        onEditDimension={onEditDimension}
+                      />
+                    ))}
+                  </TreeFolder>
+                )}
                 {ownershipIssues.map((dimension) => {
                   const ownerCount = dimensionOwnerCounts.get(dimension.id) ?? 0;
                   return (
@@ -116,20 +139,28 @@ export function DocumentTree({
                     />
                   );
                 })}
-                {document.features.map((feature) => (
-                  <TreeRow key={feature.id} depth={1} icon="feature" label={feature.name} />
-                ))}
-                {document.bodies.map((body) => (
-                  <TreeRow
-                    key={body.id}
-                    depth={1}
-                    icon="body"
-                    label={body.name}
-                    selected={body.id === selectedBodyId}
-                    bodyId={body.id}
-                    onClick={() => onSelectBody(body.id)}
-                  />
-                ))}
+                {!!document.features.length && (
+                  <TreeFolder grouped={grouped} id="operations" label="Операции" startOpen={false}>
+                    {document.features.map((feature) => (
+                      <TreeRow key={feature.id} depth={1} icon="feature" label={feature.name} />
+                    ))}
+                  </TreeFolder>
+                )}
+                {!!document.bodies.length && (
+                  <TreeFolder grouped={grouped} id="bodies" label="Тела" reveal={selectedBodyId}>
+                    {document.bodies.map((body) => (
+                      <TreeRow
+                        key={body.id}
+                        depth={1}
+                        icon="body"
+                        label={body.name}
+                        selected={body.id === selectedBodyId}
+                        bodyId={body.id}
+                        onClick={() => onSelectBody(body.id)}
+                      />
+                    ))}
+                  </TreeFolder>
+                )}
               </>
             )}
           </>
@@ -158,39 +189,6 @@ function countDimensionOwners(sketches: readonly CadSketch[]): Map<CadDimensionI
   return counts;
 }
 
-function TreeBranchRow(props: {
-  branchId: 'part-root' | 'origin';
-  depth: number;
-  icon: CadIconName;
-  label: string;
-  bold?: boolean;
-  expanded: boolean;
-  eyeClosed?: boolean;
-  onToggle(): void;
-}) {
-  return (
-    <div
-      className={`tree-row tree-branch-row ${props.bold ? 'bold' : ''}`}
-      style={{ paddingInlineStart: 10 + props.depth * 18 }}
-      data-tree-branch={props.branchId}
-    >
-      <button
-        className="tree-disclosure"
-        type="button"
-        data-tree-disclosure={props.branchId}
-        aria-label={`${props.expanded ? 'Свернуть' : 'Развернуть'} ${props.label}`}
-        aria-expanded={props.expanded}
-        onClick={props.onToggle}
-      >
-        <CadIcon name="chevron" size={11} />
-      </button>
-      <TreeEye closed={props.eyeClosed} />
-      <span className="tree-icon"><CadIcon name={props.icon} size={15} /></span>
-      <span className="tree-label">{props.label}</span>
-    </div>
-  );
-}
-
 function TreeRow(props: {
   depth: number;
   icon: CadIconName;
@@ -208,7 +206,7 @@ function TreeRow(props: {
     <button
       className={`tree-row ${props.muted ? 'muted' : ''} ${props.bold ? 'bold' : ''} ${props.onClick ? 'interactive' : ''} ${props.selected ? 'selected' : ''}`}
       type="button"
-      style={{ paddingInlineStart: 10 + props.depth * 18 }}
+      style={{ paddingInlineStart: `var(--tree-row-inset, ${10 + props.depth * 18}px)` }}
       onClick={props.onClick}
       data-body-id={props.bodyId}
       data-plane-id={props.planeId}
@@ -218,20 +216,9 @@ function TreeRow(props: {
       <span className="tree-chevron" aria-hidden="true" />
       {props.eye !== 'none' && <TreeEye closed={props.eye === 'closed'} />}
       <span className="tree-icon"><CadIcon name={props.icon} size={15} /></span>
-      <span className="tree-label">{props.label}</span>
+      <span className="tree-label" title={props.label}>{props.label}</span>
     </button>
   );
-}
-
-/** Visibility-state glyph of the Fusion browser; presentation only, real geometry stays in the document. */
-function TreeEye({ closed = false }: { closed?: boolean }) {
-  return <span className="tree-eye" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-      <circle cx="12" cy="12" r="2.6" />
-      {closed && <path d="m4 4 16 16" />}
-    </svg>
-  </span>;
 }
 
 function kindIcon(kind: CadDocument['kind']): CadIconName {

@@ -15,7 +15,7 @@ try {
   await createFusionPart(page, 'Plane chooser chrome');
   await page.waitForTimeout(250);
 
-  // Browser chrome: white Fusion browser body, gray header, sized SVG chevron,
+  // Browser chrome: floating rows over the scene, gray header, sized SVG chevron,
   // compact rows, and vector timeline with a flag-shaped history cursor.
   const chrome = await page.evaluate(() => {
     const tree = document.querySelector('.live-tree');
@@ -31,6 +31,10 @@ try {
       bg: cs?.backgroundColor, border: cs ? [cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor] : null,
       shadow: cs?.boxShadow, headH: hr?.height, headBg: head ? getComputedStyle(head).backgroundColor : null,
       svg: sr ? [sr.width, sr.height] : null,
+      treeWidth: tree?.getBoundingClientRect().width,
+      rowWidth: rr?.width, rowFill: getComputedStyle(row).backgroundColor,
+      layers: ['.live-tree-body', '.tree-panel', '.tree-root'].map(selector =>
+        getComputedStyle(tree.querySelector(selector)).backgroundColor),
       rowH: rr?.height, labelColor: label ? getComputedStyle(label).color : null,
       timelineBg: getComputedStyle(timeline).backgroundColor,
       timelineBorder: getComputedStyle(timeline).borderTopColor,
@@ -43,9 +47,13 @@ try {
       })),
     };
   });
-  assert.equal(chrome.bg, 'rgb(255, 255, 255)', 'browser body fill');
-  assert.deepEqual(chrome.border, ['1px', 'solid', 'rgb(210, 213, 214)'], 'browser frame');
-  assert.notEqual(chrome.shadow, 'none', 'browser panel separates from canvas');
+  const clear = 'rgba(0, 0, 0, 0)';
+  assert.equal(chrome.bg, clear, 'browser must not cover the model');
+  assert.deepEqual(chrome.layers, [clear, clear, clear], 'transparent through every wrapper');
+  assert.deepEqual(chrome.border.slice(0, 2), ['0px', 'none'], 'no panel frame');
+  assert.equal(chrome.shadow, 'none', 'no rectangular shadow on the canvas');
+  assert.equal(chrome.rowFill, 'rgba(245, 245, 245, 0.94)', 'individual label backing');
+  assert.ok(chrome.rowWidth < chrome.treeWidth - 40, 'short rows stop after the label');
   assert.ok(Math.abs(chrome.headH - 28) <= 0.5, `header ${chrome.headH}`);
   assert.equal(chrome.headBg, 'rgb(245, 245, 245)', 'browser header fill');
   assert.ok(chrome.svg && chrome.svg[0] >= 12 && chrome.svg[0] <= 14 && chrome.svg[1] >= 12 && chrome.svg[1] <= 14, `chevron ${chrome.svg}`);
@@ -114,7 +122,7 @@ try {
   const openEyes = await planeEyes();
   assert.equal(openEyes.length, 3, 'origin planes in tree');
   assert.ok(openEyes.every(e => e.slash === 'none'), `plane eyes open during create ${JSON.stringify(openEyes)}`);
-  assert.ok(openEyes.every(e => e.bg === 'rgba(0, 0, 0, 0)'), 'no fake active row while picking a plane');
+  assert.ok(openEyes.every(e => e.bg === chrome.rowFill), 'no fake active row while picking a plane');
 
   // Choosing XZ in the tree creates the sketch immediately through the shared path.
   await page.locator('.live-tree [data-plane-id="XZ"]').click();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CadDimension, CadSketch, CadSketchEntity } from '../contracts/sketch';
 import type { CadDimensionId } from '../contracts/ids';
 import { CadIcon, type CadIconName } from './CadIcon';
@@ -9,6 +9,7 @@ interface SketchTreeBranchProps {
   dimensions: readonly CadDimension[];
   selected: boolean;
   showEdit: boolean;
+  compact?: boolean;
   onSelect(): void;
   onEdit(): void;
   onEditDimension(id: CadDimensionId): void;
@@ -16,12 +17,16 @@ interface SketchTreeBranchProps {
 
 export function SketchTreeBranch(props: SketchTreeBranchProps) {
   const { sketch } = props;
-  const [expanded, setExpanded] = useState(true);
+  // Keep the solid browser short. Entering edit mode exposes sketch entities
+  // and a saved dimension remains directly editable from the tree.
+  const [override, setExpanded] = useState<boolean>();
+  useEffect(() => { setExpanded(undefined); }, [props.compact]);
+  const expanded = override ?? (!props.compact || props.dimensions.length > 0);
   return (
     <div className="tree-sketch-branch" data-sketch-branch-id={sketch.id}>
       <div
         className={`tree-row tree-branch-row tree-sketch-header ${props.selected ? 'selected' : ''}`}
-        style={{ paddingInlineStart: 28 }}
+        style={{ paddingInlineStart: 'var(--tree-row-inset, 28px)' }}
         data-tree-branch={`sketch:${sketch.id}`}
       >
         <button
@@ -30,7 +35,7 @@ export function SketchTreeBranch(props: SketchTreeBranchProps) {
           data-sketch-disclosure={sketch.id}
           aria-label={`${expanded ? 'Свернуть' : 'Развернуть'} ${sketch.name}`}
           aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => setExpanded(!expanded)}
         >
           <CadIcon name="chevron" size={11} />
         </button>
@@ -44,7 +49,7 @@ export function SketchTreeBranch(props: SketchTreeBranchProps) {
           onDoubleClick={(event) => { event.preventDefault(); props.onEdit(); }}
         >
           <span className="tree-icon"><CadIcon name="sketch" size={15} /></span>
-          <span className="tree-label">{sketch.name}</span>
+          <span className="tree-label" title={sketch.name}>{sketch.name}</span>
         </button>
         {props.showEdit && (
           <button
@@ -103,7 +108,7 @@ function SketchLeafRow(props: {
   );
   const common = {
     className: `tree-row ${props.onClick ? 'interactive' : ''}`,
-    style: { paddingInlineStart: 46 },
+    style: { paddingInlineStart: 'var(--tree-row-inset, 46px)' },
     'data-tree-sketch-entity-id': props.entityId,
     'data-sketch-entity-type': props.entityType,
     'data-dimension-id': props.dimensionId,
