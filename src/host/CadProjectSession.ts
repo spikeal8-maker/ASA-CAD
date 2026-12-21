@@ -1,7 +1,7 @@
 import type { CadProjectHost, CadProjectLoadResult } from '../contracts/application';
 import type { CadEditorMode } from '../browser/editorModes';
 import { createCadMutationId } from './CadMutationId';
-import { AsaLabCadRevisionConflictError } from './AsaLabCadProjectHost';
+import { AsaLabCadRevisionConflictError, CadHostNetworkError } from './AsaLabCadProjectHost';
 import { sameJsonValue } from './sameJsonValue';
 import { hostedConflict, type HostedConflict, type HostedDraftAccess } from './HostedDraftAccess';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
@@ -95,8 +95,12 @@ export class CadProjectSession {
       const base = this.revision;
       try {
         await this.options.hosted.verify(this.options.projectKey);
-      } catch {
-        throw new Error('Не удалось подтвердить сеанс ASA Lab. Новая копия не создана. Не закрывайте вкладку и повторите сохранение.');
+      } catch (error) {
+        const message = 'Не удалось подтвердить сеанс ASA Lab. Новая копия не создана. Не закрывайте вкладку и повторите сохранение.';
+        // Fetch rejects with TypeError on transport failure. A changed actor
+        // instead needs an explicit reopen, never an automatic retry.
+        if (error instanceof TypeError || error instanceof CadHostNetworkError) throw new CadHostNetworkError(message);
+        throw new Error(message);
       }
       if (generation !== this.saveGeneration || epoch !== this.revisionEpoch ||
           base !== this.revision || pending !== this.ownPending) {

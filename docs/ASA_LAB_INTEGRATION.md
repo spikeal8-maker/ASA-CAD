@@ -184,14 +184,13 @@ Server traffic is for product persistence/education only.
 ## Persistence adapter
 
 See [CadProjectHost](../src/contracts/application.ts). Standalone storage is local.
-For a hosted project, Project Core owns the project title. Renaming in
-the portal changes the heading on the next open and leaves document data intact.
-After 2.5 seconds of inactivity, a committed edit uses the manual save path.
-Opening, switching editors and cancelled changes do not trigger writes.
-Migration in memory blocks automatic writes until the first confirmed save.
-Another edit during a PUT remains dirty until the next revision is acknowledged.
-An interrupted retry uses the original payload, editor and mutation ID even
-if the user switched editors in the meantime.
+Portal renames change the heading on reopen, leaving document data intact.
+Autosave uses the Save path 60 seconds after the first unsaved edit.
+Further edits and editor switches keep the deadline. Clean projects send
+no writes. Manual Save is immediate and required after in-memory migration.
+Edits during a PUT stay dirty for the next minute. Transient draft errors
+retry on that schedule, respecting Retry-After. An unchanged retry reuses
+the original payload, editor and mutation ID across editor switches.
 
 Save As, Drawing from Part, Part from Drawing and drawing imports use one
 `POST /api/projects` with `application/vnd.asa.cad-project+json`. Supply

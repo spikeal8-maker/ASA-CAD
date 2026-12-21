@@ -1,11 +1,19 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
-/** Use the same guarded save as the button, once per idle edit. A rejected
- * write requires another edit, explicit Save or connectivity restoration.
- * Never persist temporary tool values or bypass the leave dialog. */
-export function useLabAutosave(
-  enabled: boolean, fingerprint: string, commit: () => Promise<boolean>,
-) {
+const minute = 60_000;
+
+interface AutosaveOptions {
+  dirty: boolean;
+  ready: boolean;
+  fingerprint: string;
+  retryAt?: number;
+  commit(): Promise<boolean>;
+}
+
+/** Keep the first dirty deadline across edits, recomputes and editor changes.
+ * The button and explicit leave actions always go straight to the same guard. */
+export function useLabAutosave({ dirty, ready, fingerprint, retryAt, commit }: AutosaveOptions) {
+  const deadline = useRef<number | null>(null);
   const attempted = useRef(false);
   const submitted = useRef<Promise<boolean> | null>(null);
   const latest = useRef(commit);
@@ -18,34 +26,37 @@ export function useLabAutosave(
     if (request !== submitted.current) {
       submitted.current = request;
       attempted.current = true;
+      deadline.current = Date.now() + minute;
     }
     return request;
   }, []);
   useLayoutEffect(() => {
-    if (!enabled) return;
-    let timer: number | undefined;
-    const schedule = () => {
-      window.clearTimeout(timer);
-      if (!attempted.current) timer = window.setTimeout(flush, 2500);
-    };
-    function flush() {
-      if (attempted.current) return;
-      if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) {
-        schedule();
-        return;
-      }
-      void save();
+    if (!dirty) {
+      deadline.current = null;
+      attempted.current = false;
+      return;
     }
-    const reconnect = () => { attempted.current = false; schedule(); };
-    const visibility = () => { if (document.hidden) flush(); };
-    schedule();
-    document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('online', reconnect);
+    if (!ready) return;
+    deadline.current ??= Date.now() + minute;
+    let timer: number | undefined;
+    function check() {
+      window.clearTimeout(timer);
+      if (deadline.current === null || (attempted.current && retryAt === undefined)) return;
+      const delay = Math.max(deadline.current, retryAt ?? 0) - Date.now();
+      if (delay > 0) timer = window.setTimeout(check, Math.min(delay, minute));
+      else if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) {
+        // A leave/conflict prompt can close without rendering the editor.
+        timer = window.setTimeout(check, 1000);
+      } else void save();
+    }
+    check();
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
     return () => {
       window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('online', reconnect);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('online', check);
     };
-  }, [enabled, fingerprint, save]);
+  }, [dirty, ready, fingerprint, retryAt, save]);
   return save;
 }

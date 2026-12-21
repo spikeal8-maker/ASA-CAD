@@ -4,7 +4,7 @@ import { PendingRecoveryError, type CadRecoveryRecord } from '../host/CadRecover
 import { LocalRecoveryDialog } from './LocalRecoveryDialog';
 import { HostedRecoveryDialog } from './HostedRecoveryDialog';
 import { hostedConflict, type HostedConflict } from '../host/HostedDraftAccess';
-import { AsaLabCadRevisionConflictError } from '../host/AsaLabCadProjectHost';
+import { AsaLabCadRevisionConflictError, CadHostHttpError, CadHostNetworkError } from '../host/AsaLabCadProjectHost';
 import type { CadDocumentKind } from '../contracts/document';
 import type { CadEditorPersistence } from '../host/CadEditorPersistence';
 
@@ -19,15 +19,25 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
   const lab = useContext(LabMode);
   const setProjectTitle = lab?.setTitle, loaded = lab?.loaded;
   const [requiresExplicitSave, setRequiresExplicitSave] = useState(false);
+  const [retryAt, setRetryAt] = useState<number>();
   const [pending, setPending] = useState<CadRecoveryRecord | null>(null);
   const [conflict, setConflict] = useState<HostedConflict | null>(null);
   const save = useCallback(async (): Promise<boolean> => {
+    setRetryAt(undefined);
     try {
       await options.persistence.save();
       setRequiresExplicitSave(false);
       options.setNotice(options.remoteHost ? 'Сохранено' : 'Сохранено локально');
       return true;
     } catch (error) {
+      // A transient rejection keeps the recovery record and its mutation ID.
+      // Conflicts, access changes and invalid data require user intervention.
+      if (options.persistence.hosted && (error instanceof CadHostNetworkError ||
+          (error instanceof CadHostHttpError && [408, 429, 502, 503, 504].includes(error.status)))) {
+        setRetryAt(error instanceof CadHostHttpError ? error.retryAt ?? 0 : 0);
+        options.setNotice('Изменения пока не сохранены на сервере. Оставьте вкладку открытой для повторной попытки.');
+        return false;
+      }
       if (options.persistence.hosted && (error instanceof PendingRecoveryError || error instanceof AsaLabCadRevisionConflictError)) {
         const found = await options.persistence.inspectConflict().catch(() => null);
         setConflict(found);
@@ -50,6 +60,7 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
       }
       options.setNotice('Открытие документа…');
       const result = await options.persistence.open();
+      setRetryAt(undefined);
       setRequiresExplicitSave(!!result.requiresExplicitSave);
       loaded?.(result.document);
       setProjectTitle?.(result.projectTitle ?? result.document.title);
@@ -89,5 +100,5 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
   const onNewerEdits = useCallback(() => {
     options.setNotice('Предыдущая версия сохранена. Есть новые несохранённые изменения.');
   }, [options.setNotice]);
-  return { save, open, dialog, onNewerEdits, requiresExplicitSave };
+  return { save, open, dialog, onNewerEdits, requiresExplicitSave, retryAt };
 }
