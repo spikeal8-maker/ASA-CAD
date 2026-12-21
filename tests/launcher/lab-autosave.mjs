@@ -19,7 +19,7 @@ try {
     const path = '/api/projects/' + project.id;
     const errors = [], writes = [], cards = [];
     const first = Promise.withResolvers(), release = Promise.withResolvers();
-    let interrupt = false, interruptSession = false;
+    let interrupt = false, interruptSession = false, loseReply = false;
     page.on('pageerror', reason => errors.push(reason.message));
     page.on('dialog', async dialog => { errors.push(dialog.type()); await dialog.dismiss(); });
     // This fixture owns only the CAD page. End at a static portal so the
@@ -30,7 +30,10 @@ try {
     await page.route('**/api/**', async route => {
       const req = route.request(), target = new URL(req.url()).pathname;
       if (target === '/api/class-join/me') {
-        if (interruptSession) { interruptSession = false; return route.abort(); }
+        if (interruptSession) {
+          interruptSession = false;
+          return phone ? route.fulfill({status: 429, headers:{'Retry-After':'90'}}) : route.abort();
+        }
         return route.fulfill({ json: { authenticated: false } });
       }
       if (target === '/api/auth/me') return route.fulfill({ json: { authenticated: true, user: { id: 'user', displayName:'Алексей' } } });
@@ -54,6 +57,7 @@ try {
         }
         draft.document = data.document;
         draft.revision++;
+        if (loseReply) { loseReply = false; return route.abort(); }
         return route.fulfill({ json: { draft } });
       }
       errors.push(target);
@@ -148,6 +152,26 @@ try {
     await ready(1);
     await page.getByTitle(project.title, {exact:true}).waitFor();
     assert.equal(writes.length, 4);
+    // The response is lost after acceptance. Undoing that change returns
+    // to the last known clean document, but the server already moved on.
+    loseReply = true;
+    if (await page.getByRole('button',{name:'Закрыть параметры'}).isVisible()) await press('Закрыть параметры');
+    await press('Круглое отверстие');
+    await press('Вырезать');
+    await ready(2);
+    await advance(60000);
+    await page.getByText('Изменения пока не сохранены на сервере.', {exact:false}).waitFor({state:'attached'});
+    assert.equal(draft.document.features.length, 2);
+    await press('Отменить');
+    await ready(1);
+    await advance(59999);
+    assert.equal(writes.length, 5);
+    assert.equal(await page.locator('.a3-editor').getAttribute('data-document-dirty'), 'true');
+    await advance(1);
+    await saved();
+    assert.equal(writes.length, 6);
+    assert.equal(writes[5].baseRevision, 11);
+    assert.equal(draft.document.features.length, 1);
     // Old CAD formats require a confirmed save, even after the first edit.
     draft.document = { ...fixture.open.response.draft.document, schemaVersion: 3 };
     draft.revision++;
@@ -158,22 +182,31 @@ try {
     await press('Добавить');
     await ready(1);
     await advance(120000);
-    assert.equal(writes.length, 4);
+    assert.equal(writes.length, 6);
     assert.equal(draft.document.schemaVersion, 3);
+    interruptSession = true;
+    await press('Сохранить');
+    await page.getByText('Обновление формата не подтверждено.', {exact:false}).waitFor({state:'attached'});
+    await advance(120000);
+    assert.equal(writes.length, 6, 'migration still requires an explicit save');
     await press('Сохранить');
     await saved();
     assert.equal(draft.document.schemaVersion, 4);
-    assert.equal(writes.length, 5);
+    assert.equal(writes.length, 7);
     await press('Отменить');
     await ready(0);
     interruptSession = true;
     await advance(60000);
     await page.getByText('Изменения пока не сохранены на сервере.', {exact:false}).waitFor({state:'attached'});
-    assert.equal(writes.length, 5, 'a failed actor check cannot send a draft');
+    assert.equal(writes.length, 7, 'a failed actor check cannot send a draft');
+    if (phone) {
+      await advance(89999);
+      assert.equal(writes.length, 7, 'respect Retry-After on session verification');
+    }
     await hit(page.locator('.a3-home'));
     await page.getByRole('button', {name:'Остаться'}).waitFor();
     await advance(90000);
-    assert.equal(writes.length, 5, 'never write through an open leave dialog');
+    assert.equal(writes.length, 7, 'never write through an open leave dialog');
     if (!phone) {
       draft.revision++;
       draft.document.title = 'Параллельная правка';
@@ -181,19 +214,19 @@ try {
       await press('Остаться');
       await advance(1000);
       await conflict.waitFor();
-      assert.equal(writes.length, 6);
-      assert.equal(writes[5].baseRevision, draft.revision - 1);
+      assert.equal(writes.length, 8);
+      assert.equal(writes[7].baseRevision, draft.revision - 1);
       assert.equal(draft.document.title, 'Параллельная правка');
       await press('Позже');
       await page.evaluate(() => window.dispatchEvent(new Event('online')));
       await advance(120000);
-      assert.equal(writes.length, 6, 'a conflict cannot silently retry');
+      assert.equal(writes.length, 8, 'a conflict cannot silently retry');
       assert.equal(await conflict.count(), 0);
       await hit(page.locator('.a3-home'));
     }
     await press('Выйти без сохранения');
     await page.waitForURL(origin + '/#/projects');
-    assert.equal(writes.length, phone ? 5 : 6);
+    assert.equal(writes.length, phone ? 7 : 8);
     assert.equal(draft.document.features.length, 1);
     assert.deepEqual(errors, []);
     await page.close();

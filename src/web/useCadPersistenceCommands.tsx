@@ -34,6 +34,10 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
       // Conflicts, access changes and invalid data require user intervention.
       if (options.persistence.hosted && (error instanceof CadHostNetworkError ||
           (error instanceof CadHostHttpError && [408, 429, 502, 503, 504].includes(error.status)))) {
+        if (requiresExplicitSave) {
+          options.setNotice('Обновление формата не подтверждено. Оставьте вкладку открытой и повторите сохранение вручную.');
+          return false;
+        }
         setRetryAt(error instanceof CadHostHttpError ? error.retryAt ?? 0 : 0);
         options.setNotice('Изменения пока не сохранены на сервере. Оставьте вкладку открытой для повторной попытки.');
         return false;
@@ -50,7 +54,7 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
       options.setNotice(error instanceof Error ? error.message : String(error));
       return false;
     }
-  }, [options.persistence, options.remoteHost, options.setNotice]);
+  }, [options.persistence, options.remoteHost, options.setNotice, requiresExplicitSave]);
 
   const open = useCallback(async (): Promise<boolean> => {
     try {
@@ -100,5 +104,6 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
   const onNewerEdits = useCallback(() => {
     options.setNotice('Предыдущая версия сохранена. Есть новые несохранённые изменения.');
   }, [options.setNotice]);
-  return { save, open, dialog, onNewerEdits, requiresExplicitSave, retryAt };
+  return { save, open, dialog, onNewerEdits, requiresExplicitSave, retryAt,
+    awaitingConfirmation: options.persistence.awaitingConfirmation };
 }

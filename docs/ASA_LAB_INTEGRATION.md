@@ -189,8 +189,12 @@ Autosave uses the Save path 60 seconds after the first unsaved edit.
 Further edits and editor switches keep the deadline. Clean projects send
 no writes. Manual Save is immediate and required after in-memory migration.
 Edits during a PUT stay dirty for the next minute. Transient draft errors
-retry on that schedule, respecting Retry-After. An unchanged retry reuses
-the original payload, editor and mutation ID across editor switches.
+and temporary session-check errors retry on that schedule, respecting
+Retry-After. An unchanged retry reuses the original payload, editor and
+mutation ID across editor switches. If the client edited or undid the
+change after a lost reply, it checks the server first. Only an exact match
+with that pending write at the next revision advances its base. A format
+upgrade still needs explicit Save if the first attempt fails.
 
 Save As, Drawing from Part, Part from Drawing and drawing imports use one
 `POST /api/projects` with `application/vnd.asa.cad-project+json`. Supply

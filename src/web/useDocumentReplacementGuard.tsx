@@ -17,6 +17,7 @@ interface DocumentReplacementGuardOptions {
   startup: string;
   requiresExplicitSave: boolean;
   retryAt?: number;
+  awaitingConfirmation?: boolean;
   state: Readonly<CadApplicationState>;
   document: Readonly<CadDocument>;
   save(): Promise<boolean>;
@@ -41,7 +42,8 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
   const activeSave = useRef<Promise<boolean> | null>(null);
   const [saving, setSaving] = useState(false);
   const currentFingerprint = useRef(fingerprint);
-  const dirty = saving || !!pendingEdit || options.state.dirty && cleanFingerprint !== fingerprint;
+  const dirty = saving || !!pendingEdit || !!options.awaitingConfirmation ||
+    options.state.dirty && cleanFingerprint !== fingerprint;
 
   useLayoutEffect(() => {
     currentFingerprint.current = fingerprint;

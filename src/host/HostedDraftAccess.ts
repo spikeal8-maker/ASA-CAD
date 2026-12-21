@@ -1,6 +1,7 @@
 import type { CadProjectLoadResult } from '../contracts/application';
 import type { CadRecoveryRecord } from './CadRecoveryStore';
 import { sameJsonValue } from './sameJsonValue';
+import { CadHostHttpError } from './AsaLabCadProjectHost';
 
 type Actor = { authenticated?: boolean; student?: { seatId?: string }; user?: { id?: string } };
 
@@ -9,7 +10,7 @@ type Actor = { authenticated?: boolean; student?: { seatId?: string }; user?: { 
 export async function asaLabDraftActor(request: typeof fetch = globalThis.fetch): Promise<string> {
   const read = async (path: string): Promise<Actor> => {
     const response = await request(path, { credentials: 'same-origin', cache: 'no-store', redirect: 'error' });
-    if (!response.ok) throw new Error('Не удалось проверить сеанс ASA Lab.');
+    if (!response.ok) throw CadHostHttpError.fromResponse(response, 'Не удалось проверить сеанс ASA Lab.');
     return response.json();
   };
   const seat = await read('/api/class-join/me');
