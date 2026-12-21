@@ -2,12 +2,12 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { PreviewMesh } from '../../browser/PreviewWorker';
 import type { PreviewHandle, PreviewOptions } from './entry';
-import {edgeInk,finish,frameModel,lightModel} from './modelView';
+import {finish,frameModel,lightModel,previewContours} from './modelView';
 
 export function solid(host: HTMLElement, meshes: PreviewMesh[], options: PreviewOptions): PreviewHandle {
   const scene = new T.Scene();
   lightModel(T,scene);
-  const ink=edgeInk(T);
+  const contours=previewContours(T);
   const materials=new Map<string,T.MeshStandardMaterial>();
   const geometries:T.BufferGeometry[]=[];
   const shapes=meshes.map(mesh=>{
@@ -21,10 +21,10 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
     if(!material)materials.set(key,material=finish(T,color,opacity));
     const body = new T.Mesh(geometry,material);
     geometries.push(geometry);
-    if(edges.length&&opacity===1){
-      const lines=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(edges,3));
-      body.add(new T.LineSegments(lines,ink));
-      geometries.push(lines);
+    if(opacity===1){
+      const lines=edges.length?new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(edges,3)):undefined;
+      contours.add(body,lines);
+      if(lines)geometries.push(lines);
     }
     if (transform) {
       body.quaternion.fromArray(transform.rotationQuaternion).normalize();
@@ -112,7 +112,7 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
     canvas.removeEventListener('webglcontextlost',lost);
     canvas.removeEventListener('keydown',keyboard);
     canvas.removeEventListener('dblclick',home);
-    for(const item of [...geometries,...materials.values(),ink])item.dispose();
+    for(const item of [...geometries,...materials.values(),contours])item.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();

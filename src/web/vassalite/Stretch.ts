@@ -2,8 +2,9 @@ import type {Item,Block} from '../../contracts/objects';
 import {support} from './PlaneContact';
 import type {CadRenderMesh} from '../../contracts/render';
 import {round,dimensionsOf} from '../../contracts/primitive';
+import {fitDetails} from '../../contracts/ShapeDetails';
 import {identity,orientation,apply,project,plus,minus,times,dot,cross,unit,type V3,type Basis} from '../../contracts/spatial';
-import {bounds,mid,type Measurements} from './arrange';
+import {bounds,mid,reshape,type Measurements} from './arrange';
 
 export type Sizing={base:V3;size:V3;center:V3;axes:Basis};
 /** The field uses the active workplane. Pull its directions back through
@@ -74,6 +75,7 @@ export function atGrip(s:Sizing,g:V3){
 }
 export function stretching(s:Sizing,k:number,target:V3){
   const factors=target.map((n,i)=>n/s.size[i]) as V3;
+  const uniform=factors.every(n=>Math.abs(n-factors[0])<=4*Number.EPSILON*Math.max(1,n));
   const [x,y]=grips[k];
   const fixed=k===7?plus(s.base,times(s.axes[2],s.size[2]/2)):atGrip(s,[-x,-y,0]);
   function vector(v:V3){
@@ -90,6 +92,10 @@ export function stretching(s:Sizing,k:number,target:V3){
         {...pattern,step:vector(pattern.step)}:{...pattern,origin:move(pattern.origin)}})};
     }
     const p=item.shape;
+    // A proportional grip drag scales the generator like the Scale command,
+    // even on a previously sheared solid. One-axis edits retain the mm value.
+    if(uniform&&(p.radius||p.bevel))
+      return reshape(item,{x:fixed[0],y:fixed[1],z:fixed[2]},factors[0]);
     const [x,y,z]=move([p.x,p.y,item.z]).map(clean);
     const lengths=dimensionsOf(p);
     // A stretch along the workplane can shear a tilted primitive. Rigid
@@ -108,7 +114,7 @@ export function stretching(s:Sizing,k:number,target:V3){
     const [width,length,height]=local.map((axis,i)=>clean(lengths[i]*axis[i]));
     const wall=p.kind==='tube'||p.kind==='torus'?clean(p.wall*width/p.width):p.wall;
     const arch=p.kind==='arch'?{archRatio:p.archRatio??p.width/(2*p.height)}:{};
-    return {...item,z,shape:{...p,...(p.deform&&{deform:undefined}),...arch,width,length,height,wall,x,y,...(round(p.kind)&&{independent:true as const})}};
+    return {...item,z,shape:fitDetails({...p,...(p.deform&&{deform:undefined}),...arch,width,length,height,wall,x,y,...(round(p.kind)&&{independent:true as const})})};
   }
   return {move,resize};
 }

@@ -20,6 +20,9 @@
 .a3-editor .a3-info-head [data-mode]+button:not([data-mode]){margin-left:3px}
 .a3-info-body,.a3-paints{border-top:1px solid #edf1f5}
 .a3-basic{display:grid;gap:2px;padding:5px 9px 7px}
+.a3-parameters{border-bottom:1px solid #e7eef4;padding-bottom:5px}
+.a3-parameters .a3-size{grid-template-columns:59px minmax(0,1fr) 56px}
+.a3-info-body:has(.a3-parameters) .a3-size{grid-template-columns:59px minmax(0,1fr) 56px}
 .a3-size{display:grid;grid-template-columns:52px minmax(0,1fr) 56px;align-items:center;gap:5px;min-height:28px;font-size:12px}
 .a3-editor .a3-basic input{
  width:100%;min-width:0;min-height:0;height:25px;border:1px solid #d2e0eb;border-radius:6px;
@@ -60,11 +63,16 @@
  .a3-info-head svg{width:17px;height:17px}
  .a3-basic{gap:1px;padding:4px 7px 6px}
  .a3-size{grid-template-columns:46px minmax(0,1fr) 48px;font-size:11px;gap:4px}
+ .a3-parameters .a3-size,.a3-info-body:has(.a3-parameters) .a3-size{grid-template-columns:53px minmax(0,1fr) 48px}
  .a3-editor .a3-paints{gap:4px;padding:6px}
  .a3-editor .a3-stage:has(.a3-frame:is([data-turning],[data-sizing])) .a3-info{visibility:hidden}
 }
 @media(max-height:520px) and (min-width:640px){
- .a3-stage .a3-info{width:min(206px,44%);right:24px}
+ /* Keep the centre line free for picking adjacent bodies after Fit. */
+ .a3-stage .a3-info{width:min(206px,44%);right:24px;max-height:calc(45% - 6px);
+   scroll-padding-top:36px;scrollbar-gutter:stable}
+ .a3-info .a3-basic{padding-block:3px}
+ .a3-info .a3-size{min-height:25px}
  .a3-editor[data-palette=false] .a3-info{right:6px}
 }
 .a3-editor:has(.a3-tile[data-carry]) :is(.a3-frame,.a3-info){visibility:hidden}

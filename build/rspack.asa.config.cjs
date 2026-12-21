@@ -84,7 +84,10 @@ module.exports = {
     ],
   },
   plugins: [
-    new HtmlRspackPlugin({ chunks:['main'], template: path.join(root, 'src/web/index.html') }),
+    new HtmlRspackPlugin({
+      chunks:['main'], template: path.join(root, 'src/web/index.html'),
+      favicon: path.join(root, 'src/web/launcher/asa-lab-mark.svg'),
+    }),
   ],
   optimization: {
     splitChunks: {

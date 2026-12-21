@@ -113,7 +113,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       {local && local.session.tabs.length > 1
         ? <div className="a3-documents"><ProjectTabs/></div>
         : <strong title={title}>{title}{dirty && ' *'}</strong>}
-      <span>{dirty ? 'Есть изменения' : local ? 'Проект в браузере' : 'Проект ASA Lab'}</span>
+      <span role="status">{dirty ? 'Есть изменения' : local ? 'Проект в браузере' : null}</span>
       <PartEditorSelect />
       {button('system.save','Сохранить','save')}
       <AccountTools local={!!local} share={()=>share(true)}/>

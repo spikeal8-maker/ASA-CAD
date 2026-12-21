@@ -132,5 +132,29 @@ const cutResult=await readBodyFile(new File([new Uint8Array(cutFile)],'result.st
 assert.ok((await app.execute({id:'feature.objects',payload:{objects:cutResult.bodies}})).ok);
 await rebuild();
 volume(10080);
+// A radius, bevel and polygonal sphere must survive project reload and real
+// exchange. Include a copied, rotated member using the same native prototype.
+const rounded:Block={...plate,shape:{...plate.shape,radius:3,steps:2}};
+const work:Block[]=[rounded,
+  {...rounded,id:'second',shape:{...rounded.shape,x:-50,angle:90}},
+  {...plate,id:'pin',shape:{...plate.shape,kind:'cylinder',sides:12,segments:2,bevel:2,x:75}},
+  {...plate,id:'tip',shape:{...plate.shape,kind:'sphere',steps:5,x:135}}];
+assert.ok((await app.execute({id:'feature.objects',payload:{objects:work}})).ok);
+await rebuild();
+const detailedVolume=app.getModelVolume()!;
+const project=serializeCadDocument(part());
+await app.replaceDocument(parseCadDocument(project));
+await rebuild();
+assert.deepEqual(items(),work);
+volume(detailedVolume);
+const details=render.getRenderModel(part())!.meshes;
+const stepDetails=render.exportStep(part(),work.map(p=>p.id));
+const stlDetails=await binaryStl(details,'mm').arrayBuffer();
+for(const [name,bytes] of [['shapes.step',stepDetails],['shapes.stl',stlDetails]] as const){
+  const imported=await readBodyFile(new File([new Uint8Array(bytes)],name),render);
+  assert.ok((await app.execute({id:'feature.objects',payload:{objects:imported.bodies}})).ok);
+  await rebuild();
+  volume(detailedVolume,.05);
+}
 app.dispose();
 console.log('PASS STL/OBJ/STEP · save/reopen, edit, volumes, three exports, bad inputs, 100 editable bodies');

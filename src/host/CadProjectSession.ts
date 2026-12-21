@@ -1,7 +1,7 @@
 import type { CadProjectHost, CadProjectLoadResult } from '../contracts/application';
 import type { CadEditorMode } from '../browser/editorModes';
 import { createCadMutationId } from './CadMutationId';
-import { AsaLabCadRevisionConflictError } from './AsaLabCadProjectHost';
+import { AsaLabCadRevisionConflictError, CadHostHttpError, CadHostNetworkError } from './AsaLabCadProjectHost';
 import { sameJsonValue } from './sameJsonValue';
 import { hostedConflict, type HostedConflict, type HostedDraftAccess } from './HostedDraftAccess';
 import { parseCadDocument, serializeCadDocument, type CadDocument } from '../contracts/document';
@@ -88,25 +88,43 @@ export class CadProjectSession {
     let preview: string | undefined;
     try { if (document.kind==='part') preview = this.options.capturePreview?.(); } catch { /* Optional rasterization. */ }
     const pending = this.ownPending;
+    const replay = !this.options.copyLocalDraft && pending?.pendingMutationId &&
+      pending.baseRevision === this.revision && this.matchesRecovery(parseCadDocument(serialized), pending.document);
     if (this.options.hosted) {
       // The actor check can finish out of order. Never give an older snapshot
       // a newer base revision or authority to replace another request's slot.
       const generation = ++this.saveGeneration;
       const base = this.revision;
+      let acknowledged: number | undefined;
       try {
         await this.options.hosted.verify(this.options.projectKey);
-      } catch {
-        throw new Error('Не удалось подтвердить сеанс ASA Lab. Новая копия не создана. Не закрывайте вкладку и повторите сохранение.');
+        // The previous PUT may have reached the server despite a lost reply.
+        // A changed draft (including Undo) cannot reuse that mutation ID.
+        // Adopt only our own exact next revision. A different remote edit
+        // keeps the old base and goes through the usual conflict check.
+        if (pending?.pendingMutationId && pending.baseRevision === base && !replay) {
+          const remote = await this.options.host.load();
+          await this.options.hosted.verify(this.options.projectKey);
+          if (remote.revision === base + 1 && sameJsonValue(remote.document, pending.document))
+            acknowledged = remote.revision;
+        }
+      } catch (error) {
+        const message = 'Не удалось подтвердить сеанс ASA Lab. Новая копия не создана. Не закрывайте вкладку и повторите сохранение.';
+        // Fetch rejects with TypeError on transport failure. A changed actor
+        // instead needs an explicit reopen, never an automatic retry.
+        if (error instanceof TypeError || error instanceof CadHostNetworkError) throw new CadHostNetworkError(message);
+        if (error instanceof CadHostHttpError) throw new CadHostHttpError(error.status, error.code, message, error.retryAt);
+        throw new Error(message);
       }
       if (generation !== this.saveGeneration || epoch !== this.revisionEpoch ||
           base !== this.revision || pending !== this.ownPending) {
         throw new Error('Запрос на сохранение устарел. Проверьте последнюю версию.');
       }
+      if (acknowledged !== undefined) this.acknowledgeRevision(acknowledged, epoch);
     }
     // A second Save after a lost response must replay our exact request. Never
     // borrow a pending write from another tab or overwrite its recovery slot.
-    if (!this.options.copyLocalDraft && pending?.pendingMutationId &&
-        pending.baseRevision === this.revision && this.matchesRecovery(parseCadDocument(serialized), pending.document)) {
+    if (replay && pending?.pendingMutationId) {
       return this.submit(pending, pending.pendingMutationId, epoch, preview);
     }
     const mutationId = this.options.mutationIdFactory ? this.options.mutationIdFactory() : createCadMutationId();
@@ -167,6 +185,7 @@ export class CadProjectSession {
   get canCopyLocalDraft(): boolean { return !!this.options.copyLocalDraft; }
 
   get hosted() { return !!this.options.hosted; }
+  get awaitingConfirmation() { return this.hosted && !!this.ownPending; }
 
   async inspectConflict(): Promise<HostedConflict | null> {
     if (!this.options.hosted) return null;

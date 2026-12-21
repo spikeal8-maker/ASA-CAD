@@ -38,7 +38,8 @@ export function ShapePanel(props: Props) {
   const [favorites, setFavorites] = useState<string[]>(()=>{
     try {
       const values = JSON.parse(localStorage.getItem('asa-3d-favorites')??'[]');
-      if (Array.isArray(values)) return values.filter(value=>typeof value==='string');
+      if (Array.isArray(values)) return [...new Set(values.filter(value=>typeof value==='string')
+        .map(name=>name==='Восьмигранник'?'Шестигранник':name))];
     } catch { /* Browser settings are optional. */ }
     return [];
   });
@@ -49,7 +50,8 @@ export function ShapePanel(props: Props) {
     if(!tool.free&&group==='extra')filter('all');
   },[tool.free,group]);
   const items = (tool.free ? allTiles : catalog).filter(t => (searching || (group==='all'?(!tool.free||!t.extra):group==='extra'?t.extra:group==='favorites'?favorites.includes(t.name):(group==='cut')===t.value.cut)) &&
-    t.name.toLowerCase().includes(query.trim().toLowerCase()));
+    (tool.free&&t.value.kind==='hexagon'?t.name+' многоугольник восьмигранник восьмиугольник треугольник':t.name)
+      .toLowerCase().includes(query.trim().toLowerCase()));
   const id = tool.free ? 'feature.objects' : 'feature.primitive';
   const availability = props.app.getCommandAvailability(id);
   return <aside aria-label="Фигуры">

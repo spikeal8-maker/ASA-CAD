@@ -9,6 +9,9 @@ const distUrl = new URL('../../dist/asa/', import.meta.url);
 const dist = fileURLToPath(distUrl);
 const index = await readFile(join(dist, 'index.html'), 'utf8');
 assert.match(index, /<title>ASA-CAD<\/title>/i, 'ASA shell HTML title is missing');
+// Relative to <base>, which becomes /cad/ inside ASA Lab, even on direct project links.
+assert.match(index, /<link\b(?=[^>]*rel="icon")(?=[^>]*href="asa-lab-mark\.svg")[^>]*>/i);
+assert.match(await readFile(join(dist, 'asa-lab-mark.svg'), 'utf8'), /<svg\b[^>]*viewBox="0 0 48 48"/);
 assert.match(index, /\.js/i, 'ASA shell index has no JS bundle');
 assert.equal(/\.wasm(?:["'?<]|$)/i.test(index), false, 'index.html must not directly reference CAD WASM');
 

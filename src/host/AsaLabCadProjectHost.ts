@@ -154,7 +154,7 @@ export class AsaLabCadProjectHost implements CadProjectHost {
       throw new AsaLabCadRevisionConflictError(message ?? 'Project revision conflict');
     }
     const fallbackMessage = response.statusText || 'ASA Lab request failed';
-    throw new CadHostHttpError(response.status, code, message ?? fallbackMessage);
+    throw CadHostHttpError.fromResponse(response, message ?? fallbackMessage, code);
   }
 
   private readDraft(value: unknown, operation: string): DraftEnvelope {
@@ -171,10 +171,16 @@ export class AsaLabCadProjectHost implements CadProjectHost {
 
 export class CadHostHttpError extends Error {
   override name: string = 'CadHostHttpError';
+  static fromResponse(response: Response, message: string, code?: string) {
+    const delay = response.headers.get('Retry-After')?.trim() ?? '';
+    const retryAt = /^\d+$/.test(delay) ? Date.now() + Number(delay) * 1000 : Date.parse(delay);
+    return new CadHostHttpError(response.status, code, message, Number.isFinite(retryAt) ? retryAt : undefined);
+  }
   constructor(
     readonly status: number,
     readonly code: string | undefined,
     message: string,
+    readonly retryAt?: number,
   ) {
     super(message);
   }

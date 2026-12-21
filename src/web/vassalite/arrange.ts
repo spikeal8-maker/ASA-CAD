@@ -1,6 +1,7 @@
 import { mirrorPattern, rigid } from './spatialItems';
 import { identity, spin, type Basis, type V3 } from '../../contracts/spatial';
 import { createCadId } from '../../contracts/ids';
+import { fitDetails } from '../../contracts/ShapeDetails';
 import type { Item, Join } from '../../contracts/objects';
 import { asymmetric,architectureKinds, heightOf, polygon, round } from '../../contracts/primitive';
 
@@ -65,14 +66,14 @@ export function paint(item:Item,color:string):Item{
   return item.children?{...item,color,children:item.children.map(child=>paint(child,color))}:{...item,color};
 }
 export function appearances(items:Item[],selected:string[]){
-  const result=new Map<string,{root:string;color:string;hidden:boolean;alpha:number;selected:boolean}>();
+  const result=new Map<string,{root:string;color:string;hidden:boolean;alpha:number;selected:boolean;rounded:boolean}>();
   for(const root of items){
     function visit(item:Item,hidden:boolean,inherited:number){
       hidden=hidden||!!item.hidden;
       const alpha=item.transparent?(item.opacity??.38):inherited;
       if(item.children&&item.mode==='group')item.children.forEach(child=>visit(child,hidden,alpha));
       else result.set(item.id,{root:root.id,color:item.shape?.cut?'#97a3b0':item.color,hidden,
-        alpha:item.shape?.cut ? .38 : alpha,selected:selected.includes(root.id)});
+        alpha:item.shape?.cut ? .38 : alpha,selected:selected.includes(root.id),rounded:!!item.shape?.radius});
     }
     visit(root,false,1);
   }
@@ -91,9 +92,10 @@ export function reshape(item:Item,center:Vector,factor:number,mirror?:'x'|'y'):I
   const angle=mirror?((mirror==='x'?0:180)-p.angle)%360:p.angle;
   const basis=p.basis&&mirror?p.basis.map((v,i)=>
     v.map((n,j)=>n*((i===(mirror==='x'?0:1))!==(j===(mirror==='x'?0:1))?-1:1)) as V3) as Basis:p.basis;
-  return {...item,z,shape:{...p,...(basis&&{basis}),...(p.wrapRadius&&{wrapRadius:scale(p.wrapRadius)}),x,y,angle,width:scale(p.width),height:scale(p.height),length:scale(p.length),
+  return {...item,z,shape:fitDetails({...p,...(basis&&{basis}),...(p.wrapRadius&&{wrapRadius:scale(p.wrapRadius)}),x,y,angle,width:scale(p.width),height:scale(p.height),length:scale(p.length),
     wall:p.kind==='tube'||p.kind==='torus'?scale(p.wall):p.wall,
-    ...(asymmetric(p.kind)&&mirror?{flip:!p.flip}:{})}};
+    ...(p.radius!==undefined&&{radius:scale(p.radius)}),...(p.bevel!==undefined&&{bevel:scale(p.bevel)}),
+    ...(asymmetric(p.kind)&&mirror?{flip:!p.flip}:{})})};
 }
 
 /** Only the object editor displays uncommitted hole tools and frames them with their targets. */

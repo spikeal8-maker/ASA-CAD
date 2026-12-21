@@ -1,11 +1,12 @@
 import type {Block,Item} from './objects';
 import {apply,cross,dot,minus,orientation,plus,times,type V3} from './spatial';
 import {checkPrimitive,type Primitive,type XY} from './primitive';
+import {facetedCylinder} from './ShapeDetails';
 
 /** A contact is expressed in the host's frame, independent of rendering or
  * topology indices. Nominal size survives a temporary reduction to fit. */
 export type WallLink={host:string;azimuth:number;level:number;size?:XY};
-export const circularWall=(p:Primitive)=>!p.cut&&!p.deform&&(p.kind==='tube'||p.kind==='cylinder')&&
+export const circularWall=(p:Primitive)=>!p.cut&&!p.deform&&!facetedCylinder(p)&&(p.kind==='tube'||p.kind==='cylinder')&&
   (!p.independent||Math.abs(p.length-p.width)<1e-6);
 
 export function wallContact(host:Block,point:V3):WallLink{
@@ -15,13 +16,16 @@ export function wallContact(host:Block,point:V3):WallLink{
 
 export function followWall(p:Primitive,host:Block,link:WallLink){
   const q=host.shape,r=q.width/2;
+  if(facetedCylinder(q))throw Error('Для связанной надписи верните 64 стороны цилиндра или снимите связь.');
   if(!circularWall(q))throw Error('Для связанной надписи нужен круглый профиль. Измените диаметр или снимите связь.');
   const [w,l]=link.size??[p.width,p.length];
-  const k=Math.min(1,q.height/l,Math.PI*1.98*r/w);
+  const bevel=q.bevel??0,available=q.height-2*bevel;
+  if(available<.01)throw Error('Для надписи нужна боковая стенка. Уменьшите скос или снимите связь.');
+  const k=Math.min(1,available/l,Math.PI*1.98*r/w);
   const width=w*k,length=l*k;
   const axes=orientation(q),axis=axes[2];
   const n=apply(axes,[Math.cos(link.azimuth),Math.sin(link.azimuth),0]);
-  const h=Math.max(length/2,Math.min(q.height-length/2,link.level*q.height));
+  const h=Math.max(bevel+length/2,Math.min(q.height-bevel-length/2,link.level*q.height));
   const [x,y,z]=plus([q.x,q.y,host.z],plus(times(axis,h),times(n,r)));
   const wrapLink:WallLink={host:link.host,level:link.level,azimuth:link.azimuth};
   if(k<1)wrapLink.size=[w,l];

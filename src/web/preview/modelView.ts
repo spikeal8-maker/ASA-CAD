@@ -1,4 +1,4 @@
-import type {Matrix4,Scene} from 'three';
+import type {BufferGeometry,Matrix4,Mesh,MeshBasicMaterial,Scene} from 'three';
 
 type Three=typeof import('three');
 type Shape={positions:Float32Array;transform?:Matrix4};
@@ -83,6 +83,47 @@ export function finish(T:Three,color:string|import('three').Color,opacity=1){
   });
 }
 
+export const ink='#1c2939';
 export function edgeInk(T:Three){
-  return new T.LineBasicMaterial({color:0x1c2939,transparent:true,opacity:.93,depthWrite:false});
+  return new T.LineBasicMaterial({color:ink,transparent:true,opacity:.93,depthWrite:false});
+}
+
+export function rimInk(T:Three){
+  return new T.MeshBasicMaterial({color:ink,side:T.BackSide,depthWrite:false,transparent:true});
+}
+
+/** A back-face silhouette for selection and smooth solids without sharp edges.
+ * The parent owns the geometry. Cards use the final image height in place of
+ * the unrelated editor canvas size when rendering to a supersampled target. */
+export function silhouette(T:Three,parent:Mesh,material:MeshBasicMaterial,selection?:MeshBasicMaterial,height?:number) {
+  const rim=new T.Mesh(parent.geometry,material);
+  if(!parent.geometry.boundingSphere)parent.geometry.computeBoundingSphere();
+  const sphere=parent.geometry.boundingSphere!;
+  const point=new T.Vector3();
+  rim.renderOrder=parent.renderOrder+1;
+  rim.onBeforeRender=(renderer,_,camera)=>{
+    const distance=point.copy(sphere.center).applyMatrix4(parent.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
+    const m=camera.projectionMatrix.elements;
+    const px=height||renderer.domElement.clientHeight||renderer.domElement.height;
+    const width=rim.material===selection?4:1;
+    const scale=width*2*(m[15]===1?1:Math.abs(distance))/
+      Math.max(1,px*m[5]*sphere.radius);
+    rim.scale.setScalar(1+scale);
+    rim.position.copy(sphere.center).multiplyScalar(-scale);
+    rim.updateMatrixWorld(true);
+  };
+  parent.add(rim);
+  return rim;
+}
+
+/** Share materials across the whole preview, including assembly occurrences. */
+export function previewContours(T:Three,height?:number){
+  let edge:ReturnType<typeof edgeInk>|undefined,rim:MeshBasicMaterial|undefined;
+  return {
+    add(body:Mesh,lines?:BufferGeometry){
+      if(lines?.getAttribute('position').count)body.add(new T.LineSegments(lines,edge??=edgeInk(T)));
+      else silhouette(T,body,rim??=rimInk(T),undefined,height);
+    },
+    dispose(){edge?.dispose();rim?.dispose();},
+  };
 }

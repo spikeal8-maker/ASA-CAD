@@ -1,6 +1,6 @@
-import type {V3} from '../contracts/spatial';
+import {cross,dot,minus,unit,type V3} from '../contracts/spatial';
 
-// A validated STL/OBJ shell already has an exact, paired edge graph. Reuse
+// Imports and generated planar facets have an exact, paired edge graph. Reuse
 // that topology in OCC instead of searching for neighbours by proximity.
 export function indexedSolid(oc:any,facets:V3[][],keep:(value:any)=>any){
   // localFacets uses one shared point per source index, including after a
@@ -10,7 +10,7 @@ export function indexedSolid(oc:any,facets:V3[][],keep:(value:any)=>any){
   const builder=keep(new oc.BRep_Builder());
   const shell=keep(new oc.TopoDS_Shell());
   builder.MakeShell(shell);
-  const stride=facets.length*3;
+  const stride=facets.reduce((total,face)=>total+face.length,0);
   const handles:any[]=[];
   function local(shape:any){handles.push(shape);return shape;}
   function clear(){while(handles.length)handles.pop().delete();}
@@ -26,9 +26,10 @@ export function indexedSolid(oc:any,facets:V3[][],keep:(value:any)=>any){
   try{
     for(const face of facets){
       const v=face.map(vertex);
-      const wire=local(new oc.BRepBuilderAPI_MakeWire_1());
-      for(let i=0;i<3;i++){
-        const a=v[i],b=v[(i+1)%3];
+      const wire=local(new oc.TopoDS_Wire());
+      builder.MakeWire(wire);
+      for(let i=0;i<v.length;i++){
+        const a=v[i],b=v[(i+1)%v.length];
         const reverse=b.index*stride+a.index;
         const prior=open.get(reverse);
         // Each directed edge occurs once. The second face takes the same
@@ -36,20 +37,26 @@ export function indexedSolid(oc:any,facets:V3[][],keep:(value:any)=>any){
         if(prior){
           open.delete(reverse);
           local(prior).Reverse();
-          wire.Add_1(prior);
+          builder.Add(wire,prior);
         }else{
           if(open.has(a.index*stride+b.index))throw Error('Повтор ребра');
           const maker=local(new oc.BRepBuilderAPI_MakeEdge_2(a.point,b.point));
           if(!maker.IsDone())throw Error('Не удалось построить ребро');
           const edge=maker.Edge();
           open.set(a.index*stride+b.index,edge);
-          wire.Add_1(edge);
+          builder.Add(wire,edge);
         }
       }
-      if(!wire.IsDone())throw Error('Разрыв в грани');
-      const polygon=local(new oc.BRepBuilderAPI_MakeFace_15(local(wire.Wire()),true));
-      if(!polygon.IsDone())throw Error('Не удалось построить грань');
-      builder.Add(shell,local(polygon.Shape()));
+      // Winding and shared endpoints already determine a closed loop and its
+      // outward plane. Avoid refitting a support surface on every flat face.
+      const n=unit(cross(minus(face[1],face[0]),minus(face[2],face[0])));
+      if(!n.every(Number.isFinite))throw Error('Вырожденная грань');
+      const surface=local(new oc.Handle_Geom_Surface_2(new oc.Geom_Plane_4(...n,-dot(n,face[0]))));
+      const panel=local(new oc.TopoDS_Face());
+      builder.MakeFace_2(panel,surface,1e-7);
+      wire.Closed_2(true);
+      builder.Add(panel,wire);
+      builder.Add(shell,panel);
       clear();
     }
     if(open.size||!oc.BRep_Tool.IsClosed_1(shell))throw Error('Не удалось замкнуть грани');

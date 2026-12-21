@@ -46,6 +46,7 @@ export class CadEditorPersistence {
   }
 
   get canCopyLocalDraft() { return this.session.canCopyLocalDraft; }
+  get awaitingConfirmation() { return this.session.awaitingConfirmation; }
 
   get hosted() { return this.session.hosted; }
 

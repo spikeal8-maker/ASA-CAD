@@ -5,6 +5,7 @@ import {fieldGeometry,mirrorReason} from './FieldGeometry';
 import {useRepeat} from './useRepeat';
 import {planeBounds,resizeProfile,sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
+import { polygonName } from './catalog';
 import { useObjectPointer } from './useObjectPointer';
 import { useMemo, useState } from 'react';
 import { objectsOf, type Block, type Item, type Join } from '../../contracts/objects';
@@ -127,7 +128,8 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     paste(){if(clip.length)change(clip.map(item=>({...transform(item,{x:10},0,undefined,true),locked:false,hidden:false})),
       'Вставлено',items,clip);},
     setShape(shape:Block['shape']){
-      if(allowed&&one?.shape&&one.shape.kind===shape.kind)change([{...one,shape}],'Фигура изменена');
+      if(allowed&&one?.shape&&one.shape.kind===shape.kind)
+        change([{...one,shape,name:polygonName(one.name,one.shape,shape)}],'Фигура изменена');
     },
     profile(i:number,value:number){
       if(allowed&&one?.shape)change([resizeProfile(one,i,value)],'Изменён размер фигуры');

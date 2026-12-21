@@ -16,6 +16,8 @@ type ReplacementAction = 'new' | 'open';
 interface DocumentReplacementGuardOptions {
   startup: string;
   requiresExplicitSave: boolean;
+  retryAt?: number;
+  awaitingConfirmation?: boolean;
   state: Readonly<CadApplicationState>;
   document: Readonly<CadDocument>;
   save(): Promise<boolean>;
@@ -40,7 +42,8 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
   const activeSave = useRef<Promise<boolean> | null>(null);
   const [saving, setSaving] = useState(false);
   const currentFingerprint = useRef(fingerprint);
-  const dirty = saving || !!pendingEdit || options.state.dirty && cleanFingerprint !== fingerprint;
+  const dirty = saving || !!pendingEdit || !!options.awaitingConfirmation ||
+    options.state.dirty && cleanFingerprint !== fingerprint;
 
   useLayoutEffect(() => {
     currentFingerprint.current = fingerprint;
@@ -88,12 +91,13 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
     setSaving(true);
     return request;
   }, [editorMode, lab, navigation, options.document, pendingEdit, options.save, options.onNewerEdits]);
-  const saveLab = useLabAutosave(
-    !!lab && options.startup === 'ready' && !options.requiresExplicitSave && dirty && !saving && !pendingEdit && !newDialogOpen &&
+  const saveLab = useLabAutosave({
+    dirty: !!lab && dirty && options.startup === 'ready' && !options.requiresExplicitSave,
+    ready: !saving && !pendingEdit && !newDialogOpen &&
       (options.document.kind !== 'part' || options.state.recompute.status === 'clean') &&
       !temporaryHole(editorMode, options.document.documentId),
-    fingerprint, commit,
-  );
+    fingerprint, commit, retryAt: options.retryAt,
+  });
   const saveDocument = lab ? saveLab : commit;
   useLayoutEffect(()=>{
     if(!lab)return;

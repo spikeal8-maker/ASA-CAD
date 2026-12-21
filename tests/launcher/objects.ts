@@ -1,6 +1,7 @@
 import './field-geometry';
 import {objectChanges} from '../../src/web/vassalite/ObjectChanges';
 import {verifyWalls} from './wall-links';
+import {verifyDetails} from './shape-details';
 import {dialAt} from '../../src/web/vassalite/GripMotion';
 import {atGrip,grips,planeBounds,resizeProfile,sizing,stretching} from '../../src/web/vassalite/Stretch';
 import { support } from '../../src/web/vassalite/PlaneContact';
@@ -54,6 +55,7 @@ async function build(...objects:Item[]){
  assert.ok(volume>0);
  return volume;
 }
+await verifyDetails(build);
 for(const kind of [...primitiveKinds,...architectureKinds]){
  console.log(kind,await build(obj(kind,'a')));
 }

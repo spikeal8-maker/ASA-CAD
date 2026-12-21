@@ -1,4 +1,4 @@
-import {useState,useRef,useLayoutEffect,type CSSProperties} from 'react';
+import {Measure} from './Measure';
 import type {Item} from '../../contracts/objects';
 import {stretching} from './Stretch';
 import {dimensionsOf} from '../../contracts/primitive';
@@ -47,49 +47,5 @@ export function SelectionSizes({o}:{o:Objects}){
     {circular&&<small>Размеры кругового массива меняются через исходную фигуру в составе группы.</small>}
     {wall&&<Measure label="Стенка" n={p.wall} locked={o.locked} change={wall=>o.setShape({...p,wall})} max={Math.ceil(p.width*50-1)/100}/>}
     {p?.kind==='parapet'&&<Measure label="Зубцы" n={p.wall} locked={o.locked} change={wall=>o.setShape({...p,wall})} max={60} count/>}
-  </div>;
-}
-
-type Props={label:string;n:number;change(value:number):void;locked:boolean;preview?(value?:number):void;max?:number;count?:boolean};
-
-function Measure({label,n,change,locked,preview,max=100000,count=false}:Props){
-  const [draft,set]=useState<string>();
-  const restore=useRef<(()=>void)|undefined>(undefined);
-  function reset(){
-    restore.current?.();
-    restore.current=undefined;
-    set(undefined);
-  }
-  useLayoutEffect(()=>()=>restore.current?.(),[]);
-  const min=count?1:.01;
-  const value=draft===undefined?n:Number(draft);
-  const valid=value>=min&&value<=max&&(!count||Number.isInteger(value));
-  function apply(){
-    reset();
-    if(valid&&draft!==undefined&&Math.abs(value-n)>1e-8)change(value);
-  }
-  const high=Math.min(max,Math.max(100,n*2));
-  const step=count?1:high<10 ? .01 : .1;
-  return <div className="a3-size">
-    <span>{label}</span>
-    <input aria-label={label+' ползунком'} type="range" disabled={locked} min={step} max={high} step={step}
-      style={{'--fill':Math.min(100,100*(valid?value:n)/high)+'%'} as CSSProperties}
-      value={valid?value:n} onChange={e=>{
-        set(e.currentTarget.value);
-        if(preview){
-          preview(e.currentTarget.valueAsNumber);
-          restore.current=()=>preview();
-        }
-      }}
-      onPointerUp={apply} onPointerCancel={reset} onKeyDown={e=>{
-        if(e.key==='Escape'){e.stopPropagation();reset();}
-      }} onKeyUp={apply} onBlur={apply}/>
-    <input aria-label={label+' в свойствах'} type="number" inputMode={count?'numeric':'decimal'}
-      min={min} max={max} step={count?1:'any'} disabled={locked} aria-invalid={!valid}
-      value={draft??Number(n.toFixed(4))} onFocus={e=>e.currentTarget.select()}
-      onChange={e=>set(e.currentTarget.value)} onBlur={apply} onKeyDown={e=>{
-        if(e.key==='Enter')e.currentTarget.blur();
-        if(e.key==='Escape'){e.stopPropagation();set(undefined);}
-      }}/>
   </div>;
 }

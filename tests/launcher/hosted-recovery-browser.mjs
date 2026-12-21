@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
-import { QUICK } from '../m2/shell-selectors.mjs';
 
 const origin = new URL(process.env.ASA_CAD_SHELL_URL).origin;
 const { open } = JSON.parse(await readFile(new URL('../../spec/integration/m3x/v1/projects.json', import.meta.url)));
 const { draft, project } = structuredClone(open.response);
+draft.document.metadata.cadEditor = 'vassalite';
 const original = structuredClone(draft.document);
 const endpoint = '/api/projects/' + project.id;
 const url = origin + '/cad/projects/' + project.id;
@@ -21,6 +21,10 @@ try {
     if (path === '/api/class-join/me') return route.fulfill({ json: { authenticated: true, student: { seatId: seat } } });
     if (!authorized) return route.fulfill({ status: 401, json: { error: { code: 'unauthorized' } } });
     if (path === endpoint && req.method() === 'GET') return route.fulfill({ json: { project, draft } });
+    if (path === endpoint + '/snapshot' && req.method() === 'PUT') {
+      assert.equal(req.postDataJSON().sourceRevision, draft.revision);
+      return route.fulfill({ json: {} });
+    }
     if (path === endpoint + '/draft' && req.method() === 'PUT') {
       const body = req.postDataJSON();
       writes.push(body);
@@ -34,7 +38,7 @@ try {
     errors.push(path);
     await route.abort();
   });
-  const save = () => page.locator(QUICK + ' [data-command-id="system.save"]').first().click();
+  const save = () => page.locator('.a3-editor [data-command-id="system.save"]').click();
   const dialog = page.getByRole('dialog', { name: 'Две версии проекта' });
   const enter = async () => {
     await page.goto(url, { waitUntil: 'networkidle' });

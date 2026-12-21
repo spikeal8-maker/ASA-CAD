@@ -17,8 +17,15 @@ export function previewShape(T: Three, p: Primitive):import('three').BufferGeome
   const facets=solidFacets(p);
   if(facets){
     const mesh=new T.BufferGeometry();
-    const vertices=facets.flatMap(f=>f.slice(1,-1).flatMap((v,i)=>[f[0],v,f[i+2]])).flat();
-    mesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    const vertices=new Float32Array(facets.reduce((size,f)=>size+(f.length-2)*9,0));
+    let cursor=0;
+    for(const f of facets)for(let i=1;i+1<f.length;i++){
+      vertices.set(f[0],cursor);
+      vertices.set(f[i],cursor+3);
+      vertices.set(f[i+1],cursor+6);
+      cursor+=9;
+    }
+    mesh.setAttribute('position',new T.BufferAttribute(vertices,3));
     mesh.computeVertexNormals();return mesh.rotateZ(p.angle*Math.PI/180);
   }
   if(p.kind==='text'){

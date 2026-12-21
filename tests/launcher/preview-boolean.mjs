@@ -39,6 +39,13 @@ function volume(mesh,expected){
 }
 
 const first=box('first'),second=box('second',5);
+const filleted=box('filleted',16);
+// At half the side length one step leaves an octahedron.
+volume(preview(union(first,{...filleted,shape:{...filleted.shape,radius:5,steps:1}})),1000+4*125/3);
+const cutter=box('tangent',1009,0,-2,2000,2000,24,true);
+Object.assign(cutter.shape,{kind:'cylinder',angle:3,bevel:1,sides:64});
+assert.ok(!previewBoolean(union(box('edge',0,0,0,20,20,20),cutter),budget()),
+  'use exact geometry for a shallow cut with a round bevelled cylinder');
 volume(preview(union(first,second)),1500);
 volume(preview({...union(first,second),mode:'common'}),500);
 volume(preview(union(first,box('flush',10))),2000);

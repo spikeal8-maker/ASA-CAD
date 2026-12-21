@@ -1,4 +1,5 @@
 import { axialScale } from '../../contracts/primitive';
+import {detailSupport,hasDetails} from '../../contracts/ShapeDetails';
 import type { Item } from '../../contracts/objects';
 import type { CadRenderMesh } from '../../contracts/render';
 import { compose, dot, orientation, project, type V3 } from '../../contracts/spatial';
@@ -19,6 +20,7 @@ export function support(item:Item,n:V3,meshes:Map<string,CadRenderMesh>):number{
     const [,sy,sz]=p.independent?axialScale(p):[1,1,1];
     const y=u*sy,z=v*sz,norm=Math.hypot(x,y,z);
     const base=dot(n,[p.x,p.y,item.z]),r=p.width/2,d=Math.hypot(x,y);
+    if(hasDetails(p))return base+detailSupport(p,x,y,z);
     switch(p.kind){
       case 'box':return base-r*Math.abs(x)-p.length/2*Math.abs(y)+Math.min(0,z*p.height);
       case 'sphere':return base+r*(z-norm);

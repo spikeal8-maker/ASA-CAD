@@ -1,5 +1,6 @@
 import { allTiles as catalog, type Tile } from './catalog';
 import { previewShape } from './Placement';
+import {previewEdges} from './ShapeEdges';
 
 let images: Promise<Map<string,string>> | undefined;
 
@@ -27,12 +28,10 @@ export function studio() {
         const cut = p.cut;
         const geometry = previewShape(T,p);
         geometry.center();
-        const mat = new T.MeshStandardMaterial({ color:cut?'#b4bdc9':color, roughness:.62,
-          metalness:.02, polygonOffset:true, polygonOffsetUnits:1, polygonOffsetFactor:1 });
+        const mat = new T.MeshStandardMaterial({ color:cut?'#b4bdc9':color, roughness:.62,metalness:.02 });
         const mesh = new T.Mesh(geometry,mat);
-        const edgeMaterial = new T.LineBasicMaterial({color:cut?'#667383':'#20324a',transparent:true,opacity:.61});
-        const edges = new T.LineSegments(new T.EdgesGeometry(geometry,24),edgeMaterial);
-        scene.add(mesh,edges);
+        const releaseEdges=previewEdges(T,mesh);
+        scene.add(mesh);
         const raised = ['heart','star','cross','torus'].includes(p.kind);
         cam.position.set(53,-108,raised?110:65);
         cam.lookAt(0,0,0);
@@ -45,7 +44,6 @@ export function studio() {
         mesh.position.copy(bounds.getCenter(point).unproject(cam)).negate();
         // Offset in the image plane only, keeping the model's original depth.
         mesh.position.addScaledVector(cam.position,-mesh.position.dot(cam.position)/cam.position.lengthSq());
-        edges.position.copy(mesh.position);
         const extent = bounds.getSize(point);
         cam.zoom=1.77/Math.max(extent.x,extent.y);
         cam.updateProjectionMatrix();
@@ -67,8 +65,8 @@ export function studio() {
         ctx.shadowColor=cut?'#4d5768':'#192334';
         ctx.shadowBlur=1.6;
         for(let i=0;i<2;i++) ctx.drawImage(renderer.domElement,0,0);
-        scene.remove(mesh,edges);
-        geometry.dispose();mat.dispose();edges.geometry.dispose();edgeMaterial.dispose();
+        scene.remove(mesh);
+        releaseEdges();geometry.dispose();mat.dispose();
         return tile.toDataURL('image/png');
       }
       for (const tile of catalog) result.set(tile.name,image(tile));

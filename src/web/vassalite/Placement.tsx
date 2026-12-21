@@ -1,6 +1,7 @@
 import {previewShape} from './PrimitiveGeometry';
 export {previewShape} from './PrimitiveGeometry';
 import {pendingShapes} from './PendingShapes';
+import {ink,previewEdges} from './ShapeEdges';
 import type { Draft } from './Inspector';
 import { tableView } from './TableView';
 import { frameBinding } from './SelectionFrame';
@@ -45,6 +46,7 @@ export function createPlacement() {
     const ray = new T.Raycaster();
     const mat = new T.MeshStandardMaterial({ transparent: true, opacity: .67, depthWrite: false, side: T.DoubleSide });
     const ghost = new T.Mesh(new T.BufferGeometry(), mat);
+    let releaseEdges:(()=>void)|undefined;
     ghost.visible = false;
     ghost.onAfterRender = () => { if (latest?.pending) grips.project(T, camera, latest.pending,latest.z); };
     ghost.renderOrder = 5;
@@ -82,7 +84,7 @@ export function createPlacement() {
       if(!painted||painted.colors!==colors||painted.edit!==edit||painted.tint!==tint){
         if(!colors)for(const record of records){
           record.materials[0].color.set(tint);
-          record.edgeMaterial.color.set(tint).multiplyScalar(.45);
+          record.edgeMaterial.color.set(ink);
         }
         view.paint(colors,edit);
       }
@@ -98,14 +100,18 @@ export function createPlacement() {
           for (const record of records) bounds.expandByObject(record.mesh);
           if (!bounds.isEmpty()) { p.height = bounds.max.z - bounds.min.z + 2; ghost.position.z = bounds.min.z - 1; }
         } else ghost.position.z = z??0;
-        const key = JSON.stringify({ ...p, x: 0, y: 0 });
+        const key = JSON.stringify({ ...p, x: 0, y: 0, basis:undefined });
         if (key !== last) {
+          releaseEdges?.();
           ghost.geometry.dispose();
           ghost.geometry = previewShape(T,p);
+          releaseEdges = p.cut ? undefined : previewEdges(T,ghost,!!p.radius);
           last = key;
         }
         mat.color.set(p.cut ? '#526477' : color);
-        mat.depthTest = !p.cut;
+        // A solid preview writes its own front surface before the outline.
+        // Hole tools must still show the intersection with an existing body.
+        mat.depthWrite = mat.depthTest = !p.cut;
         mat.opacity = p.cut ? .38 : .88;
         ghost.position.x = p.x;
         ghost.position.y = p.y;
@@ -129,6 +135,7 @@ export function createPlacement() {
       ruler.sync();
       draw = locate = undefined;
       scene.remove(ghost);
+      releaseEdges?.();
       ghost.geometry.dispose();
       mat.dispose();
     };

@@ -1,5 +1,6 @@
 import type { Tile } from './catalog';
 import { previewShape } from './Placement';
+import {previewEdges} from './ShapeEdges';
 
 /** A single on-demand rotating preview shared between cards. */
 let generation=0,stop:(()=>void)|undefined;
@@ -36,9 +37,9 @@ export async function animateTile(host:HTMLElement,tile:Tile,carry=false){
   const eye=new T.OrthographicCamera(-d,d,d,-d,.1,500);
   eye.up.set(0,0,1);eye.position.set(53,-108,65);eye.lookAt(0,0,0);
   const light=new T.DirectionalLight(0xffffff,2.42);light.position.set(3,-6,8);
-  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:p.cut?'#a1aebe':tile.color,roughness:.68,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
-  const edge=new T.LineSegments(new T.EdgesGeometry(g,24),new T.LineBasicMaterial({color:'#23334b'}));
-  mesh.add(edge);scene.add(mesh,light,new T.HemisphereLight(0xffffff,0xb1c5e4,1.83));
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:p.cut?'#a1aebe':tile.color,roughness:.68}));
+  const releaseEdges=previewEdges(T,mesh);
+  scene.add(mesh,light,new T.HemisphereLight(0xffffff,0xb1c5e4,1.83));
   const canvas=renderer.domElement;
   canvas.className='a3-spin';host.appendChild(canvas);
   let current=0;
@@ -55,6 +56,6 @@ export async function animateTile(host:HTMLElement,tile:Tile,carry=false){
     if(carry)return;
     current=requestAnimationFrame(draw);
   }
-  stop=()=>{cancelAnimationFrame(current);canvas.remove();mesh.material.dispose();g.dispose();edge.geometry.dispose();edge.material.dispose();};
+  stop=()=>{cancelAnimationFrame(current);canvas.remove();releaseEdges();mesh.material.dispose();g.dispose();};
   draw(start);
 }
