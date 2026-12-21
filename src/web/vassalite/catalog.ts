@@ -21,7 +21,6 @@ const shapes: [PrimitiveKind, string, number, number, number, number][] = [
   ['torus', 'Тор', 17, 32, 32, 8],
   ['dome', 'Полусфера', 20, 32, 32, 16],
   ['cross', 'Крест', 17, 30, 30, 8],
-  ['octagon', 'Восьмигранник', 30, 30, 30, 16],
 ];
 export interface Tile { extra?:boolean; name: string; color: string; value: Primitive }
 function tile([kind, name, index, width, length, height]: typeof shapes[number], cut = false): Tile {
@@ -54,10 +53,23 @@ const ring=tile(['tube','Кольцо',33,24,24,4]);
 ring.value.wall=1.5;
 export const allTiles=[...catalog.slice(0,3),cube,catalog[4],catalog[5],
   catalog[6],pyramid,architecture[0],text,roundRoof,catalog[13],catalog[12],catalog[10],ring,
-  architecture[2],catalog[7],crystal,pointStar,catalog[8],catalog[11],catalog[9],catalog[15],quarter,...others,
+  architecture[2],catalog[7],crystal,pointStar,catalog[8],catalog[11],catalog[9],quarter,...others,
   ...[catalog[14],architecture[1],architecture[3],architecture[4]].map(t=>({...t,extra:true}))];
-export const titleFor = (p: Primitive) => p.kind==='imported'?'Модель '+p.source!.format.toUpperCase():
-  allTiles.find(t => !t.value.cut && t.value.kind === p.kind)!.name;
+export function titleFor(p: Primitive) {
+  if(p.kind==='imported')return 'Модель '+p.source!.format.toUpperCase();
+  if(p.kind==='hexagon'||p.kind==='octagon'){
+    const n=p.sides??(p.kind==='hexagon'?6:8);
+    return n===6?'Шестигранник':n===8?'Восьмигранник':'Призма ('+n+')';
+  }
+  return allTiles.find(t=>!t.value.cut&&t.value.kind===p.kind)!.name;
+}
+
+/** Follow the side count only for the default numbered palette name. */
+export function polygonName(name:string,before:Primitive,after:Primitive) {
+  if((before.kind!=='hexagon'&&before.kind!=='octagon')||before.sides===after.sides)return name;
+  const suffix=name.match(/ \d+$/)?.[0];
+  return suffix&&name===titleFor(before)+suffix?titleFor(after)+suffix:name;
+}
 
 /** Local colours from older releases are read only until a project colour is chosen. */
 export function tintFor(documentId: string, bodyId?: string) {

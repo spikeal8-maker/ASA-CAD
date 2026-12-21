@@ -3,6 +3,7 @@ import {objectsOf,type Block,type Item} from '../../contracts/objects';
 import type {Pattern} from '../../contracts/spatial';
 import type {ShapeProps} from './ShapePanel';
 import {fresh,join} from './arrange';
+import {polygonName} from './catalog';
 import {regenerate,replaceSource} from './spatialItems';
 import type {Draft} from './Inspector';
 
@@ -39,6 +40,7 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
     if(!one||d.source!==JSON.stringify(one))throw Error('Выберите объект повторно');
     const root=replaceSource(one,d.edit,source=>{
       if(source.children)throw Error('Выберите фигуру');
+      if(fields.name===source.name)fields.name=polygonName(fields.name,source.shape,fields.shape);
       return {...source,...fields};
     });
     await save(items.map(c=>c===one?root:c),[root],fields.name,fromForm&&panel);

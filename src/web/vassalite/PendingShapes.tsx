@@ -1,16 +1,16 @@
 import type { SceneTool } from '../ViewportPresentation';
 import type { Draft } from './Inspector';
+import {previewEdges} from './ShapeEdges';
 
 /** Keep dropped shapes visible during the first kernel load. Only the command
  * queue creates document objects, every preview is discarded on resolution. */
 export function pendingShapes(T:Parameters<SceneTool>[0],scene:Parameters<SceneTool>[1],
   build:(t:typeof T,v:Draft['value'])=>import('three').BufferGeometry){
-  const pending=new Map<Draft,import('three').Mesh<import('three').BufferGeometry,import('three').MeshStandardMaterial>>();
+  const pending=new Map<Draft,()=>void>();
   return function show(items:readonly Draft[]){
-    for(const [d,mesh] of pending){
+    for(const [d,release] of pending){
       if(!items.includes(d)){
-        scene.remove(mesh);
-        mesh.geometry.dispose();mesh.material.dispose();pending.delete(d);
+        release();pending.delete(d);
       }
     }
     for(const d of items){
@@ -25,7 +25,12 @@ export function pendingShapes(T:Parameters<SceneTool>[0],scene:Parameters<SceneT
         const [u,v,w]=p.basis.map(axis=>new T.Vector3(...axis));
         mesh.setRotationFromMatrix(new T.Matrix4().makeBasis(u,v,w));
       }
-      pending.set(d,mesh);scene.add(mesh);
+      const releaseEdges=p.cut?undefined:previewEdges(T,mesh,!!p.radius);
+      pending.set(d,()=>{
+        scene.remove(mesh);releaseEdges?.();
+        mesh.geometry.dispose();mat.dispose();
+      });
+      scene.add(mesh);
     }
   };
 }

@@ -1,4 +1,6 @@
 import { TextControls } from './TextControls';
+import { ShapeParameters } from './ShapeParameters';
+import { fitDetails } from '../../contracts/ShapeDetails';
 import { useState } from 'react';
 import { round, turned, type Primitive } from '../../contracts/primitive';
 import { colors, titleFor } from './catalog';
@@ -47,7 +49,7 @@ export function Inspector(props: Props) {
   const { kind, cut } = p;
   const lathe = turned(kind);
   const free=draft.z!==undefined;
-  const patch = (next: Partial<Primitive>) => modify({ ...draft, value: { ...p, ...next } });
+  const patch = (next: Partial<Primitive>) => modify({ ...draft, value: fitDetails({ ...p, ...next }) });
   const field = (key: Field, label: string, min = .01) => <label>{label}
     <input type="number" aria-label={label} name={key} min={min} max={100000} step="any" required
       value={Number.isFinite(p[key]) ? p[key] : ''} onChange={e=>patch({[key]:e.target.valueAsNumber})}/>
@@ -66,6 +68,8 @@ export function Inspector(props: Props) {
       {!cut && <Swatches color={color} paint={hex=>modify({...draft, color:hex,painted:true})}/>}
       {free && <label className="a3-name">Имя объекта<input aria-label="Имя объекта" required maxLength={80}
         value={draft.name} onChange={e=>modify({...draft,name:e.target.value})}/></label>}
+      {(free||kind==='hexagon'||kind==='octagon')&&p.width>0&&p.length>0&&p.height>0&&
+        <ShapeParameters p={p} locked={busy} change={patch}/>}
       <div className="a3-fields">
         {field('width', round(kind)&&!p.independent ? 'Диаметр' : 'Ширина X')}
         {(!round(kind)||p.independent) && field('length','Длина Y')}

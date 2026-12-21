@@ -4,6 +4,7 @@ import type {Item} from '../../contracts/objects';
 import type {Draft} from './Inspector';
 import {colors} from './catalog';
 import {SelectionSizes} from './SelectionSizes';
+import {ShapeParameters} from './ShapeParameters';
 import type {Objects} from './useObjects';
 import {ToolIcon} from './ToolIcon';
 import './selectionCard.css';
@@ -56,6 +57,8 @@ export function SelectionCard({o,edit,busy,preview,wrap}:Props){
     {swatches&&solid&&!o.locked&&<Paints current={paint} choose={o.paint} trigger={trigger.current} close={()=>color(false)}/>}
     {!fold&&<div className="a3-info-body">
       {item?.shape&&item.shape.kind==='text'&&!o.locked&&<EditText item={item} preview={preview} commit={o.setShape} wrap={wrap}/>}
+      {item?.shape&&<ShapeParameters p={item.shape} locked={o.locked} change={o.setShape}
+        preview={value=>preview(value?{value,edit:item.id,z:item.z,color:item.color}:undefined)}/>}
       <SelectionSizes o={o}/>
       {group&&<button className="a3-edit-members" disabled={o.locked} onClick={edit}>Состав группы · {group.length}<ToolIcon name="show"/></button>}
     </div>}

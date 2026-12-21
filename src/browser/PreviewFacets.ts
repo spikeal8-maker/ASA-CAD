@@ -1,4 +1,5 @@
 import {localFacets} from '../contracts/importedBody';
+import {detailFacets,hasDetails} from '../contracts/ShapeDetails';
 import type {Block,Item} from '../contracts/objects';
 import {cross,dot,minus,orientation,plus,times,unit,world,type V3} from '../contracts/spatial';
 
@@ -10,7 +11,9 @@ const tolerance=1e-8;
 function source({shape:p,z}:Block):Facet[]|undefined{
   if(p.deform||p.wrapRadius||p.independent)return;
   let faces:V3[][];
-  if(p.kind==='box'){
+  if(hasDetails(p)){
+    faces=detailFacets(p);
+  }else if(p.kind==='box'){
     const w=p.width/2,d=p.length/2;
     const base:V3[]=[[-w,-d,0],[w,-d,0],[w,d,0],[-w,d,0]];
     const top=base.map(([x,y]):V3=>[x,y,p.height]);

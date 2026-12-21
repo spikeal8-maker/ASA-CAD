@@ -1,4 +1,5 @@
 import {circularWall} from '../../contracts/WallLinks';
+import {fitDetails} from '../../contracts/ShapeDetails';
 import {dot,orientation,type Basis,type V3} from '../../contracts/spatial';
 import type {Block,Item} from '../../contracts/objects';
 import {replaceSource} from './spatialItems';
@@ -24,7 +25,7 @@ export function cylinderControl(items:Item[],one:Item|undefined,axes:Basis){
   return {
     width:host.shape.width,linked,
     resize:(root:Item,value:number)=>replaceSource(root,host.id,c=>c.children?c:{
-      ...c,shape:{...c.shape,width:value,length:value,independent:undefined}
+      ...c,shape:fitDetails({...c.shape,width:value,length:value,independent:undefined})
     }),
     // Keep the circular section for a drag in its own plane.
     dimensions(size:V3,target:V3):V3{

@@ -1,6 +1,7 @@
 import { solidKinds,specialPolygon,validateText,type Glyph } from './formProfiles';
 import {checkSource,type BodySource} from './importedBody';
 import { cross, dot, frameOK, vectorOK, type Basis } from './spatial';
+import {checkDetails} from './ShapeDetails';
 /** Input to the primitive tool. Only its resolved sketch and feature are persisted. */
 export const primitiveKinds = ['box', 'cylinder', 'sphere', 'cone', 'hexagon', 'star', 'triangle',
   'tube', 'heart', 'torus', 'dome', 'cross', 'octagon'] as const;
@@ -24,7 +25,12 @@ export interface Primitive {
   independent?: true;
   /** Rise of an affinely resized arch as a fraction of its height. */
   archRatio?: number;
-  /** Preserve the semicircle divisions of migrated roof profiles. */
+  /** ASA 3D uses local millimetres. Absent settings preserve legacy analytic solids. */
+  radius?: number;
+  steps?: number;
+  sides?: number;
+  bevel?: number;
+  /** Round roof divisions or cylinder bevel segments. */
   segments?: number;
   text?:string;
   /** Cylinder radius at the text baseline, in mm. */
@@ -65,8 +71,7 @@ export function checkPrimitive(p: Primitive, free = false) {
   if(d!==undefined&&(!free||!Array.isArray(d)||d.length!==3||!d.every(vectorOK)||
     dot(d[0],cross(d[1],d[2]))<=1e-12))throw Error('Проверьте растяжение фигуры');
   if(p.wrapLink!==undefined&&(!free||p.kind!=='text'||!p.wrapRadius))throw Error('Проверьте опору надписи');
-  if(p.segments!==undefined&&(!free||p.kind!=='roundRoof'||!Number.isInteger(p.segments)||p.segments<3||p.segments>128))
-    throw Error('Проверьте число сегментов дуги');
+  checkDetails(p,free);
   validateText(p);
   if(p.basis!==undefined&&(!free||!frameOK(p.basis)))throw Error('Недопустимая ориентация фигуры');
   if(p.flip!==undefined && (typeof p.flip!=='boolean'||!asymmetric(p.kind)))throw Error('Проверьте отражение фигуры');
@@ -90,7 +95,7 @@ export function polygon(p: Primitive): XY[] {
   else if (kind === 'cross') points = [[-1,-.33],[-.33,-.33],[-.33,-1],[.33,-1],[.33,-.33],[1,-.33],
     [1,.33],[.33,.33],[.33,1],[-.33,1],[-.33,.33],[-1,.33]];
   else {
-    const count = kind === 'triangle' ? 3 : kind === 'hexagon' ? 6 : kind === 'octagon' ? 8 : kind === 'star' ? 10 : 40;
+    const count = kind === 'triangle' ? 3 : kind === 'hexagon' ? p.sides??6 : kind === 'octagon' ? p.sides??8 : kind === 'star' ? 10 : 40;
     points = Array.from({ length: count }, (_, i) => {
       const t = i * Math.PI * 2 / count;
       if (kind === 'heart') return [-16 * Math.sin(t) ** 3,

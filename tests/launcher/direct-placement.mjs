@@ -17,17 +17,47 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   const surface=await canvas.boundingBox();
   const point=(u,v)=>({x:surface.x+surface.width*u,y:surface.y+surface.height*v});
   const tap=({x,y})=>phone?page.touchscreen.tap(x,y):page.mouse.click(x,y);
-  async function drag(start,end){
+  // The bright workplane and two red faces meet at exactly one dark front
+  // edge per centre column. Check the actual pixels while WASM is held.
+  async function boxEdge(phase){
+    const {x,y}=point(.39,.54), u=Math.min(surface.width,surface.height);
+    const clip={x:x-.014*u,y:y-.11*u,width:.028*u,height:.17*u};
+    const image=(await page.screenshot({clip})).toString('base64');
+    const seen=await page.evaluate(async bytes=>{
+      const img=new Image();img.src='data:image/png;base64,'+bytes;await img.decode();
+      const target=document.createElement('canvas');
+      const w=target.width=img.width,h=target.height=img.height;
+      const ctx=target.getContext('2d');ctx.drawImage(img,0,0);
+      const data=ctx.getImageData(0,0,w,h).data;
+      let clean=0;
+      for(let x=0;x<w;x++){
+        let runs=0,dark=false;
+        const red=i=>data[i]>145&&data[i+1]<110&&data[i+2]<110;
+        for(let y=4;y<h-4;y++){
+          const i=4*(w*y+x);
+          const line=data[i]<145&&data[i+1]<115&&data[i+2]<115;
+          if(line&&!dark&&red(i-16*w)&&red(i+16*w))runs++;
+          dark=line;
+        }
+        if(runs===1)clean++;
+      }
+      return clean/w;
+    },image);
+    assert.ok(seen>.5,'Missing or doubled visible cube edge '+phase+' ('+seen+')');
+  }
+  async function drag(start,end,box=false){
     if(touch){
       const fire=(type,p)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:p?[p]:[]});
       await fire('touchStart',start);
       await fire('touchMove',{x:(start.x+end.x)/2,y:(start.y+end.y)/2});
       await fire('touchMove',end);
+      if(box)await boxEdge('during touch drag');
       await fire('touchEnd');
     }else{
       await page.mouse.move(start.x,start.y);
       await page.mouse.down();
       await page.mouse.move(end.x,end.y,{steps:6});
+      if(box)await boxEdge('during mouse drag');
       await page.mouse.up();
     }
   }
@@ -35,7 +65,7 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
     const card=btn(name);
     await card.scrollIntoViewIfNeeded();
     const b=await card.boundingBox();
-    await drag({x:b.x+b.width/2,y:b.y+b.height/2},end);
+    await drag({x:b.x+b.width/2,y:b.y+b.height/2},end,name==='Брусок');
   }
   async function expect(n,selected){
     await page.locator('[data-objects="'+n+'"][data-selected="'+selected+'"]').waitFor({timeout:45000});
@@ -48,6 +78,7 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   }
   try{
     await drop('Брусок',point(.39,.54));
+    await boxEdge('before kernel load');
     await drop('Цилиндр',point(.618,.54));
   }finally{
     release();
@@ -56,6 +87,7 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   await page.unroute(wasm,hold);
   await tap(point(.5,.62));
   await expect(2,0);
+  await boxEdge('after rebuild');
   await click('Отменить');
   await expect(1,0);
   await click('Повторить');

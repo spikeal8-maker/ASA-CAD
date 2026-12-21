@@ -2,13 +2,27 @@ import {cylindricalLetter} from './CylindricalLetters';
 import {indexedSolid} from './IndexedSolid';
 import {stepSolid} from './StepExchange';
 import { solidFacets } from '../contracts/formProfiles';
+import {cylinderProfile,facetedCylinder,hasDetails} from '../contracts/ShapeDetails';
 import type { Primitive,XY } from '../contracts/primitive';
 import type { V3 } from '../contracts/spatial';
 
 export function profileSolid(oc:any,p:Primitive,keep:(object:any)=>any){
   if(p.source?.format==='step')return stepSolid(oc,p,p.source);
+  // Keep a true circular wall for engraving. Only the bevel is segmented.
+  if(p.kind==='cylinder'&&p.bevel&&!facetedCylinder(p)){
+    const section=cylinderProfile(p).map(([r,h]):V3=>[r,0,h]);
+    if(section[0][0]>0){
+      section.unshift([0,0,0]);
+      section.push([0,0,p.height]);
+    }
+    const face=keep(new oc.BRepBuilderAPI_MakeFace_15(wire(section),true));
+    const axis=keep(new oc.gp_Ax1_2(keep(new oc.gp_Pnt_3(0,0,0)),keep(new oc.gp_Dir_4(0,0,1))));
+    const turn=keep(new oc.BRepPrimAPI_MakeRevol_2(keep(face.Shape()),axis,false));
+    if(!turn.IsDone())throw Error('Не удалось построить скос цилиндра');
+    return turn.Shape();
+  }
   const facets=solidFacets(p);
-  if(p.kind==='imported'){
+  if(p.kind==='imported'||hasDetails(p)){
     if(!facets)throw Error('Отсутствует исходная геометрия');
     return indexedSolid(oc,facets,keep);
   }

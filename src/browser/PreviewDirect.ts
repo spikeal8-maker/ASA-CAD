@@ -27,7 +27,7 @@ function buffers(meshId:string,geometry:T.BufferGeometry,frame:T.Matrix4):Previe
 function blockGeometry({id,shape:p,z}:Block){
   const [u,v,w]=orientation(p).map(axis=>new T.Vector3(...axis));
   const frame=new T.Matrix4().makeBasis(u,v,w).setPosition(p.x,p.y,z);
-  const local=p.kind==='box'&&!p.deform
+  const local=p.kind==='box'&&!p.radius&&!p.deform
     ? new T.BoxGeometry(p.width,p.length,p.height).translate(0,0,p.height/2)
     : previewShape(T,{...p,angle:0});
   return buffers(id,local,frame);

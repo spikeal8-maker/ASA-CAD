@@ -34,7 +34,7 @@ export async function checkCard({page,phone,canvas,ready,click,btn,field}){
   };
   await add('Брусок',.39,1);
   const top=(await panel.boundingBox()).y;
-  assert.equal(await panel.getByRole('slider').count(),3);
+  assert.equal(await panel.getByRole('slider').count(),5);
   assert.equal(await panel.getByText('Свойства',{exact:true}).count(),0);
   await set(field('Название фигуры'),'Корпус');
   for(const [label,value] of [['Ширина',24],['Длина',26],['Высота',15]])await set(size(label),value);
@@ -76,7 +76,7 @@ export async function checkCard({page,phone,canvas,ready,click,btn,field}){
   await click('Координаты и размеры');
   await field('Центр X').fill('-40');
   await press('Применить');
-  assert.equal(await panel.getByRole('slider').count(),3);
+  assert.equal(await panel.getByRole('slider').count(),5);
   await add('Труба',.64,2);
   await set(size('Диаметр'),34);
   await set(size('Стенка'),3);

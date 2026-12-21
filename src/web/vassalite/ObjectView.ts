@@ -1,4 +1,5 @@
 import {fieldGhost} from './FieldGhost';
+import {ink,silhouette} from './ShapeEdges';
 import { identity,minus,plus,faceFrame, type Frame, type V3 } from '../../contracts/spatial';
 import type { SceneTool } from '../ViewportPresentation';
 import type { appearances } from './arrange';
@@ -54,27 +55,19 @@ export function createObjectView(){
       }
       return [...found];
     };
-    const halos=new Map<typeof records[number],import('three').Mesh>();
+    const halos=new Map<typeof records[number],ReturnType<typeof silhouette>>();
     const edge=new T.MeshBasicMaterial({color:'#00bde8',side:T.BackSide,depthWrite:false});
-    function outline(r:typeof records[number],selected:boolean){
+    const thin=new T.MeshBasicMaterial({color:ink,side:T.BackSide,depthWrite:false});
+    function outline(r:typeof records[number],selected:boolean,rounded:boolean){
       let rim=halos.get(r);
-      if(!rim&&!selected)return;
+      const show=selected||rounded&&!r.edges.geometry.getAttribute('position').count;
+      if(!rim&&!show)return;
       if(!rim){
-        rim=new T.Mesh(r.mesh.geometry,edge);
-        rim.renderOrder=1;
-        const sphere=r.mesh.geometry.boundingSphere!;
-        const point=new T.Vector3();
-        rim.onBeforeRender=()=>{
-          const distance=point.copy(sphere.center).applyMatrix4(r.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
-          const scale=8*(camera.projectionMatrix.elements[15]===1?1:Math.abs(distance))/
-            Math.max(1,canvas.clientHeight*camera.projectionMatrix.elements[5]*sphere.radius);
-          rim!.scale.setScalar(1+scale);
-          rim!.position.copy(sphere.center).multiplyScalar(-scale);
-          rim!.updateMatrixWorld(true);
-        };
-        r.mesh.add(rim);halos.set(r,rim);
+        rim=silhouette(T,r.mesh,thin,edge);
+        halos.set(r,rim);
       }
-      rim.visible=selected;
+      rim.material=selected?edge:thin;
+      rim.visible=show;
     }
     function cast(x:number,y:number,skip?:string[]){
       const rect=canvas.getBoundingClientRect();
@@ -144,15 +137,15 @@ export function createObjectView(){
         mat.transparent=style.alpha<1;
         mat.opacity=style.alpha;
         mat.depthWrite=!mat.transparent;
-        outline(r,style.selected&&!mat.transparent);
-        r.edgeMaterial.color.set(style.selected?'#00badd':'#263849');
-        r.edgeMaterial.opacity=style.selected?1:.49;
+        outline(r,style.selected&&!mat.transparent,style.rounded&&!mat.transparent);
+        r.edgeMaterial.color.set(mat.transparent&&style.selected?'#00badd':ink);
+        r.edgeMaterial.opacity=mat.transparent?(style.selected?1:.49):.93;
         if(style.selected)mat.emissive.multiplyScalar(1.3);
       }
     };
     return ()=>{
       for(const [record,rim] of halos)record.mesh.remove(rim);
-      ghost?.dispose();ghost=undefined;edge.dispose();
+      ghost?.dispose();ghost=undefined;edge.dispose();thin.dispose();
       canvas.removeEventListener('touchmove',prevent);pose=still;show=hit=move=inside=over=undefined;
     };
   };

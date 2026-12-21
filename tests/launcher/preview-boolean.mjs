@@ -39,6 +39,9 @@ function volume(mesh,expected){
 }
 
 const first=box('first'),second=box('second',5);
+const filleted=box('filleted',16);
+// At half the side length one step leaves an octahedron.
+volume(preview(union(first,{...filleted,shape:{...filleted.shape,radius:5,steps:1}})),1000+4*125/3);
 volume(preview(union(first,second)),1500);
 volume(preview({...union(first,second),mode:'common'}),500);
 volume(preview(union(first,box('flush',10))),2000);

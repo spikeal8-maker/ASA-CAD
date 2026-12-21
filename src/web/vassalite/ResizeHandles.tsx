@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent } from 'react';
 import type { PerspectiveCamera } from 'three';
 import { round, turned, type Primitive } from '../../contracts/primitive';
+import {fitDetails} from '../../contracts/ShapeDetails';
 import type { Draft } from './Inspector';
 
 type Axis = 'width'|'length'|'height';
@@ -79,7 +80,7 @@ export function ResizeHandles({grips, draft, step, modify}: Props) {
   function resize(axis: Axis, n: number) {
     const limit = (p.kind === 'torus' || p.kind === 'tube') && axis === 'width' ? p.wall * 2 + .01 : step;
     const size = +Math.min(100000, Math.max(limit, Math.round(n / step) * step)).toFixed(3);
-    modify({...draft,value:{...p,[axis]:size}});
+    modify({...draft,value:fitDetails({...p,[axis]:size})});
   }
   return <div className="a3-grips" ref={grips.ref}>
     {axes.map((axis,i)=>{

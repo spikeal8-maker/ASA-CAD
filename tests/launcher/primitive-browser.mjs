@@ -49,7 +49,8 @@ try {
     }
     await canvas.waitFor();
     await press('Деталь');
-    assert.equal(await page.locator('.a3-tile').count(),16);
+    assert.equal(await page.locator('.a3-tile').count(),15);
+    assert.equal(await button('Восьмигранник').count(),0);
     await page.locator('.a3-tile img').first().waitFor();
     await press('В избранное · Брусок');
     await press('Избранное');

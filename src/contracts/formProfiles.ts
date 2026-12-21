@@ -1,5 +1,6 @@
 import type { Primitive,XY } from './primitive';
 import { localFacets } from './importedBody';
+import {detailFacets,hasDetails} from './ShapeDetails';
 import type { V3 } from './spatial';
 export const solidKinds=['pyramid','crystal','pointStar','pentagon','diamond','chevron','gear','roundRoof','quarter','text','drop','trapezoid','frustum','capsule'] as const;
 export type Glyph={outline:XY[];holes:XY[][]};
@@ -61,6 +62,7 @@ function fitXY(paths:V3[][],p:Primitive):V3[][]{
   return paths.map(path=>path.map(([u,v,h])=>[x(u),y(v),h]));
 }
 export const solidFacets=(p:Primitive):V3[][]|undefined=>{
+  if(hasDetails(p))return detailFacets(p);
   if(p.kind==='imported'&&p.source&&p.source.format!=='step')return localFacets(p,p.source);
   const w=p.width/2,d=p.length/2,h=p.height;
   if(p.kind==='pyramid'||p.kind==='pointStar'||p.kind==='frustum'){

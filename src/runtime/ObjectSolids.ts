@@ -1,9 +1,10 @@
 import { profileSolid } from './ProfileSolids';
 import { frontKinds } from '../contracts/formProfiles';
+import {facetedSphere,hasDetails} from '../contracts/ShapeDetails';
 import { compose,identity,orientation } from '../contracts/spatial';
 import type { Block, Item } from '../contracts/objects';
 import { elevation } from '../contracts/objects';
-import { axialScale, architectureKinds, polygon, type XY } from '../contracts/primitive';
+import { axialScale, architectureKinds, polygon, type Primitive, type XY } from '../contracts/primitive';
 
 function scoped(make:(keep:(item:any)=>any)=>any){
   const temporaries:any[]=[];
@@ -82,7 +83,7 @@ function block(oc:any,{shape:p,z}:Block){
     }
     const tr=keep(new oc.gp_Trsf_1());
     const [u,v,w]=orientation(p);
-    const lift=kind==='sphere'||kind==='torus'?(p.independent?h:kind==='sphere'?p.width:p.wall)/2:0;
+    const lift=kind==='sphere'&&!facetedSphere(p)||kind==='torus'?(p.independent?h:kind==='sphere'?p.width:p.wall)/2:0;
     const up=p.deform?compose([u,v,w],p.deform)[2]:w;
     tr.SetValues(u[0],v[0],w[0],p.x+up[0]*lift,
       u[1],v[1],w[1],p.y+up[1]*lift,u[2],v[2],w[2],z+up[2]*lift);
@@ -90,16 +91,16 @@ function block(oc:any,{shape:p,z}:Block){
   });
 }
 
-function solid(oc:any,item:Item):any{
-  if(!item.children)return block(oc,item);
+function solid(oc:any,item:Item,leaf:(body:Block)=>any):any{
+  if(!item.children)return leaf(item);
   return scoped(keep=>{
     const parts=flattened(item.children);
     const tools=parts.filter(child=>child.shape?.cut);
     const solids=parts.filter(child=>!child.shape?.cut);
     if(!solids.length)throw Error('Сначала выберите тело');
-    let current=solid(oc,solids[0]);
+    let current=solid(oc,solids[0],leaf);
     for(const child of [...solids.slice(1),...tools]){
-      const left=keep(current),right=keep(solid(oc,child));
+      const left=keep(current),right=keep(solid(oc,child,leaf));
       current=combine(oc,child.shape?.cut?'Cut':item.mode==='common'?'Common':'Fuse',left,right);
     }
     return current;
@@ -112,19 +113,29 @@ function flattened(nodes:Item[]):Item[]{
 
 // Display state belongs to the render adapter. Rebuilding a native solid on
 // every colour, visibility or name change is especially costly for STL/OBJ.
-function solidInput(item:Item):unknown{
-  return item.children
-    ? {mode:item.mode,children:item.children.map(solidInput)}
-    : {shape:item.shape,z:item.z};
+function solidInput(item:Item,record:(p:Primitive)=>void):unknown{
+  if(item.children)return {mode:item.mode,children:item.children.map(c=>solidInput(c,record))};
+  if(hasDetails(item.shape))record(item.shape);
+  return {shape:item.shape,z:item.z};
+}
+
+// One model-local prototype per detailed geometry. OCC can reuse its vertex
+// graph and triangulation under rigid placements, including array members.
+const intrinsic=(p:Primitive):Primitive=>({...p,x:0,y:0,angle:0,basis:undefined,cut:false});
+function releaseUnused(from:Map<string,any>,to:Map<string,any>){
+  for(const [key,base] of from)if(base&&base!==to.get(key))base.delete();
 }
 
 /** Native solids belong to the runtime only. Moving one object keeps its neighbours' triangulations. */
 export class ObjectSolids {
+  private prototypes=new Map<string,any>();
   adaptive=false;
   entries:{id:string;key:string;shape:any;tool:boolean}[]=[];
   clear(){
     this.adaptive=false;
     for(const e of this.entries)e.shape.delete();
+    for(const base of this.prototypes.values())base.delete();
+    this.prototypes.clear();
     this.entries=[];
   }
   build(oc:any,items:Item[]){
@@ -133,24 +144,47 @@ export class ObjectSolids {
     this.adaptive=items.some(stretched);
     const present=new Map(this.entries.map(e=>[e.id,e]));
     const next:typeof this.entries=[];
+    const prototypes=new Map<string,any>();
+    const keepBase=(p:Primitive)=>{
+      const key=JSON.stringify(intrinsic(p)),base=this.prototypes.get(key);
+      if(base)prototypes.set(key,base);
+    };
+    const leaf=(item:Block)=>{
+      const p=item.shape;
+      if(!hasDetails(p))return block(oc,item);
+      const local=intrinsic(p),key=JSON.stringify(local);
+      let base=prototypes.get(key);
+      if(!base){
+        base=block(oc,{...item,shape:local,z:0});
+        prototypes.set(key,base);
+      }
+      return scoped(keep=>{
+        const tr=keep(new oc.gp_Trsf_1()),[u,v,w]=orientation(p);
+        tr.SetValues(u[0],v[0],w[0],p.x,u[1],v[1],w[1],p.y,u[2],v[2],w[2],item.z);
+        return keep(new oc.BRepBuilderAPI_Transform_2(base,tr,false)).Shape();
+      });
+    };
     const output=new oc.TopoDS_Compound();
     const builder=new oc.BRep_Builder();
     try{
       builder.MakeCompound(output);
       for(const item of flattened(items)){
-        const key=JSON.stringify(solidInput(item));
+        const key=JSON.stringify(solidInput(item,keepBase));
         const prior=present.get(item.id);
-        const entry=prior?.key===key?prior:{id:item.id,key,shape:solid(oc,item),tool:!!item.shape?.cut};
+        const entry=prior?.key===key?prior:{id:item.id,key,shape:solid(oc,item,leaf),tool:!!item.shape?.cut};
         next.push(entry);
         // Loose holes are manipulators, not additive material in a Part.
         if(!entry.tool)builder.Add(output,entry.shape);
       }
       for(const entry of this.entries)if(!next.includes(entry))entry.shape.delete();
+      releaseUnused(this.prototypes,prototypes);
+      this.prototypes=prototypes;
       this.entries=next;
       return output;
     }catch(error){
       output.delete();
       for(const e of next)if(!this.entries.includes(e))e.shape.delete();
+      releaseUnused(prototypes,this.prototypes);
       throw error;
     }finally{builder.delete();}
   }

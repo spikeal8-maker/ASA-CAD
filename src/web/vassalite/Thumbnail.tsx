@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { polygon, type Primitive } from '../../contracts/primitive';
 import type { Tile } from './catalog';
+import { ink } from './ShapeEdges';
 
 function extruded(value: Primitive, id: string) {
   const h = value.height <= 10 ? 10 : 24;
@@ -69,5 +70,7 @@ export function Thumbnail({ tile }: { tile: Tile }) {
     <g fill={color} opacity={cut ? .75 : 1}>{figure()}</g>
     {cut && <path fill={fill('cut')} d={kind === 'box' ? 'M10 20 44 7 78 20V58L44 73 10 58Z'
       : 'M15 20a29 11 0 0 1 58 0V59a29 11 0 0 1-58 0Z'}/>}
+    {kind==='box'&&<path d="M10 20 44 7 78 20V58L44 73 10 58ZM10 20 44 33 78 20M44 33V73"
+      fill="none" stroke={ink} strokeWidth="1.2" strokeLinejoin="round"/>}
   </svg>;
 }
