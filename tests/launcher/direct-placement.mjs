@@ -102,6 +102,7 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   const outline=await page.locator('.a3-frame polyline').first().boundingBox();
   await tap(point(1-(outline.x+outline.width/2-surface.x)/surface.width,.49));
   await expect(2,1);
+  assert.equal(await field('Название фигуры').inputValue(),'Цилиндр 2','Selection card intercepted a pick on the fitted pair');
   assert.equal(await field('Изменить X · значение').count(),0,'A stale dimension followed selection');
   await click('Изометрия');
   await click('Шар');
@@ -135,6 +136,8 @@ export async function checkDirect({page,phone,canvas,ready,click,btn,field}){
   assert.equal(items.length,3);
   const box=items.find(s=>s.kind==='box');
   assert.equal(box.width,35);
+  assert.equal(box.length,20);
+  assert.equal(box.height,20);
   assert.equal(items.find(s=>s.kind==='cylinder').width,24);
   assert.ok(box.x<0&&items.find(s=>s.kind==='cylinder').x>0);
   assert.ok(items.find(s=>s.kind==='sphere').y>0);

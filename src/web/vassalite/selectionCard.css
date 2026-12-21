@@ -68,7 +68,11 @@
  .a3-editor .a3-stage:has(.a3-frame:is([data-turning],[data-sizing])) .a3-info{visibility:hidden}
 }
 @media(max-height:520px) and (min-width:640px){
- .a3-stage .a3-info{width:min(206px,44%);right:24px}
+ /* Keep the centre line free for picking adjacent bodies after Fit. */
+ .a3-stage .a3-info{width:min(206px,44%);right:24px;max-height:calc(45% - 6px);
+   scroll-padding-top:36px;scrollbar-gutter:stable}
+ .a3-info .a3-basic{padding-block:3px}
+ .a3-info .a3-size{min-height:25px}
  .a3-editor[data-palette=false] .a3-info{right:6px}
 }
 .a3-editor:has(.a3-tile[data-carry]) :is(.a3-frame,.a3-info){visibility:hidden}
