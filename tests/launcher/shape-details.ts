@@ -4,6 +4,8 @@ import {detailFacets,fitDetails} from '../../src/contracts/ShapeDetails';
 import {cross,dot,type V3} from '../../src/contracts/spatial';
 import {followWall} from '../../src/contracts/WallLinks';
 import {support} from '../../src/web/vassalite/PlaneContact';
+import {targetSize} from '../../src/web/vassalite/GripMotion';
+import {sizing,stretching} from '../../src/web/vassalite/Stretch';
 import type {Block,Item} from '../../src/contracts/objects';
 
 export async function verifyDetails(build:(...items:Item[])=>Promise<number>){
@@ -17,6 +19,17 @@ export async function verifyDetails(build:(...items:Item[])=>Promise<number>){
     assert.throws(()=>checkPrimitive(p.shape,true));
   assert.equal(fitDetails(body('box',{radius:4,length:5}).shape).radius,2.5);
   assert.equal(fitDetails(body('cylinder',{height:5,bevel:6}).shape).bevel,2.5);
+  for(const [original,key] of [[body('box',{radius:4,steps:2}),'radius'],
+    [body('cylinder',{bevel:4,segments:2}),'bevel']] as const){
+    const s=sizing([original],new Map());
+    const next=targetSize(s,2,[20,20,0],1,true,false);
+    const doubled=stretching(s,2,next).resize(original) as Block;
+    assert.deepEqual(sizing([doubled],new Map()).size,[40,40,40]);
+    assert.equal(doubled.shape[key],8);
+    volume(await build(doubled),8*await build(original));
+    assert.equal(stretching(s,4,[40,20,20]).resize(original).shape?.[key],4);
+    assert.equal(stretching(s,4,[6,20,20]).resize(original).shape?.[key],3);
+  }
   volume(await build(body('hexagon',{sides:3})),4000);
   volume(await build(body('hexagon',{sides:8})),await build(body('octagon')));
   volume(await build(body('octagon',{sides:6})),await build(body('hexagon')));

@@ -1,5 +1,5 @@
 import {localFacets} from '../contracts/importedBody';
-import {detailFacets,hasDetails} from '../contracts/ShapeDetails';
+import {detailFacets,facetedCylinder,hasDetails} from '../contracts/ShapeDetails';
 import type {Block,Item} from '../contracts/objects';
 import {cross,dot,minus,orientation,plus,times,unit,world,type V3} from '../contracts/spatial';
 
@@ -10,6 +10,8 @@ const tolerance=1e-8;
 
 function source({shape:p,z}:Block):Facet[]|undefined{
   if(p.deform||p.wrapRadius||p.independent)return;
+  // A revolved bevel is circular. A polygonal cutter can miss a shallow intersection.
+  if(p.kind==='cylinder'&&!facetedCylinder(p))return;
   let faces:V3[][];
   if(hasDetails(p)){
     faces=detailFacets(p);

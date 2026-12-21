@@ -1,4 +1,4 @@
-import {frameModel,finish,lightModel,edgeInk} from '../preview/modelView';
+import {frameModel,finish,lightModel,previewContours} from '../preview/modelView';
 import type {WebGLRenderer} from 'three';
 import type {MeshSource} from '../fusion/FusionMeshExport';
 import type {ViewportMeshRecord} from './ViewportMeshLayer';
@@ -43,16 +43,17 @@ export function renderPartCard(T:Three,renderer:WebGLRenderer,records:ViewportMe
   const target=new T.WebGLRenderTarget(2*width,2*height,{colorSpace:T.SRGBColorSpace});
   const temps:{dispose():void}[]=[target];
   try{
-    const edge=edgeInk(T);
-    temps.push(edge);
+    const contours=previewContours(T,height);
+    temps.push(contours);
     for(const {mesh,style} of source.entries){
       const record=current.get(mesh)!;
       const geometry=record.mesh.geometry;
       const material=finish(T,style?.color??record.materials[0].color,style?.opacity);
       temps.push(material);
       // A single base material ignores interactive face groups and highlights.
-      scene.add(new T.Mesh(geometry,material));
-      if(!style?.transparent)scene.add(new T.LineSegments(record.edges.geometry,edge));
+      const body=new T.Mesh(geometry,material);
+      scene.add(body);
+      if(!style?.transparent&&material.opacity===1)contours.add(body,record.edges.geometry);
     }
     renderer.setRenderTarget(target);
     renderer.render(scene,camera);
