@@ -17,9 +17,21 @@ async function run(phone){
   const drawing=()=>db[sheetID].draft.document
   const lines=()=>drawing().sheets[0].entities
   const section=()=>lines().find(e=>e.sectionView)?.sectionView
-  const save=async()=>{
-    await page.keyboard.press('Control+s')
-    await page.locator('.kd-title[data-document-dirty="false"]').waitFor()
+  // The card is sent separately after the draft has been acknowledged. A
+  // reload between the two aborts the PUT and legitimately logs a failure.
+  const save=async(id=sheetID)=>{
+    const revision=db[id].draft.revision+1
+    const response=part=>page.waitForResponse(r=>r.request().method()==='PUT'&&
+      new URL(r.url()).pathname==='/api/projects/'+id+'/'+part)
+    const isSheet=id===sheetID
+    const [draft,card]=await Promise.all([
+      response('draft'),response('snapshot'),
+      isSheet?page.keyboard.press('Control+s'):hit('Сохранить')
+    ])
+    assert.ok(draft.ok()&&card.ok())
+    assert.equal((await draft.json()).draft.revision,revision)
+    assert.equal(card.request().postDataJSON().sourceRevision,revision)
+    await page.locator((isSheet?'.kd-title':'.a3-editor')+'[data-document-dirty="false"]').waitFor()
   }
   try{
     await page.goto(src)
@@ -59,7 +71,13 @@ async function run(phone){
     assert.ok(section()?.layout?.hatch)
     const previous=section().signature
     await capture('section')
-    await page.reload()
+    // Let the automatic revision check finish before the user taps the
+    // same control that is disabled while the source is being checked.
+    const [check]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname==='/api/projects/'+homeID+'/preview'),
+      page.reload()
+    ])
+    assert.equal((await check.json()).revision,mem.draft.revision)
     await hit('К модели')
     await ready('vassalite')
     assert.equal(await bounds(),original)
@@ -77,9 +95,7 @@ async function run(phone){
     await field.fill('29.5')
     await field.press('Enter')
     await page.locator('.a3-editor[data-document-dirty=true][data-recompute-status=clean]').waitFor()
-    const stored=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/draft'))
-    await hit('Сохранить')
-    await stored
+    await save(homeID)
     assert.equal(mem.draft.document.features[0].parameters.objects[1].shape.height,29.5)
     assert.deepEqual(mem.draft.document.features[0].parameters.objects[0],persisted.features[0].parameters.objects[0])
     await page.goto(dest)
