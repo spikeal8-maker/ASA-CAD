@@ -33,7 +33,8 @@ for (const id of ['system.new','system.open','system.save','system.undo','system
   assert.ok(kMenu.includes(`id:'${id}'`), 'KOMPAS menu must bind shared '+id);
 }
 assert.match(replacementGuard, /options\.state\.dirty/, 'document replacement guard must own dirty gating');
-assert.match(replacementGuard, /await options\.save\(\)/, 'save-and-continue must reuse existing save path');
+assert.match(replacementGuard, /await options\.save\(automatic\)/,
+  'save-and-continue and autosave must use the same path and preserve the save reason');
 assert.doesNotMatch(replacementGuard, /window\.(confirm|alert)/, 'replacement guard must not use browser confirm/alert');
 assert.match(kRibbon, /kompasShell\.run\(command\.id, command\.label\)/,
   'canonical ribbon must dispatch through shared typed resolver');

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { receiveDiagnostic } from '../launcher/lab-diagnostic-receiver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('../../vendor/toubkal/node_modules/playwright-core');
@@ -14,6 +15,16 @@ const sessionUrl = new URL('/api/class-join/me', url).href;
 const sessionResponses = [];
 const projectRequests = [];
 const projectResponses = [];
+const diagnostics = [];
+// The static image has no diagnostic API. Acknowledge only that endpoint,
+// leaving the session and project failures on the actual Docker host.
+await page.route(new URL('/api/diagnostics/client', url).href, route => receiveDiagnostic(route, diagnostics));
+
+async function checkFailureReported(count) {
+  await projectError.waitFor();
+  await page.waitForFunction(() => !sessionStorage.getItem('asa-cad:diagnostics:v1'));
+  assert.deepEqual(diagnostics.map(event => event.code), Array(count).fill('editor_start_failed'));
+}
 
 page.on('pageerror', (error) => pageErrors.push(error.message));
 page.on('requestfailed', (request) => {
@@ -66,7 +77,7 @@ try {
     if (projectRoute) {
       // On the static image even the first actor check has no ASA Lab backend.
       // The editor must stop here without reading the project or creating a draft.
-      await projectError.waitFor();
+      await checkFailureReported(1);
       const sessions = sessionResponses.filter(item => item.method === 'GET');
       assert.ok(sessions.length >= 1 && sessions.every(unavailable), 'expected an unavailable ASA Lab session');
       assert.deepEqual(projectRequests, [], 'project requested before session verification');
@@ -79,7 +90,7 @@ try {
         : route.continue());
       const retry = await page.reload({ waitUntil: 'networkidle', timeout: 30_000 });
       assert.ok(retry?.ok(), 'project reload with a verified session failed');
-      await projectError.waitFor();
+      await checkFailureReported(2);
       await page.unroute(sessionUrl);
       assert.ok(sessionResponses.some(item => item.method === 'GET' && !unavailable(item)),
         'project reload did not verify the test identity');
@@ -136,6 +147,7 @@ try {
   assert.deepEqual(state.wasmResources, [], 'release shell eagerly loaded OpenCascade WASM');
   assert.deepEqual(wasmRequests, [], 'release shell issued a WASM request during boot');
   assert.equal(state.vendorArtworkVisible, false, 'release image exposed the vendor Toubkal product shell');
+  if (entry.kind !== 'server-unavailable') assert.deepEqual(diagnostics, []);
   assert.deepEqual(failedRequests, [], `browser requests failed:\n${failedRequests.join('\n')}`);
   assert.deepEqual(pageErrors, [], `browser page errors:\n${pageErrors.join('\n')}`);
 
