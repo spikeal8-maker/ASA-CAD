@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createCadId } from '../../../contracts/ids';
 import { sectionAnchor } from '../../../application/DrawingSolidRecipe';
 import { modelSectionLayout, projectionAnchor } from '../../../application/RefreshSections';
-import { previewSolid } from '../../../browser/projectDrawing';
+import { previewSection } from '../../../browser/projectDrawing';
 import { reportCadFailure } from '../../../browser/LabDiagnostics';
 import { sameSolid } from '../../../host/LocalDrawingLinks';
 import { sameJsonValue } from '../../../host/sameJsonValue';
@@ -70,7 +70,7 @@ export function SectionEditor({c,local,app,seed,current,views,close,lab}:Props&{
       const old=group?checkedSection(c.list,group).group:[];
       if(!deleting&&!built&&part&&local){
         const source=await savedPart(local,part);
-        const model=await previewSolid(source);
+        const model=await previewSection(source);
         if(job===op.current)set({part:source,model});
         return;
       }

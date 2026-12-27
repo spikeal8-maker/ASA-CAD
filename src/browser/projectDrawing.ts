@@ -1,11 +1,16 @@
 import type { Point } from '../contracts/drafting';
 import { projectDrawing, type ViewPlane } from '../application/drawingViews';
+import { sectionModelMm } from '../application/SheetSection';
 import type { CadPartDocument } from '../contracts/document';
 import { BrowserPartRuntimeAdapter } from './BrowserPartRuntimeAdapter';
 
 /** Demand-load the existing solver and kernel only on explicit request for a saved part. */
 export async function makeView(doc:CadPartDocument,view:ViewPlane|'standard',origin:Point,level:number,space:number) {
   return projectDrawing(await previewSolid(doc),view,origin,level,space,doc.units);
+}
+
+export async function previewSection(doc:CadPartDocument,deflection=.05) {
+  return sectionModelMm(await previewSolid(doc,deflection),doc.units);
 }
 
 export async function previewSolid(doc:CadPartDocument,deflection=.05) {

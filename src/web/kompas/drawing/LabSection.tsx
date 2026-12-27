@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { modelLink } from '../../../application/ModelProjection';
 import { reportCadFailure } from '../../../browser/LabDiagnostics';
-import { previewSolid } from '../../../browser/projectDrawing';
+import { previewSection } from '../../../browser/projectDrawing';
 import type { CadDocument, CadPartDocument } from '../../../contracts/document';
 import type { CadRenderModel } from '../../../contracts/render';
 import { labPartSnapshot } from '../../../host/LabAssemblyParts';
@@ -40,7 +40,7 @@ export function LoadSection({source,children}:{source:Source;children:(data?:Lab
     async function load(){
       const part=await source.read();
       if(!active)return;
-      const model=await previewSolid(part,.1);
+      const model=await previewSection(part,.1);
       if(active)set({...source,part,model});
     }
     void load().catch(e=>{

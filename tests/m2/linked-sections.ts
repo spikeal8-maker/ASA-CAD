@@ -4,7 +4,7 @@ import { objectsFeature } from '../../src/application/commands/ObjectsFeature';
 import { applyModelViews, bindModelViews, modelLink } from '../../src/application/ModelProjection';
 import { partSheet, viewPositions } from '../../src/application/PartSheet';
 import { modelSectionLayout, refreshSections } from '../../src/application/RefreshSections';
-import { sheetSection } from '../../src/application/SheetSection';
+import { sectionModelMm, sheetSection } from '../../src/application/SheetSection';
 import { createEmptyCadDocument, parseCadDocument, serializeCadDocument } from '../../src/contracts/document';
 import type { DraftEntity } from '../../src/contracts/drafting';
 import { createCadId, type CadDraftId } from '../../src/contracts/ids';
@@ -12,6 +12,7 @@ import type { Block, Item } from '../../src/contracts/objects';
 import { bindSection, checkedSection, type SectionLayout } from '../../src/contracts/sheetSection';
 import { OpenCascadePartRuntime } from '../../src/runtime/OpenCascadePartRuntime';
 import { OpenCascadePartRenderAdapter } from '../../src/runtime/OpenCascadePartRenderAdapter';
+import { box } from '../m1/houseFixture';
 
 const core=new OpenCascadePartRuntime(await initOpenCascade());
 const render=new OpenCascadePartRenderAdapter(core);
@@ -47,7 +48,47 @@ function area(lines:DraftEntity[]){
   return Math.round(total*1000)/1000;
 }
 
+async function checkSectionUnits(){
+  for(const [units,mm] of [['cm',10],['m',1000],['inch',25.4],['mm',1]] as const){
+    const cube=createEmptyCadDocument('part',{units,title:'Cube'});
+    assert.equal(cube.kind,'part');
+    const frame=async(width:number)=>{
+      const objects=[box('cube',0,40/mm,0,width/mm,20/mm,20/mm)];
+      assert.ok(objectsFeature(cube,{id:'feature.objects',payload:{objects}}).ok);
+      assert.ok((await core.recompute(cube)).ok);
+      return render.getRenderModel(cube)!;
+    };
+    const model=await frame(20),original=structuredClone(model);
+    const {doc,width,height,scale}=partSheet(model,units,cube.title,'standard','A4');
+    const paper={width,height,scale,stamp:60},sheet=doc.sheets[0];
+    const partRef={...ref,documentId:cube.documentId};
+    const source={kind:'part' as const,host:'local' as const,units,title:cube.title,
+      projectId:ref.id,revision:1,documentId:cube.documentId};
+    bindModelViews(doc,source,'standard',model);
+    const sectionModel=sectionModelMm(model,units);
+    const plan=modelSectionLayout(sectionModel,'standard',paper,'А',sheet.entities);
+    assert.ok(Math.abs(plan.offset-40)<.001,units+' plane should be 40 mm, got '+plan.offset);
+    assert.deepEqual(plan.anchor,viewPositions(model,units,'standard',width,height,scale).top);
+    const items=sheetSection(sectionModel,plan,paper,sheet.entities);
+    const group=bindSection(items,'cube',{layout:plan,owner,scale,part:partRef}).map(g=>({...g,id:id()}));
+    assert.equal(area(group),400,units+' initial section');
+    assert.deepEqual(model,original);
+    sheet.entities.push(...group);
+    const saved=parseCadDocument(serializeCadDocument(doc));
+    assert.equal(saved.kind,'drawing');
+    const next=await frame(30);
+    applyModelViews(saved,{op:'modelViews',owner,sheetId:sheet.id,layout:'standard',model:next,
+      source:{...source,revision:2}});
+    const updated=checkedSection(saved.sheets[0].entities,'cube');
+    assert.equal(area(updated.group),600,units+' after reopening and resizing');
+    assert.deepEqual(updated.binding.layout.anchor,viewPositions(next,units,'standard',width,height,scale).top);
+    assert.equal(modelLink(saved)?.units,units);
+  }
+  console.log('PASS mm, cm, m and inch section, offset, reference arrows and saved rebuild');
+}
+
 try{
+  await checkSectionUnits();
   const model=await house(20);
   const {doc,width,height,scale}=partSheet(model,'mm',part.title,'standard','A4');
   const paper={width,height,scale,stamp:60};

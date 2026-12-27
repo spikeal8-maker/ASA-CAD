@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { sectionAnchor, type SolidRecipe } from '../../../application/DrawingSolidRecipe';
 import { sheetSection } from '../../../application/SheetSection';
 import { modelLink } from '../../../application/ModelProjection';
-import { previewSolid } from '../../../browser/projectDrawing';
+import { previewSection } from '../../../browser/projectDrawing';
 import type { CadApplication } from '../../../contracts/application';
 import { baseLayer } from '../../../contracts/draftLayers';
 import type { DraftEntity, DraftGeometry } from '../../../contracts/drafting';
@@ -72,7 +72,7 @@ export function useSectionRefresh(app:CadApplication,c:DraftController,local:Cat
           const token=[owner,key,prior.signature,part.id,part.revision,paper.scale,layout.anchor].join('/');
           if(applied.current.has(token))continue;
           const {binding,group}=checkedSection(all,key);
-          const model=cache.get(part.id)??await previewSolid(await savedPart(catalog,part));
+          const model=cache.get(part.id)??await previewSection(await savedPart(catalog,part));
           cache.set(part.id,model);
           const items=sheetSection(model,layout,paper,c.list);
           const next={...ref,revision:part.revision};

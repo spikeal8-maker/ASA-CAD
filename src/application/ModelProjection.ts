@@ -8,6 +8,7 @@ import { mmPerUnit, projectDrawing } from './drawingViews';
 import { viewPositions } from './PartSheet';
 import { findProjection, replaceProjection } from './ProjectionMatch';
 import { refreshSections } from './RefreshSections';
+import { sectionModelMm } from './SheetSection';
 
 const tag='asa-screen-views-v1';
 function valid(source:ModelSource,layout:ViewLayout){
@@ -86,8 +87,13 @@ export function applyModelViews(doc:CadDrawingDocument,edit:ProjectionEdit){
     throw Error('Линии вида изменены вручную. Отмените правки этих линий перед перестроением. Лист не изменён.');
   const {fresh,rest}=replaceProjection(sheet.entities,prior,p?.frames??frames,lines,frames);
   sheet.entities=[...fresh,...rest];
-  for(const s of doc.sheets)refreshSections(s,model,{id:source.projectId,documentId:source.documentId,
-    revision:source.revision},owner,s===sheet?layout:undefined,!!p);
+  let sectionModel:CadRenderModel|undefined;
+  for(const s of doc.sheets){
+    if(!s.entities.some(e=>e.sectionView?.part.id===source.projectId))continue;
+    sectionModel??=sectionModelMm(model,source.units);
+    refreshSections(s,sectionModel,{id:source.projectId,documentId:source.documentId,
+      revision:source.revision},owner,s===sheet?layout:undefined,!!p);
+  }
   removeModelViews(doc,sheet.id);
   record(doc,sheet,source,layout,frames,fresh);
 }

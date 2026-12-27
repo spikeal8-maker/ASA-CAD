@@ -1,11 +1,29 @@
-import type { CadRenderModel } from '../contracts/render';
+import type { CadLengthUnit } from '../contracts/document';
+import type { CadRenderBounds, CadRenderModel } from '../contracts/render';
 import { distance, type DraftGeometry, type Point } from '../contracts/drafting';
 import { checkSectionLayout, type SectionLayout } from '../contracts/sheetSection';
 import { meshSection } from './meshSection';
-import { projectDrawing } from './drawingViews';
+import { mmPerUnit, projectDrawing } from './drawingViews';
 import { sectionHatch } from './sectionHatch';
 
 export type Paper={width:number;height:number;scale:number;stamp?:number};
+
+/** Section planes, arrows, contours and hatching share the sheet's mm space.
+ * The viewport and standard projections still need the original part units. */
+export function sectionModelMm(model:CadRenderModel,units:CadLengthUnit):CadRenderModel {
+  const k=mmPerUnit[units];
+  if(k===1)return model;
+  const bounds=(b:CadRenderBounds)=>({
+    minX:b.minX*k,minY:b.minY*k,minZ:b.minZ*k,
+    maxX:b.maxX*k,maxY:b.maxY*k,maxZ:b.maxZ*k,
+  });
+  return {
+    runtimeRevision:model.runtimeRevision,bounds:bounds(model.bounds),
+    meshes:model.meshes.map(mesh=>({...mesh,positions:mesh.positions.map(v=>v*k),
+      objectBounds:mesh.objectBounds&&bounds(mesh.objectBounds)})),
+  };
+}
+
 function extent(loops:Point[][]){
   let x=Infinity,y=Infinity,r=-Infinity,t=-Infinity;
   for(const loop of loops)for(const [a,b] of loop){
