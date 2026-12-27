@@ -4,9 +4,10 @@ const { createRequire } = require('node:module');
 const root = path.resolve(__dirname, '..');
 const vendorModules = path.join(root, 'vendor/toubkal/node_modules');
 const vendorRequire = createRequire(path.join(root, 'vendor/toubkal/package.json'));
-const { HtmlRspackPlugin } = vendorRequire('@rspack/core');
+const { HtmlRspackPlugin, DefinePlugin } = vendorRequire('@rspack/core');
 const fileLoader = vendorRequire.resolve('file-loader');
 const isDev = process.argv.includes('serve');
+const revision = process.env.ASA_CAD_SOURCE_REVISION ?? '';
 
 module.exports = {
   mode: isDev ? 'development' : 'production',
@@ -84,6 +85,9 @@ module.exports = {
     ],
   },
   plugins: [
+    new DefinePlugin({
+      __ASA_CAD_REVISION__: JSON.stringify(/^[a-f0-9]{7,64}$/.test(revision) ? revision : isDev ? 'development' : 'unknown'),
+    }),
     new HtmlRspackPlugin({
       chunks:['main'], template: path.join(root, 'src/web/index.html'),
       favicon: path.join(root, 'src/web/launcher/asa-lab-mark.svg'),

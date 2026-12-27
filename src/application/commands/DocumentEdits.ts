@@ -1,4 +1,5 @@
 import {draftBatch} from './DraftBatch';
+import { applyModelViews, removeModelViews } from '../ModelProjection';
 import type { CadCommand, CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadDocument, CadDocumentKind } from '../../contracts/document';
 import { canonicalGeometry, resolveAnchor, draftEntities, firstSheet, validateDraft } from '../../contracts/drafting';
@@ -21,7 +22,9 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
   const result: CadCommandResult = { ok:true, changed:true };
   if (doc.kind === 'drawing' && cmd.id === 'drawing.sheet') {
     const p = cmd.payload;
-    if (p.op === 'add') {
+    if (p.op === 'modelViews') {
+      applyModelViews(doc,p);
+    } else if (p.op === 'add') {
       const id = createCadId<CadSheetId>('sheet');
       const s = firstSheet(id,doc.title);
       s.orientation=doc.sheets[0].orientation; s.format=doc.sheets[0].format;
@@ -35,6 +38,7 @@ export function applyDocumentEdit(doc: CadDocument, cmd: CadCommand<EditId>): Ca
       if (!sheet) throw Error('Нет такого листа');
       if (p.op === 'remove') {
         if (doc.sheets.length === 1) throw Error('Единственный лист удалить нельзя');
+        removeModelViews(doc,sheet.id);
         doc.sheets.splice(doc.sheets.indexOf(sheet),1);
       } else {
         const { format, orientation, scale, stamp } = p.settings;

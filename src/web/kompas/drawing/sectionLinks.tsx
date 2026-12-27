@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { sectionAnchor, type SolidRecipe } from '../../../application/DrawingSolidRecipe';
 import { sheetSection } from '../../../application/SheetSection';
+import { modelLink } from '../../../application/ModelProjection';
 import { previewSolid } from '../../../browser/projectDrawing';
 import type { CadApplication } from '../../../contracts/application';
 import { baseLayer } from '../../../contracts/draftLayers';
@@ -40,7 +41,10 @@ export function useSectionRefresh(app:CadApplication,c:DraftController,local:Cat
     if(!local||dirty||paused||doc.kind!=='fragment'&&!sheet)return;
     const owner=local.session.active;
     const all=doc.kind==='fragment'?doc.entities:sheet!.entities;
-    const candidates=all.filter(e=>e.sectionKey&&e.sectionView?.owner===owner&&e.sectionView?.part?.id);
+    // The projected sheet has a single atomic refresh with its own cuts.
+    const source=modelLink(doc);
+    const candidates=all.filter(e=>e.sectionKey&&e.sectionView?.owner===owner&&e.sectionView.part.id&&
+      e.sectionView.part.id!==source?.projectId);
     if(!candidates.length)return;
     let live=true;
     // The editor tracks its saved revision separately from kernel mutation state.

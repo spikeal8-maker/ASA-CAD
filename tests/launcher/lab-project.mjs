@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { receiveDiagnostic } from './lab-diagnostic-receiver.mjs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 
@@ -24,6 +25,7 @@ try {
     page.on('dialog',async d=>{ errors.push(d.type()); await d.dismiss(); });
     await page.route('**/api/**',route=>{
       const req=route.request(), target=new URL(req.url()).pathname;
+      if(target==='/api/diagnostics/client')return receiveDiagnostic(route);
       if(target==='/api/class-join/me')return route.fulfill({json:{authenticated:true,student:{seatId:'seat'}}});
       if(target==='/api/projects' && req.method()==='POST'){
         attempts.push({key:req.headers()['idempotency-key'],body:req.postDataJSON()});

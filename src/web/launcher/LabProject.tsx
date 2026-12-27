@@ -14,6 +14,7 @@ export function LabProject({children, projectId}: {children: ReactNode; projectI
   const [camera] = useState(cameraMemory);
   const [access] = useState(() => new HostedDraftAccess());
   const prepare = useRef<(()=>Promise<boolean>)|null>(null);
+  const [saved]=useState<{read?:()=>number|null;editor?:CadEditorMode;forDrawing?:boolean}>({});
   const [title, setTitle] = useState<string>();
   const [mode, setMode] = useState<CadEditorMode>('kompas');
   const select = useCallback((next: CadEditorMode) => {
@@ -22,9 +23,12 @@ export function LabProject({children, projectId}: {children: ReactNode; projectI
     window.history.replaceState(window.history.state, '', url);
     setMode(next);
   },[]);
-  const loaded = useCallback((doc:CadDocument) => select(labDocumentMode(window.location.search,doc)),[select]);
+  const loaded = useCallback((doc:CadDocument) => {
+    saved.editor=labDocumentMode('',doc);
+    select(labDocumentMode(window.location.search,doc));
+  },[select,saved]);
   const verify = useCallback(() => access.verify('asa-cad:' + projectId),[access,projectId]);
-  return <LabMode.Provider value={{ projectId, mode, select, title, setTitle, access, verify, loaded, prepare, renderPreview:captureDocumentCard }}>
+  return <LabMode.Provider value={{ projectId, mode, select, title, setTitle, access, verify, loaded, prepare, saved, renderPreview:captureDocumentCard }}>
     <LabCamera.Provider value={camera}>{children}</LabCamera.Provider>
   </LabMode.Provider>;
 }

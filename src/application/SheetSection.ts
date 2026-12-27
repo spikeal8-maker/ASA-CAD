@@ -47,7 +47,9 @@ export function sheetSection(model:CadRenderModel,plan:SectionLayout,paper:Paper
     const width=maxX-minX,height=axis===1?maxY-minY:maxZ-minZ;
     const [center,cy]=plan.anchor??[x-bound.w/2-34*unit-width/2,y];
     if(!plan.anchor)geometry.push(...projectDrawing(model,axis===1?'top':'front',[center,cy],0,0));
-    const delta=offset-(plan.anchor?0:(min[axis]+max[axis])/2);
+    // Both existing and extra views are centred on the projected bounds.
+    // A linked part can sit anywhere on the workplane, including above Z=0.
+    const delta=offset-(min[axis]+max[axis])/2;
     const dir=(axis===1?1:-1)*(flip?-1:1);
     const at=(along:number,normal:number):Point=>vertical?[center+delta+dir*normal*unit,cy+along]:
       [center+along,cy+delta+dir*normal*unit];

@@ -15,6 +15,7 @@ import { LocalEditorContext } from './LocalEditorContext';
 import { LabMode, LabProject } from './LabProject';
 import { LauncherPage } from './LauncherPage';
 import { ProjectDialog } from './ProjectDialog';
+import { EditorBoundary, Unavailable } from './EditorBoundary';
 import { CadNavigationContext, useCadNavigation } from './CadNavigation';
 import { downloadLocalCadBackup } from './backup';
 import './editor-navigation.css';
@@ -134,16 +135,4 @@ function ProjectEditor({ route, catalog }: { route: CadClientRoute; catalog: Loc
       ? <PartAssociation id={route.projectId} catalog={catalog} message={message} dismiss={()=>report(undefined)}>{editor}</PartAssociation>
       : editor}
   </div>;
-}
-
-function Unavailable(props: { title: string; detail?: string; onHome(): void }) {
-  return <main className="cad-startup"><h1>{props.title}</h1>{props.detail && <p>{props.detail}</p>}
-    <button type="button" onClick={props.onHome}>На главную</button></main>;
-}
-
-class EditorBoundary extends React.Component<React.PropsWithChildren<{ onHome(): void }>, { error: string | null }> {
-  state = { error: null as string | null };
-  static getDerivedStateFromError(error: Error) { return { error: error.message }; }
-  render() { return this.state.error
-    ? <Unavailable title="Проект не удалось открыть" detail={this.state.error} onHome={this.props.onHome} /> : this.props.children; }
 }

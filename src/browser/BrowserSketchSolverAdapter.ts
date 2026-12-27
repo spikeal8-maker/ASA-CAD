@@ -1,6 +1,7 @@
 import planeGcsWasmUrl from '../../vendor/toubkal/node_modules/@salusoft89/planegcs/dist/planegcs_dist/planegcs.wasm';
 import type { CadDocument } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
+import { reportCadFailure } from './LabDiagnostics';
 import type {
   CadSketchSolveResult,
   CadSketchSolverAdapter,
@@ -38,7 +39,16 @@ export class BrowserSketchSolverAdapter implements CadSketchSolverAdapter {
       return structuredClone(cached);
     }
 
-    const result = this.delegate.solve(document, sketchId);
+    let result: CadSketchSolveResult;
+    try {
+      result = this.delegate.solve(document, sketchId);
+    } catch (error) {
+      reportCadFailure('runtime');
+      throw error;
+    }
+    if (!result.ok || !result.converged || result.diagnostics.some(d => d.severity === 'error')) {
+      reportCadFailure('geometry');
+    }
     this.cache.set(key, structuredClone(result));
     while (this.cache.size > MAX_SOLVE_CACHE) {
       const oldest = this.cache.keys().next().value as string | undefined;
@@ -72,6 +82,7 @@ export class BrowserSketchSolverAdapter implements CadSketchSolverAdapter {
           return delegate;
         })
         .catch((error) => {
+          if (!this.disposed) reportCadFailure('runtime');
           this.loadPromise = null;
           throw error;
         });

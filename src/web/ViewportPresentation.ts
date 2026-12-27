@@ -3,8 +3,14 @@ import type { CadRenderBounds } from '../contracts/render';
 import type { CadViewportViewName, ViewportCameraPose } from './viewport/ViewportCameraController';
 import type { StoredViewportPose } from './viewport/ViewportProjection';
 import type { CadEditorMode } from '../browser/editorModes';
+import { reportCadFailure } from '../browser/LabDiagnostics';
 import { createViewportReferenceLayer } from './viewport/ViewportReferenceLayer';
 import { createFusionRendererClass } from './fusion/fusionRenderBridge';
+
+export function viewportFailure(reason: unknown) {
+  reportCadFailure('render');
+  return reason instanceof Error ? reason.message : String(reason);
+}
 
 /** This renderer owns its canvas. Do not retain GPU contexts until browser GC. */
 export function disposeViewport(renderer: WebGLRenderer) {

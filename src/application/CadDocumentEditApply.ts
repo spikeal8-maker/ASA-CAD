@@ -2,6 +2,7 @@ import type { CadCommand, CadCommandResult } from '../contracts/commands';
 import type { CadDocument } from '../contracts/document';
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
 import { drawingChange } from './commands/DrawingChange';
+import { recordModelViews } from './commands/DrawingTrack';
 import { applyDocumentEdit, isEdit } from './commands/DocumentEdits';
 
 /** Applies one validated document-edit command to the live document owned by CadApplicationImpl. */
@@ -19,6 +20,8 @@ export function applyDocumentEditCommandTo(
       || command.id === 'draft.delete' || command.id === 'draft.layers')
     ? drawingChange(document, candidate, command, drawingSolver)
     : applyDocumentEdit(candidate, command);
+  if(document.kind==='drawing'&&candidate.kind==='drawing'&&command.id==='drawing.sheet'
+    &&command.payload.op==='modelViews'&&result.ok)recordModelViews(document,candidate,command.payload.sheetId);
   // A fragment owns the optional feature data at its root. Rewinding
   // before the first feature removes keys that Object.assign would retain.
   if (document.kind === 'fragment' && candidate.kind === 'fragment') {

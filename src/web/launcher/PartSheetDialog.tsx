@@ -5,7 +5,9 @@ import { scaleText } from '../kompas/drawing/stampCells';
 import { LocalEditorContext } from './LocalEditorContext';
 import { LabMode } from './LabMode';
 import { useLabCopy } from './useLabCopy';
-import type { CadLengthUnit } from '../../contracts/document';
+import type { CadPartDocument } from '../../contracts/document';
+import { bindModelViews } from '../../application/ModelProjection';
+import { reportCadFailure } from '../../browser/LabDiagnostics';
 import type { CadRenderModel } from '../../contracts/render';
 import './part-sheet.css';
 
@@ -13,7 +15,8 @@ const views:Record<Layout,string> = {
   standard:'Три стандартных вида', front:'Спереди', top:'Сверху', left:'Слева', iso:'Изометрия',
 };
 
-export default function PartSheetDialog({model,units,close}:{model:CadRenderModel;units:CadLengthUnit;close():void}) {
+export default function PartSheetDialog({model,partDoc,close}:{model:CadRenderModel;partDoc:CadPartDocument;close():void}) {
+  const {units,documentId}=partDoc;
   const local = useContext(LocalEditorContext),lab=useContext(LabMode);
   const copy=useLabCopy();
   const session = local?.session;
@@ -44,10 +47,16 @@ export default function PartSheetDialog({model,units,close}:{model:CadRenderMode
     if(busy || typeof preview==='string' || !title.trim()) return;
     wait(true);warn('');
     try {
-      if(copy)await copy(preview.doc,title.trim());
-      else await session?.copy(preview.doc,title.trim(),true);
+      const build=(revision:number)=>{
+        const doc=structuredClone(preview.doc);
+        bindModelViews(doc,{kind:'part',units,documentId,revision,title:part.title,
+          host:lab?'lab':'local',projectId:lab?.projectId??session!.active},layout,model);
+        return doc;
+      };
+      if(copy)await copy(build,title.trim());
+      else if(session)await session.copy(build(local?.projects().find(p=>p.id===session.active)?.revision??0),title.trim(),true);
     }
-    catch(e){warn((e as Error).message);}
+    catch(e){if(lab)reportCadFailure('save');warn((e as Error).message);}
     finally {wait(false);}
   }
   return createPortal(<dialog className="part-sheet" ref={ref} aria-label="Чертёж из детали"
@@ -71,12 +80,14 @@ export default function PartSheetDialog({model,units,close}:{model:CadRenderMode
             <rect x="20" y="5" width={preview.width-25} height={preview.height-10} stroke="#398ad3"/>
             <rect x={preview.width-190} y={preview.height-60} width="185" height="55" stroke="#398ad3"/>
             <g transform={`translate(0 ${preview.height}) scale(${preview.scale} ${-preview.scale})`} stroke="#223345" strokeWidth={.6/preview.scale}>
-              {sheet?.entities.map(e=><polyline key={e.id} points={e.points.join(' ')}/>)}
+              {sheet?.entities.map(e=><polyline key={e.id} points={e.points.join(' ')}
+                strokeWidth={(e.style==='dashed'?.35:.6)/preview.scale}
+                strokeDasharray={e.style==='dashed'?[2/preview.scale,1/preview.scale].join(' '):undefined}/>)}
             </g>
           </svg>
           <strong>Масштаб {scaleText(preview.scale)}</strong>
         </>}
-        <p>Виды станут редактируемыми линиями. Кривые разбиваются на отрезки, скрытые рёбра остаются видимыми. Изменения детали в эту копию автоматически не переносятся.</p>
+        <p>Скрытые рёбра показаны штрихами. После сохранения модели виды обновятся при открытии чертежа или возврате в его вкладку. Кнопка «К модели» откроет исходную деталь.</p>
         {part.dirty && <p>Перед созданием чертежа деталь сохранится.{session?.linkedEdit() && ' Сохранение ручных правок отключит связь с исходным чертежом.'}</p>}
         {copy && <p>Изменения детали сохранятся в ASA Lab. Чертёж откроется отдельным проектом.</p>}
         {error&&<p role="alert">{error}</p>}

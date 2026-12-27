@@ -28,7 +28,7 @@ export function usePartSheet(doc:CadDocument, model?:CadRenderModel|null) {
     },
     dialog:<Suspense fallback={null}>
       {saving && doc.kind==='part' && <SavePartDialog doc={doc} close={()=>saveAs(false)}/>}
-      {open && enabled && <PartSheetDialog units={doc.units} model={model!} close={()=>show(false)}/>}
+      {open && enabled && <PartSheetDialog partDoc={doc} model={model!} close={()=>show(false)}/>}
     </Suspense>,
   };
 }

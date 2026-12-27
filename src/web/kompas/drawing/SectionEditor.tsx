@@ -1,8 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createCadId } from '../../../contracts/ids';
 import { sectionAnchor } from '../../../application/DrawingSolidRecipe';
+import { modelSectionLayout, projectionAnchor } from '../../../application/RefreshSections';
 import { previewSolid } from '../../../browser/projectDrawing';
+import { reportCadFailure } from '../../../browser/LabDiagnostics';
 import { sameSolid } from '../../../host/LocalDrawingLinks';
+import { sameJsonValue } from '../../../host/sameJsonValue';
 import { sectionPlanes } from '../../../application/meshSection';
 import { checkedSection, type SectionLayout } from '../../../contracts/sheetSection';
 import type { CadPartDocument } from '../../../contracts/document';
@@ -11,24 +14,28 @@ import type { DraftEntity } from '../../../contracts/drafting';
 import type { Props } from './SheetSections';
 import { sections } from './SectionPreview';
 import { SectionPlacement, usePlacement } from './SectionPlacement';
+import type { LabSection } from './LabSection';
+import { SectionSource } from './SectionSource';
 import { paperFor, replaceSections, savedPart, sectionItems } from './sectionLinks';
 
-export function SectionEditor({c,local,app,seed,current,views,close}:Props&{current?:DraftEntity;views:DraftEntity[]}){
+export function SectionEditor({c,local,app,seed,current,views,close,lab}:Props&{current?:DraftEntity;views:DraftEntity[];lab?:LabSection}){
   const prior=current?.sectionView,group=current?.sectionKey??'';
-  const [{owner,doc,parts}]=useState(()=>({owner:local?.session.active??'',doc:app.getDocument(),
+  const [{owner,doc,parts}]=useState(()=>({owner:lab?.owner??local?.session.active??'',doc:app.getDocument(),
     parts:local?.projects().filter(p=>p.kind==='part'&&!p.legacy)??[]}));
   const paper=paperFor(c),s=paper.scale;
-  const [id,choose]=useState(seed?.target?.id??prior?.part?.id??(seed?'':parts[0]?.id??''));
-  const part=parts.find(p=>p.id===id);
+  const [id,choose]=useState(lab?.ref.id??seed?.target?.id??prior?.part?.id??(seed?'':parts[0]?.id??''));
+  const part=lab?.ref??parts.find(p=>p.id===id);
   const [sources]=useState(()=>local&&(doc.kind==='fragment'||doc.kind==='drawing')?local.session.associated(doc,c.sheet?.id):[]);
   const recipe=seed?.recipe??sources.find(p=>p.id===id)?.link.recipe;
   const [link,connect]=useState(!!id);
   const [busy,work]=useState(false),[error,warn]=useState('');
-  const [built,set]=useState<{part:CadPartDocument;model:CadRenderModel}|undefined>(seed);
+  const [built,set]=useState<{part:CadPartDocument;model:CadRenderModel}|undefined>(lab??seed);
   const [plan,change]=useState<SectionLayout>(()=>{
     const letter=[...'АБВГДЕЖЗИКЛМНПРСТУФХЦЧШЩ'].find(l=>!views.some(v=>v.sectionView?.layout?.letter===l))??'А';
+    if(prior)return prior.layout;
+    if(lab)return modelSectionLayout(lab.model,lab.layout,paper,letter,c.list);
     const blank=!c.list.length;
-    return prior?.layout??{axis:seed?.axis??2,offset:seed?.offset??5,letter,
+    return {axis:seed?.axis??2,offset:seed?.offset??5,letter,
       origin:blank?[Math.round(paper.width*(paper.width<250 ? .78 : .7)/s),Math.round(paper.height*.64/s)]:[64/s,36/s],
       reference:blank||recipe?.kind==='views',hatch:true,flip:false,angle:45,pitch:3};
   });
@@ -36,8 +43,9 @@ export function SectionEditor({c,local,app,seed,current,views,close}:Props&{curr
   const op=useRef(0);
   useLayoutEffect(()=>()=>{op.current++;},[]);
   const anchor=useMemo(()=>{
+    if(lab)return projectionAnchor(lab.model,lab.layout,paper,plan.axis);
     try{return sectionAnchor(recipe,c.list,plan.axis);}catch{return;}
-  },[recipe,c.list,plan.axis]);
+  },[recipe,c.list,plan.axis,lab,paper.width,paper.height,s]);
   const [useOriginal,reuse]=useState(prior?!!prior.layout.anchor:true);
   const layout=useMemo(()=>({...plan,anchor:plan.reference&&useOriginal?anchor:undefined}),[plan,useOriginal,anchor]);
   const {items,warning}=usePlacement(c,built?.model,layout);
@@ -67,13 +75,13 @@ export function SectionEditor({c,local,app,seed,current,views,close}:Props&{curr
         return;
       }
       const ref={id:'',documentId:'',revision:0};
-      if(!deleting&&link&&local){
+      if(!deleting&&link&&(local||lab)){
         if(!part||!built)throw Error('Выберите сохранённую деталь.');
-        const source=await savedPart(local,part);
-        if(!sameSolid(source,built.part))throw Error('Модель изменена. Сначала обновите деталь или снимите флажок связи.');
+        const source=lab?await lab.read().catch(e=>{reportCadFailure('source');throw e;}):await savedPart(local!,part);
+        if(!(lab?sameJsonValue:sameSolid)(source,built.part))throw Error('Модель изменена. Сначала обновите деталь или снимите флажок связи.');
         ref.id=part.id;ref.documentId=part.documentId;ref.revision=part.revision;
       }
-      if(job!==op.current||app.getDocument()!==doc||owner!==(local?.session.active??''))throw Error('Лист изменился. Откройте сечение заново.');
+      if(job!==op.current||app.getDocument()!==doc||owner!==(lab?.owner??local?.session.active??''))throw Error('Лист изменился. Откройте сечение заново.');
       if(!deleting&&(!items||duplicate))throw Error('Проверьте параметры сечения.');
       const add=explode?old.map(({id,sectionKey,sectionView,...g})=>g):deleting?[]:sectionItems(items!,current?current.layer:c.layer,group||createCadId('section'),
         {layout,part:ref,owner,scale:s});
@@ -82,7 +90,7 @@ export function SectionEditor({c,local,app,seed,current,views,close}:Props&{curr
     }catch(e){if(job===op.current)warn((e as Error).message);}
     finally{if(job===op.current)work(false);}
   }
-  if(!local&&current)return <div>
+  if(!local&&!lab&&current)return <div>
     <p style={{padding:18}}>В этом проекте доступна геометрия листа. Чтобы редактировать линии по отдельности, разрушьте сечение.</p>
     {error&&<p role="alert">{error}</p>}
     <footer><button disabled={busy} onClick={()=>void submit(true,true)}>Разрушить сечение</button>
@@ -92,15 +100,8 @@ export function SectionEditor({c,local,app,seed,current,views,close}:Props&{curr
   return <form onSubmit={e=>{e.preventDefault();void submit();}}>
     <div className="kd-section-controls">
       <fieldset disabled={busy}>
-        {seed?<b>{seed.part.title}</b>:<label>Деталь<select value={id} onChange={e=>{
-          choose(e.target.value);set(undefined);connect(true);warn('');
-        }}>
-          {!part&&<option value={id}>Выберите деталь</option>}
-          {parts.map(p=><option key={p.id} value={p.id}>{p.title} · ред. {p.revision}</option>)}
-        </select></label>}
-        {unavailable&&<p>Выберите сохранённую деталь в этом браузере или постройте её командой 3D.</p>}
-        {part&&<label><input type="checkbox" checked={link} onChange={e=>{connect(e.target.checked);warn('');}}/>Связать с деталью</label>}
-        <small>{link&&part?'При открытии и после сохранения чертежа сечение обновится из местной детали.':'Независимая копия. Для перестроения потребуется снова выбрать деталь.'}</small>
+        <SectionSource {...{seed,parts,id,lab,link}} connect={v=>{connect(v);warn('');}}
+          select={v=>{choose(v);set(undefined);connect(true);warn('');}}/>
         <div>
           <label>Плоскость<select value={plan.axis} onChange={e=>patch({axis:+e.target.value as 0|1|2})}>
             {sectionPlanes.map((p,i)=><option value={i} key={p}>{p}</option>)}</select></label>

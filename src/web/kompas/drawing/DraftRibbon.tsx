@@ -34,11 +34,12 @@ const inspection=['draft.distance','draft.length'];
 const view=['view.fit','draft.zoomIn','draft.zoomOut','draft.pan','draft.tree','draft.properties'];
 const io=['draft.import','draft.dxf','draft.svg','draft.download'];
 const projections=['draft.view','draft.standard','draft.section'];
+const links=['draft.openSource','draft.linkViews','draft.rebuildViews'];
 const manage=['drawing.layer','draft.newSheet','drawing.sheet','drawing.stamp','draft.removeSheet'];
 export const menus={
   Правка:['system.undo','system.redo',...edits,...moreEdits,...editGroups.flatMap(g=>g[1]),'draft.offset','draft.delete'],
   Выделить:['draft.select','draft.edit','command.cancel'],
-  Вид:[...view,'draft.grid'],Вставка:['draft.toPart',...projections,'draft.text','draft.import','draft.newSheet'],
+  Вид:[...view,'draft.grid',...links],Вставка:['draft.toPart',...projections,'draft.text','draft.import','draft.newSheet'],
   Черчение:[...geometry,...curveGroups.flatMap(g=>g[1]),...Object.keys(construction).map(k=>'draft.'+k)],Ограничения:limits,Оформление:[...dimensions,...annotations],
   Диагностика:inspection,Управление:manage,Настройка:['draft.grid','draft.snap','draft.ortho','drawing.layer'],
   Приложения:io,Окно:['system.new','system.open','draft.tree','draft.properties'],Справка:['draft.help'],
@@ -78,7 +79,7 @@ export function DraftRibbon({actions}:{actions:Actions}) {
     {popup}
     {expand('Геометрия',curves)}{expand('Правка',changes)}
     {expand('Размеры',[['Размеры',dimensions],['Обозначения',annotations]])}
-    {expand('Ещё',[['Файл',[...files,...io]],['Управление',manage],['Вид',[...view,'draft.ortho','draft.snap','draft.grid']],['Виды',['draft.toPart',...projections]],['Ограничения',limits],['Диагностика',inspection],['Справка',['draft.help']]])}
+    {expand('Ещё',[['Файл',[...files,...io]],['Управление',manage],['Вид',[...view,'draft.ortho','draft.snap','draft.grid']],['Виды',[...links,'draft.toPart',...projections]],['Ограничения',limits],['Диагностика',inspection],['Справка',['draft.help']]])}
   </div>;
   return <div className="kd-ribbon" role="toolbar" data-palette={mode} aria-label="Черчение">
     {popup}

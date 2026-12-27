@@ -8,7 +8,7 @@ export async function makeView(doc:CadPartDocument,view:ViewPlane|'standard',ori
   return projectDrawing(await previewSolid(doc),view,origin,level,space,doc.units);
 }
 
-export async function previewSolid(doc:CadPartDocument) {
+export async function previewSolid(doc:CadPartDocument,deflection=.05) {
   const adapter=new BrowserPartRuntimeAdapter();
   try{
     const result=await adapter.recompute(doc);
@@ -16,7 +16,7 @@ export async function previewSolid(doc:CadPartDocument) {
       const message=result.diagnostics.find(d=>d.severity==='error')?.message;
       throw Error(message&&/^(Глубина|Контур|Для выреза)/.test(message)?message:'Не удалось построить деталь. Проверьте контуры и расстояние');
     }
-    const model=adapter.getRenderModel(doc,{deflection:.05});
+    const model=adapter.getRenderModel(doc,{deflection});
     if(!model?.meshes.length)throw Error('В выбранном проекте нет объёмного тела');
     return model;
   } finally {adapter.dispose();}

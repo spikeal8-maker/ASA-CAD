@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { receiveDiagnostic } from './lab-diagnostic-receiver.mjs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 
@@ -17,7 +18,7 @@ try {
     const title = draft.document.title;
     project.title = 'Переименовано в ASA Lab';
     const path = '/api/projects/' + project.id;
-    const errors = [], writes = [], cards = [];
+    const errors = [], writes = [], cards = [], diagnostics = [];
     const first = Promise.withResolvers(), release = Promise.withResolvers();
     let interrupt = false, interruptSession = false, loseReply = false;
     page.on('pageerror', reason => errors.push(reason.message));
@@ -29,6 +30,7 @@ try {
     }));
     await page.route('**/api/**', async route => {
       const req = route.request(), target = new URL(req.url()).pathname;
+      if (target === '/api/diagnostics/client') return receiveDiagnostic(route, diagnostics);
       if (target === '/api/class-join/me') {
         if (interruptSession) {
           interruptSession = false;
@@ -144,6 +146,9 @@ try {
     await response;
     await saved();
     assert.deepEqual(writes[2], writes[3]);
+    assert.ok(diagnostics.some(e => e.code === 'autosave_failed' && e.phase === 'save' && e.operation === 'project_save'));
+    assert.ok(diagnostics.some(e => e.code === 'request_failed' && e.operation === 'project_save' &&
+      e.method === 'PUT' && (phone ? e.httpStatus === 429 : e.failureKind === 'network')));
     assert.equal(draft.revision, 10);
     assert.equal(draft.document.title, title);
     assert.ok(writes.every(w => Object.keys(w).sort().join(',') === 'baseRevision,document,mutationId'));

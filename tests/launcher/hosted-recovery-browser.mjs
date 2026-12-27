@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { receiveDiagnostic } from './lab-diagnostic-receiver.mjs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
 
@@ -18,6 +19,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/api/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
+    if (path === '/api/diagnostics/client') return receiveDiagnostic(route);
     if (path === '/api/class-join/me') return route.fulfill({ json: { authenticated: true, student: { seatId: seat } } });
     if (!authorized) return route.fulfill({ status: 401, json: { error: { code: 'unauthorized' } } });
     if (path === endpoint && req.method() === 'GET') return route.fulfill({ json: { project, draft } });
