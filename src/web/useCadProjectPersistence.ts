@@ -38,6 +38,7 @@ export function useCadProjectPersistence(
   const hosted = route.kind === 'editor' && !!overrides.projectHost;
   const lab = useContext(LabMode), access = lab?.access, renderPreview = lab?.renderPreview;
   const mode = useRef(lab?.mode);
+  const saved=lab?.saved;
   mode.current = lab?.mode;
   const recovery = useMemo<CadRecoveryStore>(
     () => overrides.recoveryStore ?? (
@@ -58,14 +59,19 @@ export function useCadProjectPersistence(
   const session = useMemo(() => new CadProjectSession({
     projectKey, host, recovery,
     hosted: hosted ? access ?? new HostedDraftAccess() : undefined,
-    editor: hosted && access ? () => mode.current! : undefined,
+    editor: hosted && access ? () => saved?.forDrawing&&saved.editor?saved.editor:mode.current! : undefined,
     capturePreview: hosted ? captureProjectCard : undefined,
     renderPreview: hosted ? renderPreview : undefined,
     copyLocalDraft: local ? document => {
       const title = document.title.slice(0, 98) + ' (восстановлено)';
       new LocalCadProjects().importDocument({ ...document, title }, 'kompas');
     } : undefined,
-  }), [host, projectKey, recovery, local, hosted, access, renderPreview]);
+  }), [host, projectKey, recovery, local, hosted, access, renderPreview,saved]);
+  useLayoutEffect(()=>{
+    if(!saved)return;
+    saved.read=()=>session.getRevision();
+    return ()=>{delete saved.read;};
+  },[saved,session]);
 
   const tab = useContext(LocalEditorContext)?.session;
   const id = tab?.active, memory = tab?.memory, camera = tab?.camera;

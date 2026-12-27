@@ -46,6 +46,9 @@ const icons: Record<string,string> = {
 };
 const custom: Record<string,string> = {
   ...curveIcons,
+  'draft.openSource':'M3 7 12 2 21 7V17L12 22 3 17ZM3 7 12 12 21 7M12 12V22',
+  'draft.linkViews':'M9 10 14 5a4 4 0 0 1 6 6l-5 5M15 14l-5 5a4 4 0 0 1-6-6l5-5M8 16l8-8',
+  'draft.rebuildViews':'M20 10a8.5 8.5 0 1 0-1 7M20 4v6h-6',
   'draft.triEllipse':'M2 12a10 6 0 1 0 20 0a10 6 0 1 0-20 0M12 3V21M1 12H23','draft.diamond':'M12 3 22 12 12 21 2 12Z',
   'draft.select':'M5 3 19 14H12L9 21Z','draft.ellipse':'M2 12a10 6 0 1 0 20 0a10 6 0 1 0-20 0Z',
   'draft.polygon':'M2 12 7 3H17L22 12 17 21H7Z','drawing.hatch':'M3 3H21V21H3ZM3 10 10 3M3 17 17 3M6 21 21 6M13 21 21 13',

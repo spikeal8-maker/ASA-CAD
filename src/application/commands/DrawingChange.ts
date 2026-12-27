@@ -33,7 +33,7 @@ export function drawingChange(before:DraftDocument,doc:DraftDocument,cmd:DraftCm
   if(action&&cmd.id==='draft.batch'&&(cmd.payload.add.length||cmd.payload.remove.length||cmd.payload.profile||cmd.payload.copySources))
     throw Error('Выполните параметрическую операцию отдельно');
   if(action?.op==='replay'){
-    replay(sheet,action.index);
+    replay(sheet,action.index,doc);
     validateDraft(doc);
     return done;
   }

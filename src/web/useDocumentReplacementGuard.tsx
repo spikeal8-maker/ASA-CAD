@@ -20,7 +20,7 @@ interface DocumentReplacementGuardOptions {
   awaitingConfirmation?: boolean;
   state: Readonly<CadApplicationState>;
   document: Readonly<CadDocument>;
-  save(): Promise<boolean>;
+  save(automatic?: boolean): Promise<boolean>;
   onNewerEdits(): void;
   open(): Promise<boolean>;
   onCreate(kind: CadDocumentKind): void | Promise<void>;
@@ -65,7 +65,7 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
     session.pending.current=pendingEdit;
     return ()=>{ session.pending.current=null; };
   },[session?.pending,pendingEdit]);
-  const commit = useCallback(() => {
+  const commit = useCallback((automatic = false) => {
     // Covers tab autosave and leave prompts, including callbacks captured before the wizard opened.
     // A confirmed "Выйти без сохранения" also causes visibilitychange.
     if ((lab && navigation?.leavingLab()) || temporaryHole(editorMode,options.document.documentId)) return Promise.resolve(false);
@@ -75,7 +75,7 @@ export function useDocumentReplacementGuard(options: DocumentReplacementGuardOpt
       if (pendingEdit && !await pendingEdit.apply()) return false;
       if (request !== activeSave.current) return false;
       const savedFingerprint = serializeCadDocument(options.document);
-      const saved = await options.save();
+      const saved = await options.save(automatic);
       if (!saved || request !== activeSave.current) return false;
       setCleanFingerprint(savedFingerprint);
       if (currentFingerprint.current === savedFingerprint) return true;

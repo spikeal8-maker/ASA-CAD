@@ -8,5 +8,6 @@ export const LabMode = createContext<{
   access: HostedDraftAccess; verify(): Promise<string>; loaded(document: CadDocument): void;
   title?: string; setTitle(title: string): void;
   prepare:{current:(()=>Promise<boolean>)|null};
+  saved:{read?:()=>number|null;editor?:CadEditorMode;forDrawing?:boolean};
   renderPreview(document:CadDocument,signal:AbortSignal):Promise<string|undefined>;
 } | null>(null);

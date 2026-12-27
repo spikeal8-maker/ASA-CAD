@@ -101,6 +101,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Exercise ASA Lab diagnostics and drawing updates from a saved 3D model
+        run: npm run test:lab:linked
+
       - name: Exercise editable drawing, fragment and sheet persistence
         run: npm run test:drawing:browser
 

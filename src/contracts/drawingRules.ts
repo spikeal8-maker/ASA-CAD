@@ -1,7 +1,8 @@
 import {evaluateFeatures,type Feature,type FeatureAction} from './drawingFeatures';
 import type {DraftLayer} from './draftLayers';
 import {evaluateRepeats,type RepeatAction,type RepeatFeature} from './drawingRepeats';
-import type {CadDraftId} from './ids';
+import type {CadDraftId,CadSheetId} from './ids';
+import type {CadDrawingDocument} from './document';
 import type {DraftEntity,Point} from './drafting';
 import type {ProfilePattern} from './profilePattern';
 
@@ -22,12 +23,14 @@ export interface EquationSet {rules:DrawingRule[];dof:number|null;redundant:bool
 export interface Revision {
   // Positions relative to the corresponding side of the edit, not topology references.
   items:{index:number;entity:DraftEntity}[];
+  /** Stored only on the sheet owning the model views. */
+  references?:Pick<CadDrawingDocument,'linkedDocuments'|'modelReferences'>;
   append?:{key:CadDraftId;ids:CadDraftId[];step:import('./pathPlan').Step};
   features?:Feature[];layers?:DraftLayer[];repeats?:RepeatFeature[];equations?:EquationSet;patterns?:ProfilePattern[];
 }
 export interface DrawingTrack {
   cursor:number;
-  steps:{label:string;before:Revision;after:Revision}[];
+  steps:{label:string;before:Revision;after:Revision;rebuild?:{id:string;sheets:CadSheetId[]}}[];
 }
 export interface DrawingState {
   features?:Feature[];
@@ -80,6 +83,8 @@ export function checkDrawingState(state:DrawingState){
   if(state.equations)checkRules(state,state.equations.rules);
   const h=state.track;
   if(h&&(!Array.isArray(h.steps)||!Number.isInteger(h.cursor)||h.cursor<0||h.cursor>h.steps.length||
-    h.steps.some(s=>typeof s.label!=='string'||!Array.isArray(s.before.items)||!Array.isArray(s.after.items))))
+    h.steps.some(s=>typeof s.label!=='string'||[s.before,s.after].some(r=>!Array.isArray(r?.items)||
+      r.references!==undefined&&(!Array.isArray(r.references?.linkedDocuments)||!Array.isArray(r.references?.modelReferences)))||
+      s.rebuild!==undefined&&(!s.rebuild?.id||!Array.isArray(s.rebuild.sheets)||!s.rebuild.sheets.length))))
     throw Error('Неверная история построения');
 }

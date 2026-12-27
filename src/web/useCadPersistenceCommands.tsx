@@ -1,5 +1,7 @@
 import { useCallback, useContext, useState } from 'react';
 import { LabMode } from './launcher/LabProject';
+import { reportCadFailure } from '../browser/LabDiagnostics';
+import { modelSaved } from '../browser/ModelChanges';
 import { PendingRecoveryError, type CadRecoveryRecord } from '../host/CadRecoveryStore';
 import { LocalRecoveryDialog } from './LocalRecoveryDialog';
 import { HostedRecoveryDialog } from './HostedRecoveryDialog';
@@ -22,14 +24,19 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
   const [retryAt, setRetryAt] = useState<number>();
   const [pending, setPending] = useState<CadRecoveryRecord | null>(null);
   const [conflict, setConflict] = useState<HostedConflict | null>(null);
-  const save = useCallback(async (): Promise<boolean> => {
+  const save = useCallback(async (automatic = false): Promise<boolean> => {
     setRetryAt(undefined);
     try {
-      await options.persistence.save();
+      const {revision}=await options.persistence.save();
+      if(lab){
+        if(!lab.saved.forDrawing)lab.saved.editor=lab.mode;
+        modelSaved(lab.projectId,revision);
+      }
       setRequiresExplicitSave(false);
       options.setNotice(options.remoteHost ? 'Сохранено' : 'Сохранено локально');
       return true;
     } catch (error) {
+      if (options.persistence.hosted) reportCadFailure(automatic ? 'autosave' : 'save');
       // A transient rejection keeps the recovery record and its mutation ID.
       // Conflicts, access changes and invalid data require user intervention.
       if (options.persistence.hosted && (error instanceof CadHostNetworkError ||
@@ -54,7 +61,7 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
       options.setNotice(error instanceof Error ? error.message : String(error));
       return false;
     }
-  }, [options.persistence, options.remoteHost, options.setNotice, requiresExplicitSave]);
+  }, [options.persistence, options.remoteHost, options.setNotice, requiresExplicitSave,lab?.projectId,lab?.saved,lab?.mode]);
 
   const open = useCallback(async (): Promise<boolean> => {
     try {
@@ -75,6 +82,7 @@ export function useCadPersistenceCommands(options: CadPersistenceCommandOptions)
         : options.remoteHost ? 'Документ открыт' : 'Локальный документ открыт');
       return true;
     } catch (error) {
+      if (options.persistence.hosted) reportCadFailure('startup');
       options.setNotice(error instanceof Error ? error.message : String(error));
       return false;
     }

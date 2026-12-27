@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { CadPartDocument } from '../../../contracts/document';
 import type { CadRenderModel } from '../../../contracts/render';
+import { mmPerUnit } from '../../../application/drawingViews';
 import { meshSection, sectionPlanes, type SectionAxis } from '../../../application/meshSection';
 import { mm } from './ContourDiagram';
 
@@ -14,8 +15,8 @@ export function sections(model:CadRenderModel,part:CadPartDocument){
     const circle=sketch?.entities[0];
     if(!sketch||sketch.entities.length!==1||circle?.type!=='circle')continue;
     const axis=sketch.support==='XZ'?0:sketch.support==='XY'?1:2;
-    const value=circle.data.center[axis===0?0:1];
-    list.push({axis,value,name:'Ø'+mm(circle.data.diameter)+' · '+sectionPlanes[axis]+' · '+mm(value)});
+    const factor=mmPerUnit[part.units],value=circle.data.center[axis===0?0:1]*factor;
+    list.push({axis,value,name:'Ø'+mm(circle.data.diameter*factor)+' · '+sectionPlanes[axis]+' · '+mm(value)});
   }
   return list;
 }

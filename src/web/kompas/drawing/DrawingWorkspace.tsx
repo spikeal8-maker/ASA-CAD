@@ -18,6 +18,7 @@ import { DocIcon, run, DocumentBar, actionsFor, Tool } from '../DocumentBar';
 import type { WorkspaceProps } from '../WorkspaceProps';
 import { DraftCanvas, type DraftView } from './DraftCanvas';
 import { DraftPanel } from './DraftPanel';
+import { useModelLink } from './ModelLinkControls';
 import { DraftRibbon, menus } from './DraftRibbon';
 import { toolIds } from './geometry';
 import { useDraftCommands, type DraftMode } from './useDraftCommands';
@@ -41,6 +42,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const readout=useRef<HTMLSpanElement>(null);
   const [collapsed,collapse]=useState(()=>compactScreen.matches);
   const files=useDrawingFiles(props.doc,c);
+  const link=useModelLink({app:props.app,c,dirty:props.dirty,prepare:files.prepare});
   const sections=useSheetSections(props.app,c,props.dirty,files.prepare);
   const solid=useDrawingSolid(props.doc,c,files.prepare,sections.onSheet);
   const views=useModelViews(props.app,c,files.prepare);
@@ -69,7 +71,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     else {collapse(false);c.showPanel('props');}
   }
   const editable=!!c.selected && c.mode==='select';
-  const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,...sections.commands,...solid.commands,
+  const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,...sections.commands,...solid.commands,...link.commands,
     'draft.delete':{enabled:editable&&!c.selected?.sectionKey,execute:c.remove}, 'draft.copy':{enabled:editable&&!c.selected?.sectionKey,execute:c.copy},
     'draft.edit':{enabled:editable,execute:()=>{c.showPanel('props');collapse(false);}},
     'draft.svg':{execute:()=>files.prepare(()=>view.current?.output(false))}, 'draft.print':{execute:()=>files.prepare(()=>view.current?.output(true))},
@@ -130,6 +132,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
       {!collapsed && <PanelDivider/>}
       <main className="kd-board">
         <div className="kd-viewbar">
+          {link.controls(actions)}
           {['view.fit','draft.zoomIn','draft.zoomOut','draft.pan'].map(id=><Tool key={id} action={actions.get(id)!}/>)}
           <i/>
           <Tool action={actions.get('draft.grid')!} label="Сетка"/>

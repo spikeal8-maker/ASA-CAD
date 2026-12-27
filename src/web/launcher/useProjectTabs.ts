@@ -1,4 +1,5 @@
 import { useTabMemory } from './TabMemory';
+import { modelLink } from '../../application/ModelProjection';
 import { reviseLinkedPart, type LinkedPart } from '../../browser/LinkedDrawingHost';
 import type { SolidRecipe } from '../../application/DrawingSolidRecipe';
 import { useEffect, useRef, useState } from 'react';
@@ -102,7 +103,18 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
   }
   function copy(doc:DraftDocument|CadPartDocument,title:string,open:boolean,from?:{doc:DraftDocument;recipe:SolidRecipe}) {
     const id=crypto.randomUUID();
-    const store=()=>{catalog.copyDraft(doc,id,title,mode,from&&{...from,id:active});return true;};
+    const store=()=>{
+      const link=modelLink(doc);
+      if(link?.host==='local'&&link.projectId===active){
+        // Navigation just committed the source. Pin that saved revision.
+        const source=catalog.list(()=>undefined).find(p=>p.id===active&&p.documentId===link.documentId);
+        if(!source)throw Error('Сохраните исходную модель перед созданием чертежа.');
+        link.revision=source.revision;
+        const ref=doc.linkedDocuments.find(p=>p.projectId===active&&p.documentId===link.documentId);
+        if(ref)ref.revision=source.revision;
+      }
+      catalog.copyDraft(doc,id,title,mode,from&&{...from,id:active});return true;
+    };
     if(open){
       let failure:unknown;
       return navigation.go(localCadEditorPath(mode,id),()=>{

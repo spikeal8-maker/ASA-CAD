@@ -1,15 +1,22 @@
 import {recordPath,replayPath,describe} from './DrawingPathTrack';
 import {ruleNames,type DrawingState,type Revision} from '../../contracts/drawingRules';
 import type {CadCommand} from '../../contracts/commands';
+import type {CadDrawingDocument} from '../../contracts/document';
+import type {DraftDocument} from '../../contracts/drafting';
+import {createCadId,type CadDraftId,type CadSheetId} from '../../contracts/ids';
 
 export type DraftCmd=CadCommand<'draft.create'|'draft.delete'|'draft.update'|'draft.batch'|'draft.layers'>;
-const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+// JSONB may reorder object keys, including the reference records within a
+// step. Keep array order and JSON's normal omission of undefined properties.
+const ordered=(v:unknown)=>JSON.stringify(v,(_,o)=>o&&typeof o==='object'&&!Array.isArray(o)
+  ?Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]])):o);
+const same=(a:unknown,b:unknown)=>a===b||!!a&&!!b&&(JSON.stringify(a)===JSON.stringify(b)||ordered(a)===ordered(b));
 
-function changes(from:DrawingState,to:DrawingState):Revision{
+function changes(from:DrawingState,to:DrawingState,moved?:Set<CadDraftId>):Revision{
   const byId=new Map(to.entities.map(e=>[e.id,e]));
   const items:Revision['items']=[];
   from.entities.forEach((entity,index)=>{
-    if(!same(entity,byId.get(entity.id)))items.push({index,entity});
+    if(moved?.has(entity.id)||!same(entity,byId.get(entity.id)))items.push({index,entity});
   });
   return {items,
     ...(from.features&&!same(from.features,to.features)?{features:from.features}:{}),
@@ -81,13 +88,71 @@ export function record(before:DrawingState,after:DrawingState,cmd:DraftCmd){
   after.track={cursor:steps.length,steps};
 }
 
-export function replay(state:DrawingState,index:number){
+const refs=({linkedDocuments,modelReferences}:CadDrawingDocument)=>({linkedDocuments,modelReferences});
+
+/** Rebuilding can reorder surviving edges as well as insert/remove entities.
+ * Capture relative moves on both sides without duplicating all the unchanged
+ * annotations that merely shift together. No render mesh enters the track. */
+export function recordModelViews(before:CadDrawingDocument,after:CadDrawingDocument,owner:CadSheetId){
+  const patches=after.sheets.flatMap(sheet=>{
+    const prev=before.sheets.find(s=>s.id===sheet.id)!;
+    const order=new Map(sheet.entities.map((e,i)=>[e.id,i]));
+    const moved=new Set<CadDraftId>();
+    let high=-1;
+    for(const {id} of prev.entities){
+      const i=order.get(id);
+      if(i===undefined)continue;
+      if(i<high)moved.add(id);
+      else high=i;
+    }
+    const a=changes(prev,sheet,moved),b=changes(sheet,prev,moved);
+    if(sheet.id===owner&&!same(refs(before),refs(after))){
+      a.references=refs(before);
+      b.references=refs(after);
+    }
+    return !a.items.length&&!b.items.length&&same(a,b)?[]:[{sheet,a,b}];
+  });
+  if(!patches.length)return;
+  const rebuild={id:createCadId<CadDraftId>('views'),sheets:patches.map(p=>p.sheet.id)};
+  for(const {sheet,a,b} of patches){
+    const steps=sheet.track?.steps.slice(0,sheet.track.cursor)??[];
+    steps.push(structuredClone({label:'Обновление видов и сечений',before:a,after:b,rebuild}));
+    sheet.track={cursor:steps.length,steps};
+  }
+}
+
+export function replay(state:DrawingState,index:number,doc:DraftDocument){
   const h=state.track;
   if(!h||!Number.isInteger(index)||index<0||index>h.steps.length)throw Error('Нет такого шага построения');
   while(h.cursor!==index){
     const forward=index>h.cursor;
     const s=h.steps[forward?h.cursor:h.cursor-1];
+    if(!s.rebuild){applyStep(state,forward,doc);continue;}
+    // One rebuild is one operation across existing sheets. Never discard an
+    // independent edit on another sheet to force its cursor into position.
+    const group=s.rebuild;
+    if(doc.kind!=='drawing')throw Error('Для перестроения нужен чертёж');
+    const pages=doc.sheets.filter(page=>group.sheets.includes(page.id));
+    if(!pages.some(page=>page===state))throw Error('Повреждён шаг перестроения');
+    for(const page of pages){
+      const track=page.track;
+      if(track?.steps[track.cursor-(forward?0:1)]?.rebuild?.id!==group.id)
+        throw Error('Сначала вернитесь к шагу обновления видов на листе «'+page.name+'».');
+    }
+    for(const page of pages)applyStep(page,forward,doc);
+  }
+}
+
+function applyStep(state:DrawingState,forward:boolean,doc:DraftDocument){
+    const h=state.track!;
+    const s=h.steps[forward?h.cursor:h.cursor-1];
     const [remove,put]=forward?[s.before,s.after]:[s.after,s.before];
+    if(remove.references||put.references){
+      if(!s.rebuild||doc.kind!=='drawing'||!put.references||!same(refs(doc),remove.references))
+        throw Error('Связь с моделью изменилась. Шаг не применён.');
+      doc.modelReferences=structuredClone(put.references.modelReferences);
+      doc.linkedDocuments=structuredClone(put.references.linkedDocuments);
+    }
     if(remove.items.some(t=>state.entities[t.index]?.id!==t.entity.id))throw Error('Нарушена последовательность построения');
     const ids=new Set(remove.items.map(item=>item.entity.id));
     const list=state.entities.filter(e=>!ids.has(e.id));
@@ -102,5 +167,4 @@ export function replay(state:DrawingState,index:number){
     }
     replayPath(state,remove,put);
     h.cursor+=forward?1:-1;
-  }
 }

@@ -1,3 +1,4 @@
+import { reportCadFailure } from './LabDiagnostics';
 import { IdlePartKernel } from './IdlePartKernel';
 import type { CadDocument } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
@@ -125,10 +126,14 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
         this.accepted = this.acceptRender(document, snapshot, ownership, loaded, analysis);
       } else {
         this.accepted = null;
+        reportCadFailure('geometry');
       }
       return result;
     } catch (error) {
-      if (ownership.isCurrent()) this.accepted = null;
+      if (ownership.isCurrent()) {
+        this.accepted = null;
+        reportCadFailure('runtime');
+      }
       throw error;
     } finally {
       this.endAppOperation();
@@ -153,6 +158,9 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
       const analysis = copyAnalysis(readRuntimeAnalysis(loaded.runtime));
       this.accepted = this.acceptRender(document, snapshot, ownership, loaded, analysis);
       return captured;
+    } catch (error) {
+      if (ownership.isCurrent()) reportCadFailure('runtime');
+      throw error;
     } finally {
       this.endAppOperation();
     }
@@ -244,9 +252,13 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
       const measurementRuntime = loaded.measurementRuntime ?? loaded.runtime;
       const result = await measurementRuntime.recompute(snapshot, ownership);
       if (!ownership.isCurrent()) return supersededMeasurement();
+      if (!result.ok) reportCadFailure('geometry');
       const analysis = result.ok ? copyAnalysis(readRuntimeAnalysis(measurementRuntime)) : null;
       const shape = result.ok && requireShape ? readRuntimeShape(measurementRuntime) : null;
       return { result, analysis, shape };
+    } catch (error) {
+      if (ownership.isCurrent()) reportCadFailure('runtime');
+      throw error;
     } finally {
       if (this.activeMeasurementToken === token) this.activeMeasurementToken = null;
     }

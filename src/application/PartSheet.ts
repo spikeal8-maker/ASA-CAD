@@ -3,9 +3,23 @@ import { createCadId, type CadDraftId } from '../contracts/ids';
 import { sheetFormats } from '../contracts/drafting';
 import type { CadRenderModel } from '../contracts/render';
 import { projectDrawing, mmPerUnit } from './drawingViews';
+import type { Point } from '../contracts/drafting';
 
-export type Layout = 'standard'|'front'|'top'|'left'|'iso';
+export type Layout = import('../contracts/partProjection').ViewLayout;
 export type Paper = 'A3'|'A4'|'portrait';
+
+/** Origins in the drawing's model coordinates, with the stamp below the views. */
+export function viewPositions(model:CadRenderModel,units:CadLengthUnit,layout:Layout,width:number,height:number,scale:number) {
+  const {minY,maxY,minX,maxX,minZ,maxZ}=model.bounds;
+  const mm=mmPerUnit[units], gap=15/scale;
+  const depth=(maxY-minY)*mm;
+  const offset=layout==='standard'?(depth+gap)/2:0;
+  const x=(width+15)/(2*scale)-offset,y=(height+55)/(2*scale)+offset;
+  const front:Point=[x,y];
+  const top:Point=offset?[x,y-(depth+(maxZ-minZ)*mm)/2-gap]:front;
+  const left:Point=offset?[x+(depth+(maxX-minX)*mm)/2+gap,y]:front;
+  return {front,top,left};
+}
 
 /** Layout in paper millimetres. Preserve model dimensions and the 15 mm view gap at every scale. */
 export function partSheet(model:CadRenderModel, units:CadLengthUnit, title:string, layout:Layout, paper:Paper) {
@@ -28,9 +42,8 @@ export function partSheet(model:CadRenderModel, units:CadLengthUnit, title:strin
     .find(value => value <= fit && (value <= 1 || Math.max(w,h) < 45));
   if (!scale) throw Error('Модель не помещается на этом листе. Выберите другой формат или вид.');
   sheet.scale = scale;
-  const cx = (width+15)/2, cy = (height+55)/2;
-  const offset = layout === 'standard' ? (y*scale+gap)/2 : 0;
-  const geometry = projectDrawing(model,layout,[(cx-offset)/scale,(cy+offset)/scale],0,gap/scale,units);
+  const {front}=viewPositions(model,units,layout,width,height,scale);
+  const geometry = projectDrawing(model,layout,front,0,gap/scale,units);
   sheet.entities = geometry.map(line => ({...line,id:createCadId<CadDraftId>('draft')}));
   return {doc, width, height, scale};
 }

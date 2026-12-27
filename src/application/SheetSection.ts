@@ -1,11 +1,29 @@
-import type { CadRenderModel } from '../contracts/render';
+import type { CadLengthUnit } from '../contracts/document';
+import type { CadRenderBounds, CadRenderModel } from '../contracts/render';
 import { distance, type DraftGeometry, type Point } from '../contracts/drafting';
 import { checkSectionLayout, type SectionLayout } from '../contracts/sheetSection';
 import { meshSection } from './meshSection';
-import { projectDrawing } from './drawingViews';
+import { mmPerUnit, projectDrawing } from './drawingViews';
 import { sectionHatch } from './sectionHatch';
 
 export type Paper={width:number;height:number;scale:number;stamp?:number};
+
+/** Section planes, arrows, contours and hatching share the sheet's mm space.
+ * The viewport and standard projections still need the original part units. */
+export function sectionModelMm(model:CadRenderModel,units:CadLengthUnit):CadRenderModel {
+  const k=mmPerUnit[units];
+  if(k===1)return model;
+  const bounds=(b:CadRenderBounds)=>({
+    minX:b.minX*k,minY:b.minY*k,minZ:b.minZ*k,
+    maxX:b.maxX*k,maxY:b.maxY*k,maxZ:b.maxZ*k,
+  });
+  return {
+    runtimeRevision:model.runtimeRevision,bounds:bounds(model.bounds),
+    meshes:model.meshes.map(mesh=>({...mesh,positions:mesh.positions.map(v=>v*k),
+      objectBounds:mesh.objectBounds&&bounds(mesh.objectBounds)})),
+  };
+}
+
 function extent(loops:Point[][]){
   let x=Infinity,y=Infinity,r=-Infinity,t=-Infinity;
   for(const loop of loops)for(const [a,b] of loop){
@@ -47,7 +65,9 @@ export function sheetSection(model:CadRenderModel,plan:SectionLayout,paper:Paper
     const width=maxX-minX,height=axis===1?maxY-minY:maxZ-minZ;
     const [center,cy]=plan.anchor??[x-bound.w/2-34*unit-width/2,y];
     if(!plan.anchor)geometry.push(...projectDrawing(model,axis===1?'top':'front',[center,cy],0,0));
-    const delta=offset-(plan.anchor?0:(min[axis]+max[axis])/2);
+    // Both existing and extra views are centred on the projected bounds.
+    // A linked part can sit anywhere on the workplane, including above Z=0.
+    const delta=offset-(min[axis]+max[axis])/2;
     const dir=(axis===1?1:-1)*(flip?-1:1);
     const at=(along:number,normal:number):Point=>vertical?[center+delta+dir*normal*unit,cy+along]:
       [center+along,cy+delta+dir*normal*unit];

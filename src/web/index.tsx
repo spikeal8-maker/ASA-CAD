@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { installLabDiagnostics } from '../browser/LabDiagnostics';
 import { LauncherApp } from './launcher/LauncherApp';
 import { installUiScaleController } from './UiScale';
 import { UiScaleSettings } from './UiScaleSettings';
@@ -20,6 +21,7 @@ import './kompas/kompas-integration.css';
 import './kompas/kompas-theme-dark.css';
 import './kompas/kompas-responsive.css';
 
+installLabDiagnostics();
 const root = document.getElementById('root');
 if (!root) throw new Error('ASA-CAD root element not found');
 

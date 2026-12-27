@@ -98,6 +98,7 @@ export interface CadCommandMap {
   'draft.update': { sheetId?: CadSheetId; entityId: CadDraftId; geometry: DraftGeometry };
   'draft.delete': { sheetId?: CadSheetId; entityId: CadDraftId };
   'drawing.sheet': { op: 'add' } | { op: 'remove'; sheetId: CadSheetId }
+    | import('./partProjection').ProjectionEdit
     | { op: 'edit'; sheetId: CadSheetId; settings: SheetSettings };
   'text.edit': { text: string };
   'spec.rows': { rows: SpecRow[] };

@@ -11,7 +11,7 @@ import { createViewportMeshLayer } from './viewport/ViewportMeshLayer';
 import { createViewportLighting } from './viewport/ViewportLighting';
 import { createPlaneProjection, storeViewportPose } from './viewport/ViewportProjection';
 import { pointerHits } from './viewport/ViewportPointerHits';
-import { type SceneTool, restoreCamera, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame } from './ViewportPresentation';
+import { type SceneTool, restoreCamera, applyViewportCameraPose, viewportSpan, disposeViewport, loadViewportPresentation, viewportFrame, viewportFailure } from './ViewportPresentation';
 import { useViewportMemory } from './launcher/TabMemory';
 import { useEditorMode } from './EditorMode';
 import {
@@ -418,9 +418,7 @@ export function CadViewport({
           disposeViewport(renderer);
         };
       })
-      .catch((reason: unknown) => {
-        if (!disposed) setError(reason instanceof Error ? reason.message : String(reason));
-      });
+      .catch(reason => { if (!disposed) setError(viewportFailure(reason)); });
 
     return () => {
       disposed = true;

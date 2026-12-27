@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { receiveDiagnostic } from './lab-diagnostic-receiver.mjs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
@@ -25,6 +26,7 @@ await ctx.route('**/*',async r=>{
   if(origin!==baseURL)return r.abort();
   const reply=json=>r.fulfill({json});
   const forbidden=()=>r.fulfill({status:403,json:{error:'denied'}});
+  if(url==='/api/diagnostics/client')return receiveDiagnostic(r);
   if(url==='/api/class-join/me')return reply({authenticated:true,student:{seatId:'seat-1',displayName:'Ученик'}});
   if(url==='/api/projects')return reply({items:[
     {...project,preview:{descriptor:{cadKind:'part'}}},

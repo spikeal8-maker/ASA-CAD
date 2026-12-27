@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from '../../vendor/toubkal/node_modules/playwright-core/index.mjs';
+import { receiveDiagnostic } from './lab-diagnostic-receiver.mjs';
 
 const url = new URL(process.env.ASA_CAD_SHELL_URL ?? 'http://127.0.0.1:8090/');
 const browser = await chromium.launch();
@@ -11,7 +12,7 @@ try {
   for (const phone of [false, true]) {
     const viewport = phone ? {width:390,height:844} : {width:1440,height:900};
     const page = await browser.newPage({viewport, hasTouch:phone, isMobile:phone});
-    const errors = [], writes = [];
+    const errors = [], writes = [], diagnostics = [];
     page.on('pageerror', e=>errors.push(e.message));
     page.setDefaultTimeout(20000);
     const button = name=>page.getByRole('button',{name,exact:true});
@@ -26,6 +27,7 @@ try {
       const path = '/api/projects/' + project.id;
       await page.route('**/api/**', async route=>{
         const req = route.request(), endpoint = new URL(req.url()).pathname;
+        if (endpoint === '/api/diagnostics/client') return receiveDiagnostic(route, diagnostics);
         if (endpoint === '/api/class-join/me') return route.fulfill({json:{authenticated:true,student:{seatId:'seat'}}});
         if (endpoint === path && req.method() === 'GET') return route.fulfill({json:{project,draft}});
         if (endpoint === path + '/draft' && req.method() === 'PUT') {
@@ -129,6 +131,9 @@ try {
     assert.deepEqual(errors,[]);
     if (phone) {
       assert.equal(writes.length,1);
+      // The first cut at X=90 deliberately misses the plate. Only that attempt should fail.
+      assert.deepEqual(diagnostics.map(({code,category}) => [code,category]),
+        [['editor_runtime_error','nonconvergent']]);
       assert.equal(draft.document.features[1].type,'cut-extrude');
       assert.equal(draft.document.sketches[1].entities[0].data.center[0],offset);
     } else {
