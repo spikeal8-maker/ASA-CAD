@@ -37,7 +37,7 @@ const obj=(kind:PrimitiveKind,id:string):Block=>({id,name:kind,color:'#e91d2d',z
   const edited=transform(original[0],{x:1});
   const session=create();
   let saved:Promise<void>|undefined;
-  const props={app:session,busy:false,setNotice:()=>{},run:(fn:()=>Promise<void>)=>{saved=fn();}};
+  const props={app:session,doc:session.getDocument(),busy:false,setNotice:()=>{},run:(fn:()=>Promise<void>)=>{saved=fn();}};
   const ops=objectChanges(props as unknown as Parameters<typeof objectChanges>[0],
     original,[original[0]],original.slice(1),false,true,()=>{});
   ops.change([edited],'Move');
@@ -45,6 +45,14 @@ const obj=(kind:PrimitiveKind,id:string):Block=>({id,name:kind,color:'#e91d2d',z
   const part=session.getDocument();
   assert.ok(part.kind==='part');
   assert.deepEqual(part.features[0].parameters.objects,[edited,original[1],original[2]]);
+  // An old gesture finishing after undo must not change the restored document.
+  assert.ok((await session.undo()).ok);
+  ops.change([edited],'Move');
+  await saved;
+  const restored=session.getDocument();
+  assert.ok(restored.kind==='part');
+  assert.equal(restored.features.length,0);
+  session.dispose();
 }
 async function build(...objects:Item[]){
  const change=await app.execute({id:'feature.objects',payload:{objects}});

@@ -1,0 +1,21 @@
+dialog.a3-history-sheet header{position:sticky;top:0;z-index:1}
+dialog.a3-history-sheet header button{font-size:22px;padding:0;width:34px;min-height:32px}
+dialog.a3-history-sheet h3{margin:16px 14px 0;font:600 14px "Segoe UI",sans-serif}
+dialog.a3-history-sheet ol{display:grid;gap:7px;margin:12px 12px 14px;padding-left:22px}
+dialog.a3-history-sheet li::marker{color:#688499;font-size:12px}
+dialog.a3-history-sheet li>span{display:block;color:#546a7b;padding:6px 12px;overflow-wrap:anywhere}
+dialog.a3-history-sheet li button{width:100%;text-align:left;overflow-wrap:anywhere;font-weight:600;gap:8px;cursor:pointer}
+dialog.a3-history-sheet li small{display:block;color:#516c7d;font-weight:400;margin-top:3px}
+dialog.a3-history-sheet li svg{flex:none;color:#146ca3}
+dialog.a3-history-sheet li button,dialog.a3-history-sheet .a3-sizes>button{justify-content:space-between}
+dialog.a3-history-sheet button:hover{background:#eef8ff;border-color:#89bcea}
+dialog.a3-history-sheet .a3-sizes{display:grid}
+dialog.a3-history-sheet .a3-sizes form{display:grid;gap:8px}
+dialog.a3-history-sheet .a3-sizes input{border:1px solid #9db4c4;padding:5px;border-radius:4px}
+dialog.a3-history-sheet .a3-sizes form div{justify-content:flex-end}
+@media(max-width:600px){
+  .a3-editor .a3-shelf>.a3-history{padding:0 6px}
+}
+@media(max-width:359px){
+  .a3-editor .a3-shelf>.a3-history span{display:none}
+}

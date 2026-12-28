@@ -3,6 +3,7 @@ import {useFileTools} from './useFileTools';
 import { homeLabel, LabBrand } from '../launcher/LabBrand';
 import { ProjectTabs } from '../launcher/ProjectTabs';
 import {ActionShelf,CatalogToggle} from './ActionShelf';
+import {PartHistory} from './PartHistory';
 import {objectPlane} from './useWorkKeys';
 import { PaletteEdge } from './PaletteEdge';
 import { Share, AccountTools } from './WorkspaceTools';
@@ -119,7 +120,9 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       <AccountTools local={!!local} share={()=>share(true)}/>
     </header>
     {sharing&&<Share data={serializeCadDocument(doc)} title={doc.title} close={()=>share(false)} download={download}/>}
-    <ActionShelf o={o} busy={busy||!!tool.draft||!!tool.direct.armed||tool.ruler.active||tool.surface.selecting||tool.wrap.active}>
+    <ActionShelf o={o} busy={busy||!!tool.draft||!!tool.direct.armed||tool.ruler.active||tool.surface.selecting||tool.wrap.active}
+      history={doc.features.some(f=>f.type!=='objects')&&<PartHistory {...props}
+        busy={busy||!!tool.draft||!!tool.direct.armed||tool.ruler.active||tool.surface.selecting||tool.wrap.active}/>}>
       {local ? <button title="Создать проект" aria-label="Создать проект" disabled={busy} onClick={()=>local.choose('new',()=>{})}><ToolIcon name="add"/></button>
         : home && button('system.new','Создать проект','add')}
       {button('system.undo','Отменить','undo')}

@@ -19,6 +19,7 @@ import {SketchPalette} from './SketchPalette';
 import {SketchPlaneCube} from './SketchPlaneCube';
 import {useSketchView,toggleSketchDisplay,requestSketchView,setSketchPanMode,registerSketchSelect,requestSketchSelection,registerSketchDimensionEditor,requestSketchWorkspaceExit} from './sketchView';
 import {holeWizard} from './HoleWizard';
+import {useHoleSync} from './useHoleSync';
 import {navigation} from './navigation';
 import {action,run,repeat,lastAction,reason} from './liveActions';
 import type {CadDimensionId} from '../../contracts/ids';
@@ -81,12 +82,7 @@ export function CadShellMain(p:CadShellMainProps){
  useEffect(()=>tree?registerSketchDimensionEditor(editDimension):undefined,[editDimension,!!tree]);
  useEffect(()=>{if(p.activeCommand!=='dimension.edit')setEditingDimensionId(null);},[p.activeCommand]);
  useEffect(()=>{navigation.setBounds(renderModel?.bounds||null);},[renderModel]);
- useEffect(()=>{holeWizard.sync({
-  documentId:part?.documentId||null,activeWorkspace:modelProps?.activeWorkspace||'solid',
-  activeCommand:ac,activeSketchId:tree?.activeSketchId||null,bodyCount:part?.bodies.length||0,
-  sketches:(part?.sketches||[]).map(s=>({id:s.id,entities:s.entities.map(e=>({id:e.id,type:e.type,diameter:e.type==='circle'?e.data.diameter:undefined,construction:e.type==='line'?e.data.construction:undefined}))})),
-  features:(part?.features||[]).map(f=>({id:f.id,type:f.type,sketchId:(f.parameters as {sketchId?:string}).sketchId})),
- });},[part,modelProps?.activeWorkspace,p.activeCommand,tree?.activeSketchId]);
+ useHoleSync(part,modelProps,ac,tree?.activeSketchId);
  useEffect(()=>{const close=(e:PointerEvent)=>{if(!(e.target as Element).closest('.live-context'))closeContext();};const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){closeContext();navigation.setMode('select');setSketchPanMode(false);}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key);if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);};},[closeContext]);
  useFusionDocumentEscape(ac,cancel);
  function fit(){if(sketchMode)requestSketchView('fit');else run('view.fit');}
@@ -132,12 +128,17 @@ export function CadShellMain(p:CadShellMainProps){
   if(command){e.preventDefault();e.stopPropagation();requestSketchView(command);return;}
   if(e.key==='Enter'&&p.activeCommand){e.preventDefault();e.stopPropagation();void Promise.resolve(p.commitActiveCommand()).catch(error=>window.dispatchEvent(new CustomEvent('asa-live-error',{detail:String(error)})));}
  }
-  useEffect(()=>{const active=p.activeCommand==='part.sketch.create';setPlanePickActive(active);setPlaneHoverEnabled(active);return()=>{setPlanePickActive(false);setPlaneHoverEnabled(false);};},[p.activeCommand]);
+  // Keep the drill target unobstructed. Regular sketches still offer datum planes.
+  const choosingPlane=p.activeCommand==='part.sketch.create'&&holeState.stage!=='support';
+  useEffect(()=>{
+   setPlanePickActive(choosingPlane);setPlaneHoverEnabled(choosingPlane);
+   return()=>{setPlanePickActive(false);setPlaneHoverEnabled(false);};
+  },[choosingPlane]);
   const display=useSyncExternalStore(subscribeFusionDisplay,getFusionDisplay,getFusionDisplay);
  return <main className="live-workarea" data-workspace={ws} data-active-command={p.activeCommand||''} data-grid-visible={display.gridVisible?'on':'off'} data-grid-mode={display.gridMode} data-plane-pick={display.planePickActive?'active':'off'}
   onKeyDown={sketchKeys} onKeyDownCapture={event=>{if(sketchMode&&p.activeCommand==='sketch.line')handleLiveLineKey(event);}}>
   <section className="live-scene" aria-label="Область моделирования" onPointerDown={rightDrag.onPointerDown} onPointerMove={rightDrag.onPointerMove} onPointerUp={e=>{if(e.button!==2)return;const pending=rightDrag.finishGesture();if(pending)showContext(pending);}} onContextMenu={openContext}>{createSketch.modelContent}</section>
-  <FusionBrowser choosingPlane={p.activeCommand==='part.sketch.create'} editingSketch={sketchMode}>{createSketch.treeContent}</FusionBrowser>
+  <FusionBrowser choosingPlane={choosingPlane} editingSketch={sketchMode}>{createSketch.treeContent}</FusionBrowser>
   {sketchMode?<SketchPlaneCube view={sketchView}/>:<ViewCube/>}
   {holeState.stage!=='idle'&&<HoleWizardPanel state={holeState} activeCommand={ac} cancelActive={p.cancelCommand} clearCutError={params?.extrude.clearCutError}/>}
   <FusionMeasurePanel document={part} activeSketch={sk} selectedSketchEntityId={p.selectedSketchEntityId??null} workspace={modelProps?.activeWorkspace||'solid'}/>

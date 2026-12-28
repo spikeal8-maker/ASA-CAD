@@ -7,6 +7,7 @@ import type {
   CadRenderModelProvider,
 } from '../contracts/render';
 import { shapeBounds } from './ShapeAnalysis';
+import { isolatedMaterials } from './IsolatedMaterials';
 import {stepBounds,writeStep} from './StepExchange';
 import type {StepSource} from '../contracts/importedBody';
 import {objectsOf} from '../contracts/objects';
@@ -90,13 +91,17 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
 
     const part=document;
     const separate=part.features.length===1 && part.features[0].type==='objects';
-    const parts=separate?this.runtime.objects.entries:[{id:'',shape:internals.finalShape,tool:false}];
+    const sources=this.runtime.objects.entries;
+    const mixed=!separate&&part.features[0]?.type==='objects'&&!part.features[0].suppressed;
+    const stock=mixed?sources.filter(s=>!s.tool):[];
+    const parts=separate?sources:[{id:'',shape:internals.finalShape,tool:false},
+      ...mixed?sources.filter(s=>s.tool||stock.length!==1):[]];
     const bounds={...analysis.bounds};
     const sourceFeature = [...part.features].reverse().find((feature) => !feature.suppressed);
     const body = part.bodies.find((item) => item.visible) ?? part.bodies[0];
-    const material:CadRenderMesh[]=[],objectTools:CadRenderMesh[]=[];
+    const material:CadRenderMesh[]=[],objectTools:CadRenderMesh[]=[],editable:CadRenderMesh[]=[];
     for(const entry of parts) {
-      const meshes=entry.tool?objectTools:material;
+      const meshes=entry.tool?objectTools:mixed&&entry.id?editable:material;
       const cached=this.objects.get(entry.shape);
       if(cached && cached.deflection===deflection){meshes.push({...cached.mesh,bodyId:body?.id,sourceFeatureId:sourceFeature?.id});continue;}
       const geometry=OccConverter.shapeToThreeGeometry(internals.oc,entry.shape,deflection,relTol);
@@ -116,7 +121,7 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         }));
 
         const mesh:CadRenderMesh={
-          ...(separate?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),
+          ...(entry.id?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),
           meshId:entry.id||String(body?.id??sourceFeature?.id??document.documentId),
           bodyId: body?.id,
           sourceFeatureId: sourceFeature?.id,
@@ -125,17 +130,23 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
           indices: Uint32Array.from(index.array as ArrayLike<number>),
           faceGroups,
         };
-        if(separate)this.objects.set(entry.shape,{deflection,mesh});
+        if(entry.id)this.objects.set(entry.shape,{deflection,mesh});
         meshes.push(mesh);
       } finally { geometry.dispose(); }
     }
     // Appearance changes can reuse a cached shape. Resolve colour outside
     // the geometry cache so undo and repaint cannot inherit an older tint.
-    const styles=separate?visibleObjects(objectsOf(part)!):undefined;
+    const isolated=stock.length>1&&isolatedMaterials(internals.oc,internals.finalShape,material[0],editable);
+    if(isolated)material.splice(0,1,...isolated);
+    const styles=separate||mixed?visibleObjects(objectsOf(part)!):undefined;
     for(const mesh of material){
-      const color=styles?styles.get(mesh.meshId)?.color:partColor(part);
+      const color=separate||isolated?styles?.get(mesh.meshId)?.color:partColor(part)??styles?.values().next().value?.color;
       if(color)mesh.color=color;
     }
+    // Reuse the final tessellation for direct manipulation. Measure the
+    // generator, not the height added by a boss or removed by a cut.
+    if(stock.length===1)editable.push({...material[0],meshId:stock[0].id,
+      objectBounds:shapeBounds(internals.oc,stock[0].shape)});
     // Keep the current planes of upstream features, even after further cuts
     // have split the faces or changed their indices in the displayed mesh.
     const sketchPlanes: Record<string, CadSketchPlaneFrame | null> = Object.create(null);
@@ -150,6 +161,7 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
       }
     }
     const model={...(Object.keys(sketchPlanes).length ? {sketchPlanes} : {}),runtimeRevision:'occ-'+analysis.runtimeRevision,bounds,meshes:material,
+      ...(mixed?{objectDisplay:{meshes:editable,sourcesOnly:stock.length!==1,isolated:!!isolated}}:{}),
       ...(objectTools.length?{objectTools}:{})};
     this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, relTol, model };
     return model;

@@ -34,7 +34,17 @@ export function renderPartCard(T:Three,renderer:WebGLRenderer,records:ViewportMe
   const current=new Map(records.map(r=>[r.source,r]));
   // A viewport can briefly belong to the previous rebuild. Never publish its
   // geometry under a newer draft revision or silently omit a missing solid.
-  if(source.entries.some(e=>!current.has(e.mesh)))return;
+  const display=source.model.objectDisplay;
+  if(display&&!display.sourcesOnly){
+    // A single editable generator shares the evaluated buffers. Its picking
+    // ID and grip bounds differ, but the committed triangles must be identical.
+    for(const {mesh} of source.entries){
+      const alias=display.meshes.find(m=>m.positions===mesh.positions&&m.normals===mesh.normals&&m.indices===mesh.indices);
+      if(alias&&current.has(alias))current.set(mesh,current.get(alias)!);
+    }
+  }
+  const editingSources=display?.sourcesOnly&&display.meshes.length&&display.meshes.every(m=>current.has(m));
+  if(!editingSources&&source.entries.some(e=>!current.has(e.mesh)))return;
   const {camera,fit}=frameModel(T,source.entries.map(e=>e.mesh));
   fit(width,height);
   const scene=new T.Scene();
@@ -46,14 +56,25 @@ export function renderPartCard(T:Three,renderer:WebGLRenderer,records:ViewportMe
     const contours=previewContours(T,height);
     temps.push(contours);
     for(const {mesh,style} of source.entries){
-      const record=current.get(mesh)!;
-      const geometry=record.mesh.geometry;
-      const material=finish(T,style?.color??record.materials[0].color,style?.opacity);
+      const record=current.get(mesh);
+      // When editing separate sources, the evaluated solid isn't in the
+      // viewport. Render the committed geometry only, never its operands.
+      const geometry=record?.mesh.geometry??new T.BufferGeometry();
+      let edges=record?.edges.geometry;
+      if(!record){
+        temps.push(geometry);
+        geometry.setAttribute('position',new T.BufferAttribute(mesh.positions,3));
+        geometry.setAttribute('normal',new T.BufferAttribute(mesh.normals,3));
+        geometry.setIndex(new T.BufferAttribute(mesh.indices,1));
+        edges=new T.EdgesGeometry(geometry,25);
+        temps.push(edges);
+      }
+      const material=finish(T,style?.color??mesh.color??record?.materials[0].color??'#e91d2d',style?.opacity);
       temps.push(material);
       // A single base material ignores interactive face groups and highlights.
       const body=new T.Mesh(geometry,material);
       scene.add(body);
-      if(!style?.transparent&&material.opacity===1)contours.add(body,record.edges.geometry);
+      if(!style?.transparent&&material.opacity===1)contours.add(body,edges);
     }
     renderer.setRenderTarget(target);
     renderer.render(scene,camera);

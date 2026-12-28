@@ -1,3 +1,4 @@
+import {commitSourceObjects} from '../../application/CommitSourceObjects';
 import {placeBody,type Placement} from './FusionAlign';
 import {objectsOf,type Item} from '../../contracts/objects';
 import {createCadUiActions,type CadUiAction} from '../CadUiAction';
@@ -45,18 +46,5 @@ export async function applyBodies(context:BodySource,ids:ReadonlySet<string>,opt
   if(message)throw Error(message);
   if(plan&&(tool!=='AlignCmd'||!ids.has(plan.id)))throw Error('Выберите перемещаемое тело');
   const objects=plan?placeBody(items,plan):transform(items,ids,tool,options);
-  const result=await app.execute({id:'feature.objects',payload:{objects}});
-  if(!result.ok)throw Error(result.error?.message??'Не удалось изменить тела');
-  if(app.getDocument()!==part)throw Error('Документ был заменён');
-  const committed=objectsOf(part);
-  try{
-    const rebuild=await app.execute({id:'document.rebuild',payload:{}});
-    if(!rebuild.ok)throw Error(rebuild.error?.message??'Проверьте параметры операции');
-  }catch(error){
-    if(app.getDocument()===part&&objectsOf(part)===committed){
-      const undo=app.discardLastChange?await app.discardLastChange():await app.undo();
-      if(!undo.ok)throw Error('Не удалось перестроить модель. Отмените изменение.');
-    }
-    throw error;
-  }
+  if(!await commitSourceObjects(app,part,objects))throw Error('Документ был заменён');
 }

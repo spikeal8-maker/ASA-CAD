@@ -19,6 +19,16 @@ export interface HoleSnapshotEntity {
   construction?: boolean;
 }
 
+export interface HoleEditorSnapshot {
+  documentId:string|null;
+  activeWorkspace:string;
+  activeCommand:string|null;
+  activeSketchId:string|null;
+  supportError:string;
+  sketches:readonly {id:string;entities:readonly HoleSnapshotEntity[]}[];
+  features:readonly {id:string;type:string;sketchId?:string}[];
+}
+
 export const HOLE_VARIANT_DEFAULTS: HoleVariantSnapshot = {
   kind: 'simple',
   counterboreDiameter: 18,

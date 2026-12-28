@@ -1,7 +1,10 @@
 import { facePrismTarget, validateFacePrism } from '../../contracts/facePrism';
 import { validatePartDraft } from '../../contracts/partDraft';
 import {faceAdmission,offsetFace} from './OffsetFace';
-import {objectsFeature} from './ObjectsFeature';
+import {objectsFeature,objectAvailability} from './ObjectsFeature';
+import {editOperation} from './EditOperation';
+import {operationFields} from '../../contracts/operationFields';
+import {errorResult} from '../CadCommandOutcome';
 import {validColor} from '../../contracts/partColor';
 import { primitiveFeature } from './PrimitiveFeature';
 import { filletTarget, validateFullFillet, validatePartFillet } from '../../contracts/partFillet';
@@ -29,11 +32,9 @@ export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCo
     const independent=part.features.length===1&&part.features[0].type==='objects';
     return part.bodies.length&&!independent?{enabled:true}:{enabled:false,reason:'Выберите параметрическую деталь'};
   }
-  if(id==='feature.objects'){
-    const editable=part.units==='mm'&&(!part.features.length ||
-      (part.features.length===1&&part.features[0].type==='objects'&&!part.features[0].suppressed&&!part.stableReferences.length));
-    return editable?{enabled:true}:{enabled:false,reason:'Для независимых объектов создайте новую деталь'};
-  }
+  if(id==='feature.objects')return objectAvailability(part);
+  if(id==='feature.editParameter')return part.features.some(f=>operationFields(f,part).length)
+    ?{enabled:true}:{enabled:false,reason:'Выберите операцию с управляющим параметром'};
   if (id === 'feature.primitive') return boxAdditiveAvailability(part);
   if (id === 'feature.box') return boxAvailability(part);
   switch (id) {
@@ -73,7 +74,12 @@ export function featureExecutionAvailability(
 
 export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {
   switch (command.id) {
-    case 'feature.objects': return objectsFeature(part,command);
+    case 'feature.objects':
+    case 'feature.editParameter':
+      // These edits validate their replacements before publishing. Retain the
+      // live document on rejection, so the open control can immediately retry.
+      try{return command.id==='feature.objects'?objectsFeature(part,command):editOperation(part,command.payload);}
+      catch(error){return errorResult(error);}
     case 'part.color': return paint(part,command.payload.color);
     case 'feature.primitive':
     case 'feature.box': {

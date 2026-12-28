@@ -20,8 +20,12 @@ function identify(part:CadPartDocument,pick:CadViewportPick):Selected|null{
   const mesh=source.entries.find(e=>e.mesh.meshId===pick.meshId)?.mesh;
   const patch=mesh?.faceGroups.find(g=>g.faceIndex===pick.faceIndex);
   if(!mesh||!patch||patch.count<3)return null;
-  const target=part.features[0]?.type==='objects'?pick.meshId:part.features[0]?.id;
-  for(const axis of faceAxes(part)){
+  const axes=faceAxes(part);
+  // A modified object is rendered as one final body. faceAxes only returns
+  // a target here when the source has exactly one editable block.
+  const target=part.features[0]?.type!=='objects'?part.features[0]?.id:
+    part.features.length===1?pick.meshId:axes[0]?.target;
+  for(const axis of axes){
     if(axis.target!==target)continue;
     const n=axis.direction;
     for(const side of [-1,1] as const){

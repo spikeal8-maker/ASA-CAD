@@ -11,7 +11,8 @@ import { useMemo, useState } from 'react';
 import { objectsOf, type Block, type Item, type Join } from '../../contracts/objects';
 import { rigid } from './spatialItems';
 import { floor,dot,times,type Frame, compose, spin, identity, type V3 } from '../../contracts/spatial';
-import { align, appearances, extent, join, measurements, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
+import { align, appearances, extent, join, paint, pivot, reshape, transform, type Axis, type Vector } from './arrange';
+import {useSourceView} from './useSourceView';
 import type { ShapeProps } from './ShapePanel';
 import type { createPlacement } from './Placement';
 
@@ -30,10 +31,10 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   const active=available&&(nodes!==undefined||wanted);
   const items=useMemo(()=>nodes??[],[nodes]);
   const chosen=useMemo(()=>items.filter(item=>keys.includes(item.id)),[items,keys]);
+  const view=useSourceView(props.model,active,!!chosen.length||panel||multi);
   const one=chosen.length===1?chosen[0]:undefined;
   const locked=chosen.some(c=>c.locked);
-  const exact=useMemo(()=>measurements(props.model),[props.model]);
-  const meshes=useMemo(()=>new Map([...props.model?.meshes??[],...props.model?.objectTools??[]].map(m=>[m.meshId,m])),[props.model]);
+  const {exact,meshes}=view;
   const selection=useMemo(()=>chosen.length?planeBounds(chosen,meshes,plane.axes):undefined,[chosen,meshes,plane.axes]);
   const colors=useMemo(()=>active?appearances(items,keys):undefined,[active,items,keys]);
   const other=items.filter(c=>!keys.includes(c.id));
@@ -74,7 +75,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     change(next,duplicate?'Копия с поворотом':'Поворот применён',duplicate?items:other);
   }
 
-  const {pointer,marquee}=useObjectPointer(tool.view,items,keys,multi,step,plane,active&&!busy,
+  const {pointer,marquee}=useObjectPointer(tool.view,items,keys,multi,step,plane,active&&!busy&&!view.indivisible,
     ids=>{
       select(ids);open(false);tab('move');
       if(!ids.length)multiple(false);
@@ -99,7 +100,9 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     pin(undefined);open(false);tab(page===mode?'move':mode);
   }
   const cylinder=useMemo(()=>cylinderControl(items,one,plane.axes),[items,one,plane.axes]);
-  return {field,guides,meshes,cylinder,
+  return {field,guides,cylinder,
+    ...view,
+    switchView(){pick();view.toggleView();},
     diameter(value:number){
       if(allowed&&cylinder&&one)change([cylinder.resize(one,value)],'Диаметр изменён');
     },anchor,step,ghost:tool.view.ghost,
@@ -115,7 +118,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
       change(next,page==='cruise'?'На грани':page==='field-align'?'Выровнено':'Отражение');
     },
     localFrame:()=>sizing(chosen,exact,meshes),
-    selection,workAxes:plane.axes,preview:tool.view.preview,marquee,exact,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
+    selection,workAxes:plane.axes,preview:tool.view.preview,marquee,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
     apply,move,array,rotate,detach,copy,group,ungroup,pointer,
     duplicate(){
       if(!allowed)return;

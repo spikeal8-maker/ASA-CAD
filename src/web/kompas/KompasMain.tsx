@@ -80,7 +80,7 @@ export function KompasMain(props: CadShellMainProps) {
 
   React.useEffect(() => { setExtraTab(null); }, [props.activePanel]);
   const params = slotProps<ParameterPanelProps>(props.parametersContent, ParameterPanel);
-  const hole = useKompasHole(props, loaded, params, stage?.activeWorkspace, tree?.activeSketchId);
+  const hole = useKompasHole(props, loaded, params, stage, tree?.activeSketchId);
   const wizard = hole && params && <KompasHole state={hole} panel={params} close={() => {
     closeKompasHole();
     props.setActivePanel(desktop ? 'tree' : 'closed');

@@ -21,7 +21,7 @@ export function meshSource(){
     !part.bodies.length||!canRender(host.adapter))return null;
   const model=host.adapter.getRenderModel(part);
   if(!model?.meshes.length)return null;
-  const objects=part.features.length===1?objectsOf(part):undefined;
+  const objects=part.features.length===1||model.objectDisplay?.isolated?objectsOf(part):undefined;
   const visible=objects?visibleObjects(objects):undefined;
   const bodies=new Map(part.bodies.filter(body=>body.visible).map(body=>[body.id,body.name]));
   const entries:{mesh:CadRenderMesh;name:string;style?:VisibleObject}[]=[];

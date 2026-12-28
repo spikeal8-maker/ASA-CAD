@@ -5,7 +5,7 @@ import { closeFusionParameters } from './FusionParametersStore';
 import {
   HOLE_VARIANT_DEFAULTS, circleDiameterFromEntities, holeCompleteMessage, holeStageError, holeVariantModifier,
   idleHoleState, singleCircleDiameter, variantForKind,
-  type HoleSnapshotEntity, type HoleVariantKind, type HoleVariantSnapshot,
+  type HoleEditorSnapshot, type HoleVariantKind, type HoleVariantSnapshot,
 } from './HoleVariants';
 
 // KOMPAS rolls a cancelled wizard back as a unit. Fusion's explicit sketch
@@ -16,28 +16,7 @@ export function temporaryHole(mode:string,documentId:string|undefined) {
    current.stage!=='idle' && current.stage!=='complete';
 }
 export type HoleStage='idle'|'support'|'circle'|'finish'|'cut'|'complete';
-export interface HoleSketchSnapshot {
- id:string;
- entities:readonly HoleSnapshotEntity[];
-}
-export interface HoleFeatureSnapshot {
- id:string;
- type:string;
- sketchId?:string;
-}
-export interface HoleEditorSnapshot {
- documentId:string|null;
- activeWorkspace:string;
- activeCommand:string|null;
- activeSketchId:string|null;
- bodyCount:number;
- sketches:readonly HoleSketchSnapshot[];
- features:readonly HoleFeatureSnapshot[];
-}
-/**
- * Presentation-only orchestration of *existing* shared CadUiActions.
- * The wizard never creates geometry, calls app.execute or writes the document.
- */
+/** Orchestrates shared CadUiActions without mutating geometry or the document. */
 export interface HoleState {
  stage:HoleStage;
  eligible:boolean;
@@ -56,11 +35,11 @@ export interface HoleState {
 }
 const defaultEditor:HoleEditorSnapshot={
  documentId:null,activeWorkspace:'solid',activeCommand:null,activeSketchId:null,
- bodyCount:0,sketches:[],features:[],
+ supportError:'',sketches:[],features:[],
 };
 let editor:HoleEditorSnapshot=defaultEditor;
 let state:HoleState={
- stage:'idle',eligible:false,disabledReason:'Сначала создайте тело выдавливанием',
+ stage:'idle',eligible:false,disabledReason:'Нужно видимое тело с плоской гранью',
  documentId:null,startSketchIds:[],startFeatureIds:[],
  holeSketchId:null,holeFeatureId:null,sawSupportCommand:false,sawCutCommand:false,
  variant:HOLE_VARIANT_DEFAULTS,holeDiameter:null,holeError:null,message:'',
@@ -74,11 +53,9 @@ function update(patch:Partial<HoleState>){
 }
 function availability(e:HoleEditorSnapshot):{eligible:boolean;disabledReason:string}{
  if(!e.documentId)return {eligible:false,disabledReason:'Откройте документ «Деталь»'};
- if(!e.bodyCount)return {eligible:false,disabledReason:'Сначала постройте тело выдавливанием'};
- const last=e.features.at(-1)?.type;
- if(last!=='extrude'&&last!=='cut-extrude')return {eligible:false,disabledReason:'Отверстие доступно после выдавливания или выреза'};
  if(e.activeWorkspace==='sketch'||e.activeSketchId)return {eligible:false,disabledReason:'Завершите текущий эскиз'};
  if(e.activeCommand)return {eligible:false,disabledReason:'Завершите текущую операцию'};
+ if(e.supportError)return {eligible:false,disabledReason:e.supportError};
  if(!action('part.sketch.create')?.enabled)return {eligible:false,disabledReason:'Создание эскиза недоступно'};
  return {eligible:true,disabledReason:''};
 }
@@ -194,7 +171,7 @@ export const holeWizard={
    startSketchIds:editor.sketches.map(s=>s.id),startFeatureIds:editor.features.map(f=>f.id),
    holeSketchId:null,holeFeatureId:null,sawSupportCommand:false,sawCutCommand:false,
    variant:variantForKind(kind),holeDiameter:null,holeError:null,
-   message:'Выберите опорную плоскость или грань',
+   message:'Укажите плоскую грань для отверстия',
   });
   run('part.sketch.create');
   return true;

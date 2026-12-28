@@ -125,7 +125,7 @@ export function createObjectView(){
       map=colors;
       for(const r of records){
         const style=map?.get(r.source.meshId);
-        if(!style)continue;
+        if(!style){r.edgeMaterial.color.set(ink);continue;}
         r.mesh.visible=r.edges.visible=!style.hidden&&style.root!==edit;
         r.mesh.matrixAutoUpdate=r.edges.matrixAutoUpdate=true;
         r.mesh.position.set(0,0,0);

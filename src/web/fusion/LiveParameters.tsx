@@ -29,7 +29,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  // planes while the canvas and tree stay the only plane/face selectors.
  if(id==='part.sketch.create')return <section className="live-parameters live-create-sketch-hint" role="status" aria-label="Создать эскиз" data-command={id}>
   <p className="live-param-note">{p.selectedPick?.kind==='face'
-    ? 'Создаём эскиз на грани…' : 'Выберите плоскость или плоскую грань'}</p>
+    ? 'Создаём эскиз на грани…' : holeState.stage==='support'?'Укажите плоскую грань для отверстия':'Выберите плоскость или плоскую грань'}</p>
   <p className="live-param-note live-param-note-secondary">Эскиз создастся сразу. Esc отменяет команду.</p>
  </section>;
  let content:React.ReactNode=null,submit:(()=>void|Promise<unknown>)|null=null,valid=true;

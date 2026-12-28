@@ -4,7 +4,6 @@ import {useTileDrag} from './useTileDrag';
 import { useSurface } from './Surface';
 import { floor, world } from '../../contracts/spatial';
 import type { Block } from '../../contracts/objects';
-import { objectScene } from './arrange';
 import { useObjects } from './useObjects';
 import { useRuler } from './Ruler';
 import { useMemo, useEffect, useLayoutEffect, useState, type PointerEvent } from 'react';
@@ -41,7 +40,7 @@ export function useShapeTool(props:ShapeProps) {
   const drag=useTileDrag(choose,free,(x,y)=>tool.pick(x,y,step),surface.plane,tool.float,direct.locate);
   const [inline,previewText]=useState<Draft>();
   const live=draft?.value.source?.format==='step'?undefined:draft??(inline?.edit===objects.one?.id?inline:undefined);
-  const scene=useMemo(()=>free?objectScene(props.model):props.model,[props.model,free]);
+  const scene=objects.scene;
   const ruler = useRuler(tool.ruler,tool.pick,step,surface.plane,free);
   // A newly opened object tool takes over the canvas from measuring or face picking.
   useLayoutEffect(()=>{

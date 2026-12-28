@@ -1,5 +1,6 @@
 import type { CadCommand, CadCommandResult } from '../../contracts/commands';
 import type { CadPartDocument } from '../../contracts/document';
+import { rebindExtrusion } from './ProfileReferences';
 
 type Edit = CadCommand<'feature.extrude' | 'feature.cutExtrude'>;
 const special = ['hole', 'entrySide', 'entryPosition', 'bottom', 'coneAngle', 'start'] as const;
@@ -64,6 +65,7 @@ export function editExtrusion(part: CadPartDocument, command: Edit): CadCommandR
       return { ok: true, changed: false };
     }
   }
+  if (target.type === 'extrude') rebindExtrusion(part, target, next);
   target.parameters = next;
   return { ok: true, changed: true };
 }
