@@ -141,11 +141,17 @@ function PanelDrop(props: { panel: KompasPanel; index: number; ribbon: HTMLEleme
 
   React.useLayoutEffect(() => {
     const element = ref.current;
-    if (!element || !box) return;
-    element.style.left = `${Math.max(4, Math.min(box.left - 1, window.innerWidth - element.offsetWidth - 4))}px`;
-    element.style.top = `${box.top - 1}px`;
+    if (!element || !section) return;
+    const place = () => {
+      const rect = section.getBoundingClientRect();
+      element.style.left = `${Math.max(4, Math.min(rect.left - 1, window.innerWidth - element.offsetWidth - 4))}px`;
+      element.style.top = `${Math.max(4, Math.min(rect.top - 1, window.innerHeight - element.offsetHeight - 4))}px`;
+    };
+    place();
     element.querySelector('button')?.focus({ preventScroll: true });
-  }, [box?.left, box?.top]);
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [section]);
 
   React.useEffect(() => {
     const onDown = (event: PointerEvent) => {
@@ -165,7 +171,7 @@ function PanelDrop(props: { panel: KompasPanel; index: number; ribbon: HTMLEleme
 
   if (!box) return null;
   return createPortal(
-    <div ref={ref} className="k-ui k-panel-drop" role="group" aria-label={`${props.panel.label}: все команды`} style={{ minWidth: box.width + 2 }}>
+    <div ref={ref} className="k-ui k-panel-drop" role="group" aria-label={`${props.panel.label}: все команды`} style={{ minWidth: `min(${box.width + 2}px, 100vw - 8px)` }}>
       <div className="k-cmd-panel-body">
         {columns.map((column, index) => (
           <div key={index} className="k-cmd-col">

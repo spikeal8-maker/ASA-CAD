@@ -26,6 +26,25 @@ async function run(browser,phone){
     for(const label of labels)await hit(page.locator('.k-mi[aria-label="'+label+'"]'))
     await panel.waitFor()
   }
+  async function bodyTool(id,title){
+    // Both paths must open the same command. Cancel the menu form and
+    // actually apply the transform from the expanded ribbon.
+    await menu(title)
+    await hit(panel.getByRole('button',{name:'Отмена',exact:true}))
+    await panel.waitFor({state:'hidden'})
+    const body=page.locator('.k-cmd-panel[aria-label="Элементы тела"]')
+    await hit(body.locator('.k-caret-btn'))
+    const drop=page.locator('.k-panel-drop')
+    await drop.waitFor()
+    assert.ok(await drop.evaluate(el=>{
+      const box=el.getBoundingClientRect()
+      return box.left>=0 && box.right<=innerWidth && box.top>=0 && box.bottom<=innerHeight
+    }),'expanded body panel must fit inside the viewport')
+    if(id==='part.scale')await shot('body-panel')
+    await hit(drop.locator('[data-command-id="'+id+'"]'))
+    await drop.waitFor({state:'detached'})
+    await panel.waitFor()
+  }
   async function save(){
     await click('Сохранить')
     await page.locator('.a3-editor[data-document-dirty="false"]').waitFor()
@@ -68,12 +87,12 @@ async function run(browser,phone){
     await ready('vassalite',1)
     await mode('kompas',1)
     await volume(5120)
-    await menu('Масштабировать')
+    await bodyTool('part.scale','Масштабировать')
     await set('X',30)
     await set('Z',2)
     await set('Коэффициент масштаба',.5)
     await commit()
-    await menu('Изменить положение')
+    await bodyTool('part.moveObjects','Изменить положение')
     await set('Y',6)
     await commit()
     await hit(page.locator('.k-command-ribbon [data-command-id="part.copyObjects"]').first())

@@ -67,16 +67,22 @@ async function run(phone){
     await capture('cut')
     await hit('Вставить на лист')
     await page.locator('dialog.kd-section-form').waitFor({state:'hidden'})
-    await save()
+    // Saving makes the sheet clean and schedules its own source check.
+    // Do not race a page reload against that GET or count an aborted
+    // request as a failure of the projection. Check both reads separately.
+    const sourceResponse=()=>page.waitForResponse(r=>r.request().method()==='GET'&&
+      new URL(r.url()).pathname==='/api/projects/'+homeID+'/preview')
+    const [savedCheck]=await Promise.all([sourceResponse(),save()])
+    assert.ok(savedCheck.ok())
+    assert.equal((await savedCheck.json()).revision,mem.draft.revision)
+    await page.locator('[data-command-id="draft.openSource"]:enabled').first().waitFor()
     assert.ok(section()?.layout?.hatch)
     const previous=section().signature
     await capture('section')
     // Let the automatic revision check finish before the user taps the
     // same control that is disabled while the source is being checked.
-    const [check]=await Promise.all([
-      page.waitForResponse(r=>new URL(r.url()).pathname==='/api/projects/'+homeID+'/preview'),
-      page.reload()
-    ])
+    const [check]=await Promise.all([sourceResponse(),page.reload()])
+    assert.ok(check.ok())
     assert.equal((await check.json()).revision,mem.draft.revision)
     await hit('К модели')
     await ready('vassalite')

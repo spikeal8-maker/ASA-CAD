@@ -43,3 +43,36 @@
 .kd-stamp-dialog footer button,.kd-stamp-move button { border:1px solid var(--k-field-border); padding:5px 14px; background:var(--k-field) }
 .kd-workspace button.kd-accept,.kd-workspace button.kd-accept:hover:enabled { color:white; background:#1262a8; border:1px solid #1262a8 }
 @media(max-width:680px) { .kd-stamp-dialog section { grid-template-columns:1fr; gap:12px } .kd-stamp-dialog footer span { display:none } }
+.kd-stamp-fields {display:contents}
+@media(max-width:599px),(max-width:932px) and (max-height:520px) {
+  .kd-workspace dialog.kd-title-block[open] {
+    display:flex;flex-direction:column;overflow:hidden;
+    width:min(356px,100vw - 16px);max-width:calc(100vw - 16px);max-height:min(90dvh,520px)
+  }
+  .kd-title-block :is(header,footer) {flex:none;gap:6px;padding:4px 8px}
+  .kd-title-block :is(header span,footer span,small) {display:none}
+  .kd-title-block header strong {font-size:14px}
+  .kd-title-block header button,.kd-title-block .kd-stamp-move button {width:36px;height:36px;padding:0}
+  .kd-title-block footer {border-top:1px solid var(--k-field-border)}
+  .kd-title-block footer button {flex:1;min-height:40px}
+  .kd-stamp-fields {display:block;min-height:0;overflow:auto;overscroll-behavior:contain}
+  .kd-title-block .kd-stamp-preview {padding:5px}
+  .kd-title-block .kd-stamp-preview svg {min-width:0}
+  .kd-title-block .kd-extra-fields {padding:3px 5px}
+  .kd-workspace .kd-title-block .kd-extra-fields button {min-width:calc((100% - 2px)/3);padding-inline:2px}
+  .kd-title-block section {grid-template-columns:minmax(0,1fr);gap:5px;padding:4px 8px 8px}
+  .kd-title-block .kd-stamp-move {padding-bottom:4px;text-align:center}
+  .kd-title-block textarea {min-height:36px;max-height:64px;margin:0;font-size:16px}
+  .kd-title-block .kd-form {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kd-title-block .kd-form label {display:grid;gap:2px}
+  .kd-workspace .kd-title-block .kd-form label:not(.kd-stack)>select {
+    width:100%;max-width:none;min-height:34px;font-size:16px
+  }
+}
+@media(min-width:520px) and (max-width:932px) and (max-height:520px) {
+  .kd-workspace dialog.kd-title-block[open] {width:min(670px,100vw - 16px);max-height:calc(100dvh - 16px)}
+  .kd-stamp-fields {display:grid;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto 1fr}
+  .kd-title-block textarea {max-height:44px}
+  .kd-title-block section {grid-column:2;grid-row:1/4}
+  .kd-title-block [role=alert] {grid-column:1/-1}
+}

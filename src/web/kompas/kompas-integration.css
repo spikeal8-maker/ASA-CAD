@@ -19,6 +19,22 @@ html[data-ui-scale="150"] { --k-zoom: 1.5; }
   background: var(--k-frame);
 }
 .k-main-menu-bar, .k-document-tabs, .k-instrument-area, .k-content { min-width: 0; }
+.k-panel-drop.k-ui { width:max-content; max-width:calc(100vw - 8px); max-height:calc(100dvh - 8px); }
+.k-panel-drop.k-ui .k-cmd-panel-body { min-height:0; flex-wrap:wrap; overflow:auto; overscroll-behavior:contain; }
+.k-panel-drop.k-ui .k-cmd-panel-label { flex-shrink:0; }
+@media(max-width:599px) {
+  .k-panel-drop .k-cmd-panel-body:has(.k-btn-t) {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));
+  }
+  .k-panel-drop :is(.k-variant:has(.k-btn-t),.k-btn-t) { width:100%; min-width:0; }
+  .k-panel-drop .k-variant .k-var { flex-shrink:0; }
+}
+@media(pointer:coarse) {
+  .k-panel-drop.k-ui :is(.k-btn-t,.k-btn-i,.k-variant .k-var) { min-height:34px; }
+  .k-panel-drop.k-ui .k-cmd-panel-label { height:32px; }
+  .k-panel-drop.k-ui .k-caret-btn { width:44px; height:100%; }
+  .k-instrument-area .k-cmd-panel-label .k-caret-btn { width:30px; }
+}
 .k-command-search .k-ic { color: var(--k-text-dim); }
 .k-doc-title { overflow: hidden; text-overflow: ellipsis; }
 
