@@ -38,6 +38,12 @@ async function exercise(browser,phone,model){
   })
   mem.project.title='Проушина'
   const {hit,click,ready,mode}=partActions(page,phone)
+  async function preview(radius1,radius2,invalid=false){
+    await page.waitForFunction(({area,invalid})=>{
+      const state=document.querySelector('[data-testid=cad-viewport] canvas[data-preview-profile-area]')?.dataset
+      return state?.previewProfileInvalid===String(invalid)&&Math.abs(Number(state.previewProfileArea)-area)<.001
+    },{area:1600+Math.PI*(200-radius1**2-radius2**2),invalid},{timeout:8000})
+  }
   const capture=name=>page.screenshot({path:'dist/source-continuity/'+(phone?'phone':'desktop')+'-loops-'+name+'.png'})
   const edit=async(box,label,n)=>{
     const input=box.getByLabel(label,{exact:true})
@@ -66,12 +72,15 @@ async function exercise(browser,phone,model){
     const fusion=page.locator('.live-parameters[data-command="part.extrude"]')
     assert.equal(Number(await fusion.getByLabel('Диаметр 1').inputValue()),10)
     await edit(fusion,'Расстояние',16)
+    await preview(5,6)
     await edit(fusion,'Диаметр 2',40)
+    await preview(5,6,true)
     await hit(fusion.locator('.live-commit'))
     await fusion.getByRole('alert').filter({hasText:'вложенность'}).waitFor()
     await edit(fusion,'Диаметр 2',14)
     await fusion.getByRole('alert').waitFor({state:'hidden'})
     await edit(fusion,'Центр 2 · Y',-3)
+    await preview(5,7)
     await capture('fusion')
     await hit(fusion.locator('.live-commit'))
     await fusion.waitFor({state:'hidden'})
@@ -83,6 +92,7 @@ async function exercise(browser,phone,model){
     assert.equal(Number(await kompas.getByLabel('Диаметр 2').inputValue()),14)
     await edit(kompas,'Центр 2 · Y',0)
     await edit(kompas,'Диаметр 1',12)
+    await preview(6,7)
     await capture('kompas')
     await hit(kompas.locator('[data-param-commit]'))
     await kompas.waitFor({state:'hidden'})

@@ -1,4 +1,7 @@
 import type { CadPartDocument, CadSketch } from '../../contracts/document';
+import type { OperationField } from '../../contracts/operationFields';
+import type { CadSketchEntityId } from '../../contracts/ids';
+import type { CadSketchCircleData } from '../../contracts/sketch';
 import type { CadRenderModel } from '../../contracts/render';
 import type { CadSketchPlaneFrame } from '../../contracts/sketchWorkplane';
 import { analyzeSketchProfile, type CadProfileLoop } from '../../application/SketchProfile';
@@ -51,6 +54,36 @@ export function previewProfile(
   return { frame, profile: analysis.profile, range: model ? projectedRange(frame, model) : null, blindDirection };
 }
 export type PreviewProfile = NonNullable<ReturnType<typeof previewProfile>>;
+
+/** Draft only the editable circle data on the solved sketch. Existing drivers,
+ * references, and the sketch used by the document stay untouched. */
+export function previewCircles(
+  part: Readonly<CadPartDocument>, sketch: Readonly<CadSketch>, model: CadRenderModel | null,
+  base: PreviewProfile, fields: readonly OperationField[],
+) {
+  const circles = new Map<CadSketchEntityId,CadSketchCircleData>();
+  for (const e of sketch.entities) if (e.type === 'circle') circles.set(e.id,{...e.data});
+  let changed = false;
+  for (const {circle, coordinate, value} of fields) {
+    if (!circle) continue;
+    const data = circles.get(circle);
+    if (!data || !Number.isFinite(value) || Math.abs(value) > 100000) return null;
+    if (coordinate === undefined) {
+      if (value <= 0) return null;
+      changed ||= data.diameter !== value;
+      data.diameter = value;
+    } else {
+      const [x,y] = data.center;
+      changed ||= data.center[coordinate] !== value;
+      data.center = coordinate === 0 ? [value,y] : [x,value];
+    }
+  }
+  if (!changed) return base;
+  const entities = sketch.entities.map(e => e.type === 'circle' ? {...e, data: circles.get(e.id)!} : e);
+  const draft = previewProfile(part, {...sketch, entities}, model);
+  // Match editOperation: a hole cannot silently become the outside boundary.
+  return draft && draft.profile.outer.circle?.entityId === base.profile.outer.circle?.entityId ? draft : null;
+}
 
 /** Signed start and actual swept length. The cut ghost shows the tool, before the kernel Boolean. */
 export function previewSpan(source: PreviewProfile, cut: boolean, controls: Controls) {
