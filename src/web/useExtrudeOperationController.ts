@@ -17,6 +17,7 @@ import {
 export type ExtrudeDirection = 'forward' | 'reverse' | 'symmetric';
 
 export interface ExtrudeOperationController {
+  profileFields?: ReturnType<typeof useExtrusionEdit>['profileFields'];
   editingId: CadFeature['id'] | null;
   edit(feature: CadFeature): void;
   profileId: CadSketchId | null;
@@ -73,7 +74,7 @@ export function useExtrudeOperationController(
   const cutOptions = useCutExtrudeOptions(options.profile);
   useSelectedPartSketchId(options.document);
   const part = partDocument(options.document);
-  const {target,edit,resolve,locked} = useExtrusionEdit(options, reset, setDistance, setDirection);
+  const {target,edit,resolve,locked,updates,profileFields} = useExtrusionEdit(options, reset, setDistance, setDirection);
   const running = useRef(false);
 
   async function commitEdit() {
@@ -85,7 +86,7 @@ export function useExtrudeOperationController(
     if (!sketch || problem) return options.setNotice(problem ?? 'Нет эскиза');
     running.current = true;
     try {
-      await applyExtrusionEdit(options,part,resolve(),sketch,distance,reverse,symmetric,cutOptions);
+      await applyExtrusionEdit(options,part,resolve(),sketch,distance,reverse,symmetric,cutOptions,updates);
       options.setActiveCommand(null);
       options.clearTransientSelection();
       clearPartSketchSelection(part);
@@ -110,7 +111,7 @@ export function useExtrudeOperationController(
   useEffect(() => {
     setExecutionError(null);
     cutExtrudeOptionStore(options.profile).set({ error: null });
-  }, [options.profile, effectiveSketch?.id]);
+  }, [options.profile, effectiveSketch?.id, updates]);
 
   function selectProfile(id: string) {
     const current = partDocument(options.app.getDocument());
@@ -239,7 +240,7 @@ export function useExtrudeOperationController(
   }
 
   return {
-    editingId: target?.id ?? null, edit,
+    editingId: target?.id ?? null, edit, profileFields,
     profileId: effectiveSketch?.id ?? null,
     profileName: effectiveSketch?.name ?? null,
     profileSupport: effectiveSketch ? String(effectiveSketch.support) : null,

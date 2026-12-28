@@ -6,14 +6,13 @@ import type { CadStableReferenceId } from '../contracts/ids';
 import type { CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeRequest } from '../contracts/runtime';
 import { errorResult, recomputeOutcome, recomputeFailure, supersededResult } from './CadCommandOutcome';
 import {
-  applySketchGrowthCommand, getSketchGrowthCommandAvailability, isSketchGrowthCommand, isSketchGrowthCommandId,
+  getSketchGrowthCommandAvailability, isSketchGrowthCommandId,
 } from './commands/SketchCommandHandlers';
 
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
-import {needsCore} from './commands/DrawingChange';
 import { editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
-import { applyFeature, featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
-import { applyDocumentEditCommandTo } from './CadDocumentEditApply';
+import { featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
+import { prepareCommand } from './PreparedCommand';
 import { applyCheckpoint, captureCheckpoint, planRollbackDiscard, pushRollbackFrame, runtimeVolume, type CadCheckpointHost, type CadLastRollback } from './CadHistoryFrames';
 
 function cloneDocument<T extends CadDocument>(document: T): T {
@@ -92,16 +91,17 @@ export class CadApplicationImpl implements CadApplication {
       return this.recompute();
     }
 
-    const before = cloneDocument(this.document);
+    const active = this.document;
+    const before = cloneDocument(active);
     let result: CadCommandResult;
     try {
-      if((command.id==='draft.batch'||command.id==='draft.update')&&
-        (this.document.kind==='drawing'||this.document.kind==='fragment')&&needsCore(this.document,command)){
+      const prepared=prepareCommand(this.document,command,this.drawingSolver,this.runtime);
+      if(prepared.solver){
         const owner=this.documentRequest();
-        await this.drawingSolver?.init();
-        this.assertCurrent(owner);
+        try{await prepared.solver.init();}catch(error){return errorResult(error);}
+        if(!owner.isCurrent()||active!==this.document)return supersededResult();
       }
-      result = this.applyDocumentCommand(command);
+      result = prepared.apply();
     } catch (error) {
       if (!isEdit(command)) this.document = before;
       return errorResult(error);
@@ -264,13 +264,6 @@ export class CadApplicationImpl implements CadApplication {
     this.undoStack = [];
     this.redoStack = [];
     this.runtime.dispose();
-  }
-
-  private applyDocumentCommand(command: Exclude<CadCommand, { id: 'document.rebuild' }>): CadCommandResult {
-    if (isEdit(command)) return applyDocumentEditCommandTo(this.document, command, this.drawingSolver);
-    const part = this.requirePart();
-    if (isSketchGrowthCommand(command)) return applySketchGrowthCommand(part, command);
-    return applyFeature(part, command);
   }
 
   private async recompute(): Promise<CadCommandResult> {

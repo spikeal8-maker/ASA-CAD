@@ -39,7 +39,7 @@ export function bore(part:CadPartDocument,ref:CadStableReference){
   if(!frame||!axial(project([frame.u,frame.v,frame.normal] as Basis,loc.axis as V3),2))return;
   const delta=minus(loc.mid as V3,planeFramePoint(frame,circle.center) as V3);
   if(!close(dot(delta,frame.u as V3),0)||!close(dot(delta,frame.v as V3),0))return;
-  return {...circle,attached:!!support};
+  return {...circle,attached:!!support,frame};
 }
 
 export function boundary(a:Stock,loc:Locator,rim?:ReturnType<typeof bore>){

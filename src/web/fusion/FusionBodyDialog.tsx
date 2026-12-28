@@ -1,18 +1,21 @@
 import {useAlignment} from './FusionAlignFields';
-import {useLayoutEffect,useRef,useState} from 'react';
-import {applyBodies,selectable,type BodySource} from './FusionBodyAction';
+import {useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {applyBodies,selectable,selectionCenter,type BodySource} from './FusionBodyAction';
 import {defaults,invalid,objectTools,type Options} from './FusionObjectOps';
-import {nativeLabel} from './liveActions';
+import {nativeLabel,run} from './liveActions';
 import './fusionBodyTools.css';
 
-export function FusionBodyDialog({context,close}:{context:BodySource;close:()=>void}){
+type Props={context:BodySource;close:()=>void;label?:string;copyOnly?:boolean};
+export function FusionBodyDialog({context,close,label,copyOnly=false}:Props){
   const ref=useRef<HTMLDialogElement>(null);
   const {items,tool}=context,mode=objectTools[tool];
   const [ids,setIds]=useState(()=>new Set(items.filter(selectable).slice(0,1).map(item=>item.id)));
-  const [v,set]=useState({...defaults,axis:mode==='ring'?2:0});
+  const [v,set]=useState({...defaults,axis:mode==='ring'?2:0,copy:copyOnly});
+  const center=useMemo(()=>mode==='scale'?selectionCenter(items,ids):undefined,[mode,items,ids]);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
   const {plan,fields}=useAlignment(items,mode==='align');
-  const warning=plan?typeof plan==='string'?plan:null:!ids.size?'Выберите тела для операции':invalid(tool,v);
+  const warning=plan?typeof plan==='string'?plan:null:!ids.size?'Выберите тела для операции':
+    copyOnly&&!v.x&&!v.y&&!v.z?'Укажите смещение копии':invalid(tool,v);
   const update=(change:Partial<Options>)=>{setError('');set({...v,...change});};
   useLayoutEffect(()=>{
     const dialog=ref.current!;
@@ -32,7 +35,12 @@ export function FusionBodyDialog({context,close}:{context:BodySource;close:()=>v
     if(busy||warning||typeof plan==='string')return;
     setBusy(true);
     setError('');
-    try{await applyBodies(context,plan?new Set([plan.id]):ids,v,plan);close();}
+    try{
+      await applyBodies(context,plan?new Set([plan.id]):ids,v,plan);
+      close();
+      // Copies or scaled stock can lie entirely outside the previous frame.
+      if(mode==='scale'||mode==='ring'||mode==='grid'||mode==='mirror'||v.copy)run('view.fit');
+    }
     catch(err){setError(err instanceof Error?err.message:String(err));setBusy(false);}
   };
   function number(key:keyof Options,title:string){
@@ -52,10 +60,10 @@ export function FusionBodyDialog({context,close}:{context:BodySource;close:()=>v
   function check(key:'partial'|'extent'|'copy',title:string){
     return <label className="fb-check"><input type="checkbox" checked={v[key]} onChange={e=>update({[key]:e.target.checked})}/>{title}</label>;
   }
-  const name=nativeLabel(tool);
+  const name=label??nativeLabel(tool);
   const axisNames=['X','Y','Z'];
   const distance=v.extent?'Длина':'Шаг';
-  return <dialog ref={ref} className="fusion-body-dialog" aria-label={name} data-object-command={tool}
+  return <dialog ref={ref} className="fusion-body-dialog" aria-label={name} data-object-command={tool} onKeyDown={e=>e.stopPropagation()}
     onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <form onSubmit={e=>{e.preventDefault();void submit();}}>
       <header>{name}</header>
@@ -77,7 +85,17 @@ export function FusionBodyDialog({context,close}:{context:BodySource;close:()=>v
         {mode==='move'&&<>
           <strong>Смещение по осям модели, мм</strong>
           <div className="fb-row">{number('x','X')}{number('y','Y')}{number('z','Z')}</div>
-          {check('copy','Создать копию')}
+          {!copyOnly&&check('copy','Создать копию')}
+        </>}
+        {mode==='scale'&&<>
+          {number('factor','Коэффициент масштаба')}
+          <strong>Базовая точка, мм</strong>
+          <div className="fb-row">{number('x','X')}{number('y','Y')}{number('z','Z')}</div>
+          <div className="fb-row">
+            <button type="button" onClick={()=>update({x:0,y:0,z:0})}>Начало координат</button>
+            <button type="button" disabled={!center} onClick={()=>center&&update(center)}>Центр выбранных тел</button>
+          </div>
+          <p>Меняются размеры исходных фигур и шаги связанных массивов. Размеры последующих операций сохраняются.</p>
         </>}
         {mode==='mirror'&&<>
           <div className="fb-row">

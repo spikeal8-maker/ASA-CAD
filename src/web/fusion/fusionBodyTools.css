@@ -1,4 +1,4 @@
-.asa-editor-root[data-mode=fusion] .fusion-body-dialog {
+.asa-editor-root:is([data-mode=fusion],[data-mode=kompas]) .fusion-body-dialog {
   margin:auto;
   width:min(392px,calc(100vw - 20px));
   padding:0;
@@ -37,7 +37,7 @@
   & button:hover:enabled{filter:brightness(.94)}
 }
 @media(min-width:1024px) {
-  .asa-editor-root[data-mode=fusion] .fusion-body-dialog {
+  .asa-editor-root:is([data-mode=fusion],[data-mode=kompas]) .fusion-body-dialog {
     margin-inline-end:12px;
     @media(min-height:640px) {
       inset-block:120px 46px;
@@ -46,7 +46,7 @@
   }
 }
 @media(max-width:899px),(pointer:coarse) {
-  .asa-editor-root[data-mode=fusion] .fusion-body-dialog {
+  .asa-editor-root:is([data-mode=fusion],[data-mode=kompas]) .fusion-body-dialog {
     & :is(input[type=number],select,button,.fb-check){min-height:44px}
     & input[type=number],& select{font-size:16px}
     & fieldset{display:flex;flex-direction:column;gap:7px}

@@ -31,6 +31,9 @@ export class SolvedSketchPartRuntimeAdapter implements CadRuntimeAdapter {
     private readonly solver: CadSketchSolverAdapter,
   ) {}
 
+  /** Reuse the same constraint solver for old and edited reference frames. */
+  get profileSolver(): CadSketchSolverAdapter { return this.solver; }
+
   async recompute(document: Readonly<CadDocument>, parent?: CadRuntimeRequest): Promise<CadRuntimeRecomputeResult> {
     const ownership = this.beginRequest(parent);
     if (!ownership.isCurrent()) return superseded();

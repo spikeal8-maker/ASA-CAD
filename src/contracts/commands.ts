@@ -267,6 +267,7 @@ export interface CadCommandMap {
   'feature.primitive': import('./primitive').Primitive & { color?: string };
   'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {
+    profileValues?: Record<string,number>;
     /** Existing operation with the same sketch. Never serialized as a parameter. */
     editId?: CadFeatureId;
     sketchId: CadSketchId;
@@ -277,6 +278,7 @@ export interface CadCommandMap {
     reverse?: boolean;
   };
   'feature.cutExtrude': {
+    profileValues?: Record<string,number>;
     /** Existing operation with the same sketch. Never serialized as a parameter. */
     editId?: CadFeatureId;
     sketchId: CadSketchId;

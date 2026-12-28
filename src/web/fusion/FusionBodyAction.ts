@@ -5,6 +5,8 @@ import {createCadUiActions,type CadUiAction} from '../CadUiAction';
 import {getFusionMeasureHost} from './FusionMeasureState';
 import {invalid,transform,type ObjectTool,type Options} from './FusionObjectOps';
 import {nativeLabel} from './liveActions';
+import {meshSource} from './FusionMeshExport';
+import {bounds,measurements,mid} from '../vassalite/arrange';
 
 function locked(item:Item):boolean{
   return !!item.locked||!!item.children?.some(locked);
@@ -23,10 +25,29 @@ function source(tool:ObjectTool){
 }
 export type BodySource=NonNullable<ReturnType<typeof source>>;
 
+/** Use the source solids' evaluated bounds, including rotations and cuts.
+ * The manually entered point remains available without a resolved box. */
+export function selectionCenter(items:Item[],ids:ReadonlySet<string>){
+  const model=meshSource()?.model;
+  if(!model)return;
+  const exact=measurements(model);
+  const selected:Item[]=[];
+  function collect(item:Item){
+    if(item.hidden||item.shape?.cut)return;
+    if(item.children&&item.mode==='group')item.children.forEach(collect);
+    else selected.push(item);
+  }
+  for(const item of items)if(ids.has(item.id))collect(item);
+  if(!selected.length||selected.some(i=>!exact.has(i.id)))return;
+  const box=bounds(selected,exact);
+  return {x:mid(box.x),y:mid(box.y),z:mid(box.z)};
+}
+
 export function bodyAction(tool:ObjectTool,placement:CadUiAction,open:(value:BodySource)=>void){
   const context=source(tool);
   const reason=!placement.enabled?placement.disabledReason??'Завершите текущую команду':
-    !context?'Выберите деталь с независимыми объектами ASA 3D':
+    !context?'Выберите деталь с исходными фигурами ASA 3D':
+    !context.part.bodies.some(b=>b.visible)?'Покажите тело детали':
     tool==='AlignCmd'&&context.items.filter(i=>!i.hidden&&!i.shape?.cut).length<2?'Для выравнивания нужны два видимых тела':
     !context.items.some(selectable)?'Покажите или разблокируйте исходные тела':
     context.app.getState().recompute.status!=='clean'?'Дождитесь успешного перестроения':undefined;

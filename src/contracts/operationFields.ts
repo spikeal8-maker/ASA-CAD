@@ -1,8 +1,10 @@
 import type {CadFeature,CadPartDocument} from './document';
 import type {CadHoleModifier} from './holeModifier';
+import type {CadSketchEntityId} from './ids';
 
 export interface OperationField {
   key:string; name:string; value:number; angle:boolean; signed:boolean;
+  circle?:CadSketchEntityId; coordinate?:0|1;
 }
 
 /** Only dimensions already present on a particular generator can be changed.
@@ -37,12 +39,32 @@ export function operationFields(f:CadFeature,part?:Readonly<CadPartDocument>):Op
   }
   if(part&&(f.type==='extrude'||f.type==='cut-extrude')){
     const profile=part.sketches.find(s=>s.id===p.sketchId);
-    const circle=profile?.entities[0];
-    if(profile&&profile.entities.length===1&&circle?.type==='circle'&&!profile.constraintIds.length){
-      const ids=profile.dimensionIds;
-      const d=ids.length===1&&part.dimensions.find(v=>v.id===ids[0]);
-      if(!ids.length||d&&d.driving&&d.type==='diameter'&&d.entityIds[0]===circle.id)
-        add('profile.diameter',f.type==='cut-extrude'?'Диаметр отверстия':'Диаметр профиля',false,false,d?d.value:circle.data.diameter);
+    if(!profile)return fields;
+    const simple=profile.entities.length===1;
+    const dimensions=part.dimensions.filter(d=>profile.dimensionIds.includes(d.id));
+    const constraints=part.constraints.filter(c=>profile.constraintIds.includes(c.id));
+    let number=0;
+    for(const entity of profile.entities){
+      if(entity.type!=='circle')continue;
+      const circle=entity.id;
+      number++;
+      const linked=constraints.filter(c=>c.entityIds.some(id=>id===circle));
+      const dims=dimensions.filter(d=>d.entityIds.some(id=>id===circle));
+      const drivers=dims.filter(d=>d.driving&&(d.type==='diameter'||d.type==='radius'));
+      // Never create a competing driver for a dependent or fixed curve.
+      if(drivers.length>1||linked.some(c=>c.type==='fixed')||
+         !drivers.length&&(linked.some(c=>c.type!=='concentric')||dims.length))continue;
+      const d=drivers[0];
+      const value=d?d.value*(d.type==='radius'?2:1):entity.data.diameter;
+      const suffix=simple?'':'.'+circle;
+      const name=simple?(f.type==='cut-extrude'?'Диаметр отверстия':'Диаметр профиля'):'Диаметр '+number;
+      fields.push({key:'profile.diameter'+suffix,name,value,circle,angle:false,signed:false});
+      if(linked.length||dims.some(dim=>dim!==d))continue;
+      for(const coordinate of [0,1] as const){
+        const axis=coordinate===0?'X':'Y';
+        fields.push({key:'profile.'+axis+suffix,name:simple?'Центр '+axis:'Центр '+number+' · '+axis,value:entity.data.center[coordinate],
+          circle,coordinate,angle:false,signed:true});
+      }
     }
   }
   return fields;

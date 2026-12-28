@@ -4,6 +4,17 @@
 .kd-workspace dialog.kd-file footer { flex-wrap:wrap; justify-content:flex-end }
 .kd-workspace dialog.kd-file article { padding-bottom:16px }
 .kd-workspace dialog.kd-file [role=alert] { color:#bf482e }
+.kd-workspace .kd-model-view :is(fieldset,label,input,select) { min-width:0 }
+.kd-workspace .kd-model-view :is(input,select) { width:100%; box-sizing:border-box }
+.kd-view-preview { display:flex; margin:4px 12px; height:clamp(125px,24dvh,225px); background:#fff; border:1px solid var(--k-field-border) }
+.kd-view-preview [data-projection] { flex:1; min-width:0; height:100% }
+.kd-view-preview figcaption { display:flex; flex-direction:column; gap:4px; padding:8px; width:27%; color:#3e617d; text-align:center; background:#edf2f6 }
+.kd-view-preview figcaption svg { width:100%; min-height:0; flex:1 }
+@media(max-width:520px) {
+  .kd-workspace dialog.kd-model-view :is(p,label) { margin:6px 12px }
+  .kd-workspace .kd-model-view :is(button,input,select) { min-height:36px }
+  .kd-workspace .kd-model-view footer { gap:8px; padding:8px 12px }
+}
 .kd-workspace dialog::backdrop { background:#13253259 }
 .kd-stamp-dialog header,.kd-stamp-dialog footer,.kd-stamp-move { display:flex; align-items:center; gap:12px; padding:10px 18px }
 .kd-stamp-dialog header strong { font-size:16px }

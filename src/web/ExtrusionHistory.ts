@@ -17,6 +17,7 @@ export async function applyExtrusionEdit(
   options: ExtrudeOperationControllerOptions, part: CadPartDocument, target: CadFeature,
   sketch: Readonly<CadSketch>, size: number, reverse: boolean, symmetric: boolean,
   cut: CutExtrudeOptionSnapshot,
+  profileValues?: Record<string,number>,
 ) {
   const {app} = options;
   const stale = 'Операция изменилась. Выберите её заново в дереве.';
@@ -25,10 +26,10 @@ export async function applyExtrusionEdit(
   const editId = target.id, sketchId = sketch.id;
   // The core preserves an existing blind cut's exact anchor, including legacy omissions.
   const result = target.type === 'extrude'
-    ? await app.execute({id:'feature.extrude',payload:{editId,sketchId,distance:size,reverse,symmetric}})
+    ? await app.execute({id:'feature.extrude',payload:{editId,sketchId,distance:size,reverse,symmetric,profileValues}})
     : await app.execute({id:'feature.cutExtrude',payload:cut.end === 'blind'
-      ? {editId,sketchId,end:'blind',distance:cut.distance}
-      : {editId,sketchId,end:'through-all'}});
+      ? {editId,sketchId,end:'blind',distance:cut.distance,profileValues}
+      : {editId,sketchId,end:'through-all',profileValues}});
   if (!result.ok) throw Error(result.error?.message ?? 'Не удалось изменить операцию');
   if (part !== app.getDocument()) throw Error(stale);
   if (!result.changed) return;

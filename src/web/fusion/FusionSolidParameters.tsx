@@ -38,6 +38,7 @@ export function solidFeatureParameters(p:ParameterPanelProps,id:'part.extrude'|'
    {wizardCut&&holeState.variant.kind!=='simple'&&<Field name="Отверстие"><span data-hole-variant={holeState.variant.kind}>{holeState.variant.kind==='counterbore'
     ?`Цековка Ø${holeState.variant.counterboreDiameter} × ${holeState.variant.counterboreDepth} мм`
     :`Зенковка Ø${holeState.variant.countersinkDiameter} × ${holeState.variant.countersinkAngle}°`}</span></Field>}</>}
+  {x.profileFields?.map(f=><Numeric key={f.key} name={f.name} value={f.value} onChange={f.set}/>)}
   <Field name="Операция"><select aria-label="Операция" disabled={wizardCut||!!x.editingId} value={cut?'cut':'new'} onChange={e=>run(e.target.value==='cut'?'part.cutExtrude':'part.extrude')}><option value="new" disabled={!action('part.extrude')?.enabled}>{x.additive?'Объединение':'Новое тело'}</option><option value="cut" disabled={!action('part.cutExtrude')?.enabled}>Вырезание</option></select></Field>{error&&<p role="alert" className="live-param-error">{error}</p>}</>;
  return {content,valid:!validation&&!unavailable&&!!x.profileId};
 }
