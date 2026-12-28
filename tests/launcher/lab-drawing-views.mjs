@@ -66,6 +66,10 @@ async function run(phone,mode){
     }
     await build()
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    if(phone)assert.ok(await dialog.evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return r.width<=344&&r.height<=innerHeight*.65&&el.querySelector('input').clientHeight>=30
+    }),'the drawing dialog should leave the sheet visible')
     assert.ok(await dialog.locator('polyline[stroke-dasharray]').count()>0)
     assert.ok((await dialog.locator('[data-projection] g').boundingBox()).height>110)
     assert.ok(await dialog.getByLabel('Расположение на листе').isVisible())

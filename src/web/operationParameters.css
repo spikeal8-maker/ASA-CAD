@@ -26,3 +26,20 @@ dialog.cad-operation-edit button:focus-visible,dialog.a3-history-sheet button:fo
 @media(min-width:1000px){
   dialog.cad-operation-edit,dialog.a3-history-sheet{margin:auto 18px auto auto}
 }
+@media (max-width:599px),(orientation:landscape) and (max-height:520px) and (max-width:932px){
+  dialog.cad-operation-edit{
+    width:min(312px,calc(100vw - 20px));font-size:13px;border-radius:9px;
+    max-height:min(65dvh,352px);scroll-padding-block:40px 58px
+  }
+  dialog.cad-operation-edit header{position:sticky;top:0;padding:8px 11px;z-index:1}
+  dialog.cad-operation-edit fieldset{gap:4px;padding:8px 11px}
+  dialog.cad-operation-edit label{grid-template-columns:minmax(0,1fr) 91px 19px;gap:6px;min-height:34px}
+  dialog.cad-operation-edit label small{font-size:12px;color:#496779}
+  dialog.cad-operation-edit input{height:32px;text-align:right;font-size:16px;padding:2px 6px}
+  dialog.cad-operation-edit footer{position:sticky;bottom:0;background:#fff;padding:6px 11px;gap:7px;z-index:1}
+  dialog.cad-operation-edit button{flex:1;padding:3px 6px}
+  dialog.cad-operation-edit p{margin:0 11px 6px}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:932px){
+  dialog.cad-operation-edit{margin:auto 8px auto auto;max-height:calc(100dvh - 16px)}
+}

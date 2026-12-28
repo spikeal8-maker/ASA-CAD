@@ -67,7 +67,7 @@ export function FusionBodyDialog({context,close,label,copyOnly=false}:Props){
     onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <form onSubmit={e=>{e.preventDefault();void submit();}}>
       <header>{name}</header>
-      <fieldset disabled={busy}>
+      <div className="fb-fields"><fieldset disabled={busy}>
         {fields??<>
         <strong>Исходные тела · {ids.size} из {items.length}</strong>
         <div className="fb-seeds">
@@ -125,7 +125,7 @@ export function FusionBodyDialog({context,close,label,copyOnly=false}:Props){
         {!warning&&(mode==='grid'||mode==='ring')&&<p>Связанный массив · {v.rows*v.count} экз.</p>}
         </>}
         {(warning||error)&&<p role="alert">{error||warning}</p>}
-      </fieldset>
+      </fieldset></div>
       <footer>
         <button type="button" onClick={close} disabled={busy}>Отмена</button>
         <button type="submit" disabled={busy||!!warning}>{busy?'Расчёт…':'Применить'}</button>

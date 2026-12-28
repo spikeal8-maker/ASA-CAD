@@ -50,6 +50,23 @@ async function exercise(browser,phone,model){
     await input.fill(String(n))
     assert.equal(Number(await input.inputValue()),n)
   }
+  async function checkPanel(panel){
+    if(!phone)return
+    const dims=await panel.evaluate(el=>{
+      const box=el.getBoundingClientRect()
+      const field=el.querySelector('input[aria-label="Диаметр 1"]')
+      const unit=field.nextElementSibling
+      const rect=field.getBoundingClientRect(),mm=unit.getBoundingClientRect()
+      const commit=el.querySelector('.live-commit,[data-param-commit]').getBoundingClientRect()
+      return {
+        fits:el.scrollWidth<=el.clientWidth+1&&box.left>=0&&box.right<=innerWidth&&box.height<=innerHeight*.35,
+        compact:rect.width<=135&&rect.height>=32&&rect.height<=38,
+        aligned:unit.textContent.trim()==='мм'&&mm.x>=rect.right-1&&mm.top<rect.bottom&&mm.bottom>rect.top,
+        reachable:commit.top>=0&&commit.bottom<=innerHeight&&commit.right<=innerWidth&&commit.height>=40,
+      }
+    })
+    assert.deepEqual(dims,{fits:true,compact:true,aligned:true,reachable:true})
+  }
   try{
     await page.goto(src)
     await ready('vassalite',2)
@@ -81,6 +98,7 @@ async function exercise(browser,phone,model){
     await fusion.getByRole('alert').waitFor({state:'hidden'})
     await edit(fusion,'Центр 2 · Y',-3)
     await preview(5,7)
+    await checkPanel(fusion)
     await capture('fusion')
     await hit(fusion.locator('.live-commit'))
     await fusion.waitFor({state:'hidden'})
@@ -93,6 +111,7 @@ async function exercise(browser,phone,model){
     await edit(kompas,'Центр 2 · Y',0)
     await edit(kompas,'Диаметр 1',12)
     await preview(6,7)
+    await checkPanel(kompas)
     await capture('kompas')
     await hit(kompas.locator('[data-param-commit]'))
     await kompas.waitFor({state:'hidden'})

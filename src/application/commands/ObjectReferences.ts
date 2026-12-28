@@ -112,7 +112,17 @@ export function rebindObjectReferences(part:CadPartDocument,next:Item[],mode:'ob
     if(hits.length!==1)throw Error(failed);
     const {a,match}=hits[0],b=byId.get(a.item.id);
     if(!b||a.item.shape.kind!==b.item.shape.kind||a.item.shape.cut!==b.item.shape.cut)throw Error(failed);
-    const locator=changed.has(a)?remap(ref.locator,a,b,match,mode==='object'):ref.locator;
+    // A cut on an origin plane stays put even when the stock and a later
+    // sketch on its remaining face move together.
+    let follow=mode==='object';
+    if(follow&&match.mode==='plane'){
+      const owner=part.features.find(f=>f.id===ref.ownerFeatureId);
+      if(owner?.type==='cut-extrude'){
+        const cut=part.sketches.find(s=>s.id===owner.parameters.sketchId);
+        if(cut&&['XY','XZ','YZ'].includes(cut.support))follow=false;
+      }
+    }
+    const locator=changed.has(a)?remap(ref.locator,a,b,match,follow):ref.locator;
     if(boundary(b,locator,rim)?.mode!==match.mode||after.some(f=>f!==b&&boundary(f,locator,rim)))throw Error(failed);
     if(locator===ref.locator)return ref;
     if(mode==='object'&&match.mode==='plane'){

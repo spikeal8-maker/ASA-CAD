@@ -104,3 +104,18 @@ dialog[data-source-objects] button:disabled {opacity:.55;cursor:default}
   dialog[data-source-objects] :is(input,select) {height:36px}
   dialog[data-source-objects] fieldset:focus-within {scrollbar-width:thin}
 }
+@media(max-width:599px),(max-width:932px) and (max-height:520px){
+  dialog[data-source-objects]{width:min(336px,calc(100vw - 16px));font-size:13px}
+  dialog[data-source-objects] :is(header,footer){padding:6px 10px}
+  dialog[data-source-objects] fieldset{padding:7px 10px;gap:6px}
+  dialog[data-source-objects] label{gap:1px}
+  dialog[data-source-objects] :is(input,select){height:32px;padding:2px 4px}
+  dialog[data-source-objects] :is(input[type=number],input[inputmode=decimal]){text-align:center}
+  dialog[data-source-objects] footer button{font-size:14px;height:36px}
+  dialog[data-source-objects] fieldset>label:has(>select,>input[maxlength]){
+    grid-template-columns:30% minmax(0,1fr);align-items:center;gap:5px
+  }
+}
+@media(max-width:599px) and (orientation:portrait){
+  dialog[data-source-objects] form{max-height:min(52dvh,314px)}
+}

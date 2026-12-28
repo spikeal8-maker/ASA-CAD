@@ -1,7 +1,7 @@
 import type { CadPartDocument, CadStableReference } from '../../contracts/document';
 import type { CadSketch } from '../../contracts/sketch';
 import type { Primitive } from '../../contracts/primitive';
-import { apply, axisOK, dot, minus, plus, project, vectorOK, type Basis, type V3 } from '../../contracts/spatial';
+import { apply, axisOK, dot, minus, plus, project, times, vectorOK, type Basis, type V3 } from '../../contracts/spatial';
 import { originPlaneFrame, planeFramePoint, sketchPlaneFrame } from '../../contracts/sketchWorkplane';
 
 const close = (a:number,b:number) => Math.abs(a-b)<1e-6;
@@ -87,6 +87,21 @@ export function boundary(a:Stock,loc:Locator,rim?:ReturnType<typeof bore>){
   }
 }
 
+type Plane={area:number;centroid:V3};
+
+// Keep the signed area and first moment of the trim, not its fraction of
+// the stock. Work relative to the old face centre to avoid cancellation.
+// In-plane offsets are rigid for attached cuts and world-fixed otherwise.
+export function retainedPlane(loc:Locator,old:Plane,next:Plane,axis:V3,rotate?:(v:V3)=>V3){
+  const kept=Number(loc.area),removed=old.area-kept,area=next.area-removed;
+  if(!(area>0))throw Error(failed);
+  const relative=minus(loc.centroid as V3,old.centroid);
+  const shift=minus(next.centroid,old.centroid);
+  const moment=rotate?times(rotate(relative),kept):plus(times(relative,kept),times(shift,removed));
+  const tangent=minus(moment,times(axis,dot(moment,axis)));
+  return {area,centroid:plus(next.centroid,times(tangent,1/area))};
+}
+
 export function remap(loc:Locator,a:Stock,b:Stock,match:NonNullable<ReturnType<typeof boundary>>,follow=false):Locator{
   const {local,dir,k,mode}=match;
   const rotate=(v:V3)=>apply(b.axes,v);
@@ -94,8 +109,20 @@ export function remap(loc:Locator,a:Stock,b:Stock,match:NonNullable<ReturnType<t
   const axis=rotate(dir);
   const scale=(i:number)=>b.size[i]/a.size[i];
   if(mode==='plane'){
-    // Keep an inherited face on the same side, even when a preceding bore
-    // has removed part of the face and shifted its centroid.
+    const full=(f:Stock)=>{
+      const {kind,wall}=f.shape;
+      const d=f.size[0];
+      const area=kind==='box'?f.size[(k+1)%3]*f.size[(k+2)%3]:
+        kind==='tube'?Math.PI*wall*(d-wall):Math.PI*d*d/4;
+      return {area,centroid:plus(f.center,times(f.axes[k],Math.sign(local[k])*f.size[k]/2))};
+    };
+    if(['box','cylinder','tube'].includes(a.shape.kind)){
+      const old=full(a);
+      if(Number(loc.area)<old.area-1e-6){
+        const rigid=follow?(v:V3)=>rotate(project(a.axes,v)):undefined;
+        return {...loc,axis,...retainedPlane(loc,old,full(b),axis,rigid)};
+      }
+    }
     const cap=(f:Stock)=>f.size[0]-f.shape.wall;
     const ratio=a.shape.kind==='tube' ? cap(b)*b.shape.wall/(cap(a)*a.shape.wall)
       : scale((k+1)%3)*scale((k+2)%3);

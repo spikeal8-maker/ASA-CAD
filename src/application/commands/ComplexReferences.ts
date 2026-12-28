@@ -2,7 +2,7 @@ import type { CadPartDocument, CadStableReference } from '../../contracts/docume
 import type { CadSketchId } from '../../contracts/ids';
 import type { CadSketchSolverAdapter } from '../../contracts/sketchSolver';
 import { axisOK, cross, dot, minus, plus, times, vectorOK, type V3 } from '../../contracts/spatial';
-import { bore, failed, usedReferences } from './StockBoundary';
+import { bore, failed, retainedPlane, usedReferences } from './StockBoundary';
 import { prismBoundaries, type Signature } from './PrismBoundaries';
 
 type Locator=CadStableReference['locator'];
@@ -77,12 +77,10 @@ export function rebindComplex(part:CadPartDocument,next:CadPartDocument,id:CadSk
     const [key,source]=hits[0],target=updated.get(key)!;
     const axis=dot(l.axis as V3,source.axis)<0?times(target.axis,-1):target.axis;
     const locator={...l,...target,axis};
-    for(const [other,s] of updated)if(other!==key&&exact(locator,s))throw Error(failed);
-    if(!direct&&source.kind==='face'&&locator.kind==='face'){
-      locator.centroid=plus(locator.centroid,minus(pivot(l),source.centroid));
-      locator.area+=Number(l.area)-source.area;
-      if(!(locator.area>0))throw Error(failed);
+    if(!direct&&source.kind==='face'&&locator.kind==='face'&&key.startsWith('cap')){
+      Object.assign(locator,retainedPlane(l,source,locator,axis));
     }
+    for(const [other,s] of updated)if(other!==key&&exact(locator,s))throw Error(failed);
     return {...ref,locator};
   });
 }
