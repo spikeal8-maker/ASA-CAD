@@ -11,6 +11,15 @@ export const failed = 'Изменение нарушит привязку к г�
 export type Stock={axes:Basis;center:V3;size:V3;shape:Pick<Primitive,'kind'|'wall'|'cut'|'deform'>};
 type Locator=CadStableReference['locator'];
 
+// A captured pick is not a dependency yet. It retains its original locator
+// until a sketch or an operation actually consumes it.
+export function usedReferences(part:CadPartDocument){
+  return new Set<string>([
+    ...part.sketches.map(s=>s.support),
+    ...part.features.flatMap(f=>f.inputReferences),
+  ]);
+}
+
 export function circleProfile(part:CadPartDocument,sketch:CadSketch){
   const circle=sketch.entities[0];
   if(sketch.entities.length!==1||circle.type!=='circle'||sketch.constraintIds.length)return;

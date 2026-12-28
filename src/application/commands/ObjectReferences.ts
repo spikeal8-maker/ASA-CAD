@@ -4,7 +4,7 @@ import { dimensionsOf } from '../../contracts/primitive';
 import { apply, dot, minus, orientation, plus, project, times, type V3 } from '../../contracts/spatial';
 import { planeFramePoint, sketchPlaneFrame } from '../../contracts/sketchWorkplane';
 import type { CadPoint2, CadSketch } from '../../contracts/sketch';
-import { bore, boundary, failed, remap, type Stock } from './StockBoundary';
+import { bore, boundary, failed, remap, usedReferences, type Stock } from './StockBoundary';
 
 // A source step can contain many independent bodies. Resolve a boundary in
 // the OLD local frame, follow only that object's id and let OCC verify the
@@ -25,7 +25,9 @@ function blocks(items:Item[],joined=false):Frame[]{
 // Parametric sketches on the origin planes retain their world coordinates.
 // Only rebind signatures on the changing support, never edit sketch points.
 export function rebindProfileReferences(part:CadPartDocument,a:Stock,b:Stock){
+  const used=usedReferences(part);
   part.stableReferences=part.stableReferences.map(ref=>{
+    if(!used.has(ref.id))return ref;
     const rim=bore(part,ref);
     const match=boundary(a,ref.locator,rim);
     if(!match){
@@ -92,7 +94,9 @@ export function rebindObjectReferences(part:CadPartDocument,next:Item[],mode:'ob
   if(before.length===after.length&&!changed.size)return;
   // Press/pull of just one face does not translate profiles on adjacent faces.
   const sketches=new Map<CadSketch,CadSketch>(),swap=new Set<string>();
+  const used=usedReferences(part);
   const references=part.stableReferences.map(ref=>{
+    if(!used.has(ref.id))return ref;
     const rim=bore(part,ref);
     const hits=before.flatMap(a=>{
       const match=boundary(a,ref.locator,rim);

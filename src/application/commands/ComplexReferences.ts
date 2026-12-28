@@ -2,7 +2,7 @@ import type { CadPartDocument, CadStableReference } from '../../contracts/docume
 import type { CadSketchId } from '../../contracts/ids';
 import type { CadSketchSolverAdapter } from '../../contracts/sketchSolver';
 import { axisOK, cross, dot, minus, plus, times, vectorOK, type V3 } from '../../contracts/spatial';
-import { bore, failed } from './StockBoundary';
+import { bore, failed, usedReferences } from './StockBoundary';
 import { prismBoundaries, type Signature } from './PrismBoundaries';
 
 type Locator=CadStableReference['locator'];
@@ -45,7 +45,9 @@ export function rebindComplex(part:CadPartDocument,next:CadPartDocument,id:CadSk
     if(!['fillet','chamfer','cut-extrude'].includes(f.type))break;
     eligible.add(f.id);
   }
+  const used=usedReferences(part);
   next.stableReferences=part.stableReferences.map(ref=>{
+    if(!used.has(ref.id))return ref;
     const direct=ref.ownerFeatureId===part.features[0].id;
     if(!direct&&!eligible.has(ref.ownerFeatureId??''))return ref;
     const l=ref.locator;

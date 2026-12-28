@@ -2,7 +2,7 @@ import type { CadPartDocument, CadSketch } from '../../contracts/document';
 import { plus, times, type V3 } from '../../contracts/spatial';
 import { rebindProfileReferences } from './ObjectReferences';
 import { stockProfile } from './ProfileReferences';
-import { bore, failed } from './StockBoundary';
+import { bore, failed, usedReferences } from './StockBoundary';
 
 /** Shift a single unconstrained sketch circle in its own workplane. Keep
  * the opposite rim of a through cut on the same axial level as before. */
@@ -19,7 +19,9 @@ export function shiftCircleReferences(part:CadPartDocument,sketch:CadSketch,axis
     return;
   }
   const downstream=new Set(part.features.slice(part.features.indexOf(owner)).map(f=>f.id));
+  const used=usedReferences(part);
   part.stableReferences=part.stableReferences.map(ref=>{
+    if(!used.has(ref.id))return ref;
     if(!ref.ownerFeatureId||!downstream.has(ref.ownerFeatureId))return ref;
     const l=ref.locator;
     if(l.curve!=='circle'&&l.surf!=='cylinder')return ref;

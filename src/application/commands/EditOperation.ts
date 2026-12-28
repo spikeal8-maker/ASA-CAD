@@ -7,6 +7,7 @@ import {analyzeSketchProfile} from '../SketchProfile';
 import {rebindExtrusion,rebindProfileDimension} from './ProfileReferences';
 import {applySketchGrowthCommand} from './SketchCommandHandlers';
 import {shiftCircleReferences} from './CircleReferences';
+import {circleProfile} from './StockBoundary';
 
 /** Dimension a free circle once. The same driver then appears in the two
  * sketch editors and a second edit reuses its stable id. */
@@ -72,8 +73,10 @@ export function editOperation(part:CadPartDocument,edit:CadCommandMap['feature.e
   if(next.hole){
     const sketch=draft.sketches.find(s=>s.id===next.sketchId);
     const profile=sketch&&analyzeSketchProfile(sketch);
-    if(!profile?.ok||!profile.profile.outer.circle)throw Error('Проверьте исходную окружность отверстия');
-    next.hole=validateHoleModifier(next.hole,2*profile.profile.outer.circle.radius,next.end==='blind'?Number(next.distance):undefined);
+    if(!sketch||!profile?.ok||!profile.profile.outer.circle)throw Error('Проверьте исходную окружность отверстия');
+    // A sketch dimension may have changed without overwriting the seed geometry.
+    const diameter=circleProfile(draft,sketch)?.width??2*profile.profile.outer.circle.radius;
+    next.hole=validateHoleModifier(next.hole,diameter,next.end==='blind'?Number(next.distance):undefined);
   }
   const edited={...feature,parameters:next};
   if(feature.type==='extrude')rebindExtrusion(draft,feature,next);

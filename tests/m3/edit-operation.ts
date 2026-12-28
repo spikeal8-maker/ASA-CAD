@@ -89,6 +89,14 @@ for(const variant of ['counterbore','countersink'] as const){
       assert.equal(reopened.doc().dimensions.length,1);
       assert.equal(reopened.doc().dimensions[0].id,driver);
       near(reopened.app.getModelVolume()!,volume);
+      await reopened.run({id:'part.dimension.setValue',payload:{dimensionId:driver,value:5}});
+      await reopened.build();
+      assert.ok(await commit(reopened,{'hole.diameter':6}));
+      const shoulder=bore?2*(9-6.25):.5*((9+7.5+6.25)/3-6.25);
+      near(reopened.app.getModelVolume()!,24000-Math.PI*(62.5+shoulder));
+      const snapshot=reopened.save();
+      await assert.rejects(commit(reopened,{'hole.diameter':4}));
+      assert.equal(reopened.save(),snapshot);
     }finally{reopened.app.dispose();}
     console.log('PASS edit and reopen',variant,volume);
   }finally{app.dispose();}

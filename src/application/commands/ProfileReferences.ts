@@ -3,7 +3,7 @@ import { originPlaneFrame } from '../../contracts/sketchWorkplane';
 import { apply, type Basis, type V3 } from '../../contracts/spatial';
 import type { CadSketch, CadSketchLineEntity } from '../../contracts/sketch';
 import { rebindProfileReferences } from './ObjectReferences';
-import { bore, circleProfile } from './StockBoundary';
+import { bore, circleProfile, usedReferences } from './StockBoundary';
 
 export function rectangle(part:CadPartDocument,sketch:CadSketch) {
   const lines=sketch.entities.filter((e):e is CadSketchLineEntity=>e.type==='line'&&!e.data.construction);
@@ -57,7 +57,9 @@ export function rebindProfileDimension(part:CadPartDocument,dimension:CadDimensi
   const pending={...part};
   if(dimension.type==='diameter'||dimension.type==='radius'){
     const radius=dimension.type==='diameter'?value/2:value;
+    const used=usedReferences(part);
     pending.stableReferences=part.stableReferences.map(ref=>{
+      if(!used.has(ref.id))return ref;
       if(bore(part,ref)?.dimension!==dimension)return ref;
       return {...ref,locator:{...ref.locator,radius,length:2*Math.PI*radius}};
     });
