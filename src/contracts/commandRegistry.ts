@@ -32,6 +32,7 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'dimension.linear',
   'dimension.diameter',
   'feature.objects',
+  'feature.editParameter',
   'part.color',
   'feature.primitive',
   'feature.box',

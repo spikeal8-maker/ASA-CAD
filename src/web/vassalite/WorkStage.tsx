@@ -58,8 +58,8 @@ export function WorkStage(props:StageProps){
       }} onPointerMoveCapture={wrap.active?wrap.point:tool.surface.selecting||tool.ruler.active?undefined:pointer}
         onPointerUpCapture={finish} onPointerCancelCapture={finish} onLostPointerCapture={finish}
         onPointerLeave={tool.direct.leave}
-        onClickCapture={e=>{if((o.active || tool.draft || tool.ruler.active) && e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
-      <CadViewport model={tool.scene} onBodySelect={o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
+        onClickCapture={e=>{if(((o.active&&!o.indivisible)||armed||wrap.active||tool.surface.selecting||tool.draft||tool.ruler.active)&&e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
+      <CadViewport model={tool.scene} onBodySelect={o.indivisible?id=>{if(id&&!busy)o.switchView();}:o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
       {wrap.active?wrap.overlay:field&&o.page==='cruise'?<Cruise o={o} frame={tool.frame}/>:field?<FieldGuides key={o.page} o={o} frame={tool.frame}/>:!o.multi&&o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
         !o.chosen.some(i=>i.hidden)&&<SelectionFrame key={JSON.stringify(o.chosen.map(c=>c.id))} o={o} frame={tool.frame} step={tool.step}/>}

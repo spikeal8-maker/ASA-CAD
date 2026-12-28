@@ -5,6 +5,7 @@ import type { PartModelStageProps } from '../PartModelStage';
 import type { DocumentTreeProps } from '../DocumentTree';
 import type { SceneTool } from '../ViewportPresentation';
 import { useExtrudePreview } from './ExtrudePreview';
+import { FeatureEditorScope } from '../FeatureEditorScope';
 
 export interface ModelScene {
   stage: PartModelStageProps;
@@ -28,5 +29,8 @@ export function ProfileScene({shell,children}:React.PropsWithChildren<{shell:Cad
 function PartScene({stage,panel,tree,shell,children}: React.PropsWithChildren<ModelScene>) {
   const preview = useExtrudePreview(stage.document,stage.renderModel,shell.activeCommand ?? null,panel.extrude,panel.solvedProfile);
   const value = stage.activeWorkspace === 'sketch' && !preview ? null : {stage,tree,panel,shell,preview};
-  return <ModelSceneContext.Provider value={value}>{children}</ModelSceneContext.Provider>;
+  return <ModelSceneContext.Provider value={value}>
+    {stage.document?.kind === 'part'
+      ? <FeatureEditorScope part={stage.document}>{children}</FeatureEditorScope> : children}
+  </ModelSceneContext.Provider>;
 }

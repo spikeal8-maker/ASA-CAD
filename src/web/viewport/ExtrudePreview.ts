@@ -3,12 +3,12 @@ import type { CadDocument, CadSketch } from '../../contracts/document';
 import type { CadRenderModel } from '../../contracts/render';
 import type { ExtrudeOperationController } from '../useExtrudeOperationController';
 import type { SceneTool } from '../ViewportPresentation';
-import { previewGeometry, previewProfile, previewSpan, type PreviewProfile } from './ExtrudePreviewGeometry';
+import { previewCircles, previewGeometry, previewProfile, previewSpan, type PreviewProfile } from './ExtrudePreviewGeometry';
 import { createExtrudeHandle } from './ExtrudePreviewHandle';
 import { firstProfileFrame } from './ExtrudePreviewFit';
 import './extrude-preview.css';
 
-type State = { source: PreviewProfile | null; cut: boolean; controls: ExtrudeOperationController };
+type State = { base: PreviewProfile | null; source: PreviewProfile | null; invalid: boolean; cut: boolean; controls: ExtrudeOperationController };
 type Update = (state: State) => void;
 
 /** One transient overlay in the live scene, with no objects registered for selection or history. */
@@ -19,7 +19,6 @@ function toolFor(state: { current: State }, listeners: Set<Update>): SceneTool {
     message.className = 'extrude-preview-message';
     message.setAttribute('role', 'status');
     message.hidden = true;
-    message.textContent = 'Направление выреза не определено. Проверьте сечение и глубину в параметрах.';
     canvas.parentElement!.append(message);
     const handle = createExtrudeHandle(three, canvas, camera, distance => {
       const { cut, controls } = state.current;
@@ -47,9 +46,12 @@ function toolFor(state: { current: State }, listeners: Set<Update>): SceneTool {
       edges.onBeforeRender = () => handle.project(tip, axis);
       return {
         source,
-        refresh({ cut, controls }: State) {
+        refresh({ cut, controls, invalid }: State) {
           const span = previewSpan(source, cut, controls);
-          message.hidden = !!span || !cut || controls.cutEnd !== 'blind' || !(controls.cutDistance > 0);
+          message.hidden = !invalid && (!!span || !cut || controls.cutEnd !== 'blind' || !(controls.cutDistance > 0));
+          if (!message.hidden) message.textContent = invalid
+            ? 'Проверьте диаметры и центры. Показан последний допустимый профиль.'
+            : 'Направление выреза не определено. Проверьте сечение и глубину в параметрах.';
           handle.sync(span);
           group.visible = !!span;
           if (!span) return;
@@ -75,6 +77,9 @@ function toolFor(state: { current: State }, listeners: Set<Update>): SceneTool {
     }
     let ghost: ReturnType<typeof createGhost> | null = null;
     const update = (next: State) => {
+      if (next.source) canvas.dataset.previewProfileArea = String(next.source.profile.area);
+      else delete canvas.dataset.previewProfileArea;
+      canvas.dataset.previewProfileInvalid = String(next.invalid);
       if (next.source !== ghost?.source) {
         ghost?.dispose();
         ghost = next.source ? createGhost(next.source) : null;
@@ -90,6 +95,8 @@ function toolFor(state: { current: State }, listeners: Set<Update>): SceneTool {
       fit?.dispose();
       handle.dispose();
       message.remove();
+      delete canvas.dataset.previewProfileArea;
+      delete canvas.dataset.previewProfileInvalid;
       ghost?.dispose();
     };
   };
@@ -105,15 +112,24 @@ export function useExtrudePreview(
   const part = enabled && document.kind === 'part' ? document : null;
   const sketch = solvedSketch?.id === extrude.profileId ? solvedSketch
     : part?.sketches.find(item => item.id === extrude.profileId && !item.dimensionIds.length && !item.constraintIds.length);
-  const source = useMemo(() => part && sketch ? previewProfile(part, sketch, model) : null, [part, sketch, model]);
-  const state = useRef<State>({ source, cut, controls: extrude });
+  const base = useMemo(() => part && sketch ? previewProfile(part, sketch, model) : null, [part, sketch, model]);
+  // The controller recreates field callbacks on every render. Re-tessellate
+  // only for a new profile or a different set of geometric values.
+  const fields = extrude.editingId ? extrude.profileFields : undefined;
+  const signature = fields?.map(f => f.key + '=' + f.value).join('|');
+  const draft = useMemo(() => part && sketch && base && fields?.length
+    ? previewCircles(part, sketch, model, base, fields) : base, [part, sketch, model, base, signature]);
+  const invalid = !!base && !draft;
+  const state = useRef<State>({ base, source: draft ?? base, invalid, cut, controls: extrude });
   const listeners = useMemo(() => new Set<Update>(), []);
   const tool = useMemo(() => toolFor(state, listeners), [listeners]);
   useLayoutEffect(() => {
     const prior = state.current;
     const old = prior.controls;
-    state.current = { source, cut, controls: extrude };
-    if (source !== prior.source || cut !== prior.cut || extrude.editingId !== old.editingId || extrude.distance !== old.distance ||
+    const sameEdit = prior.base === base && extrude.editingId === old.editingId && extrude.profileId === old.profileId;
+    const source = invalid && sameEdit ? prior.source : draft ?? base;
+    state.current = { base, source, invalid, cut, controls: extrude };
+    if (source !== prior.source || invalid !== prior.invalid || cut !== prior.cut || extrude.editingId !== old.editingId || extrude.distance !== old.distance ||
       extrude.direction !== old.direction || extrude.cutEnd !== old.cutEnd || extrude.cutDistance !== old.cutDistance) {
       for (const update of listeners) update(state.current);
     }

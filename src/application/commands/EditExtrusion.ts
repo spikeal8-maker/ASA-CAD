@@ -1,5 +1,7 @@
 import type { CadCommand, CadCommandResult } from '../../contracts/commands';
 import type { CadPartDocument } from '../../contracts/document';
+import { rebindExtrusion } from './ProfileReferences';
+import { editOperation } from './EditOperation';
 
 type Edit = CadCommand<'feature.extrude' | 'feature.cutExtrude'>;
 const special = ['hole', 'entrySide', 'entryPosition', 'bottom', 'coneAngle', 'start'] as const;
@@ -22,6 +24,20 @@ export function editExtrusion(part: CadPartDocument, command: Edit): CadCommandR
   const input: Record<string, unknown> = command.payload;
   if (special.some(key => old[key] !== undefined || input[key] !== undefined)) {
     return invalid('Для этой операции требуются специальные параметры отверстия или начального смещения.');
+  }
+  const {profileValues}=command.payload;
+  if(profileValues&&Object.keys(profileValues).length){
+    if(Object.keys(profileValues).some(k=>!k.startsWith('profile.')))return invalid('Выберите размер профиля.');
+    // Both changes share one history record and one OCC replay. Keep the
+    // original document intact if direction or cut bounds fail validation.
+    const pending=structuredClone(part);
+    const resize=editOperation(pending,{featureId:target.id,values:profileValues});
+    const plain={...command,payload:{...command.payload,profileValues:undefined}} as Edit;
+    const result=editExtrusion(pending,plain);
+    if(!result.ok)return result;
+    const changed=result.changed||resize.changed;
+    if(changed)Object.assign(part,pending);
+    return {ok:true,changed};
   }
 
   // Keep the exact identity, references and any unrelated parameters of the history entry.
@@ -64,6 +80,7 @@ export function editExtrusion(part: CadPartDocument, command: Edit): CadCommandR
       return { ok: true, changed: false };
     }
   }
+  if (target.type === 'extrude') rebindExtrusion(part, target, next);
   target.parameters = next;
   return { ok: true, changed: true };
 }

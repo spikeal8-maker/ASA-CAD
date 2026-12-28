@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const application = readFileSync('src/application/CadApplicationImpl.ts', 'utf8');
+const prepared = readFileSync('src/application/PreparedCommand.ts', 'utf8');
 const facade = readFileSync('src/application/commands/SketchCommandHandlers.ts', 'utf8');
 const shared = readFileSync('src/application/commands/SketchCommandHandlerShared.ts', 'utf8');
 const geometry = readFileSync('src/application/commands/SketchGeometryCommandHandlers.ts', 'utf8');
@@ -11,11 +12,36 @@ const linePairs = readFileSync('src/application/commands/SketchLinePairConstrain
 const dimensions = readFileSync('src/application/commands/SketchDimensionCommandHandlers.ts', 'utf8');
 
 assert.match(application, /isSketchGrowthCommandId\(id\)/, 'availability must delegate M3-growth commands to the handler registry');
-assert.match(application, /applySketchGrowthCommand\(part, command\)/, 'execution must delegate M3-growth commands to the handler registry');
+assert.match(application, /import\s*\{\s*prepareCommand\s*\}\s*from\s*['"]\.\/PreparedCommand['"]/);
+assert.match(prepared, /import\s*\{[^}]*applySketchGrowthCommand[^}]*\}\s*from\s*['"]\.\/commands\/SketchCommandHandlers['"]/);
+assert.match(prepared, /isSketchGrowthCommand\(cmd\)\s*\?\s*applySketchGrowthCommand\(part,\s*cmd\)\s*:\s*applyFeature\(part,\s*cmd\)/,
+  'prepared execution must route sketch commands through the handler registry and features through the feature owner');
 assert.match(application, /private undoStack:/, 'undo history must remain centralized in CadApplicationImpl');
 assert.match(application, /private redoStack:/, 'redo history must remain centralized in CadApplicationImpl');
-assert.match(application, /const before = cloneDocument\(this\.document\)/, 'application must snapshot before handler execution');
-assert.match(application, /this\.document = before/, 'application must restore the snapshot on handler failure');
+function inOrder(source, steps) {
+  const compact = source.replace(/\s+/g, '');
+  let start = 0;
+  for (const step of steps) {
+    const index = compact.indexOf(step.replace(/\s+/g, ''), start);
+    assert.ok(index >= 0, 'Missing or out-of-order command step: ' + step);
+    start = index + step.replace(/\s+/g, '').length;
+  }
+}
+// The application retains history and rejects a superseded asynchronous preparation.
+inOrder(application.slice(application.indexOf('async execute('), application.indexOf('async executeReferenced(')), [
+  'const active = this.document', 'const before = cloneDocument(active)',
+  'const prepared = prepareCommand(this.document, command, this.drawingSolver, this.runtime)',
+  'if (prepared.solver)', 'await prepared.solver.init()',
+  'if (!owner.isCurrent() || active !== this.document) return supersededResult()',
+  'result = prepared.apply()', 'catch (error)', 'if (!isEdit(command)) this.document = before',
+  'if (!result.changed) return result', 'pushRollbackFrame(this as unknown as CadCheckpointHost, before)',
+]);
+// Ordinary commands and staged profile edits must use the same dispatch.
+inOrder(prepared, [
+  'if (!sketchId) return {apply: () => apply(doc)}', 'const next = structuredClone(doc)',
+  'const result = apply(next)', 'if (result.ok && result.changed)',
+  'rebindComplex(doc, next, sketchId, solver)', 'Object.assign(doc, next)',
+]);
 
 for (const legacyCase of [
   "case 'sketch.create':", "case 'sketch.line':", "case 'sketch.rectangle':", "case 'sketch.circle':", "case 'sketch.arc':",
@@ -23,7 +49,9 @@ for (const legacyCase of [
   "case 'constraint.coincident':", "case 'constraint.horizontal':", "case 'constraint.vertical':", "case 'constraint.parallel':", "case 'constraint.perpendicular':", "case 'constraint.fixed':",
   "case 'dimension.linear':", "case 'dimension.horizontal':", "case 'dimension.vertical':", "case 'dimension.diameter':", "case 'dimension.radius':", "case 'dimension.angular':", "case 'part.dimension.setValue':",
 ]) {
-  assert.equal(application.includes(legacyCase), false, `M3 growth handler must not return to central application switch: ${legacyCase}`);
+  for (const source of [application, prepared]) {
+    assert.equal(source.includes(legacyCase), false, `M3 growth handler must not return to central application switch: ${legacyCase}`);
+  }
 }
 
 assert.match(facade, /SKETCH_GROWTH_COMMAND_IDS/, 'facade must publish the controlled command-id set');
@@ -51,7 +79,7 @@ assert.match(constraints, /SketchLinePairConstraintOwner/, 'constraint handler m
 assert.match(linePairs, /addLinePairConstraint/, 'focused Line-pair owner must own pair mutation');
 assert.match(linePairs, /sameUnorderedEntityPair/, 'focused Line-pair owner must own symmetric duplicate semantics');
 
-const handlerSources = [facade, shared, geometry, edit, constraints, linePairs, dimensions];
+const handlerSources = [prepared, facade, shared, geometry, edit, constraints, linePairs, dimensions];
 for (const forbidden of ['../runtime/', '../browser/', '../host/', 'vendor/', 'opencascade', 'TopoDS', 'undoStack', 'redoStack']) {
   for (const source of handlerSources) assert.equal(source.includes(forbidden), false, `Sketch command owners must not own runtime/history/vendor concerns: ${forbidden}`);
 }

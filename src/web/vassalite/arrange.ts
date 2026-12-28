@@ -12,7 +12,7 @@ type Bounds=Record<Axis,[number,number]>;
 export type Measurements=Map<string,Bounds>;
 export function measurements(model:import('../../contracts/render').CadRenderModel|null) {
   const values:Measurements=new Map();
-  for(const mesh of [...model?.meshes??[],...model?.objectTools??[]]){
+  for(const mesh of [...model?.objectDisplay?.meshes??model?.meshes??[],...model?.objectTools??[]]){
     const b=mesh.objectBounds;
     if(b)values.set(mesh.meshId,{x:[b.minX,b.maxX],y:[b.minY,b.maxY],z:[b.minZ,b.maxZ]});
   }
@@ -99,13 +99,16 @@ export function reshape(item:Item,center:Vector,factor:number,mirror?:'x'|'y'):I
 }
 
 /** Only the object editor displays uncommitted hole tools and frames them with their targets. */
-export function objectScene(model:import('../../contracts/render').CadRenderModel|null){
-  if(!model?.objectTools?.length)return model;
-  const bounds={...(model.meshes.length?model.bounds:model.objectTools[0].objectBounds!)};
-  for(const mesh of model.objectTools){
+export function objectScene(model:import('../../contracts/render').CadRenderModel|null,sources=true){
+  if(model?.objectDisplay&&sources)model={...model,meshes:model.objectDisplay.meshes};
+  const expand=sources&&model?.objectDisplay?.sourcesOnly;
+  if(!model||(!expand&&!model.objectTools?.length))return model;
+  const tools=model.objectTools??[];
+  const bounds={...(model.meshes.length?model.bounds:tools[0].objectBounds!)};
+  for(const mesh of expand?[...model.meshes,...tools]:tools){
     const b=mesh.objectBounds!;
     for(const k of ['minX','minY','minZ'] as const)bounds[k]=Math.min(bounds[k],b[k]);
     for(const k of ['maxX','maxY','maxZ'] as const)bounds[k]=Math.max(bounds[k],b[k]);
   }
-  return {...model,bounds,meshes:[...model.meshes,...model.objectTools]};
+  return {...model,bounds,meshes:[...model.meshes,...tools]};
 }

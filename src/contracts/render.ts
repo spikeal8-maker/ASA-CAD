@@ -44,6 +44,9 @@ export interface CadRenderModel {
   sketchPlanes?: Readonly<Record<string, CadSketchPlaneFrame | null>>;
   /** Separate working geometry. Not part of the material, projection or section. */
   objectTools?: CadRenderMesh[];
+  /** Editable identities for ASA 3D only. Engineering viewports, exchange,
+   * previews and sections always use the evaluated meshes above. */
+  objectDisplay?: {meshes:CadRenderMesh[]; sourcesOnly:boolean; isolated?:boolean};
 }
 
 /**

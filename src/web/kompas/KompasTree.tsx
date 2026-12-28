@@ -10,9 +10,9 @@ import { KIcon } from './KompasIcon';
 import { TreeDetails, TreeTools, useTreeTools } from './KompasTreeTools';
 import { treeModel } from './kompasTreeData';
 import { useFeatureEditor } from '../useFeatureEditor';
+import { FEATURE_ICON, KompasFeatureEdit } from './KompasFeatureEdit';
 
 const PLANE_ICON_CLASS: Record<CadPlaneName, string> = { XY: 'k-ic-xy', XZ: 'k-ic-zx', YZ: 'k-ic-zy' };
-const FEATURE_ICON: Record<string, string> = { extrude: 'extrude', 'cut-extrude': 'cut', fillet: 'fillet', chamfer: 'chamfer3d', shell: 'shell', draft: 'draft', 'full-fillet': 'fullfillet', 'face-prism': 'moveface', revolve: 'rotate', 'cut-revolve': 'rotate' };
 
 interface RowProps {
   depth: number;
@@ -141,9 +141,7 @@ export function KompasTree(props: DocumentTreeProps) {
         <Row depth={structured ? 2 : 1} icon={FEATURE_ICON[feature.type] ?? 'extrude'} label={feature.name}
           aux={number(feature.id)} selected={selected === feature.id} onClick={() => setFocus(feature.id)}
           onDoubleClick={editable ? edit : undefined} data={{ 'data-feature-id': feature.id }}>
-          {editable && <button type="button" className="k-row-edit" data-feature-edit-id={feature.id}
-            aria-label={'Редактировать ' + feature.name} data-tip="Редактировать операцию"
-            onClick={e => { e.stopPropagation(); edit(); }}><KIcon name="pipette" size={14} /></button>}
+          {editable && <KompasFeatureEdit feature={feature} edit={edit}/>}
         </Row>
         {(parameters || q) && values.map((label, i) =>
           <Row key={i} depth={structured ? 3 : 2} icon="params" label={label} onClick={() => setFocus(feature.id)} />)}

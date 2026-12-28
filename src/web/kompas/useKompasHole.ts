@@ -4,28 +4,17 @@ import { sketchPlaneFrame, type CadPoint3 } from '../../contracts/sketchWorkplan
 import type { ParameterPanelProps } from '../ParameterPanelTypes';
 import type { CadDocument } from '../../contracts/document';
 import { holeWizard } from '../fusion/HoleWizard';
+import { useHoleSync, type HoleStageProps } from '../fusion/useHoleSync';
 type Shell = { activeCommand?: string | null; cancelCommand(): void };
 
 // Project the active KOMPAS document into the same wizard as Fusion. The
 // application still owns all feature commands, history, and stable face IDs.
 export function useKompasHole(shell: Shell, doc: CadDocument | null | undefined,
-  panel: ParameterPanelProps | null, workspace: string | undefined, activeSketchId?: string | null) {
+  panel: ParameterPanelProps | null, stage: HoleStageProps | null, activeSketchId?: string | null) {
   const state = React.useSyncExternalStore(holeWizard.subscribe, holeWizard.snapshot);
   const part = doc?.kind === 'part' ? doc : null;
   const command = shell.activeCommand ?? null;
-  React.useEffect(() => {
-    holeWizard.sync({
-      documentId: part?.documentId ?? null, activeWorkspace: workspace ?? 'solid',
-      activeCommand: command, activeSketchId: activeSketchId ?? null, bodyCount: part?.bodies.length ?? 0,
-      sketches: (part?.sketches ?? []).map(s => ({ id: s.id, entities: s.entities.map(e => ({
-        id: e.id, type: e.type, diameter: e.type === 'circle' ? e.data.diameter : undefined,
-        construction: e.type === 'line' ? e.data.construction : undefined,
-      })) })),
-      features: (part?.features ?? []).map(f => ({
-        id: f.id, type: f.type, sketchId: (f.parameters as {sketchId?: string}).sketchId,
-      })),
-    });
-  }, [part, workspace, command, activeSketchId]);
+  useHoleSync(part, stage, command, activeSketchId);
   // A face click supplies the initial centre in the support sketch's local frame.
   const base = React.useRef<CadPoint3 | null>(null);
   React.useEffect(() => {

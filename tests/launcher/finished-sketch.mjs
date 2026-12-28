@@ -23,13 +23,20 @@ export async function checkFinishedSketch(browser, phone) {
     await hit(L('.live-viewcube .cube-home'));
     await page.waitForFunction(()=>Number(document.querySelector('[data-testid=cad-viewport]').dataset.cameraPosition.split(',')[0])>30);
     if(phone)await page.setViewportSize({width:320,height:568});
-    await page.waitForFunction(()=>JSON.parse(document.querySelector('.cad-viewport canvas').dataset.cameraSnapshot).rect.width<=innerWidth);
-    const position = await canvas.evaluate(c=>{
-      const s=JSON.parse(c.dataset.cameraSnapshot);
+    // At the phone breakpoint React remounts the scene. The replacement
+    // canvas can exist before its camera has projected the first frame.
+    const projected = await page.waitForFunction(()=>{
+      const c=document.querySelector('[data-testid=cad-viewport] canvas[data-camera-snapshot]');
+      if(!c?.dataset.cameraSnapshot)return false;
+      const s=JSON.parse(c.dataset.cameraSnapshot),rect=c.getBoundingClientRect();
+      if(!rect.width||!rect.height||s.rect.width>innerWidth||
+        Math.abs(rect.width-s.rect.width)>1||Math.abs(rect.height-s.rect.height)>1)return false;
       const mul=(m,v)=>[0,1,2,3].map(i=>m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]*v[3]);
       const p=mul(s.projectionMatrix,mul(s.viewMatrix,[30,0,5,1]));
       return {x:(1+p[0]/p[3])*s.rect.width/2,y:(1-p[1]/p[3])*s.rect.height/2};
     });
+    const position=await projected.jsonValue();
+    await projected.dispose();
     if(phone)await canvas.tap({position});else await canvas.click({position});
     await hit(L('[data-surface-action="part.sketch.create"]'));
     await L('.live-workarea[data-workspace=sketch]').waitFor();

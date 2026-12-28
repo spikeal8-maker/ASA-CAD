@@ -1,11 +1,18 @@
 import type { CadFeature, CadPartDocument } from './document';
+import {objectsOf} from './objects';
 
-/** An ASA objects collection has no single owning feature for a picked mesh.
- * Do not bypass grouped, locked or pattern controls by freezing that collection. */
+/** A flat face of a single source can drive a prism while retaining its
+ * generator. Do not bypass a lock or infer a target inside a collection. */
 export function facePrismTarget(part: Readonly<CadPartDocument>) {
   if (part.units !== 'mm' || !part.bodies.some(body => body.visible)) return;
   const source = part.features.filter(item => !item.suppressed).at(-1);
-  return source?.type === 'objects' ? undefined : source;
+  if(source?.type==='objects'){
+    const items=objectsOf(part);
+    if(items?.length!==1)return;
+    const item=items[0];
+    if(item.children||item.hidden||item.locked||item.shape.cut)return;
+  }
+  return source;
 }
 
 export function prismError(offset: number) {

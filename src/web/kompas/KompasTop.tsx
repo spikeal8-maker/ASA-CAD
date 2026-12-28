@@ -1,4 +1,5 @@
 import {useBodyExchange} from '../exchange/useBodyExchange';
+import {useKompasBodies} from './useKompasBodies';
 import React from 'react';
 import { registerSketchWorkspaceExit } from '../fusion/sketchView';
 import { closeKompasHole, holeRestriction, undoPendingHole } from './useHoleRollback';
@@ -35,7 +36,8 @@ function lookup(getAction: (id: string) => CadUiAction, id: string | null): CadU
  * same registry id; commands that ASA-CAD does not have yet explain their status.
  */
 export function KompasTop(props: CadShellTopProps) {
-  const {action:getAction,dialogs}=useBodyExchange(props.getAction,props.activeWorkspace==='sketch');
+  const {action,dialogs}=useBodyExchange(props.getAction,props.activeWorkspace==='sketch');
+  const {action:getAction,bodyDialog}=useKompasBodies(action);
   React.useLayoutEffect(() => bindActions(getAction), [getAction]);
   React.useLayoutEffect(() => {
     const release = registerSketchWorkspaceExit(() => props.setActiveWorkspace('solid'));
@@ -138,6 +140,7 @@ export function KompasTop(props: CadShellTopProps) {
       <KompasPopups />
       <KompasTooltip />
       {dialogs}
+      {bodyDialog}
     </>
   );
 }

@@ -1,6 +1,7 @@
 import React,{useEffect} from 'react';
 import {action} from './liveActions';
 import {holeWizard,type HoleState} from './HoleWizard';
+import './holeWizard.css';
 import type {HoleVariantKind} from './HoleVariants';
 import {LiveIcon} from './LiveIcon';
 
@@ -87,14 +88,13 @@ export function HoleWizardPanel({state,activeCommand,cancelActive,clearCutError}
    </>}
    {state.holeError&&<p role="alert" className="live-param-error hole-error">{state.holeError}</p>}
   </div>}
-  {state.stage==='support'&&<p>Выберите плоскую грань тела и подтвердите создание эскиза в панели параметров. Опорная плоскость также поддерживается, если пересекает тело.</p>}
-  {state.stage==='circle'&&<p>Создайте окружность. Положение задаётся двумя кликами мыши на эскизе; диаметр можно ввести в панели параметров справа.</p>}
-  {state.stage==='finish'&&<p>Контур создан. Завершите эскиз, чтобы использовать его для реального выреза.</p>}
-  {state.stage==='cut'&&<p>Выполните вырез «Через всё» или «На глубину». Операция использует общий OpenCascade и сохраняется в истории.</p>}
+  {state.stage==='support'&&<p>Эскиз откроется сразу после выбора грани.</p>}
+  {state.stage==='circle'&&<p>Укажите центр окружности на эскизе и задайте диаметр.</p>}
+  {state.stage==='finish'&&<p>Завершите эскиз для выреза отверстия.</p>}
+  {state.stage==='cut'&&<p>Выберите вырез «Через всё» или «На глубину».</p>}
   {state.stage==='complete'&&<p className="hole-done">{kindLabel(kind)} создано. Результат доступен в дереве модели и истории построения.</p>}
   <div role="status" className="hole-status">{state.message}</div>
   {button&&<button className="hole-primary" type="button" onClick={()=>{void button.execute();}} disabled={button.disabled} title={button.title}>{button.label}</button>}
   {state.stage==='complete'&&<button className="hole-primary" type="button" onClick={()=>holeWizard.dismiss()}>Готово</button>}
-  <footer>Доступны простое отверстие, цековка и зенковка. Резьба, комбинированные и конические отверстия пока недоступны. Закрытие мастера не удаляет уже созданные операции.</footer>
  </aside>;
 }

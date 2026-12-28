@@ -1,4 +1,5 @@
 import {remapWalls} from '../../contracts/WallLinks';
+import {commitSourceObjects} from '../../application/CommitSourceObjects';
 import {objectsOf,type Block,type Item} from '../../contracts/objects';
 import type {Pattern} from '../../contracts/spatial';
 import type {ShapeProps} from './ShapePanel';
@@ -13,15 +14,7 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
   const {app,doc,busy,setNotice}=props;
   const one=chosen.length===1?chosen[0]:undefined;
   async function save(objects:Item[],selected:Item[],message:string,details=panel){
-    const result=await app.execute({id:'feature.objects',payload:{objects}});
-    if(!result.ok)throw Error(result.error?.message??'Не удалось изменить объекты');
-    const owner=app.getDocument();
-    const rebuilt=await app.execute({id:'document.rebuild',payload:{}});
-    if(owner!==app.getDocument())return;
-    if(!rebuilt.ok){
-      if(!(await app.discardLastChange?.())?.ok)throw Error('Ошибка перестроения. Отмените операцию');
-      throw Error(rebuilt.error?.message??'Проверьте пересечение выбранных фигур');
-    }
+    if(!await commitSourceObjects(app,doc,objects))return;
     done(selected.map(item=>item.id),details&&!!selected.length);
     setNotice(message);
   }

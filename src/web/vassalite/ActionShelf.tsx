@@ -3,7 +3,7 @@ import {ToolIcon} from './ToolIcon';
 import type {Objects} from './useObjects';
 import './actionShelf.css';
 
-export function ActionShelf({o,busy,children}:{o:Objects;busy:boolean;children:ReactNode}){
+export function ActionShelf({o,busy,children,history}:{o:Objects;busy:boolean;children:ReactNode;history?:ReactNode}){
   const [expanded,expand]=useState(false);
   const bar=useRef<HTMLDivElement>(null);
   const actions=useRef<HTMLDivElement>(null);
@@ -29,6 +29,10 @@ export function ActionShelf({o,busy,children}:{o:Objects;busy:boolean;children:R
     };
   },[expanded]);
   return <div className="a3-shelf" ref={bar} data-open={expanded}>
+    {history}
+    {o.split&&<button disabled={busy} onClick={()=>{expand(false);o.switchView();}}
+      aria-label={o.resultOnly?'Показать исходные фигуры':'Показать результат операций'}>
+      {o.resultOnly?'Фигуры':'Результат'}</button>}
     {o.active&&<button className="a3-multi" aria-label="Выбор нескольких" title="Выбор нескольких"
       aria-pressed={o.multi} data-command-id="feature.objects" disabled={busy}
       onClick={()=>{expand(false);o.open(false);o.tab('move');o.multiple(!o.multi);actions.current?.scrollTo(0,0);}}>

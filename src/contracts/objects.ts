@@ -25,6 +25,18 @@ export function objectsOf(doc:CadPartDocument):Item[] | undefined {
   if(feature?.type==='objects') return feature.parameters.objects as Item[];
 }
 
+/** Source trees are immutable JSON records. Skip unchanged branches without
+ * serializing embedded STEP strings or complete STL meshes on every drag. */
+export function sameObjectData(a:unknown,b:unknown):boolean{
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+  if(Array.isArray(a))return Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>sameObjectData(v,b[i]));
+  if(Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&
+    sameObjectData((a as Record<string,unknown>)[k],(b as Record<string,unknown>)[k]));
+}
+
 export function validateObjects(items:Item[],previous?:Item[]) {
   const ids=new Set<string>();
   let facets=0,stepBytes=0;

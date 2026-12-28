@@ -1,6 +1,7 @@
 import type {CadCommandAvailability,CadCommandMap,CadCommandResult} from '../../contracts/commands';
-import type {CadPartDocument,CadSketch} from '../../contracts/document';
-import type {CadSketchLineEntity} from '../../contracts/sketch';
+import type {CadPartDocument} from '../../contracts/document';
+import {rectangle,stockProfile} from './ProfileReferences';
+import {rebindProfileReferences} from './ObjectReferences';
 import {objectsOf,type Block} from '../../contracts/objects';
 import {originPlaneFrame,type CadPoint3} from '../../contracts/sketchWorkplane';
 import {dot,orientation,plus,times,type V3} from '../../contracts/spatial';
@@ -15,36 +16,32 @@ export interface FaceAxis {
   size:number;
 }
 
-function rectangle(part:CadPartDocument,sketch:CadSketch) {
-  const lines=sketch.entities.filter((e):e is CadSketchLineEntity=>e.type==='line'&&!e.data.construction);
-  if(lines.length!==4 || lines.length!==sketch.entities.length||
-     lines.some((e,i)=>e.data.role!=='rectangle-edge-'+i))return;
-  const constraints=part.constraints.filter(c=>sketch.constraintIds.includes(c.id));
-  if(constraints.some(c=>!['horizontal','vertical','coincident'].includes(c.type)))return;
-  const dims=part.dimensions.filter(d=>sketch.dimensionIds.includes(d.id));
-  if(dims.some(d=>d.type!=='linear'||d.entityIds.length!==1))return;
-  const spans=([0,1] as const).map(axis=>{
-    const coords=lines.map(e=>e.data.from[axis]);
-    const dimensions=dims.filter(d=>d.entityIds[0]===lines[axis].id||d.entityIds[0]===lines[axis+2].id);
-    const size=dimensions.find(d=>d.driving)?.value??(Math.max(...coords)-Math.min(...coords));
-    const low=(Math.min(...coords)+Math.max(...coords)-size)/2;
-    return {low,size,axis,dimensions};
-  });
-  return {spans,lines};
-}
-
 function free(item:Block){
   return !item.hidden&&!item.locked&&!item.shape.cut&&item.shape.kind==='box'&&!item.shape.deform;
+}
+
+// Only a single unambiguous stock may be edited through the final mesh.
+// Stepped profiles and additional solids continue to use local face prisms.
+function simpleHistory(part:CadPartDocument){
+  return part.features.slice(1).every(f=>{
+    if(f.type==='fillet'||f.type==='chamfer')return true;
+    if(f.type!=='cut-extrude'||f.parameters.end!=='through-all')return false;
+    const sketch=part.sketches.find(s=>s.id===f.parameters.sketchId);
+    return sketch?.entities.length===1&&sketch.entities[0].type==='circle';
+  });
 }
 
 // These are driving coordinates in the original profile / object frame. The
 // command never saves a tessellation face index or introduces a second solid.
 export function faceAxes(part:CadPartDocument):FaceAxis[]{
   const feature=part.features[0],axes:FaceAxis[]=[];
-  if(part.units!=='mm'||part.features.length!==1||feature.suppressed||part.stableReferences.length||
-    !part.bodies.some(body=>body.visible))return [];
+  const linked=part.features.length>1;
+  if(part.units!=='mm'||!feature||feature.suppressed||!part.bodies.some(body=>body.visible)||
+    (linked?!simpleHistory(part):part.stableReferences.length>0))return [];
   if(feature.type==='objects'){
-    for(const obj of objectsOf(part)??[]){
+    const items=objectsOf(part)??[];
+    if(linked&&items.length!==1)return [];
+    for(const obj of items){
       if(obj.children||!free(obj))continue;
       const p=obj.shape,base:V3=[p.x,p.y,obj.z],frame=orientation(p);
       for(const axis of [0,1,2] as const){
@@ -56,10 +53,12 @@ export function faceAxes(part:CadPartDocument):FaceAxis[]{
   if(feature.type==='extrude'){
     const p=feature.parameters,sketch=part.sketches.find(s=>s.id===p.sketchId);
     if(!sketch||!(sketch.support==='XY'||sketch.support==='XZ'||sketch.support==='YZ'))return [];
+    const rect=rectangle(part,sketch);
+    if(linked&&!rect)return [];
     const frame=originPlaneFrame(sketch.support as "XY"|"XZ"|"YZ"),size=Number(p.distance);
     const low=Number(p.start??(p.symmetric?-size/2:p.reverse?-size:0));
     axes.push({target:feature.id,axis:2,direction:frame.normal,low,size});
-    for(const {low,size,axis} of rectangle(part,sketch)?.spans??[])
+    for(const {low,size,axis} of rect?.spans??[])
       axes.push({target:feature.id,axis,direction:axis===0?frame.u:frame.v,low,size});
   }
   return axes;
@@ -67,7 +66,7 @@ export function faceAxes(part:CadPartDocument):FaceAxis[]{
 
 export function faceAdmission(part:CadPartDocument):CadCommandAvailability{
   return faceAxes(part).length?{enabled:true}:{enabled:false,
-    reason:'Нужен свободный брусок ASA 3D или одиночное выдавливание на исходной плоскости'};
+    reason:'Нужен брусок ASA 3D или выдавливание на исходной плоскости с доступной гранью'};
 }
 
 export function offsetError(axis:FaceAxis,offset:number) {
@@ -91,7 +90,14 @@ export function offsetFace(part:CadPartDocument,change:Change):CadCommandResult{
       const [x,y,z]=plus([p.x,p.y,item.z],times(orientation(p)[axis],shift));
       return {...item,z,shape:{...p,x,y,[['width','length','height'][axis]]:size}};
     });
-    return objectsFeature(part,{id:'feature.objects',payload:{objects}});
+    return objectsFeature(part,{id:'feature.objects',payload:{objects}},'face');
+  }
+  const previous=part.stableReferences.length?stockProfile(part,feature.parameters):undefined;
+  if(previous){
+    const center=plus(previous.center,times(previous.axes[axis],side*offset/2));
+    const next={...previous,center,size:[...previous.size] as V3};
+    next.size[axis]=size;
+    rebindProfileReferences(part,previous,next);
   }
   if(axis===2){
     const p=feature.parameters;

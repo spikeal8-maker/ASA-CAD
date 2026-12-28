@@ -71,6 +71,12 @@ export function KompasExtrusion({p}:{p:ParameterPanelProps}) {
         <option value="cut" disabled={!!kompasShell.commands.unavailable('part.cutExtrude')}>Вырезание</option>
       </select>
     </div>
+    {e.profileFields?.map(f=><label className="k-pp-row" key={f.key}>
+      <span className="k-pp-label">{f.name}</span>
+      <input type="number" step="any" className="k-pp-field" aria-label={f.name}
+        value={Number.isFinite(f.value)?f.value:''} onChange={ev=>f.set(ev.target.valueAsNumber)}/>
+      <span>мм</span>
+    </label>)}
     <div className="k-extrude-plane">Нормаль к плоскости эскиза</div>
     <details>
       <summary>Область применения и ограничения</summary>

@@ -1,5 +1,6 @@
 import type { CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadDimension, CadPartDocument } from '../../contracts/document';
+import { rebindProfileDimension } from './ProfileReferences';
 import type { CadDimensionId, CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import {
@@ -207,6 +208,7 @@ export const sketchDimensionCommandHandlers = {
       if (dimension.type === 'angular' && command.payload.value >= 180) {
         throw new Error('Angular dimension value must be less than 180 degrees');
       }
+      rebindProfileDimension(part, dimension, command.payload.value);
       dimension.value = command.payload.value;
       return { ok: true, changed: true };
     },

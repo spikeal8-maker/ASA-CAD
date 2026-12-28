@@ -7,6 +7,9 @@ import {getSelectedPartSketchId, selectPartSketch} from './PartSketchSelection';
 import {editableExtrusion} from './ExtrusionHistory';
 import type {ExtrudeDirection, ExtrudeOperationControllerOptions} from './useExtrudeOperationController';
 import {cutExtrudeOptionStore} from './CutExtrudeOptions';
+import {operationFields,type OperationField} from '../contracts/operationFields';
+
+const circles=(f:CadFeature,p:CadPartDocument)=>operationFields(f,p).filter(field=>field.circle);
 
 interface EditSession {
   owner: CadPartDocument['documentId'];
@@ -14,6 +17,7 @@ interface EditSession {
   profileId: CadSketchId;
   previous: CadSketchId | null;
   signature: string;
+  fields: OperationField[];
 }
 
 /** A history edit pins the original profile. A rollback restores a fresh
@@ -21,6 +25,7 @@ interface EditSession {
 export function useExtrusionEdit(options: ExtrudeOperationControllerOptions,
   resetFields:()=>void, setDistance:(value:number)=>void, setDirection:(direction:ExtrudeDirection)=>void) {
   const [session,setSession] = useState<EditSession|null>(null);
+  const [updates,change]=useState<Record<string,number>>({});
   const part = partDocument(options.document);
   const command = session?.feature.type === 'cut-extrude' ? 'part.cutExtrude' : 'part.extrude';
   const target = session && options.activeCommand === command ? session.feature : null;
@@ -54,7 +59,9 @@ export function useExtrusionEdit(options: ExtrudeOperationControllerOptions,
     const cut = feature.type === 'cut-extrude';
     resetFields();
     options.clearTransientSelection();
-    setSession({owner:part.documentId,feature,profileId:sketch.id,previous:selected,signature:JSON.stringify(feature)});
+    change({});
+    setSession({owner:part.documentId,feature,profileId:sketch.id,previous:selected,
+      signature:JSON.stringify(feature),fields:circles(feature,part)});
     selectPartSketch(part,sketch.id);
     if (cut) {
       cutExtrudeOptionStore(options.profile).set({
@@ -72,10 +79,15 @@ export function useExtrusionEdit(options: ExtrudeOperationControllerOptions,
 
   function resolve() {
     const current = part?.features.find(f=>f.id===target?.id);
-    if (!session || session.owner!==part?.documentId || !current || JSON.stringify(current)!==session.signature) {
+    if (!session || !part || session.owner!==part.documentId || !current || JSON.stringify(current)!==session.signature ||
+        JSON.stringify(circles(current,part))!==JSON.stringify(session.fields)) {
       throw Error('Операция изменилась. Выберите её заново в дереве.');
     }
     return current;
   }
-  return {edit, target, resolve, locked:!!(target || hole)};
+  const profileFields=target&&session?session.fields.map(field=>({
+    ...field,value:updates[field.key]??field.value,
+    set:(value:number)=>change(old=>({...old,[field.key]:value})),
+  })):[];
+  return {edit, target, resolve, locked:!!(target || hole),profileFields,updates};
 }

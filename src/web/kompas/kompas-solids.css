@@ -41,3 +41,64 @@
 @media(max-height:550px){
   .k-work-area > .live-parameters { max-height:calc(100% - 40px); width:min(330px,55%); }
 }
+
+/* Pop-up solids, profile fillets and the hole wizard use the same narrow
+   numeric column as the KOMPAS parameter panel. Keep commit buttons pinned. */
+@media(max-width:899px){
+  .k-work-area > .live-parameters[data-command-title]:has(input),
+  .k-work-area > .k-hole:has(input) {
+    width:min(286px,calc(100% - 12px));
+  }
+  .k-work-area .live-parameters .live-param-row:has(input:not([type=checkbox])) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,134px);
+    gap:6px;
+    padding-block:2px;
+  }
+  .k-work-area .live-parameters .live-param-row:has(input) > div {
+    width:auto;
+    min-width:0;
+    justify-content:flex-end;
+  }
+  .k-work-area .live-parameters .live-param-row small { font-size:12px; white-space:nowrap; }
+  .k-work-area .live-parameters .live-param-row input:not([type=checkbox]),
+  .k-content .k-hole input {
+    width:min(108px,100%);
+    min-width:0;
+    min-height:36px;
+    padding:0 7px;
+    text-align:right;
+    font-size:16px;
+    font-variant-numeric:tabular-nums;
+    justify-self:end;
+    border-radius:3px;
+  }
+  .k-content .k-hole label:has(input) { grid-template-columns:minmax(0,1fr) 108px; padding-block:1px; }
+  .k-work-area > .live-parameters .live-param-body,
+  .k-content .k-hole > div { padding:4px 8px; overscroll-behavior:contain; }
+  .k-work-area > .live-parameters > footer, .k-content .k-hole footer { padding:2px 6px; }
+  .k-work-area > .live-parameters[data-command-title] p { margin:2px 0; font-size:12px; }
+  .k-work-area > .live-parameters[data-command-title] > footer button {
+    min-height:40px;
+    font-size:13px;
+    padding-inline:4px;
+  }
+}
+@media(min-width:480px) and (max-width:899px) and (max-height:440px) {
+  .k-work-area > .live-parameters:has(input), .k-work-area > .k-hole:has(input) {
+    width:min(280px,46vw);
+    bottom:3px;
+    max-height:calc(100% - 6px);
+  }
+  .k-work-area:has(> .live-parameters[data-command-title] input) .k-model-stage {
+    right:calc(min(280px,46vw) + 10px);
+  }
+  body:has(.k-work-area > .live-parameters[data-command-title] input) .k-toast-fixed {
+    left:4px;
+    top:auto;
+    bottom:46px;
+    max-width:42vw;
+    padding:3px 6px;
+    transform:none;
+  }
+}

@@ -50,3 +50,87 @@ dialog.k-panel-options::backdrop { background:rgb(14 24 36 / 24%); }
     top:calc(206px * var(--k-zoom)); bottom:auto; left:21%; max-width:37vw;
   }
 }
+
+/* Numeric commands keep their title and actions fixed. Only the list of
+   fields scrolls, so short commands need not cover a full-height sidebar. */
+@media (max-width:899px) {
+  .k-content .k-management-panel:has(> .k-pp input.k-pp-field) {
+    height:auto;
+    max-height:calc(100% - 42px);
+  }
+  .k-params-panel.k-pp:has(input.k-pp-field) {
+    height:auto;
+    --k-number-width:clamp(94px,27vw,112px);
+  }
+  .k-pp:has(input.k-pp-field) .k-pp-body {
+    padding-block:3px;
+    overscroll-behavior:contain;
+    scroll-padding-block:4px;
+  }
+  .k-pp:has(input.k-pp-field) .k-pp-cmd strong {
+    font-weight:600;
+    font-size:12px;
+    line-height:1.15;
+  }
+  .k-pp:has(input.k-pp-field) .k-pp-msg {
+    padding-block:0;
+    max-height:54px;
+    font-size:12px;
+  }
+  .k-pp:has(input.k-pp-field) .k-pp-msg button { height:32px; }
+  .k-pp .k-pp-body .k-pp-row:has(input.k-pp-field) {
+    grid-template-columns:minmax(0,1fr) var(--k-number-width) 36px;
+    gap:6px;
+    padding:1px 6px 1px 10px;
+  }
+  .k-pp .k-pp-row:has(input.k-pp-field) .k-pp-label {
+    text-align:left;
+    font-size:13px;
+    overflow-wrap:anywhere;
+  }
+  .k-pp .k-pp-row input.k-pp-field {
+    text-align:right;
+    font-size:16px;
+    font-variant-numeric:tabular-nums;
+    border-radius:3px;
+    padding-inline:7px;
+  }
+  .k-pp[data-large-fields=false] .k-pp-row :is(input.k-pp-field,.k-pp-fieldwrap:has(input)) { height:34px; }
+  .k-pp .k-pp-row .k-pp-fieldwrap:has(input) { border:0; }
+  .k-pp .k-pp-row input.k-pp-field:focus-visible { outline:2px solid var(--k-link); outline-offset:-1px; }
+  .k-pp .k-pp-row input.k-pp-field[aria-invalid=true] { outline-color:var(--k-cancel); }
+  .k-pp .k-pp-row:has(input) .k-pp-side { width:36px; height:36px; }
+  .k-pp.k-extrusion .k-hl input.k-pp-field:last-child { grid-column:2; }
+}
+@media (max-width:599px) {
+  .k-content { --k-sheet-height:clamp(148px,38%,218px); }
+  .k-content .k-management-panel:has(> .k-pp input.k-pp-field) {
+    width:min(336px,calc(100% - 12px));
+    left:auto;
+    right:6px;
+    max-height:min(calc(100% - 34px),var(--k-sheet-height));
+  }
+  .k-content[data-panel-tab=params] .k-work-area .k-model-stage:has(.extrude-preview) {
+    bottom:calc(var(--k-sheet-height) + 6px);
+  }
+}
+@media (max-width:899px) and (max-height:440px) and (orientation:landscape) {
+  .k-content { --k-parameter-width:min(290px,48vw); }
+  .k-content .k-management-panel:has(> .k-pp input.k-pp-field) {
+    width:var(--k-parameter-width);
+    left:4px;
+    right:auto;
+    top:auto;
+    bottom:3px;
+    max-height:calc(100% - 6px);
+  }
+  .k-content:not(.k-collapsed):has(.k-pp input.k-pp-field) .k-work-area .k-qa {
+    left:calc(var(--k-parameter-width) + 8px);
+    max-width:calc(100% - var(--k-parameter-width) - 12px);
+  }
+  .k-content[data-panel-tab=params] .k-work-area .k-model-stage:has(.extrude-preview) {
+    left:calc(var(--k-parameter-width) + 8px);
+    bottom:0;
+  }
+  .k-pp:has(input.k-pp-field) .k-pp-msg[role=status] { display:none; }
+}

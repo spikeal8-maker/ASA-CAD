@@ -15,5 +15,6 @@
 @import "./responsive.css";
 @import "./responsive-compact.css";
 @import "./phone-parity.css";
+@import "./phone-dimensions.css";
 @import "./browser.css";
 @import "./ribbonMenus.css";

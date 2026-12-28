@@ -26,6 +26,7 @@ html[data-ui-scale="150"] { --k-zoom: 1.5; }
 .k-params-body { flex: 1; min-height: 0; overflow: auto; }
 .k-row-edit { flex: none; margin-left: auto; width: 24px; height: 22px; display: grid; place-items: center; }
 .k-row-edit:hover { background: var(--k-btn-hover); }
+.k-tree-panel .k-row-edit[data-edit-objects] { width:auto; padding:0 6px; font-size:12px; color:var(--k-accent, #1670a7); }
 .k-tree-row .k-c-main { cursor: default; }
 
 .k-content > .k-splitter { grid-column: 3; }

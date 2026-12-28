@@ -40,7 +40,7 @@ export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
    x:[[T('Изменить размер скругления','resizefillet'),T('Изменить размер грани','resizeface')]]},
   {label:'Элементы каркаса',cols:[[T('Точка по координатам','pointxyz'),T('Контур','contour'),T('Спираль цилиндрическая','helix')]],
    x:[[T('Сплайн по точкам','spline')]]},
-  {label:'Массив, копирование',cols:[[T('Массив по сетке','gridpat','part.pattern.grid',{v:'arrays'}),T('Копировать объекты','copyobj'),T('Коллекция геометрии','collection','part.collection')]]},
+  {label:'Массив, копирование',cols:[[T('Массив по сетке','gridpat','part.pattern.grid',{v:'arrays'}),T('Копировать объекты','copyobj','part.copyObjects'),T('Коллекция геометрии','collection','part.collection')]]},
   AUX_P,
   {label:'Размеры',cols:[[I('Линейный размер','dimlin'),I('Угловой размер','dimang'),I('Производные размеры','dimauto')],[I('Диаметральный размер','dimdia'),I('Радиальный размер','dimrad'),I('Разместить производные размеры','dimh')]],
    x:[[I('Размер дуги окружности','arc')]]},
@@ -66,7 +66,7 @@ export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
    [T('Усечение поверхности','trimsurf'),T('Разбиение поверхности','splitsurf'),T('Поверхность соединения','blendsurf')],
    [T('Поверхность по сети кривых','network'),T('Поверхность конического сечения','conic'),T('Скругление','fillet')]],
    x:[[T('Придать толщину','thicken'),T('Продление поверхности','extendc')],[T('Удалить грани','delface'),T('Восстановление поверхности','patch')],[T('Поверхность по сети точек','gridpat'),T('Импортированная поверхность','open')],[T('Поверхность по пласту точек','network')]]},
-  {label:'Массив, копирование',cols:[[I('Массив по сетке','gridpat','part.pattern.grid',{v:'arrays'}),I('Копировать объекты','copyobj'),I('Коллекция геометрии','collection','part.collection')]]},
+  {label:'Массив, копирование',cols:[[I('Массив по сетке','gridpat','part.pattern.grid',{v:'arrays'}),I('Копировать объекты','copyobj','part.copyObjects'),I('Коллекция геометрии','collection','part.collection')]]},
   AUX_P,DIAG_P
  ]},
  sketch:{label:'Инструменты эскиза',icon:'ts_sketch',panels:[

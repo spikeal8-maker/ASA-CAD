@@ -1,0 +1,45 @@
+dialog.cad-operation-edit,dialog.a3-history-sheet{
+  position:fixed;inset:0;margin:auto;padding:0;width:min(356px,calc(100vw - 24px));height:max-content;
+  max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #b9c9d6;border-radius:10px;
+  background:#fff;color:#17384e;text-align:left;box-shadow:0 12px 48px #1232463d;
+  font:14px/1.35 "Segoe UI",sans-serif;overscroll-behavior:contain}
+dialog.cad-operation-edit::backdrop,dialog.a3-history-sheet::backdrop{background:#10283942}
+dialog.cad-operation-edit form{margin:0;padding:0;display:block}
+dialog.cad-operation-edit header,dialog.a3-history-sheet header{
+  padding:12px 15px;display:flex;align-items:center;justify-content:space-between;font-weight:600;
+  color:#18394e;background:#f3f7fa;border-bottom:1px solid #d5e0e8;overflow-wrap:anywhere}
+dialog.cad-operation-edit fieldset{margin:0;padding:14px;min-width:0;border:none;display:grid;gap:12px}
+dialog.cad-operation-edit label{display:grid;grid-template-columns:1fr minmax(84px,32%) 20px;align-items:center;gap:8px}
+dialog.cad-operation-edit input{box-sizing:border-box;width:100%;padding:7px;min-width:0;
+  border-radius:5px;border:1px solid #adc1d2;color:inherit;background:white;font:inherit}
+dialog.cad-operation-edit p{margin:0 14px 12px;color:#963616;overflow-wrap:anywhere}
+dialog.cad-operation-edit footer{display:flex;justify-content:flex-end;gap:10px;padding:12px;border-top:1px solid #d5e0e8}
+dialog.cad-operation-edit button,dialog.a3-history-sheet button{border:1px solid #beccd8;background:white;border-radius:6px;
+  min-height:36px;width:auto;height:auto;display:flex;align-items:center;justify-content:center;padding:6px 12px;color:#194466;font:inherit}
+dialog.cad-operation-edit button[type=submit]{background:#0878b7;color:white;border-color:#0878b7}
+dialog.cad-operation-edit button:disabled{opacity:.55}
+dialog.cad-operation-edit button:focus-visible,dialog.a3-history-sheet button:focus-visible{outline:2px solid #1389cf}
+@media(max-width:599px) and (orientation:portrait){
+  dialog.cad-operation-edit,dialog.a3-history-sheet{margin:auto auto max(12px,env(safe-area-inset-bottom))}
+  dialog.cad-operation-edit input,dialog.a3-history-sheet input{font-size:16px}
+}
+@media(min-width:1000px){
+  dialog.cad-operation-edit,dialog.a3-history-sheet{margin:auto 18px auto auto}
+}
+@media (max-width:599px),(orientation:landscape) and (max-height:520px) and (max-width:932px){
+  dialog.cad-operation-edit{
+    width:min(312px,calc(100vw - 20px));font-size:13px;border-radius:9px;
+    max-height:min(65dvh,352px);scroll-padding-block:40px 58px
+  }
+  dialog.cad-operation-edit header{position:sticky;top:0;padding:8px 11px;z-index:1}
+  dialog.cad-operation-edit fieldset{gap:4px;padding:8px 11px}
+  dialog.cad-operation-edit label{grid-template-columns:minmax(0,1fr) 91px 19px;gap:6px;min-height:34px}
+  dialog.cad-operation-edit label small{font-size:12px;color:#496779}
+  dialog.cad-operation-edit input{height:32px;text-align:right;font-size:16px;padding:2px 6px}
+  dialog.cad-operation-edit footer{position:sticky;bottom:0;background:#fff;padding:6px 11px;gap:7px;z-index:1}
+  dialog.cad-operation-edit button{flex:1;padding:3px 6px}
+  dialog.cad-operation-edit p{margin:0 11px 6px}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:932px){
+  dialog.cad-operation-edit{margin:auto 8px auto auto;max-height:calc(100dvh - 16px)}
+}

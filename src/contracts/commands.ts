@@ -73,6 +73,7 @@ export type CadCommandId =
   | 'dimension.radius'
   | 'dimension.angular'
   | 'feature.objects'
+  | 'feature.editParameter'
   | 'part.color'
   | 'feature.primitive'
   | 'feature.box'
@@ -261,10 +262,12 @@ export interface CadCommandMap {
     name?: string;
   };
   'feature.objects': { objects: import('./objects').Item[] };
+  'feature.editParameter': {featureId:CadFeatureId; values:Record<string,number>};
   'part.color': { color: string };
   'feature.primitive': import('./primitive').Primitive & { color?: string };
   'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {
+    profileValues?: Record<string,number>;
     /** Existing operation with the same sketch. Never serialized as a parameter. */
     editId?: CadFeatureId;
     sketchId: CadSketchId;
@@ -275,6 +278,7 @@ export interface CadCommandMap {
     reverse?: boolean;
   };
   'feature.cutExtrude': {
+    profileValues?: Record<string,number>;
     /** Existing operation with the same sketch. Never serialized as a parameter. */
     editId?: CadFeatureId;
     sketchId: CadSketchId;

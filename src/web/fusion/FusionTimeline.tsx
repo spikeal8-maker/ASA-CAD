@@ -64,8 +64,13 @@ export function FusionTimeline(props: {
         </button>
       ))}
       {part?.features.map(feature => {
-        const icon = <LiveIcon id={featureIconId(feature.type)} size={23} />;
+        const source = feature.type === 'objects';
+        const icon = <LiveIcon id={source?'PrimitiveBox':featureIconId(feature.type)} size={23} />;
         const attributes = {className:'live-timeline-feature', 'data-timeline-feature':feature.id};
+        if (source) return <button type="button" key={feature.id} {...attributes} data-edit-objects=""
+          aria-label="Изменить исходные фигуры" title="Размеры и положение исходных фигур"
+          disabled={!editor.canEdit(feature)} data-editing={editor.editingId === feature.id}
+          onClick={()=>editor.edit(feature)}>{icon}<span>Фигуры</span></button>;
         if (!editor.canEdit(feature)) return (
           <span key={feature.id} {...attributes} title={feature.name}
             data-editing={editor.editingId === feature.id}>{icon}</span>
