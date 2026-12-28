@@ -115,5 +115,47 @@ try{
   }
   assert.deepEqual(errors,[]);
   console.log('Fusion touch drawing PASS');
+  await p.setViewportSize({width:320,height:568});
+  await p.goto(process.env.ASA_CAD_SHELL_URL??'http://127.0.0.1:8090/');
+  await btn('Компас').tap();
+  await p.locator('[data-kind=drawing]').tap();
+  await btn('Создать и открыть').tap();
+  await canvas.waitFor();
+  // A tap scrolls hidden buttons into view automatically. Verify the actual
+  // hit targets before tapping, including after scrolling to the last field.
+  const exposed=async item=>assert.ok(await item.evaluate(n=>{
+    const r=n.getBoundingClientRect();
+    return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&
+      n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }));
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await p.setViewportSize({width,height});
+    const value='АСА.'+width;
+    await pick('Размеры','drawing.stamp');
+    const d=p.getByRole('dialog',{name:'Основная надпись'});
+    const text=d.getByLabel('Текст ячейки');
+    await text.tap();
+    await text.fill(value);
+    await exposed(btn('Применить'));
+    await exposed(btn('Отмена'));
+    await d.locator('select').last().scrollIntoViewIfNeeded();
+    await exposed(btn('Применить'));
+    await btn('Применить').tap();
+    assert.ok((await p.locator('[data-stamp]').textContent()).includes(value));
+    await pick('Размеры','drawing.stamp');
+    await text.fill('Отклонено');
+    await btn('Отмена').tap();
+    assert.ok((await p.locator('[data-stamp]').textContent()).includes(value));
+    await pick('Размеры','draft.text');
+    if(!await p.locator('.kd-panel').isVisible())await p.locator('.kd-parameters').tap();
+    await p.getByLabel('Текст надписи').fill('Опора');
+    await exposed(btn('Построить'));
+    await exposed(btn('Отмена'));
+    await btn('Отмена').tap();
+    assert.equal(await count(),0);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('КОМПАС mobile title block and text controls PASS');
 } catch(err){await shot('failed');console.log(p.url(),errors,await p.locator('.kd-status').allTextContents());throw err;}
 finally{await b.close();}

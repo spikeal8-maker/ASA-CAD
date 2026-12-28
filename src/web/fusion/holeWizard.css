@@ -9,20 +9,33 @@
 }
 @media(max-width:900px) {
   .asa-editor-root[data-mode=fusion] .live-workarea .live-hole-wizard {
-    left:5px; top:44px; width:min(268px,calc(100vw - 90px));
-    max-height:calc(100% - 104px);
+    left:5px; top:44px; width:min(268px,calc(100vw - 36px));
+    max-height:calc(100% - 114px);
     overflow:auto; overscroll-behavior:contain;
+    & header {min-height:40px;padding:0 6px}
+    & header>button {width:40px;height:40px}
+    & .hole-steps {padding:2px 6px}
+    & .hole-steps span {padding-bottom:1px}
+    & .hole-options {padding:2px 8px}
+    & .hole-options .live-param-row {grid-template-columns:minmax(0,1fr) 120px;gap:4px;min-height:40px}
+    & .hole-options .live-param-row:has(select) {grid-template-columns:auto minmax(0,1fr)}
+    & .hole-options .live-param-row>div {display:flex;align-items:center;gap:3px}
+    & .hole-options :is(input[type=number],select) {min-width:0;height:36px;min-height:36px;width:100%;font-size:14px;border-radius:5px}
+    & .hole-options input[type=number] {font-size:16px;text-align:right}
+    & .hole-options small {flex:0 0 20px}
+    & .hole-primary {min-height:40px;margin:3px 8px 5px}
+    &:is([data-hole-stage=circle],[data-hole-stage=finish]) .hole-options {display:none}
+    &[data-hole-stage=support] header small {display:none}
+    &[data-hole-stage=support] .hole-options label:not(:first-child) {display:none}
   }
-  .asa-editor-root[data-mode=fusion] .live-hole-wizard header {min-height:40px;padding:0 6px}
-  .asa-editor-root[data-mode=fusion] .live-hole-wizard header>button {width:40px;height:40px}
   .asa-editor-root[data-mode=fusion] .live-hole-wizard :is(.hole-status,p:not([role=alert])),
-  .asa-editor-root[data-mode=fusion] .live-hole-wizard[data-hole-stage=circle] .hole-options,
-  .asa-editor-root[data-mode=fusion] .live-hole-wizard[data-hole-stage=support] .hole-options label:not(:first-child) {
+  .asa-editor-root[data-mode=fusion] .live-workarea[data-active-command="sketch.circle"] .live-hole-wizard .hole-primary,
+  .asa-editor-root[data-mode=fusion] .live-param-body:has(.hole-options) .live-param-row:has([data-hole-variant]) {
     display:none;
   }
-  .asa-editor-root[data-mode=fusion] .live-hole-wizard .hole-options select {min-height:40px}
-  .asa-editor-root[data-mode=fusion] .live-hole-wizard .hole-primary {margin:4px 8px 8px}
-  .asa-editor-root[data-mode=fusion] .live-workarea[data-active-command="sketch.circle"] .live-hole-wizard .hole-primary {
-    display:none;
+}
+@media(max-height:440px) and (max-width:900px) {
+  .asa-editor-root[data-mode=fusion] .live-workarea .live-hole-wizard {
+    width:min(256px,calc(50vw - 16px));max-height:calc(100% - 52px);
   }
 }

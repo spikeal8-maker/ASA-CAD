@@ -5,6 +5,7 @@ import type {ParameterPanelProps} from '../ParameterPanel';
 import {action,run} from './liveActions';
 import {holeVariantError} from './HoleVariants';
 import type {HoleState} from './HoleWizard';
+import {HoleOptions} from './HoleWizardPanel';
 
 function Field({name,children}:{name:string;children:React.ReactNode}){
  return <label className="live-param-row"><span>{name}</span><div>{children}</div></label>;
@@ -34,6 +35,7 @@ export function solidFeatureParameters(p:ParameterPanelProps,id:'part.extrude'|'
   {!cut&&<><Numeric name="Расстояние" value={x.distance} onChange={x.setDistance}/>
     <Field name="Направление"><select aria-label="Направление" value={x.direction} onChange={e=>x.setDirection(e.target.value as 'forward'|'reverse'|'symmetric')}><option value="forward">В одну сторону</option><option value="reverse">В обратную сторону</option><option value="symmetric">Симметрично</option></select></Field></>}
   {cut&&<><Field name={x.cutEnd==='blind'?'Способ':'Глубина'}><select aria-label="Протяжённость" value={x.cutEnd} onChange={e=>x.setCutEnd(e.target.value as 'through-all'|'blind')}><option value="through-all">Через всё</option><option value="blind">На глубину</option></select></Field>{x.cutEnd==='blind'&&<Numeric name="Глубина" value={x.cutDistance} onChange={x.setCutDistance}/>}
+   {wizardCut&&<HoleOptions inline state={holeState} clearCutError={x.clearCutError}/>}
    <Field name="Направление"><span>{x.cutEnd==='blind'?'Внутрь тела':'В обе стороны'}</span></Field>
    {wizardCut&&holeState.variant.kind!=='simple'&&<Field name="Отверстие"><span data-hole-variant={holeState.variant.kind}>{holeState.variant.kind==='counterbore'
     ?`Цековка Ø${holeState.variant.counterboreDiameter} × ${holeState.variant.counterboreDepth} мм`

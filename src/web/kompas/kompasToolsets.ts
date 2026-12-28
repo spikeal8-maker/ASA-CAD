@@ -35,7 +35,7 @@ export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
    [T('Придать толщину','thicken'),T('Отверстие простое','hole','part.hole.simple',{v:'hole'}),T('Полное скругление','fullfillet','part.fullFillet')],
    [T('Ребро жесткости','rib','part.rib'),T('Сечение','section'),T('Уклон','draft','part.draft',{v:'draft'})],
    [T('Добавить деталь-заготовку','addpart'),T('Оболочка','shell','part.shell'),T('Булева операция','boolean')]],
-   x:[[T('Масштабировать','scale3d'),T('Параллелепипед по точке и трем точкам','pbox')],[T('Изменить положение','move3d')],[T('Разрезать','slice')],[T('Удалить тело/поверхность','delbody')]]},
+   x:[[T('Масштабировать','scale3d','part.scale'),T('Параллелепипед по точке и трем точкам','pbox')],[T('Изменить положение','move3d','part.moveObjects')],[T('Разрезать','slice')],[T('Удалить тело/поверхность','delbody')]]},
   {label:'Прямое моделирование',cols:[[T('Удалить грани','delface'),T('Переместить грани','moveface','part.offsetFace'),T('Заменить грани','replaceface')]],
    x:[[T('Изменить размер скругления','resizefillet'),T('Изменить размер грани','resizeface')]]},
   {label:'Элементы каркаса',cols:[[T('Точка по координатам','pointxyz'),T('Контур','contour'),T('Спираль цилиндрическая','helix')]],
