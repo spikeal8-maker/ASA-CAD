@@ -6,8 +6,9 @@ import {regenerate} from '../vassalite/spatialItems';
 import {boundarySegments} from '../viewport/ViewportBoundaries';
 import type {CadRenderMesh} from '../../contracts/render';
 import {candidates} from './SelectionGeometry';
+import {routeOffsets,type RouteDoc,type RoutePiece} from '../../contracts/patternRoute';
 
-type Path={meshId:string;segment:number;label:string;points:V3[];distance:number;closed:boolean};
+export type Path={meshId:string;segment:number;label:string;points:V3[];distance:number;closed:boolean;piece?:RoutePiece};
 const length=(p:V3)=>Math.hypot(...p);
 const same=(a:V3,b:V3)=>length(minus(a,b))<1e-5;
 
@@ -43,16 +44,21 @@ export function modelPaths(entries:{mesh:CadRenderMesh;name:string}[]):Path[]{
   return paths;
 }
 
-export function patternOnPath(seeds:Item[],path:Path,count:number,reverse:boolean,linked=true,items=seeds):Collection{
+export function patternOnPath(seeds:Item[],path:Path,count:number,reverse:boolean,linked=true,items=seeds,
+  source?:RouteDoc,tail:RoutePiece[]=[],spacing?:number):Collection{
   if(!Number.isInteger(count)||count<2||count>64)throw Error('Укажите от 2 до 64 экземпляров');
   const itemCount=(i:Item):number=>1+(i.children?.reduce((a,c)=>a+itemCount(c),0)??0);
   if(seeds.reduce((sum,c)=>sum+itemCount(c),0)*count>=600)throw Error('Слишком много объектов в массиве');
   const points=reverse?[...path.points].reverse():path.points;
   const body=items.find(c=>c.id===path.meshId);
   const guide=guideOf(body,points);
+  const route=path.piece&&{pieces:[path.piece,...tail],reverse};
+  if(route&&!source)throw Error('Для массива выберите документ с исходной кривой');
+  const offsets=route?routeOffsets(source!,route,count,spacing):
+    guide?guideOffsets(guide,body,count,spacing):points.slice(1).map(p=>minus(p,points[0]));
   const group:Collection={id:fresh(),mode:'group',children:seeds.slice(),color:seeds[0].color,name:'По траектории × '+count};
   const array=regenerate(group,{kind:'positions',layout:'path',stride:seeds.length,count,
-    ...(guide&&linked&&{guide}),offsets:guide?guideOffsets(guide,body,count):points.slice(1).map(p=>minus(p,points[0]))});
+    ...(guide&&{guide}),...(route&&{route}),...(spacing!==undefined&&{spacing}),offsets});
   if(!linked)delete array.pattern;
   return array;
 }

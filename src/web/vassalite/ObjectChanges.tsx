@@ -6,6 +6,8 @@ import type {ShapeProps} from './ShapePanel';
 import {fresh,join} from './arrange';
 import {polygonName} from './catalog';
 import {regenerate,replaceSource} from './spatialItems';
+import {planForEdit} from '../pathModel';
+import type {PathEdit} from '../../contracts/patternRoute';
 import type {Draft} from './Inspector';
 
 /** One transaction for direct placement, a member edit or a batch of copies. */
@@ -13,8 +15,8 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
   done:(ids:string[],details:boolean)=>void){
   const {app,doc,busy,setNotice}=props;
   const one=chosen.length===1?chosen[0]:undefined;
-  async function save(objects:Item[],selected:Item[],message:string,details=panel){
-    if(!await commitSourceObjects(app,doc,objects))return;
+  async function save(objects:Item[],selected:Item[],message:string,details=panel,edits?:PathEdit[]){
+    if(!await commitSourceObjects(app,doc,objects,edits))return;
     done(selected.map(item=>item.id),details&&!!selected.length);
     setNotice(message);
   }
@@ -38,7 +40,7 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
     });
     await save(items.map(c=>c===one?root:c),[root],fields.name,fromForm&&panel);
   }
-  function change(next:Item[],label:string,rest=other,source=chosen){
+  function change(next:Item[],label:string,rest=other,source=chosen,edits?:PathEdit[]){
     if(busy)return;
     if(rest===items)remapWalls(source,next);
     // Keep an in-place edit in its original slot, including in the list and history.
@@ -46,19 +48,20 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
     const same=rest===other&&next.length===chosen.length&&next.every((c,i)=>c.id===chosen[i].id);
     const updates=same?new Map(next.map(c=>[c.id,c])):undefined;
     const result=updates?items.map(c=>updates.get(c.id)??c):[...rest,...next];
-    void props.run(()=>save(result,next,label));
+    void props.run(()=>save(result,next,label,panel,edits));
   }
-  function array(pattern:Pattern,linked:boolean,target?:string){
+  function array(pattern:Pattern,linked:boolean,target?:string,edits:PathEdit[]=[],pathPart=doc){
     if(!allowed)return;
     try{
       const edit=(c:Item)=>{
         if(!c.children)throw Error('Сначала выберите массив');
-        const result=regenerate(c,pattern);
+        const result=regenerate(c,planForEdit(pattern,pathPart,c,edits));
         if(!linked)delete result.pattern;
         return result;
       };
-      if(target&&one)change([replaceSource(one,target,edit)],'Массив перестроен');
-      else change([edit(join(chosen,'group',(pattern.kind==='circular'?'По кругу':'Массив')+' × '+pattern.count))],'Массив создан');
+      if(target&&one)change([replaceSource(one,target,edit)],'Массив перестроен',other,chosen,edits);
+      else change([edit(join(chosen,'group',(pattern.kind==='circular'?'По кругу':
+        pattern.kind==='positions'?'По траектории':'Массив')+' × '+pattern.count))],'Массив создан');
     }catch(e){setNotice((e as Error).message);}
   }
   function detach(){

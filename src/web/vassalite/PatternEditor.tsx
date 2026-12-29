@@ -1,19 +1,46 @@
-import { useState } from 'react';
+import { useMemo,useState } from 'react';
 import type { Collection } from '../../contracts/objects';
 import {identity,type Pattern} from '../../contracts/spatial';
 import type { Objects } from './useObjects';
 import {PatternCoordinates} from '../PatternCoordinates';
+import {usePathDraft} from '../PathControls';
+import {routeChoices} from '../pathModel';
+import {PathPicker,type PathInput} from '../PathPicker';
+import {usePathPart} from '../usePathPart';
 
 export function PatternEditor({o,group}:{o:Objects;group?:Collection}){
+  const [route,choose]=useState(false);
   if(group?.pattern&&(group.pattern.kind==='positions'||group.pattern.templateId))
     return <PositionEditor key={group.id} o={o} group={group}/>;
-  return <BasicPatternEditor key={group?.id} o={o} group={group}/>;
+  if(route&&!group)return <RouteEditor o={o} back={()=>choose(false)}/>;
+  return <>
+    {!group&&<div className="a3-row"><button type="button" onClick={()=>choose(true)}>По траектории</button></div>}
+    <BasicPatternEditor key={group?.id} o={o} group={group}/>
+  </>;
+}
+
+function RouteEditor({o,back}:{o:Objects;back():void}){
+  const part=usePathPart(o.doc,'new');
+  const curves=useMemo(()=>routeChoices(part),[part]);
+  const paths=useMemo(()=>curves.map(p=>({...p,meshId:'',segment:-1})),[curves]);
+  const [v,set]=useState<PathInput>({reverse:false,count:3});
+  const path=v.path?paths.find(c=>c.piece.id===v.path?.piece?.id):paths[0];
+  return <form className="a3-pattern" onSubmit={e=>{
+    e.preventDefault();
+    if(path)o.array({kind:'positions',layout:'path',stride:o.chosen.length,count:v.count,spacing:v.spacing,offsets:[],
+      route:{pieces:[v.path?.piece??path.piece,...v.tail??[]],reverse:v.reverse}},v.linked!==false,undefined,[],part);
+  }}>
+    <PathPicker value={{...v,path:v.path??path}} paths={paths} curves={curves} guide={false} update={patch=>set({...v,...patch})}/>
+    <div className="a3-row"><button type="button" onClick={back}>Назад</button>
+      <button type="submit" disabled={!path}>Построить массив</button></div>
+  </form>;
 }
 
 function PositionEditor({o,group}:{o:Objects;group:Collection}){
   const [value,set]=useState(group.pattern!);
-  return <form className="a3-pattern" onSubmit={e=>{e.preventDefault();o.array(value,true,group.id);}}>
-    <PatternCoordinates value={value} change={set}/>
+  const draft=usePathDraft(o.doc);
+  return <form className="a3-pattern" onSubmit={e=>{e.preventDefault();o.array(value,true,group.id,draft.edits,draft.part);}}>
+    <PatternCoordinates value={value} change={set} draft={draft}/>
     <div className="a3-row">
       {!value.templateId&&<button type="submit">Обновить массив</button>}
       {group===o.one&&<button type="button" onClick={o.detach}>Разорвать связь копий</button>}

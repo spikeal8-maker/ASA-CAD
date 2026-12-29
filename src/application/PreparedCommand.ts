@@ -35,7 +35,8 @@ export function prepareCommand(doc:CadDocument,cmd:Edit,shared:CadSketchSolverAd
     return {solver:solve?shared:undefined,apply:()=>applyDocumentEditCommandTo(doc,cmd,shared)};
   }
   if(doc.kind!=='part')throw Error('Command requires a Part document');
-  const apply=(part:CadPartDocument)=>isSketchGrowthCommand(cmd)?applySketchGrowthCommand(part,cmd):applyFeature(part,cmd);
+  const apply=(part:CadPartDocument)=>isSketchGrowthCommand(cmd)?applySketchGrowthCommand(part,cmd):
+    applyFeature(part,cmd,runtime.validateShell?.bind(runtime));
   if(cmd.id==='sketch.change'||cmd.id==='sketch.shape'&&cmd.payload.lines?.length){
     const solver=runtime.profileSolver??shared;
     const source=doc.sketches.find(s=>s.id===cmd.payload.sketchId);

@@ -11,9 +11,15 @@ import { patternCopyIds, refreshSketchPatterns, validateSketchPatterns } from '.
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
 import { refreshProjection } from './ProjectionRefresh';
 import { linkFrame,refreshSpatial } from './SpatialRefresh';
+import {objectsOf,excludedOf} from '../contracts/objects';
+import {routesOf} from '../contracts/patternSources';
+import {refreshRoutes} from './PatternRouteRefresh';
 
 export function needsAssociations(p:CadPartDocument,c:CadCommand){
-  return p.sketches.some(s=>s.projections?.length||s.patterns?.length)||p.constructions?.some(o=>o.link)||
+  return !!routesOf(objectsOf(p)).length||!!routesOf(excludedOf(p)).length||
+    c.id==='feature.objects'&&(!!c.payload.pathEdits||Array.isArray(c.payload.objects)&&!!routesOf(c.payload.objects).length||
+      Array.isArray(c.payload.excluded)&&!!routesOf(c.payload.excluded).length)||
+    p.sketches.some(s=>s.projections?.length||s.patterns?.length)||p.constructions?.some(o=>o.link)||
     c.id==='sketch.shape'&&!!c.payload.projection||
     c.id==='feature.construction'&&(c.payload.op==='create'&&!!c.payload.link||c.payload.op==='edit'&&!!c.payload.item.link)||
     c.id==='sketch.change'&&c.payload.mode.startsWith('sketch.pattern');
@@ -83,6 +89,7 @@ export async function refreshDependencies(p:CadPartDocument,before:CadPartDocume
     updatePatterns(p,s,solver);
   }
   // An upstream projection can drive a pattern consumed by the next source.
+  await refreshRoutes(p,solver);
   for(const f of p.features){
     const links=p.sketches.flatMap(s=>(s.projections??[]).filter(l=>l.owner===f.id).map(l=>({s,l})));
     if(!links.length)continue;

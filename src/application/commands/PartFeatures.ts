@@ -80,7 +80,8 @@ export function featureExecutionAvailability(
   return featureAvailability(part, command.id);
 }
 
-export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>): CadCommandResult {
+export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureId>,
+  verify?:import('../../contracts/runtime').CadRuntimeAdapter['validateShell']): CadCommandResult {
   switch (command.id) {
     case 'feature.objects':
     case 'feature.editParameter':
@@ -89,7 +90,7 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       try{return command.id==='feature.objects'?objectsFeature(part,command):editOperation(part,command.payload);}
       catch(error){return errorResult(error);}
     case 'feature.construction':
-      try{return changeConstruction(part,command.payload);}catch(e){return errorResult(e);}
+      try{return changeConstruction(part,command.payload,verify);}catch(e){return errorResult(e);}
     case 'feature.material':
       try{return changeMaterial(part,command.payload.material,command.payload.library);}catch(e){return errorResult(e);}
     case 'feature.remove':

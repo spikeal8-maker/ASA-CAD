@@ -15,7 +15,7 @@ export function ConstructionPanel(props:ConstructionProps){
   const [edit,choose]=useState(false);
   const shell=props.tool==='stitch'||props.tool==='unstitch';
   const items=(shell||editTools.includes(props.tool))?props.part.constructions?.filter(s=>
-    !s.hidden&&smoothValues(s.tool,s.values)&&!!s.shellMate===(props.tool==='unstitch')):undefined;
+    !s.hidden&&smoothValues(s.tool,s.values)&&(props.tool==='stitch'||!!s.shellMate===(props.tool==='unstitch'))):undefined;
   if(shell&&edit&&items&&items.length>=2)return <SurfaceSew {...props} title={constructionTools[props.tool].title}
     items={items} back={()=>choose(false)}/>;
   if(shell)return <ConstructionForm {...props} modify={items&&items.length>=2?()=>choose(true):undefined}/>;

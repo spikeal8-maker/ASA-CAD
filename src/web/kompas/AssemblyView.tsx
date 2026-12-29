@@ -9,7 +9,7 @@ const messages={
   failed:'Не удалось построить сборку. Состав и координаты сохранены в документе.',
   ready:'',
 };
-export type JointPreview={poses?:CadTransform[];marks?:CadTransform[]; label:string; pick?:(hit?:AssemblyHit)=>void};
+export type JointPreview={poses?:CadTransform[];marks?:CadTransform[];highlight?:number[]; label:string; pick?:(hit?:AssemblyHit)=>void};
 
 export function AssemblyView({doc,preview}:{doc:CadAssemblyDocument;preview?:JointPreview}){
   const host=useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function AssemblyView({doc,preview}:{doc:CadAssemblyDocument;preview?:Joi
     if(state!=='ready'||empty||!handle.current)return;
     // Keep uncommitted previews out of saved project cards. Moving a joint
     // reuses the loaded geometry and the user's current orbit and zoom.
-    handle.current.pose?.(preview?.poses??doc.occurrences.map(o=>o.transform),preview?.marks);
+    handle.current.pose?.(preview?.poses??doc.occurrences.map(o=>o.transform),preview?.marks,preview?.highlight);
     const canvas=host.current?.querySelector('canvas');
     if(!preview&&canvas)return shareAssemblyView(key,Promise.resolve(canvas));
   },[preview,key,state,empty]);
@@ -53,7 +53,7 @@ export function AssemblyView({doc,preview}:{doc:CadAssemblyDocument;preview?:Joi
         if(!start||e.button!==0||Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>5)return;
         preview?.pick?.(handle.current?.pick?.(e.clientX,e.clientY));
       }}/>
-    {preview&&state==='ready'&&<figcaption>{preview.marks?<><span>● Ведущая ось</span> · <span>● Подвижная ось</span></>:preview.label}</figcaption>}
+    {preview&&state==='ready'&&<figcaption>{preview.marks&&preview.marks.length===2?<><span>● Ведущая ось</span> · <span>● Подвижная ось</span></>:preview.label}</figcaption>}
     {(empty||state!=='ready') && <div className="kd-assembly-info" role="status">
       {empty?(doc.occurrences.length?'Все компоненты скрыты или исключены из расчёта.':'Добавьте первую деталь, чтобы увидеть сборку.'):messages[state]}
       {!empty&&state==='failed'&&<button onClick={()=>retry(n=>n+1)}>Повторить</button>}

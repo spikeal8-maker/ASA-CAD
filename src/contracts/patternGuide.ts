@@ -1,6 +1,6 @@
 import type {Block,Item} from './objects';
 import {hasDetails} from './ShapeDetails';
-import {apply,cross,minus,orientation,project,times,type PositionedPattern,type V3} from './spatial';
+import {apply,cross,identity,minus,orientation,pathStep,project,times,type Basis,type PositionedPattern,type V3} from './spatial';
 
 /** Only the local span and traversal direction matter for a translated array.
  * No segment index or transient mesh id survives the pick. */
@@ -14,10 +14,20 @@ function plain(item?:Item):item is Block{
 const circular=(b:Block)=>(b.shape.kind==='cylinder'||b.shape.kind==='tube')&&
   (!b.shape.independent||Math.abs(b.shape.width-b.shape.length)<1e-6);
 
-/** Reflectors restore right-handedness by reversing the local X basis. */
-export function reflectedLayout(p:PositionedPattern,vector:(v:V3)=>V3):PositionedPattern{
-  const g=p.guide;
+export function transformLayout(p:PositionedPattern,vector:(v:V3)=>V3,scale=1):PositionedPattern{
   const next={...p,offsets:p.offsets.map(vector)};
+  if(p.spacing)next.spacing=p.spacing*scale;
+  if(p.route){
+    const axes=(p.route.axes??identity).map(axis=>times(vector(axis),1/scale)) as Basis;
+    next.route={...p.route,axes,scale:(p.route.scale??1)*scale};
+  }
+  return next;
+}
+
+/** Reflectors restore right-handedness by reversing the local X basis. */
+export function reflectedLayout(p:PositionedPattern,vector:(v:V3)=>V3,scale=1):PositionedPattern{
+  const g=p.guide;
+  const next=transformLayout(p,vector,scale);
   if(g?.kind==='rim')next.guide={...g,phase:Math.PI-g.phase,direction:g.direction===1?-1:1};
   if(g?.kind==='box'&&g.axis===0)next.guide={...g,direction:g.direction===1?-1:1};
   return next;
@@ -44,7 +54,7 @@ export function guideOf(item:Item|undefined,points:V3[]):PatternGuide|undefined{
   return {body:item.id,kind:'rim',inner,phase,direction:cross(local[0],local[1])[2]>0?1:-1};
 }
 
-export function guideOffsets(g:PatternGuide,item:Item|undefined,count:number):V3[]{
+export function guideOffsets(g:PatternGuide,item:Item|undefined,count:number,spacing?:number):V3[]{
   if(!plain(item)||item.id!==g.body||![1,-1].includes(g.direction))
     throw Error('Сначала отвяжите траекторию массива от исходного ребра.');
   const p=item.shape,basis=orientation(p);
@@ -55,6 +65,10 @@ export function guideOffsets(g:PatternGuide,item:Item|undefined,count:number):V3
     const radius=p.width/2-(g.inner?p.wall:0);
     const at=(a:number):V3=>[radius*Math.cos(a),radius*Math.sin(a),0];
     const start=at(g.phase);
+    if(spacing!==undefined){
+      pathStep(2*Math.PI*radius,true,count,spacing);
+      return Array.from({length:count-1},(_,i)=>apply(basis,minus(at(g.phase+g.direction*spacing*(i+1)/radius),start)));
+    }
     return Array.from({length:count},(_,i):V3=>i===count-1?[0,0,0]:
       apply(basis,minus(at(g.phase+g.direction*2*Math.PI*(i+1)/count),start)));
   }

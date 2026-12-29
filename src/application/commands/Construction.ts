@@ -3,6 +3,8 @@ import {createCadId,type CadStableReferenceId,type CadSketchId} from '../../cont
 import type {CadCommandResult} from '../../contracts/commands';
 import {objectsOf,excludedOf} from '../../contracts/objects';
 import {jointFields,plainSheet} from '../../contracts/construction/metalJoints';
+import {sewChange,addShellSolid} from './ShellChange';
+import {shellMembers,shellTopology} from '../../contracts/construction/seam';
 import {splitValues} from '../../contracts/construction/surfaceHistory';
 import {smoothValues} from '../../contracts/construction/parametric';
 import {Values} from '../../contracts/construction/geometry';
@@ -12,7 +14,9 @@ import {meshSection} from './MeshSection';
 import {updateAnchors} from './JointOrigin';
 import {construct,makesBody,validateConstructions,type ConstructionChange} from '../../contracts/construction';
 
-export function changeConstruction(part:CadPartDocument,change:ConstructionChange):CadCommandResult{
+export function changeConstruction(part:CadPartDocument,change:ConstructionChange,
+  verify?:import('../../contracts/runtime').CadRuntimeAdapter['validateShell']):CadCommandResult{
+  const check=verify??(()=>{throw Error('Для проверки оболочки нужно ядро');});
   if(change.op==='meshSection')return meshSection(part,change,changeConstruction);
   if(change.op==='create'&&makesBody(change.tool)){
     if(part.units!=='mm')throw Error('Для построения тела нужна деталь в миллиметрах');
@@ -55,16 +59,14 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
   const index=items.findIndex(o=>o.id===id);
   if(change.op!=='create'&&index<0)throw Error('Построение больше не существует');
   const current=items[index];
+  if(change.op==='shellSolid'){
+    check(shellMembers(items,current));
+    return addShellSolid(part,current,change.body);
+  }
   if(change.op==='sewSurface'){
-    const at=items.findIndex(o=>o.id===change.other),other=items[at];
-    if(!other||other===current||current.hidden||other.hidden||typeof change.join!=='boolean')
-      throw Error('Выберите две разные видимые поверхности');
-    if(change.join?!!(current.shellMate||other.shellMate):current.shellMate!==other.id||other.shellMate!==id)
-      throw Error('Проверьте состав оболочки');
-    items[index]={...current};items[at]={...other};
-    if(change.join){items[index].shellMate=other.id;items[at].shellMate=id;}
-    else{delete items[index].shellMate;delete items[at].shellMate;}
+    const linked=sewChange(items,change);
     validateConstructions({...part,constructions:items});
+    if(linked.length)check(linked);
     part.constructions=items;
     return {ok:true,changed:true};
   }
@@ -96,10 +98,13 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
   }else if(change.op==='edit'){
     if(change.item.sketchId!==current.sketchId)throw Error('Нельзя перенести обозначение на другой эскиз');
     if(change.item.shellMate!==current.shellMate)throw Error('Используйте команду сшивки поверхностей');
+    if(current.shellMate&&JSON.stringify(current.values)!==JSON.stringify(change.item.values)){
+      const linked=[change.item,...shellMembers(items,current).slice(1)];
+      shellTopology(linked,current);
+      check(linked);
+    }
     if(current.shellMate&&!!current.hidden!==!!change.item.hidden){
-      const peer=items.findIndex(o=>o.id===current.shellMate);
-      if(peer<0)throw Error('Вторая грань оболочки отсутствует');
-      items[peer]={...items[peer],hidden:!!change.item.hidden};
+      for(const peer of shellMembers(items,current).slice(1))items[items.indexOf(peer)]={...peer,hidden:!!change.item.hidden};
     }
     if(change.item.tool!==current.tool)throw Error('Нельзя изменить тип построения');
     items[index]=structuredClone(change.item);

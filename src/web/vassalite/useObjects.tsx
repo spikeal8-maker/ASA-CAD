@@ -119,7 +119,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
     },
     localFrame:()=>sizing(chosen,exact,meshes),
     selection,workAxes:plane.axes,preview:tool.view.preview,marquee,page,tab,items,chosen,one,locked,allowed,colors,active,available,toggle,panel,open,multi,multiple,pick,
-    apply,move,array,rotate,detach,copy,group,ungroup,pointer,
+    doc,apply,move,array,rotate,detach,copy,group,ungroup,pointer,
     duplicate(){
       if(!allowed)return;
       const next=repeat.repeat(chosen);

@@ -30,7 +30,8 @@ export type Construction={link?:SpatialLink;shellMate?:CadStableReferenceId;sket
 export type ConstructionChange=
   | {op:'meshSection';source:string;axis:0|1|2;offset:number}
   | {op:'splitSurface';id:CadStableReferenceId;axis:'u'|'v';parameter:number}
-  | {op:'sewSurface';id:CadStableReferenceId;other:CadStableReferenceId;join:boolean}
+  | {op:'shellSolid';id:CadStableReferenceId;body:import('../objects').Block}
+  | {op:'sewSurface';id:CadStableReferenceId;other:CadStableReferenceId;join:boolean;extra?:CadStableReferenceId[];peel?:boolean}
   | {op:'create'; link?:SpatialLink; sketchId?:CadSketchId; tool:string; values:string[]; name:string; target?:string; partner?:string}
   | {op:'edit'; item:Construction}
   | {op:'delete'|'sketch'; id:CadStableReferenceId};

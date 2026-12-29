@@ -1,0 +1,15 @@
+.kd-loop-drive { display:grid; grid-template-columns: minmax(0,1fr) 70px; gap:9px }
+.kd-loop-drive button[aria-pressed=true] { color:#fff; background:#0a649e }
+.kd-loopbar { padding-top:7px; border-top:1px solid #d5e0eb }
+.kd-loopbar > label { font-weight:600 }
+.kd-loop .kd-gap > label { margin:5px 0 }
+.kd-assembly .kd-loop output { padding:7px 10px; line-height:1.55; background:#eef7ff; color:#15476d }
+.kd-assembly .kd-loop :is(small,summary,output) { overflow-wrap:anywhere; font-size:13px }
+.kd-assembly .kd-loop-launch { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px }
+.kd-assembly .kd-loop-launch button { font-weight:600; color:#075787; background:#e9f4fd }
+.kd-assembly .kd-loop [role=alert] { margin:0 }
+@media (max-width:640px) {
+  .kd-assembly .kd-loop-drive input[type=number] { width:80px }
+  .kd-assembly .kd-loopbar select { width:52% }
+  .kd-assembly .kd-loop { grid-template-columns:minmax(0,1fr); font-size:13px }
+}

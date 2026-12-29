@@ -59,7 +59,8 @@ export function patternEntity(src:Entity,id:Id,{angle,map}:Placement):Entity {
   if(src.type==='line')return {id,type:'line',data:{...src.data,from:map(src.data.from),to:map(src.data.to)}};
   const center=map(src.data.center);
   if(src.type==='circle')return {id,type:'circle',data:{...src.data,center}};
-  return {id,type:'arc',data:{...src.data,center,startAngle:src.data.startAngle+angle,endAngle:src.data.endAngle+angle}};
+  const tau=Math.PI*2,startAngle=angle?((src.data.startAngle+angle)%tau+tau)%tau:src.data.startAngle;
+  return {id,type:'arc',data:{...src.data,center,startAngle,endAngle:startAngle+(src.data.endAngle-src.data.startAngle)}};
 }
 
 function order(sketch:Sketch,path:string,part?:Part){

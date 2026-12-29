@@ -34,8 +34,8 @@ function attach(canvas:HTMLCanvasElement,surfaces:Display[]){
     const stroke=new T.LineBasicMaterial({color:preview?0x974510:0x075674,depthTest:true,
       transparent:true,opacity:.6,depthWrite:false});
     group.add(new T.LineSegments(grid,stroke));
-    if(g.seam){
-      const points=new T.BufferGeometry().setFromPoints(g.seam.map(p=>new T.Vector3(...p)));
+    for(const seam of g.seams??[]){
+      const points=new T.BufferGeometry().setFromPoints(seam.map(p=>new T.Vector3(...p)));
       const pen=new T.LineBasicMaterial({color:0x087748,depthWrite:false,depthTest:true});
       const line=new T.Line(points,pen);
       line.renderOrder=2;

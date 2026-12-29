@@ -10,7 +10,9 @@ import {formats} from '../../contracts/construction/files';
 import {images} from '../../contracts/construction/images';
 import {ConstructionFields} from './ConstructionFields';
 import {useConstructionSources} from './useConstructionSources';
-import {SurfaceFields,surfaceFields,surfaceBytes} from './SurfaceFields';
+import {ShellActions} from './ShellActions';
+import {shellMembers} from '../../contracts/construction/seam';
+import {SurfaceFields,surfaceFields} from './SurfaceFields';
 import {initialValues,smoothValues} from '../../contracts/construction/parametric';
 import {commitPartEdit} from '../../application/CommitSourceObjects';
 import {makesBody,constructionTools,type Construction,type ConstructionChange} from '../../contracts/construction';
@@ -24,7 +26,7 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
     part.constructions?.find(o=>o.tool==='dimensions'||o.tool===tool):undefined);
   const model=useMemo(()=>meshSource()?.model,[part,part.bodies]);
   const key=selected?.tool??tool;
-  const mate=selected?.shellMate?list?.find(s=>s.id===selected.shellMate):undefined;
+  const mate=useMemo(()=>selected?.shellMate&&list?.includes(selected)?shellMembers(list,selected).slice(1):undefined,[selected,list]);
   const defaults=()=>initialValues(tool,constructionTools[tool].fields.map(f=>f[2]));
   const [raw,set]=useState<string[]>(()=>selected?.values??defaults());
   const count=smoothValues(key,raw)?raw.length-2:0;
@@ -43,7 +45,7 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
   }
   const change=(v:string[])=>{stop();set(v);warn('');};
   function update(i:number,s:string){warn('');set(prev=>prev.map((v,j)=>j===i?s:v));}
-  const draft=useConstructionDraft(key,raw,model,sketch,stock,partner,part,mate);
+  const draft=useConstructionDraft(key,raw,model,sketch,stock,partner,part,mate,selected);
   useEffect(()=>{
     show(draft.geometry?{geometry:draft.geometry,tool:key,id:selected?.id}:null);
   },[draft,key,selected,show]);
@@ -71,7 +73,6 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
     stop();lock(true);warn('');
     try{
       if(change.op!=='sketch'){
-        if(mate&&change.op==='edit'&&change.item.values!==selected?.values)surfaceBytes(key,change.item.values,mate);
         if(await commitPartEdit(app,part,{id:'feature.construction',payload:change}))close();
         return;
       }
@@ -121,6 +122,8 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
       {Object.hasOwn(modelTools,key)&&<small>{key==='outlineBody'?'Контур по треугольникам модели':'Габаритные размеры X, Y, Z'} обновляется после перестроения.</small>}
       {makesBody(key)&&<small>Гранёное тело. Параметры можно снова открыть этой командой. Размеры и положение доступны в ASA 3D.</small>}
       <SurfaceFields key={'surface:'+(selected?.id??tool)} tool={key} raw={raw} geometry={draft.geometry} change={change} busy={busy} other={mate}/>
+      {selected&&mate&&draft.shell&&<ShellActions key={'shell:'+selected.id} {...{app,part,selected,mate,raw,busy,lock,close}}
+        topology={draft.shell}/>}
       <ConstructionFields tool={key} {...{def,raw,draft,profiles,options,update,lock,warn,busy,target,partner,change}}
         canPick={!sketch&&part.bodies.length>0} begin={i=>{
           stop();if(i!==target){pick(i);w.beginPartSelection(pickMode(def.fields[i][1]));}

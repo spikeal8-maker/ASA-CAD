@@ -10,7 +10,7 @@ import type {
 import { shapeBounds } from './ShapeAnalysis';
 import { isolatedMaterials } from './IsolatedMaterials';
 import {stepBounds,writeStep} from './StepExchange';
-import {writeSurfaceStep} from './OpenCascadeSheet';
+import {writeSurfaceStep,writeShellStep} from './OpenCascadeSheet';
 import type {StepSource} from '../contracts/importedBody';
 import {objectsOf} from '../contracts/objects';
 import {partColor,visibleObjects} from '../contracts/partColor';
@@ -59,6 +59,9 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
     return stepBounds((this.runtime as unknown as OpenCascadeRuntimeInternals).oc,source);
   }
 
+  surfaceShell(items:import('../contracts/construction/parametric').SheetData[],solid:boolean){
+    return writeShellStep((this.runtime as unknown as OpenCascadeRuntimeInternals).oc,items,solid);
+  }
   surfaceStep(tool:string,values:string[],second?:import('../contracts/construction/parametric').SheetData){
     return writeSurfaceStep((this.runtime as unknown as OpenCascadeRuntimeInternals).oc,tool,values,second);
   }

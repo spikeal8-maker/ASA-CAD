@@ -2,9 +2,11 @@ import {useState} from 'react';
 import {minus,type Pattern,type V3} from '../contracts/spatial';
 import {layoutOf} from '../contracts/patternInstances';
 import {coordinates} from './patternText';
+import {Spacing} from './PathPicker';
+import {PathControls,type PathDraft} from './PathControls';
 import './patternCoordinates.css';
 
-export function PatternCoordinates({value,change}:{value:Pattern;change:(p:Pattern)=>void}) {
+export function PatternCoordinates({value,change,draft}:{value:Pattern;change:(p:Pattern)=>void;draft:PathDraft}) {
   const [text,set]=useState(value.kind==='positions'?value.offsets.map(v=>v.join('; ')).join('\n'):'');
   if(value.templateId)return <>
     <small>Размещение и число копий задаёт массив-образец. Форма исходного тела изменяется отдельно.</small>
@@ -18,7 +20,13 @@ export function PatternCoordinates({value,change}:{value:Pattern;change:(p:Patte
   return <div className="pattern-coordinates">
     {path&&<label>Всего фигур<input type="number" aria-label="Всего фигур" min={2} max={64} step={1} required
       value={Number.isFinite(value.count)?value.count:''} onChange={e=>change({...value,count:e.target.valueAsNumber})}/></label>}
-    {value.guide?<><small>Путь следует за {value.guide.kind==='box'?'длиной ребра':'диаметром окружности'}.</small>
+    {path&&<Spacing value={value.spacing} set={spacing=>change({...value,spacing})}/>}
+    {value.route?<><PathControls route={value.route} draft={draft} dirty={()=>change({...value})}/>
+      <button type="button" aria-pressed={value.route.reverse}
+        onClick={()=>change({...value,route:{...value.route!,reverse:!value.route!.reverse}})}>
+        {value.route.reverse?'Обратное направление':'Прямое направление'}</button>
+      <button type="button" onClick={()=>change(layoutOf(value))}>Отвязать путь</button>
+    </>:value.guide?<><small>Путь следует за {value.guide.kind==='box'?'длиной ребра':'диаметром окружности'}.</small>
       <button type="button" onClick={()=>{
         const path:V3[]=[[0,0,0],...value.offsets];
         const last=path.pop()!;

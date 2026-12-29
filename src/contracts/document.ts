@@ -22,6 +22,7 @@ import type { DraftLayer } from './draftLayers';
 import { firstSheet, validateDraft, type DraftEntity, type SheetSettings } from './drafting';
 import { createCadId } from './ids';
 import { validateProjectionLinks } from './projectionLinks';
+import { validateRoutes } from './patternSources';
 import { validateCadPartSketchCollections } from './sketch';
 import { validateObjects, type Item } from './objects';
 import { validateFullFillet, validatePartFillet } from './partFillet';
@@ -335,6 +336,7 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
         validateObjects(feature.parameters.objects as Item[]);
         if(feature.parameters.excluded!==undefined)
           validateExcluded(feature.parameters.objects as Item[],feature.parameters.excluded as Item[]);
+        validateRoutes(value as CadPartDocument);
       }
     });
   }

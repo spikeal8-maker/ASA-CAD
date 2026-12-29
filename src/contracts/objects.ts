@@ -88,8 +88,8 @@ export function validateObjects(items:Item[],previous?:Item[]) {
           if(item.mode!=='group')throw Error('Массив должен быть группой');
           checkPattern(item.pattern,item.children.length);
           if(level&&item.pattern.templateId)throw Error('Перед группировкой разорвите связь массива с образцом');
-          if(level&&item.pattern.kind==='positions'&&item.pattern.guide)
-            throw Error('Перед группировкой отвяжите траекторию массива от ребра');
+          if(level&&item.pattern.kind==='positions'&&(item.pattern.guide||item.pattern.route))
+            throw Error('Перед группировкой отвяжите траекторию массива');
         }
         if(item.mode!=='group' && !item.children.some(c=>c.children||!c.shape.cut))
           throw Error('Для операции нужно тело');

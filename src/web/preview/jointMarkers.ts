@@ -6,7 +6,7 @@ import type { OrthographicCamera, Scene } from 'three';
 export function jointMarkers(T:typeof import('three'),scene:Scene,camera:OrthographicCamera){
   const sphere=new T.SphereGeometry(.075,12,8),shaft=new T.CylinderGeometry(.026,.026,.81,12);
   const tip=new T.ConeGeometry(.083,.24,16);
-  const marks=[0x006caf,0xdc6200].map((color,index)=>{
+  const marks=[0x006caf,0xdc6200,0x842bad,0x158560].map((color,index)=>{
     const material=new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true});
     const group=new T.Group();
     const length=index ? .74 : 1;

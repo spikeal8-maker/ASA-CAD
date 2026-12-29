@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { isPassive } from '../../contracts/fourBar';
 import { editComponent } from '../../application/commands/AssemblyComponent';
 import { isJoint, jointFrame, moves, type Joint, type JointEdit, type JointFrame, type JointKind, type JointSpec } from '../../contracts/assemblyJoints';
 import type { CadAssemblyDocument } from '../../contracts/document';
@@ -14,13 +15,14 @@ import './joints.css';
 type Common={doc:CadAssemblyDocument;disabled:boolean; apply(p:JointEdit):Promise<boolean>};
 const frame=():JointFrame=>({origin:[0,0,0],axis:[0,0,1]});
 export function JointList({doc,disabled,apply,open}:Common&{open(joint?:Joint):void}){
-  const joints=doc.mates.filter(isJoint);
+  const joints=doc.mates.filter(isJoint).filter(m=>!isPassive(doc,m.id));
   const number=(id:CadOccurrenceId)=>doc.occurrences.findIndex(o=>o.id===id)+1;
   return <section className="kd-joints">
     <header><h2>Сопряжения</h2><button disabled={disabled} onClick={()=>open()}>Создать соединение</button></header>
     {joints.map(j=><div key={j.id} className="kd-component-buttons">
       <button disabled={disabled} onClick={()=>open(j)}>
-        {types[j.parameters.kind]} · {j.occurrenceIds.map(number).join(' → ')}
+        {j.parameters.loop?'Четырёхзвенник · '+j.parameters.values.angle+'°':
+          types[j.parameters.kind]+' · '+j.occurrenceIds.map(number).join(' → ')}
       </button>
       <button disabled={disabled} onClick={()=>void apply({op:'suppressJoint',id:j.id,suppressed:!j.suppressed})}>
         {j.suppressed?'Включить':'Отключить'}

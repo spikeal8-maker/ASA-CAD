@@ -12,7 +12,7 @@ export interface AssemblyHit { occurrence:number;origin:V3;axis:V3 }
 export interface PreviewHandle {
   dispose(): void;
   point?(x:number, y:number): void;
-  pose?(transforms:CadTransform[],marks?:CadTransform[]): void;
+  pose?(transforms:CadTransform[],marks?:CadTransform[],highlight?:number[]): void;
   pick?(x:number,y:number):AssemblyHit|undefined;
 }
 
@@ -36,7 +36,7 @@ function mount(element: HTMLElement, document: unknown, options: PreviewOptions)
   }
   return {
     point(x,y) { view?.point?.(x,y); },
-    pose(transforms,marks){ view?.pose?.(transforms,marks); },
+    pose(transforms,marks,highlight){ view?.pose?.(transforms,marks,highlight); },
     pick(x,y){ return view?.pick?.(x,y); },
     dispose() { disposed=true; lease?.release(); view?.dispose(); }
   };

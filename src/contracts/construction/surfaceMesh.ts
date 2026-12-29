@@ -4,7 +4,7 @@ import type {Surface} from './sectionSpline';
 export type SurfaceMesh={
   columns:number;rows:number;
   points:V[];indices:number[];
-  seam?:V[];
+  seams?:V[][];
   loopU:boolean;loopV:boolean;
   area:number;maxSag:number;maxResidual:number;tolerance:number;
 };

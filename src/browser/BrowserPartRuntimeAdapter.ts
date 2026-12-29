@@ -11,7 +11,7 @@ import type {
 } from '../contracts/runtime';
 import type { CadRenderModel, CadRenderModelProvider } from '../contracts/render';
 import type { StepExchange, StepSource } from '../contracts/importedBody';
-import type { SheetExchange } from '../contracts/construction/parametric';
+import type {SheetData,SheetExchange} from '../contracts/construction/parametric';
 import type { CadMeasurementAdapter, CadMeasurementRequest, CadMeasurementResult } from '../contracts/measurement';
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
 import { SolvedSketchPartRuntimeAdapter } from '../runtime/SolvedSketchPartRuntimeAdapter';
@@ -197,7 +197,17 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     return render.inspectStep(source);
   }
 
-  surfaceStep(tool:string,values:string[],second?:import('../contracts/construction/parametric').SheetData){
+  validateShell(items:SheetData[]){
+    const k=this.loader.getIfReady()?.runtime;
+    if(!k?.validateShell)throw Error('Дождитесь загрузки ядра');
+    k.validateShell(items);
+  }
+  surfaceShell(items:SheetData[],solid:boolean){
+    const render=this.loader.getIfReady()?.render;
+    if(!render?.surfaceShell)throw Error('Для сшивки дождитесь загрузки ядра');
+    return render.surfaceShell(items,solid);
+  }
+  surfaceStep(tool:string,values:string[],second?:SheetData){
     const render=this.loader.getIfReady()?.render;
     if(!render?.surfaceStep)throw Error('Для STEP дождитесь загрузки ядра');
     return render.surfaceStep(tool,values,second);

@@ -271,7 +271,7 @@ export interface CadCommandMap {
     value: number;
     name?: string;
   };
-  'feature.objects': { objects: import('./objects').Item[];excluded?:import('./objects').Item[] };
+  'feature.objects': { objects: import('./objects').Item[];excluded?:import('./objects').Item[];pathEdits?:import('./patternRoute').PathEdit[] };
   'feature.editParameter': {featureId:CadFeatureId; values:Record<string,number>};
   'feature.construction': import('./construction').ConstructionChange;
   'feature.material': {material:import('./partMaterial').PartMaterial|null;library?:import('./partMaterial').PartMaterial[]};

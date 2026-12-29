@@ -4,6 +4,7 @@ import { evaluateDraftAngle } from './OpenCascadeDraftAngle';
 import { nearestVertex } from './OpenCascadeVertex';
 import { shapeBounds, shapeMass, shapeVolume, type SolidMass } from './ShapeAnalysis';
 import { ObjectSolids } from './ObjectSolids';
+import {checkShell} from './OpenCascadeSheet';
 import type { Item } from '../contracts/objects';
 import { cutProfile } from './OpenCascadeCut';
 import type { CadDocument, CadFeature, CadPartDocument, CadSketch } from '../contracts/document';
@@ -40,9 +41,8 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     if (!oc) throw new Error('OpenCascade instance is required');
   }
 
-  getLastAnalysis(): Readonly<OpenCascadePartAnalysis> | null {
-    return this.lastAnalysis;
-  }
+  getLastAnalysis(): Readonly<OpenCascadePartAnalysis> | null { return this.lastAnalysis; }
+  validateShell(items: import('../contracts/construction/parametric').SheetData[]) {this.assertAlive();checkShell(this.oc,items);}
 
   async recompute(document: Readonly<CadDocument>): Promise<CadRuntimeRecomputeResult> {
     this.assertAlive();
@@ -66,7 +66,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       this.runtimeRevision++;
       this.lastAnalysis = shape ? {
         bounds: shapeBounds(this.oc,shape), ...shapeMass(this.oc,shape,this.objects.adaptive),
-        featureCount: document.features.filter((feature) => !feature.suppressed).length,
+        featureCount: document.features.filter(f=>!f.suppressed).length,
         runtimeRevision: this.runtimeRevision,
       } : null;
       return { ok: true, diagnostics, runtimeRevision: `occ-${this.runtimeRevision}` };
@@ -112,18 +112,15 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   }
 
   private evaluateFeature(part: CadPartDocument, feature: CadFeature, currentShape: any | null): any {
+    const cut=feature.type==='cut-revolve';
+    if(!currentShape&&(cut||feature.type==='cut-extrude'))throw Error(`${feature.name}: cut has no target body`);
     switch (feature.type) {
       case 'objects':return this.objects.build(this.oc, feature.parameters.objects as Item[]);
-      case 'extrude':
-        return this.evaluateExtrude(part, feature, currentShape);
-      case 'cut-extrude':
-        if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
-        return this.evaluateCutExtrude(part, feature, currentShape);
+      case 'extrude':return this.evaluateExtrude(part,feature,currentShape);
+      case 'cut-extrude':return this.evaluateCutExtrude(part,feature,currentShape);
       case 'revolve':
-        return evaluateRevolveFeature(this.oc, part, feature, currentShape, this.featureShapes, false);
       case 'cut-revolve':
-        if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
-        return evaluateRevolveFeature(this.oc, part, feature, currentShape, this.featureShapes, true);
+        return evaluateRevolveFeature(this.oc,part,feature,currentShape,this.featureShapes,cut);
       case 'full-fillet':
       case 'fillet':
       case 'chamfer':
@@ -164,7 +161,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
 
 
   private requireSketch(part: CadPartDocument, id: CadSketchId): CadSketch {
-    const sketch = part.sketches.find((item) => item.id === id);
+    const sketch = part.sketches.find(s => s.id === id);
     if (!sketch) throw new Error(`Runtime cannot find sketch ${id}`);
     return sketch;
   }

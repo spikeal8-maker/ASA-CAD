@@ -7,7 +7,7 @@ import type {Geometry,V} from '../../contracts/construction/geometry';
 import {observeModelCamera} from '../viewport/FaceProjection';
 import {mountImages,rasterTriangles} from './ImageMesh';
 import {mountSurfaces} from './SurfaceLayer';
-import {commonSeam} from '../../contracts/construction/seam';
+import {shellMembers,shellTopology} from '../../contracts/construction/seam';
 
 export type Preview={tool:string;geometry:Geometry;id?:string}|null;
 export const ConstructionPreview=createContext<Preview>(null);
@@ -18,9 +18,9 @@ function display(item:Construction,doc:CadPartDocument,model?:CadRenderModel|nul
   let g:Geometry;
   try{
     g=construct(item.tool,item.values,model);
-    if(item.shellMate&&item.id<item.shellMate&&g.surface){
-      const peer=doc.constructions?.find(o=>o.id===item.shellMate);
-      if(peer)g.surface.seam=commonSeam(item,peer).points;
+    if(item.shellMate&&g.surface){
+      const members=shellMembers(doc.constructions!,item);
+      if(members.every(s=>item.id<=s.id))g.surface.seams=shellTopology(members).joins.map(j=>j.points);
     }
   }
   catch(e){g={paths:[],labels:[[[0,0,0],e instanceof Error?e.message:'Ошибка построения']]};}
@@ -104,7 +104,7 @@ export function ConstructionView({part,revision,model}:{part:CadPartDocument;rev
   if(!items.length)return null;
   return <svg ref={root} className="construction-view" aria-label="Вспомогательная геометрия">
     {items.map(g=><g key={g.id} data-construction={g.tool} data-id={g.id} data-surface-area={g.surface?.area}
-      data-seam={g.surface?.seam?'joined':undefined}
+      data-seam={g.surface?.seams?.length?'joined':undefined}
       color={g.id==='preview'?'#d66c11':g.labels?'#225371':'#1574a9'}>
       <title>{g.name}</title>
       <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray={dashed.has(g.tool)?'12 4 2 4':undefined}

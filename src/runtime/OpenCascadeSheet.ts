@@ -1,7 +1,7 @@
 import {withWasmScope} from '../../vendor/toubkal/src/utils/WasmScope';
 import {add,length,scale,sub,Values,type V} from '../contracts/construction/geometry';
 import {readSurface,splineStep,variableSections,type SheetData} from '../contracts/construction/parametric';
-import {commonSeam,sewTolerance} from '../contracts/construction/seam';
+import {sewSheets} from './OpenCascadeSew';
 import {editedKnots,editedValues,history,span,type SurfaceEdit} from '../contracts/construction/surfaceHistory';
 
 type Keep=(value:any)=>any;
@@ -90,30 +90,36 @@ function sheetFace(oc:any,keep:Keep,tool:string,values:string[]){
   return shape;
 }
 
-function shell(oc:any,keep:Keep,a:SheetData,b:SheetData){
-  commonSeam(a,b);
-  const sew=keep(new oc.BRepBuilderAPI_Sewing(sewTolerance,true,true,true,false));
-  sew.Add(sheetFace(oc,keep,a.tool,a.values));
-  sew.Add(sheetFace(oc,keep,b.tool,b.values));
-  sew.Perform(keep(new oc.Message_ProgressRange_1()));
-  const result=keep(sew.SewedShape());
-  if(result.IsNull()||result.ShapeType()!==oc.TopAbs_ShapeEnum.TopAbs_SHELL||
-    sew.NbContigousEdges()!==1||sew.NbMultipleEdges()||sew.NbDeletedFaces()||
-    !keep(new oc.BRepCheck_Analyzer(result,true,false)).IsValid_2())
-    throw Error('Ядро не смогло собрать общую оболочку из двух граней');
-  return result;
+
+function transfer(oc:any,keep:Keep,shape:any){
+  const writer=keep(new oc.STEPControl_Writer_1()),path='asa_spline_sheet.stp';
+  const done=oc.IFSelect_ReturnStatus.IFSelect_RetDone;
+  try{
+    if(writer.Transfer(shape,oc.STEPControl_StepModelType.STEPControl_AsIs,true,keep(new oc.Message_ProgressRange_1()))!==done||
+      writer.Write(path)!==done)throw Error('Не удалось записать поверхность в STEP');
+    return new Uint8Array(oc.FS.readFile(path,{encoding:'binary'}));
+  }finally{try{oc.FS.unlink(path);}catch{/* Transfer failed before file creation. */}}
+}
+
+export function checkShell(oc:any,items:SheetData[]){
+  withWasmScope(scope=>{
+    const keep=(value:any)=>scope.keep(value);
+    sewSheets(oc,keep,items,item=>sheetFace(oc,keep,item.tool,item.values),false);
+  });
+}
+
+export function writeShellStep(oc:any,items:SheetData[],solid:boolean){
+  return withWasmScope(scope=>{
+    const keep=(value:any)=>scope.keep(value);
+    const {shape,...report}=sewSheets(oc,keep,items,item=>sheetFace(oc,keep,item.tool,item.values),solid);
+    return {...report,data:transfer(oc,keep,shape)};
+  });
 }
 
 export function writeSurfaceStep(oc:any,tool:string,values:string[],second?:SheetData){
+  if(second)return writeShellStep(oc,[{tool,values},second],false).data;
   return withWasmScope(scope=>{
     const keep=(value:any)=>scope.keep(value);
-    const shape=second?shell(oc,keep,{tool,values},second):sheetFace(oc,keep,tool,values);
-    const writer=keep(new oc.STEPControl_Writer_1()),path='asa_spline_sheet.stp';
-    const done=oc.IFSelect_ReturnStatus.IFSelect_RetDone;
-    try{
-      if(writer.Transfer(shape,oc.STEPControl_StepModelType.STEPControl_AsIs,true,keep(new oc.Message_ProgressRange_1()))!==done||
-        writer.Write(path)!==done)throw Error('Не удалось записать поверхность в STEP');
-      return new Uint8Array(oc.FS.readFile(path,{encoding:'binary'}));
-    }finally{try{oc.FS.unlink(path);}catch{/* Transfer failed before file creation. */}}
+    return transfer(oc,keep,sheetFace(oc,keep,tool,values));
   });
 }

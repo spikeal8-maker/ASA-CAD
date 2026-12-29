@@ -1,10 +1,12 @@
+import type {PatternRoute} from './patternRoute';
 /** Right-handed bases. Vectors are the local axes expressed in model space. */
 export type V3=[number,number,number];
 export type Basis=[V3,V3,V3];
 export type Frame={origin:V3;axes:Basis};
 export type Pattern={count:number;stride:number;templateId?:string} & (
   {kind:'linear';step:V3}|{kind:'circular';origin:V3;axis:V3;angle:number;even?:boolean}|
-  {kind:'positions';layout:'points'|'table'|'path';offsets:V3[];guide?:import('./patternGuide').PatternGuide}
+  {kind:'positions';layout:'points'|'table'|'path';offsets:V3[];guide?:import('./patternGuide').PatternGuide;
+    route?:PatternRoute;spacing?:number}
 );
 export type PositionedPattern=Extract<Pattern,{kind:'positions'}>;
 export const identity:Basis=[[1,0,0],[0,1,0],[0,0,1]];
@@ -47,18 +49,48 @@ export function checkPattern(p:Pattern,length:number){
            p.offsets.length===p.count-1)&&p.offsets.every(vectorOK):
        p.kind==='circular'&&vectorOK(p.origin)&&axisOK(p.axis)&&(p.even===undefined||typeof p.even==='boolean')&&Number.isFinite(p.angle)&&Math.abs(p.angle)<=360&&Math.abs(p.angle%360)>1e-6))
     throw Error('Проверьте параметры массива');
-  if(p.kind==='positions')patternOffsets(p);
+  if(p.kind==='positions'){
+    if(p.route!==undefined){
+      if(p.layout!=='path'||p.templateId||p.guide||p.offsets.length!==p.count-1)throw Error('Неверные параметры связанного пути');
+      checkRoute(p.route);
+    }
+    if(p.spacing!==undefined&&(p.layout!=='path'||!Number.isFinite(p.spacing)||p.spacing<=0||p.spacing>1e6))
+      throw Error('Укажите положительный шаг пути');
+    patternOffsets(p);
+  }
+}
+
+const key=(id:unknown)=>typeof id==='string'&&id.length>0&&id.length<=180;
+
+export function checkRoute(r:PatternRoute){
+  const axes=r?.axes;
+  if(!r||!Array.isArray(r.pieces)||r.pieces.length<1||r.pieces.length>128||typeof r.reverse!=='boolean'||
+    r.pieces.some(s=>!s||!key(s.id)||!key(s.tool)||s.sketchId!==undefined&&!key(s.sketchId)||
+      s.flip!==undefined&&typeof s.flip!=='boolean')||
+    new Set(r.pieces.map(s=>s.id)).size!==r.pieces.length||
+    r.scale!==undefined&&(!Number.isFinite(r.scale)||r.scale<=0||r.scale>1e6)||
+    axes!==undefined&&(!Array.isArray(axes)||axes.length!==3||!axes.every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||
+      !frameOK(dot(cross(axes[0],axes[1]),axes[2])<0?[axes[0],axes[1],times(axes[2],-1)]:axes)))
+    throw Error('Проверьте состав траектории массива');
+}
+
+export function pathStep(distance:number,closed:boolean,count:number,spacing?:number){
+  const step=spacing??distance/(closed?count:count-1);
+  const end=step*(count-1);
+  if(!Number.isFinite(step)||step<=0||end>distance+1e-7||closed&&end>=distance-1e-7)
+    throw Error('Последний экземпляр выходит за путь или совпадает с первым. Уменьшите шаг либо число фигур.');
+  return step;
 }
 
 /** Points are offsets from the source. A path additionally includes the
  * implicit starting point (0,0,0). A final zero closes the trajectory. */
 export function patternOffsets(p:PositionedPattern):V3[]{
   let offsets=p.offsets;
-  if(p.layout==='path'){
+  if(p.layout==='path'&&!p.route&&!(p.guide?.kind==='rim'&&p.spacing)){
     const path:V3[]=[[0,0,0],...p.offsets];
     const size=p.offsets.map((v,i)=>Math.hypot(...minus(v,path[i])));
     if(size.some(d=>d<1e-7))throw Error('В траектории есть совпадающие соседние точки');
-    const step=size.reduce((a,b)=>a+b,0)/(Math.hypot(...path.at(-1)!)<1e-5?p.count:p.count-1);
+    const step=pathStep(size.reduce((a,b)=>a+b,0),Math.hypot(...path.at(-1)!)<1e-5,p.count,p.spacing);
     let k=0,distance=0;
     offsets=Array.from({length:p.count-1},(_,i)=>{
       const at=(i+1)*step;

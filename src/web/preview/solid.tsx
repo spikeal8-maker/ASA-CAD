@@ -11,6 +11,7 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   const contours=previewContours(T);
   const materials=new Map<string,T.MeshStandardMaterial>();
   const geometries:T.BufferGeometry[]=[],parts:T.Mesh[]=[];
+  const originals=new Map<T.Mesh,T.Material|T.Material[]>();
   const shapes=meshes.map(mesh=>{
     const {color,opacity,positions,normals,indices,edges,transform}=mesh;
     const geometry = new T.BufferGeometry();
@@ -35,7 +36,7 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
     scene.add(body);
     if(mesh.occurrence!==undefined){
       body.userData.occurrence=mesh.occurrence;
-      parts.push(body);
+      parts.push(body);originals.set(body,material);
     }
     return {positions,transform:transform?body.matrix:undefined};
   });
@@ -113,13 +114,20 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   resize();
   const frame=requestAnimationFrame(()=>options.ready());
   return {point,
-    pose(transforms,marks){
+    pose(transforms,marks,highlight){
       if(marks&&!markers)markers=jointMarkers(T,scene,camera);
       markers?.update(marks);
       placed=true;
       for(const body of parts){
         const transform=transforms[body.userData.occurrence];
         if(!transform)continue;
+        const id=highlight?.indexOf(body.userData.occurrence)??-1;
+        if(id===-1)body.material=originals.get(body)!;
+        else{
+          const key='collision-'+id;
+          if(!materials.has(key))materials.set(key,finish(T,id?'#fa8a16':'#de293d',.82));
+          body.material=materials.get(key)!;
+        }
         body.quaternion.fromArray(transform.rotationQuaternion).normalize();
         body.position.fromArray(transform.translation);
         body.updateMatrix();

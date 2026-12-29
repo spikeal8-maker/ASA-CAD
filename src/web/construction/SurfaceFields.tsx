@@ -1,6 +1,5 @@
-import {canSmooth,smoothValues,splineStep,toggleSmooth,variableSections,type SheetExchange,type SheetData} from '../../contracts/construction/parametric';
-import {getFusionMeasureHost} from '../fusion/FusionMeasureState';
-import {useState} from 'react';
+import {canSmooth,smoothValues,splineStep,toggleSmooth,variableSections,type SheetData} from '../../contracts/construction/parametric';
+import {SurfaceStep} from './ShellActions';
 import {mix,path,Values,xyz,type Tool,type Geometry} from '../../contracts/construction/geometry';
 import {curve} from '../../contracts/construction/sectionSpline';
 import {caption,editedValues,history} from '../../contracts/construction/surfaceHistory';
@@ -9,7 +8,7 @@ export function surfaceFields(tool:string,def:Tool,sections:number):Tool{
   if(!variableSections(tool)||!sections)return def;
   return {...def,fields:Array.from({length:sections},(_,i)=>path('Сечение '+(i+1),def.fields[i]?.[2]))};
 }
-type Props={tool:string;raw:string[];geometry?:Geometry;change(values:string[]):void;busy:boolean;other?:SheetData};
+type Props={tool:string;raw:string[];geometry?:Geometry;change(values:string[]):void;busy:boolean;other?:SheetData[]};
 export function SurfaceFields({tool,raw,geometry,change,busy,other}:Props){
   if(!canSmooth(tool))return null;
   const smooth=smoothValues(tool,raw),variable=smooth&&variableSections(tool);
@@ -65,34 +64,10 @@ export function SurfaceFields({tool,raw,geometry,change,busy,other}:Props){
             onClick={()=>change(editedValues(raw,ops.filter((_,k)=>k!==i)))}>×</button>
         </div>)}
       </details>}
-      {g&&splineStep(tool)&&(ops.slice(0,-1).some(op=>op.kind==='parallelSheet')?
-        <small>Для STEP выполните смещение последней операцией.</small>:<Step key={raw.join(';')} tool={tool} values={raw} other={other}/>)}
+      {g&&!other&&splineStep(tool)&&(ops.slice(0,-1).some(op=>op.kind==='parallelSheet')?
+        <small>Для STEP выполните смещение последней операцией.</small>:<SurfaceStep key={raw.join(';')} tool={tool} values={raw}/>)}
     </>}
   </div>;
-}
-
-export function surfaceBytes(tool:string,values:string[],second?:SheetData){
-  const host=getFusionMeasureHost();
-  const adapter=host?.adapter as Partial<SheetExchange>|undefined;
-  const doc=host?.app.getDocument();
-  if(!adapter?.surfaceStep||doc?.kind!=='part'||doc.units!=='mm')throw Error('Для STEP нужна деталь в миллиметрах');
-  return adapter.surfaceStep(tool,values,second);
-}
-function Step({tool,values,other}:SheetData&{other?:SheetData}){
-  const [error,warn]=useState('');
-  const download=()=>{
-    try{
-      const data=surfaceBytes(tool,values,other);
-      const link=document.createElement('a');
-      link.href=URL.createObjectURL(new Blob([new Uint8Array(data)],{type:'model/step'}));
-      link.download=other?'Shell.step':'Surface.step';
-      try{link.click();warn('');}finally{window.setTimeout(()=>URL.revokeObjectURL(link.href),10000);}
-    }catch(e){warn(e instanceof Error?e.message:'Не удалось записать STEP');}
-  };
-  return <>
-    <button type="button" onClick={download}>{other?'Экспорт оболочки STEP':'Экспорт поверхности STEP'}</button>
-    {error&&<small role="alert">{error}</small>}
-  </>;
 }
 
 export function SectionTools({tool,raw,busy,change,i}:Omit<Props,'geometry'>&{i:number}){

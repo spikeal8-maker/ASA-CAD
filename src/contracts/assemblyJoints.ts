@@ -1,5 +1,6 @@
 import type { CadAssemblyDocument, CadAssemblyMate, CadAssemblyOccurrence, CadTransform } from './document';
 import type { CadMateId, CadOccurrenceId } from './ids';
+import { solveLoops, type Closure, type FourBarEdit } from './fourBar';
 import { construct } from './construction';
 import { datums } from './construction/datums';
 import { times, vectorOK } from './spatial';
@@ -17,14 +18,14 @@ export type Dof=(typeof moves)[JointKind][number];
 export type JointFrame={origin:V3;axis:V3;anchor?:string;anchorTool?:string;flip?:boolean};
 export type MotionLink={source:CadMateId;input:Dof;output:Dof;per:number;by:number;phase:number};
 export type JointSpec={
-  drive?:MotionLink;gap?:number;clock?:number;
+  drive?:MotionLink;gap?:number;clock?:number;loop?:Closure;
   kind:JointKind; base:JointFrame; tip:JointFrame;
   values:Partial<Record<Dof,number>>;limits?:Partial<Record<Dof,[number,number]>>;
   lead?:number;
 };
 export type JointParameters=JointSpec & {offset:CadTransform;wasFixed:boolean};
 export type Joint=CadAssemblyMate & {parameters:JointParameters};
-export type JointEdit=
+export type JointEdit=FourBarEdit
   | {op:'attach';parent:CadOccurrenceId;child:CadOccurrenceId;spec:JointSpec;asBuilt:boolean}
   | {op:'adjust';id:CadMateId;spec:JointSpec;align?:boolean}
   | {op:'suppressJoint';id:CadMateId;suppressed:boolean}
@@ -157,8 +158,11 @@ export function solveDrives(mates:CadAssemblyMate[]){
   return mates.map(m=>isJoint(m)?byId.get(m.id)!:m);
 }
 
+export function solveJointState(doc:CadAssemblyDocument){
+  return solveDrives(solveLoops(doc,doc.mates.filter(isJoint),jointFrame));
+}
 export function validateAssemblyJoints(doc:CadAssemblyDocument){
-  if(solveDrives(doc.mates).some((m,i)=>doc.mates[i]!==m))
+  if(solveJointState(doc).some((m,i)=>doc.mates[i]!==m))
     throw Error('Проверьте положение ведомого соединения');
   const poses=jointPoses(doc);
   for(const item of doc.occurrences){

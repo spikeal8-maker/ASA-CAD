@@ -2,7 +2,7 @@ import type { CadCommandResult, ComponentEdit, ComponentPlacement } from '../../
 import { validateCadDocument, type CadAssemblyDocument, type CadTransform } from '../../contracts/document';
 import { createCadId, type CadOccurrenceId } from '../../contracts/ids';
 import { validPin } from '../../contracts/assembly';
-import { isJoint, jointPoses, solveDrives, type JointEdit } from '../../contracts/assemblyJoints';
+import { isJoint, jointPoses, solveJointState, type JointEdit } from '../../contracts/assemblyJoints';
 import { product, spinAbout } from '../../contracts/jointTransforms';
 import { changeJoint } from './AssemblyJoint';
 
@@ -21,13 +21,13 @@ function rotated(q:CadTransform['rotationQuaternion'],axis:'X'|'Y'|'Z',degrees:n
 }
 
 export function editComponent(doc:CadAssemblyDocument,p:ComponentEdit):CadCommandResult {
-  const joint=p.op==='attach'||p.op==='adjust'||p.op==='suppressJoint'||p.op==='detach';
+  const joint=p.op==='fourBar'||p.op==='exampleLoop'||p.op==='attach'||p.op==='adjust'||p.op==='suppressJoint'||p.op==='detach';
   if(!joint&&!doc.mates.some(isJoint))return modify(doc,p);
   // Keep the original poses, fixed flags and revision pins intact on errors.
   // Immutable part snapshots may be several MB and are shared until replaced.
   const next={...doc,mates:doc.mates.slice(),occurrences:doc.occurrences.map(o=>({...o,transform:{...o.transform}}))};
   const result=joint?changeJoint(next,p):modify(next,p);
-  next.mates=solveDrives(next.mates);
+  next.mates=solveJointState(next);
   const poses=jointPoses(next);
   for(const item of next.occurrences)item.transform=poses.get(item.id)??item.transform;
   doc.mates=next.mates;

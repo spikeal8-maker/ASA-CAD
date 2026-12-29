@@ -86,6 +86,8 @@ export function stretching(s:Sizing,k:number,target:V3){
   function resize(item:Item):Item{
     if(item.children){
       const pattern=item.pattern;
+      if(pattern?.kind==='positions'&&pattern.route)
+        throw Error('Для связанной траектории измените шаг или масштаб массива');
       if(pattern?.kind==='circular'&&factors.some(n=>Math.abs(n-factors[0])>1e-7))
         throw Error('Измените исходную фигуру кругового массива или снимите связь');
       return {...item,children:item.children.map(resize),...(pattern&&{pattern:pattern.kind==='linear'?

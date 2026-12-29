@@ -5,6 +5,9 @@ import {MaterialLibrary,materialChoices,PlaneEditor} from './MaterialLibrary';
 import type {EditContext} from './SelectionContext';
 import {applyEdit,type EditOptions} from './SelectionApply';
 import {modelPaths} from './SelectionPath';
+import {routeChoices} from '../pathModel';
+import {usePathPart} from '../usePathPart';
+import {PathPicker} from '../PathPicker';
 import {guideOf} from '../../contracts/patternGuide';
 import {preselected,selectedFor} from './SelectionState';
 import {nativeLabel} from './liveActions';
@@ -24,7 +27,10 @@ export function SelectionEditDialog({context:c,close}:{context:EditContext;close
       library:mode==='library'?libraryOf(part):undefined,
       primitive:'box',factor:mode==='smooth'?.12:2,count:3,reverse:false};
   });
-  const paths=useMemo(()=>mode==='path'?modelPaths(meshSource()?.entries??[]):[],[mode]);
+  const pathPart=usePathPart(part,mode==='path'?'new':'off');
+  const curves=useMemo(()=>mode==='path'?routeChoices(pathPart):[],[mode,pathPart]);
+  const paths=useMemo(()=>mode==='path'?[...modelPaths(meshSource()?.entries??[]),
+    ...curves.map(p=>({...p,meshId:'',segment:-1}))]:[],[mode,curves]);
   const edge=selectedFor(part).find(p=>p.kind==='edge');
   const currentPath=v.path??paths.find(p=>p.meshId===edge?.meshId&&edge.kind==='edge'&&p.segment===edge.segmentIndex)??paths[0];
   const rows=v.restore?excluded:choices;
@@ -35,7 +41,7 @@ export function SelectionEditDialog({context:c,close}:{context:EditContext;close
     if(!valid||busy)return;
     working(true);fail('');
     try{
-      const changed=await applyEdit(c,ids,{...v,path:currentPath});
+      const changed=await applyEdit(c,ids,{...v,path:currentPath},pathPart);
       if(!changed)throw Error('Документ был заменён');
       close();
     }catch(error){fail(error instanceof Error?error.message:'Не удалось применить операцию');working(false);}
@@ -119,21 +125,8 @@ export function SelectionEditDialog({context:c,close}:{context:EditContext;close
           <input type="number" min={0} step="any" required inputMode="decimal" value={Number.isFinite(v.factor)?v.factor:''}
             onChange={e=>update({factor:e.target.valueAsNumber})}/>
         </label>}
-        {mode==='path'&&<>
-          <label>Траектория<select value={paths.indexOf(currentPath)} onChange={e=>update({path:paths[Number(e.target.value)]})}>
-            {paths.map((path,i)=><option value={i} key={i}>{path.label}</option>)}
-          </select></label>
-          <label>Количество<input type="number" min={2} max={64} required inputMode="numeric"
-            value={v.count||''} onChange={e=>update({count:e.target.valueAsNumber})}/></label>
-          <label className="fb-check"><input type="checkbox" checked={v.reverse}
-            onChange={e=>update({reverse:e.target.checked})}/>Обратное направление</label>
-          <label className="fb-check"><input type="checkbox" checked={v.linked!==false}
-            onChange={e=>update({linked:e.target.checked})}/>Связанные копии</label>
-          <p>{!currentPath?'Выберите видимое тело с рёбрами':v.linked===false?
-            'Копии независимы.':guideOf(c.items.find(i=>i.id===currentPath.meshId),currentPath.points)?
-            'Копии связаны с исходной фигурой и размером ребра.':
-            'Копии следуют за исходной фигурой. Путь сохраняется по текущим координатам ребра.'}</p>
-        </>}
+        {mode==='path'&&<PathPicker value={{...v,path:currentPath}} paths={paths} curves={curves}
+          guide={!!currentPath&&!!guideOf(c.items.find(i=>i.id===currentPath.meshId),currentPath.points)} update={update}/>}
         {mode==='tessellate'&&<p>Тело заменится треугольной сеткой по текущему разбиению. Исходную форму можно вернуть отменой.</p>}
         {mode==='convert'&&<p>Фасетное тело будет сохранено в STEP с плоскими гранями треугольников.</p>}
         {mode==='replace'&&<p>Исходная геометрия будет заменена выбранным примитивом.</p>}

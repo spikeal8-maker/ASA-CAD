@@ -11,7 +11,11 @@ const fields:Record<string,number>={
 export const variableSections=(tool:string)=>tool==='lofted'||tool==='netCurves';
 export const splineStep=(tool:string)=>['lofted','netCurves','net','bridge','swept','extruded','patch','conicSheet'].includes(tool);
 export type SheetData={tool:string;values:string[]};
-export interface SheetExchange {surfaceStep(tool:string,values:string[],second?:SheetData):Uint8Array}
+export type ShellResult={data:Uint8Array;volume?:number;area:number;closed:boolean;joins:number;free:number};
+export interface SheetExchange {
+  surfaceStep(tool:string,values:string[],second?:SheetData):Uint8Array;
+  surfaceShell(items:SheetData[],solid:boolean):ShellResult;
+}
 export const canSmooth=(tool:string)=>Object.hasOwn(fields,tool);
 export const smoothValues=(tool:string,values:string[])=>canSmooth(tool)&&withSurfaceTag(values.at(-2));
 export const toggleSmooth=(tool:string,values:string[],on:boolean)=>on?

@@ -8,6 +8,8 @@ import { editComponent } from '../../application/commands/AssemblyComponent';
 import { LabMode } from '../launcher/LabMode';
 import type { Joint } from '../../contracts/assemblyJoints';
 import { isJoint } from '../../contracts/assemblyJoints';
+import { CollisionPanel } from './CollisionPanel';
+import { FourBarEditor } from './FourBarEditor';
 import { JointEditor, JointList } from './JointEditor';
 import { LocalEditorContext } from '../launcher/LocalEditorContext';
 import { AssemblyView, type JointPreview } from './AssemblyView';
@@ -20,10 +22,11 @@ import type { WorkspaceProps } from './WorkspaceProps';
 export function AssemblyWorkspace(props:WorkspaceProps & {doc:CadAssemblyDocument}){
   const {doc,app}=props;
   const lab=useContext(LabMode),local=useContext(LocalEditorContext);
-  const [selected,configure]=useState<Joint|'new'>();
+  const [selected,configure]=useState<Joint|'new'|'loop'>();
   const [preview,show]=useState<JointPreview>();
-  const joint=selected==='new'?undefined:doc.mates.find((m):m is Joint=>isJoint(m)&&m.id===selected?.id);
-  const working=doc.occurrences.length>=2&&(selected==='new'||!!joint);
+  const joint=typeof selected==='string'?undefined:doc.mates.find((m):m is Joint=>isJoint(m)&&m.id===selected?.id);
+  const working=doc.occurrences.length>=2&&(selected==='new'||!!joint||selected==='loop'&&doc.occurrences.length>=4);
+  const Editor=selected==='loop'||joint?.parameters.loop?FourBarEditor:JointEditor;
   function open(j?:Joint){configure(j??'new');warn('');}
   function close(){configure(undefined);warn('');}
   const {source,choice,parts,select,reload,title,message:status}=useAssemblyParts(true);
@@ -111,9 +114,19 @@ export function AssemblyWorkspace(props:WorkspaceProps & {doc:CadAssemblyDocumen
           <section>
             {working?<>
               {error&&<p role="alert">{error}</p>}
-              <JointEditor doc={doc} joint={joint} apply={perform} disabled={busy} preview={show} close={close} setPendingEdit={props.setPendingEdit}/>
+              <Editor key={JSON.stringify([doc.occurrences.map(o=>o.id),joint])} doc={doc} joint={joint} apply={perform} disabled={busy} preview={show} close={close} setPendingEdit={props.setPendingEdit}/>
             </>:<>
-            {doc.occurrences.length>=2&&<JointList doc={doc} disabled={busy} apply={perform} open={open}/>}
+            {!doc.occurrences.length&&doc.units==='mm'&&<div className="kd-loop-launch">
+              <button disabled={busy} onClick={()=>void edit({op:'exampleLoop'})}>Пример четырёхзвенника</button>
+              <small>Четыре детали с отверстиями и приводом</small>
+            </div>}
+            {doc.occurrences.length>=4&&<div className="kd-loop-launch">
+              <button disabled={busy} onClick={()=>{configure('loop');warn('');}}>Создать четырёхзвенник</button>
+            </div>}
+            {doc.occurrences.length>=2&&<>
+              <CollisionPanel doc={doc} preview={show} disabled={busy}/>
+              <JointList doc={doc} disabled={busy} apply={perform} open={open}/>
+            </>}
             <div className="kd-component">
               <header><h2>Добавить деталь</h2>{reload&&<button onClick={reload} disabled={busy}>Обновить список</button>}</header>
               {choice?<select aria-label="Деталь" value={choice.id} onChange={e=>select(e.target.value)}>

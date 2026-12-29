@@ -1,5 +1,5 @@
 import {remapWalls} from './WallLinks';
-import {guideOffsets,reflectedLayout} from './patternGuide';
+import {guideOffsets,reflectedLayout,transformLayout} from './patternGuide';
 import type { Item, Collection } from './objects';
 import { createCadId } from './ids';
 import { apply, checkPattern, compose, identity, minus, plus, spin, times, patternOffsets,
@@ -13,7 +13,7 @@ export function rigid(item:Item,center:V3,matrix:Basis,shift:V3,copy=false,angle
   if(item.children){
     const p=item.pattern;
     const pattern:Pattern|undefined=!p?undefined:p.kind==='linear'?{...p,step:apply(matrix,p.step)}:
-      p.kind==='positions'?{...p,offsets:p.offsets.map(v=>apply(matrix,v))}:
+      p.kind==='positions'?transformLayout(p,v=>apply(matrix,v)):
       {...p,origin:point(p.origin),axis:apply(matrix,p.axis)};
     const children=item.children.map(c=>rigid(c,center,matrix,shift,copy,angleZ));
     if(copy&&pattern?.kind==='positions'&&pattern.guide){
@@ -77,12 +77,16 @@ export function replaceSource(root:Item,id:string,fn:(source:Item)=>Item):Item{
 export function mirrorPattern(p:Pattern,pivot:V3,factor:number,mirror?:'x'|'y'):Pattern{
   const reflect=([x,y,z]:V3):V3=>[mirror==='x'?-x:x,mirror==='y'?-y:y,z];
   if(p.kind==='linear')return {...p,step:times(reflect(p.step),factor)};
-  if(p.kind==='positions')return mirror?reflectedLayout(p,v=>times(reflect(v),factor)):
-    {...p,offsets:p.offsets.map(v=>times(v,factor))};
+  if(p.kind==='positions')return mirror?reflectedLayout(p,v=>times(reflect(v),factor),factor):
+    transformLayout(p,v=>times(v,factor),factor);
   return {...p,axis:times(reflect(p.axis),mirror?-1:1),origin:plus(pivot,times(reflect(minus(p.origin,pivot)),factor))};
 }
 
 export function layoutOf(p:Pattern):Pattern{
+  if(p.kind==='positions'&&(p.route||p.guide?.kind==='rim'&&p.spacing)){
+    const {route,guide,spacing,...layout}=p;
+    return {...layout,layout:'points'};
+  }
   if(p.kind!=='positions'||!p.guide)return p;
   const {guide,...layout}=p;
   return layout;
@@ -97,7 +101,7 @@ export function followPatterns(items:Item[],update=false){
     if(!item.children||item.pattern?.kind!=='positions'||item.pattern.templateId)continue;
     const p=item.pattern,g=p.guide;
     const body=g&&(items[index.get(g.body)??-1]??item.children.slice(0,p.stride).find(c=>c.id===g.body));
-    const offsets=g?guideOffsets(g,body,p.count):p.offsets;
+    const offsets=g?guideOffsets(g,body,p.count,p.spacing):p.offsets;
     if(update)items[i]=regenerate(item,{...p,offsets});
   }
   const visiting=new Set<number>(),done=new Set<number>();
