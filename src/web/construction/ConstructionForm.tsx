@@ -120,7 +120,7 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
       </select>}
       {Object.hasOwn(modelTools,key)&&<small>{key==='outlineBody'?'Контур по треугольникам модели':'Габаритные размеры X, Y, Z'} обновляется после перестроения.</small>}
       {makesBody(key)&&<small>Гранёное тело. Параметры можно снова открыть этой командой. Размеры и положение доступны в ASA 3D.</small>}
-      <SurfaceFields key={selected?.id??tool} tool={key} raw={raw} geometry={draft.geometry} change={change} busy={busy} other={mate}/>
+      <SurfaceFields key={'surface:'+(selected?.id??tool)} tool={key} raw={raw} geometry={draft.geometry} change={change} busy={busy} other={mate}/>
       <ConstructionFields tool={key} {...{def,raw,draft,profiles,options,update,lock,warn,busy,target,partner,change}}
         canPick={!sketch&&part.bodies.length>0} begin={i=>{
           stop();if(i!==target){pick(i);w.beginPartSelection(pickMode(def.fields[i][1]));}

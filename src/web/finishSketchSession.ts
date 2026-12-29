@@ -2,8 +2,9 @@ import type {CadSketchId} from '../contracts/ids';
 import {selectFinished} from './PartSketchSelection';
 import type {SketchEditingControllerOptions} from './useSketchEditingController';
 
-/** An edited profile is already consumed by a feature. Rebuild before
- * dismissing the sketch so a failed update is visible and can be corrected. */
+/** Finishing an edit and rebuilding a consuming feature are separate outcomes.
+ * A broken profile stays editable from the tree and must leave the solid in its
+ * real error state, without trapping the user in the sketch workspace. */
 export async function finishSketchSession(options:SketchEditingControllerOptions,sketchId:CadSketchId){
   const {app,setNotice}=options;
   const before=app.getDocument();
@@ -15,13 +16,11 @@ export async function finishSketchSession(options:SketchEditingControllerOptions
   const linked=!!(source?.patterns?.length||source?.projections?.length||
     before.constructions?.some(c=>c.link?.sketchId===sketchId));
   const driven=before.features.some(f=>!f.suppressed&&(f.parameters.sketchId===sketchId||linked));
+  let failure:string|undefined;
   if(driven&&!['clean','warning'].includes(app.getState().recompute.status)){
     const update=await app.execute({id:'document.rebuild',payload:{}});
-    if(app.getDocument()!==before)return;
-    if(!update.ok){
-      setNotice(update.error?.message??app.getState().recompute.message??'Проверьте контуры эскиза');
-      return;
-    }
+    if(app.getDocument()!==before||update.error?.code==='CAD_OPERATION_SUPERSEDED')return;
+    if(!update.ok)failure=update.error?.message||app.getState().recompute.message||'Проверьте контуры эскиза';
   }
   options.setActiveCommand(null);
   options.setPanel('tree');
@@ -29,5 +28,5 @@ export async function finishSketchSession(options:SketchEditingControllerOptions
   options.clearTransientSelection();
   options.finishSession();
   selectFinished(app.getDocument(),sketchId);
-  setNotice('Эскиз завершен');
+  setNotice(failure?'Модель не перестроена. '+failure:'Эскиз завершен');
 }

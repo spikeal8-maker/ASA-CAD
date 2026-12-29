@@ -4,6 +4,7 @@ import {writeFile} from 'node:fs/promises';
 import {setup} from '../launcher/lab-house.mjs';
 import {partActions} from '../launcher/source-helpers.mjs';
 import {launchFusionBrowser} from './FusionBrowserHarness.mjs';
+import {verifyBrokenProfile} from './SketchFinishRegression.mjs';
 import {patternPlate,plateVolume} from './sketch-pattern-sample.ts';
 
 const model=await patternPlate();
@@ -121,5 +122,8 @@ async function verify(browser,phone,ring){
   }finally{await ctx.close();}
 }
 const browser=await launchFusionBrowser();
-try{for(const phone of [false,true])for(const ring of [false,true])await verify(browser,phone,ring);}
+try{
+  for(const phone of [false,true])await verifyBrokenProfile(browser,phone);
+  for(const phone of [false,true])for(const ring of [false,true])await verify(browser,phone,ring);
+}
 finally{await browser.close();}
