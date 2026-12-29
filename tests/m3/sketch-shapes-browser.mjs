@@ -112,6 +112,19 @@ try {
       const afterDims=(await saveFusionDocument(page,pid)).document;
       assert.equal(afterDims.dimensions.at(-1).type,'diameter');
       assert.equal(afterDims.dimensions.at(-1).value,4);
+      // The direct finish icon has no constraint step. Exercise its adjacent menu
+      // with a real pointer to catch a hidden or covered caption on phones.
+      await activate('CircleTwoPoint','Circle');
+      await numeric([[-17,-18],[-7,-18]]);
+      await form.waitFor({state:'detached'});
+      await activate('SketchAutoConstrainAndFinish',undefined,'StopSketchPanel');
+      await press(form.getByRole('button',{name:'Снять',exact:true}));
+      await pick(-17,-18);
+      await press(form.getByRole('button',{name:'ОК'}));
+      await $('.live-sketch-ribbon').waitFor({state:'hidden'});
+      const finished=(await saveFusionDocument(page,pid)).document;
+      assert.equal(finished.dimensions.at(-1).type,'diameter');
+      assert.equal(finished.dimensions.at(-1).value,10);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
       assertNoPageErrors(errors,'Sketch curves');
       console.log('PASS',phone?'touch 390 × 844':'desktop','cancel, slot on canvas, polygon, arc, rectangles, circle, move, chamfer, point, text, auto-dimension, save');

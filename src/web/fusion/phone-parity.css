@@ -22,8 +22,9 @@
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group .live-sketch-tool-slot{width:48px!important;height:48px!important}
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-tool{width:48px!important;min-width:0;height:48px!important;padding:0;border-radius:8px}
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-group .live-sketch-group-title{width:auto;height:44px;min-width:44px;padding:0 8px;font-size:11px;line-height:1.1}
-.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish{width:56px!important;min-width:56px;padding:0;border-left:1px solid #d4d9dc;background:#eef5f0}
-.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish .live-sketch-group-title{display:none}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish{width:94px!important;min-width:94px;padding:0;border-left:1px solid #d4d9dc;background:#eef5f0}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish .live-sketch-group-title{display:flex;width:44px;height:44px;font-size:0;gap:0;border-left:1px solid #d4d9dc}
+.asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish .live-sketch-group-title .live-sketch-chevron{border-width:6px 5px 0;border-top-color:#3c6551}
 .asa-editor-root[data-mode=fusion] .live-sketch-ribbon .live-sketch-finish .live-tool{width:48px!important;min-width:0;height:48px!important}
 }
 @media(max-width:899px) and (orientation:landscape){
