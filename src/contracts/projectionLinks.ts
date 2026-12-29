@@ -16,6 +16,8 @@ export type ProjectionLink = ProjectionInput & {
   id:string;
   mode:SketchProjection;
   outputs:CadSketchEntityId[];
+  /** The complete projected body at selection time, before filtering the pick. */
+  edgeCounts?:[number,number,number];
   /** Outer-to-inner index and number of coaxial boundaries at pick time. */
   rims?:[CadSketchEntityId,number,number][];
   construction:boolean;
@@ -55,6 +57,9 @@ export function validateProjectionLinks(doc:CadPartDocument){
         [p.option,p.subset,p.construction].some(b=>typeof b!=='boolean')||
         !Array.isArray(p.outputs)||!p.outputs.length||p.outputs.length>512)
         throw Error('Проверьте параметры связи проекции');
+      if(p.edgeCounts!==undefined&&(!vector(p.edgeCounts)||p.edgeCounts.some(n=>!Number.isSafeInteger(n)||n<0)||
+          p.edgeCounts.reduce((a,b)=>a+b,0)<p.outputs.length))
+        throw Error('Проверьте состав исходной проекции');
       if(p.rims!==undefined&&(!Array.isArray(p.rims)||p.rims.length>p.outputs.length||
         p.rims.some(r=>!Array.isArray(r)||r.length!==3||!p.outputs.includes(r[0])||
           !Number.isInteger(r[1])||!Number.isInteger(r[2])||r[1]<0||r[2]<=r[1]||r[2]>512)))

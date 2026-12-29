@@ -1,6 +1,6 @@
 import type { CadCommand } from '../contracts/commands';
-import { validateConstructions } from '../contracts/construction';
-import type { CadPartDocument } from '../contracts/document';
+import { supportFrame,validateConstructions } from '../contracts/construction';
+import type { CadPartDocument,CadStableReference } from '../contracts/document';
 import type { CadFeatureId } from '../contracts/ids';
 import { validateCadPartSemantics } from '../contracts/partSemantics';
 import { validateProjectionLinks } from '../contracts/projectionLinks';
@@ -9,6 +9,7 @@ import type { CadRuntimeAdapter, CadRuntimeRequest } from '../contracts/runtime'
 import type { CadSketch } from '../contracts/sketch';
 import { patternCopyIds, refreshSketchPatterns, validateSketchPatterns } from '../contracts/sketchPatterns';
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
+import { checkProjectionMembers } from './ProjectionIdentity';
 import { refreshProjection } from './ProjectionRefresh';
 import { linkFrame,refreshSpatial } from './SpatialRefresh';
 import {objectsOf,excludedOf} from '../contracts/objects';
@@ -51,13 +52,18 @@ function updatePatterns(part:CadPartDocument,s:CadSketch,solver?:CadSketchSolver
   s.entities=s.entities.map(e=>copies.has(e.id)?map.get(e.id)!:e);
 }
 
+// A construction locator is a snapshot. The kernel uses the live plane.
+const reference=(p:CadPartDocument,r?:CadStableReference)=>
+  r?.semanticRole==='construction-plane'?[r,supportFrame(p,r)]:r;
+const support=(p:CadPartDocument,s?:CadSketch)=>[s?.support,reference(p,p.stableReferences.find(r=>r.id===s?.support))];
+
 function inputs(p:CadPartDocument,owner:CadFeatureId){
   const features=p.features.slice(0,p.features.findIndex(f=>f.id===owner)+1);
   const drivers=new Set(features.flatMap(f=>Object.values(f.parameters)));
   const sketches=p.sketches.filter(s=>drivers.has(s.id));
   const refs=new Set([...features.flatMap(f=>f.inputReferences),...sketches.map(s=>s.support)]);
   const dims=new Set(sketches.flatMap(s=>s.dimensionIds)),rels=new Set(sketches.flatMap(s=>s.constraintIds));
-  return [features,sketches,p.stableReferences.filter(r=>refs.has(r.id)),p.dimensions.filter(d=>dims.has(d.id)),
+  return [features,sketches,p.stableReferences.filter(r=>refs.has(r.id)).map(r=>reference(p,r)),p.dimensions.filter(d=>dims.has(d.id)),
     p.constraints.filter(d=>rels.has(d.id))];
 }
 
@@ -95,11 +101,18 @@ export async function refreshDependencies(p:CadPartDocument,before:CadPartDocume
     if(!links.length)continue;
     const hasChanges=dirty(f.id);
     for(const {s,l} of links){
-      const ref=(part:CadPartDocument)=>part.stableReferences.find(r=>r.id===s.support);
       const creating=!old.get(s.id)?.projections?.some(x=>x.id===l.id);
-      if(!creating&&!hasChanges&&equal(ref(before),ref(p)))continue;
+      const previous=old.get(s.id);
+      const moved=!creating&&previous&&!equal(support(before,previous),support(p,s));
+      if(!creating&&!hasChanges&&!moved)continue;
       const model=await render(f.id);
-      refreshProjection(s,l,model,linkFrame(p,s,model),creating);
+      const frame=linkFrame(p,s,model);
+      const prior=previous&&moved&&!hasChanges&&l.mode!=='sketch.spun'?linkFrame(before,previous,model):undefined;
+      if(!creating&&previous&&l.subset&&l.mesh){
+        const section=l.mode==='sketch.include'||l.mode==='sketch.section';
+        checkProjectionMembers(before,p,l.mesh,section?[prior??linkFrame(before,previous,model),frame]:undefined);
+      }
+      refreshProjection(s,l,model,frame,creating,prior);
       updatePatterns(p,s,solver);
       if((s.constraintIds.length||s.dimensionIds.length)&&!solver?.solve(p,s.id).converged)
         throw Error('После перестроения проекции нарушены ограничения в «'+s.name+'»');
@@ -113,7 +126,7 @@ export async function refreshDependencies(p:CadPartDocument,before:CadPartDocume
     const sketch=p.sketches.find(s=>s.id===a.sketchId)!;
     const curveInputs=(part:CadPartDocument)=>[
       part.constructions?.find(o=>o.id===a.surface)?.values,
-      part.stableReferences.find(r=>r.id===sketch.support),
+      support(part,sketch),
       part.constraints.filter(r=>sketch.constraintIds.includes(r.id)),
       part.dimensions.filter(d=>sketch.dimensionIds.includes(d.id))
     ];

@@ -3,6 +3,7 @@ import { createCadId, type CadSketchEntityId } from '../contracts/ids';
 import type { Box2, ProjectionLink } from '../contracts/projectionLinks';
 import type { CadRenderModel } from '../contracts/render';
 import type { CadSketchPlaneFrame as Frame } from '../contracts/sketchWorkplane';
+import { reframe } from './ProjectionIdentity';
 import { projectSketch } from './SketchProjection';
 import type { Edge } from './SketchShapeMath';
 import { projectedCurves } from './ProjectedCurves';
@@ -35,6 +36,12 @@ function sameEdge(a:Edge,b:Edge){
     return Math.abs(a.data.radius-b.data.radius)<eps&&Math.abs(a.data.startAngle-b.data.startAngle)<eps&&
       Math.abs(a.data.endAngle-b.data.endAngle)<eps;
   return a.type==='circle'&&b.type==='circle'&&Math.abs(a.data.diameter-b.data.diameter)<eps;
+}
+
+function counts(edges:Edge[]):[number,number,number]{
+  const c:[number,number,number]=[0,0,0];
+  for(const e of edges)c[e.type==='line'?0:e.type==='circle'?1:2]++;
+  return c;
 }
 
 function rank(e:Edge,edges:Edge[]):[number,number]|undefined{
@@ -72,6 +79,7 @@ function pinSelection(s:CadSketch,p:ProjectionLink,model:CadRenderModel,frame:Fr
       if(groups.length)group.id=createCadId('projection');
       if(rims.length)group.rims=rims;
       if(group.outputs.length<edges.length)group.subset=true;
+      if(group.subset)group.edgeCounts=counts(edges);
       groups.push(group);
     }
   }
@@ -83,7 +91,7 @@ function pinSelection(s:CadSketch,p:ProjectionLink,model:CadRenderModel,frame:Fr
 
 /** Never use tessellation order as a persistent reference. Reversal of an
  * edge must also preserve the meaning of its start/end point constraints. */
-export function refreshProjection(s:CadSketch,p:ProjectionLink,model:CadRenderModel,frame:Frame,creating:boolean){
+export function refreshProjection(s:CadSketch,p:ProjectionLink,model:CadRenderModel,frame:Frame,creating:boolean,prior?:Frame){
   if(creating&&p.mesh===undefined&&model.meshes.length===1)p.mesh=model.meshes[0].meshId;
   if(p.mesh===undefined){
     if(!creating)throw Error('Для выбранных рёбер укажите тело заново');
@@ -95,6 +103,9 @@ export function refreshProjection(s:CadSketch,p:ProjectionLink,model:CadRenderMo
   const input={sketchId:s.id,mode:p.mode,points:[],outlines,construction:p.construction};
   const edges=p.analytic?projectedCurves(input,model,frame,index):shapeGeometry(input);
   const box=projectionBox(outlines);
+  const move=prior&&reframe(prior,frame);
+  const current=counts(edges);
+  const sameSet=p.edgeCounts?.every((n,i)=>n===current[i]);
   const units=edges.map(e=>normalized(e,box));
   const ranks=edges.map(e=>rank(e,edges));
   const rims:NonNullable<ProjectionLink['rims']>=[];
@@ -102,9 +113,10 @@ export function refreshProjection(s:CadSketch,p:ProjectionLink,model:CadRenderMo
   const taken=new Set<number>(),outputs:CadSketchEntityId[]=[];
   const lost=()=>Error('Ребро проекции изменилось или неоднозначно. Разорвите связь и укажите его заново');
   for(const id of p.outputs){
-    const e=map.get(id);
-    if(!e)throw lost();
-    const [a,b]=normalized(e,p.box);
+    const original=map.get(id);
+    if(!original)throw lost();
+    const e=move?move(original):original;
+    const [a,b]=normalized(e,move?box:p.box);
     const rim=p.rims?.find(r=>r[0]===id);
     let at=-1,reverse=false,best=Infinity,second=Infinity;
     for(const [i,[u,v]] of units.entries()){
@@ -117,6 +129,21 @@ export function refreshProjection(s:CadSketch,p:ProjectionLink,model:CadRenderMo
       if(e.type==='arc'&&candidate.type==='arc')
         d+=Math.abs(Math.sin((candidate.data.startAngle-e.data.startAngle)/2))+
           Math.abs(Math.sin((candidate.data.endAngle-e.data.endAngle)/2));
+      // A filtered projection has no other output IDs to claim neighbouring
+      // edges. Require a unique exact or box-relative correspondence, never
+      // a nearest neighbour. A bore can resize in its original coaxial slot.
+      if(p.subset){
+        const exact=sameEdge(e,candidate);
+        const radial=e.type==='circle'&&rim&&length(a,u)<1e-6;
+        if(!exact&&(!sameSet||!(radial||d<1e-6)))continue;
+        if(exact&&e.type==='line'&&candidate.type==='line'){
+          const {from,to}=e.data;
+          reverse=length(from,candidate.data.to)<length(to,candidate.data.to);
+        }else reverse=y<x;
+        if(at>=0)throw lost();
+        at=i;best=0;
+        continue;
+      }
       if(d<best){second=best;at=i;reverse=y<x;best=d;}
       else if(d<second)second=d;
     }
@@ -140,5 +167,6 @@ export function refreshProjection(s:CadSketch,p:ProjectionLink,model:CadRenderMo
   s.entities=[...map.values()];
   p.box=box;
   p.outputs=outputs;
+  if(p.subset)p.edgeCounts=current;
   if(rims.length)p.rims=rims;else delete p.rims;
 }
