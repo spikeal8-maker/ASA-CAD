@@ -1,0 +1,123 @@
+import type { CadCommand } from '../contracts/commands';
+import { validateConstructions } from '../contracts/construction';
+import type { CadPartDocument } from '../contracts/document';
+import type { CadFeatureId } from '../contracts/ids';
+import { validateCadPartSemantics } from '../contracts/partSemantics';
+import { validateProjectionLinks } from '../contracts/projectionLinks';
+import type { CadRenderModel } from '../contracts/render';
+import type { CadRuntimeAdapter, CadRuntimeRequest } from '../contracts/runtime';
+import type { CadSketch } from '../contracts/sketch';
+import { patternCopyIds, refreshSketchPatterns, validateSketchPatterns } from '../contracts/sketchPatterns';
+import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
+import { refreshProjection } from './ProjectionRefresh';
+import { linkFrame,refreshSpatial } from './SpatialRefresh';
+
+export function needsAssociations(p:CadPartDocument,c:CadCommand){
+  return p.sketches.some(s=>s.projections?.length||s.patterns?.length)||p.constructions?.some(o=>o.link)||
+    c.id==='sketch.shape'&&!!c.payload.projection||
+    c.id==='feature.construction'&&(c.payload.op==='create'&&!!c.payload.link||c.payload.op==='edit'&&!!c.payload.item.link)||
+    c.id==='sketch.change'&&c.payload.mode.startsWith('sketch.pattern');
+}
+
+const equal=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+
+function protectOutputs(old:CadSketch,s:CadSketch,c:CadCommand){
+  const next=new Map(s.entities.map(e=>[e.id,e]));
+  const copies=patternCopyIds(old),linked=new Set(old.projections?.flatMap(p=>p.outputs));
+  for(const e of old.entities){
+    if(!copies.has(e.id)&&!linked.has(e.id)||equal(next.get(e.id),e))continue;
+    if(linked.has(e.id))throw Error('Для изменения ребра разорвите связь проекции с моделью');
+    if(c.id!=='sketch.change'||!c.payload.mode.startsWith('sketch.pattern'))
+      throw Error('Измените исходную кривую или разорвите связь массива');
+  }
+}
+
+function updatePatterns(part:CadPartDocument,s:CadSketch,solver?:CadSketchSolverAdapter){
+  validateSketchPatterns(s,s.name,part);
+  if(!s.patterns?.length)return;
+  if(!s.constraintIds.length&&!s.dimensionIds.length){refreshSketchPatterns(s);return;}
+  const result=solver?.solve(part,s.id);
+  if(!result?.converged||!result.ok)throw Error('Не удалось решить ограничения массива в «'+s.name+'»');
+  const solved={...s,entities:result.entities};
+  refreshSketchPatterns(solved);
+  const copies=patternCopyIds(s);
+  const map=new Map(solved.entities.map(e=>[e.id,e]));
+  s.entities=s.entities.map(e=>copies.has(e.id)?map.get(e.id)!:e);
+}
+
+function inputs(p:CadPartDocument,owner:CadFeatureId){
+  const features=p.features.slice(0,p.features.findIndex(f=>f.id===owner)+1);
+  const drivers=new Set(features.flatMap(f=>Object.values(f.parameters)));
+  const sketches=p.sketches.filter(s=>drivers.has(s.id));
+  const refs=new Set([...features.flatMap(f=>f.inputReferences),...sketches.map(s=>s.support)]);
+  const dims=new Set(sketches.flatMap(s=>s.dimensionIds)),rels=new Set(sketches.flatMap(s=>s.constraintIds));
+  return [features,sketches,p.stableReferences.filter(r=>refs.has(r.id)),p.dimensions.filter(d=>dims.has(d.id)),
+    p.constraints.filter(d=>rels.has(d.id))];
+}
+
+export async function refreshDependencies(p:CadPartDocument,before:CadPartDocument,cmd:CadCommand,
+  runtime:CadRuntimeAdapter & {readonly profileSolver?:CadSketchSolverAdapter},
+  owner:CadRuntimeRequest,shared?:CadSketchSolverAdapter){
+  validateProjectionLinks(p);
+  const solver=runtime.profileSolver??shared;
+  if(p.sketches.some(s=>(s.constraintIds.length||s.dimensionIds.length)&&
+    (s.patterns?.length||s.projections?.length||p.constructions?.some(c=>c.link?.sketchId===s.id))))await solver?.init();
+  const old=new Map(before.sketches.map(s=>[s.id,s]));
+  const models=new Map<CadFeatureId,CadRenderModel>();
+  const changed=new Map<CadFeatureId,boolean>();
+  function dirty(id:CadFeatureId){
+    if(!changed.has(id))changed.set(id,!equal(inputs(p,id),inputs(before,id)));
+    return changed.get(id);
+  }
+  async function render(id:CadFeatureId){
+    const cached=models.get(id);
+    if(cached)return cached;
+    if(!runtime.projectSource||!owner.isCurrent())throw Error('Не удаётся обновить источник проекции');
+    const features=p.features.slice(0,p.features.findIndex(f=>f.id===id)+1);
+    const model=await runtime.projectSource({...p,features},owner);
+    models.set(id,model);
+    return model;
+  }
+  for(const s of p.sketches){
+    if(old.has(s.id))protectOutputs(old.get(s.id)!,s,cmd);
+    updatePatterns(p,s,solver);
+  }
+  // An upstream projection can drive a pattern consumed by the next source.
+  for(const f of p.features){
+    const links=p.sketches.flatMap(s=>(s.projections??[]).filter(l=>l.owner===f.id).map(l=>({s,l})));
+    if(!links.length)continue;
+    const hasChanges=dirty(f.id);
+    for(const {s,l} of links){
+      const ref=(part:CadPartDocument)=>part.stableReferences.find(r=>r.id===s.support);
+      const creating=!old.get(s.id)?.projections?.some(x=>x.id===l.id);
+      if(!creating&&!hasChanges&&equal(ref(before),ref(p)))continue;
+      const model=await render(f.id);
+      refreshProjection(s,l,model,linkFrame(p,s,model),creating);
+      updatePatterns(p,s,solver);
+      if((s.constraintIds.length||s.dimensionIds.length)&&!solver?.solve(p,s.id).converged)
+        throw Error('После перестроения проекции нарушены ограничения в «'+s.name+'»');
+    }
+  }
+  for(const c of p.constructions??[]){
+    const a=c.link;
+    if(!a)continue;
+    const prev=before.constructions?.find(o=>o.id===c.id);
+    if(prev?.link&&!equal(prev.values,c.values))throw Error('Перед изменением точек разорвите связь кривой');
+    const sketch=p.sketches.find(s=>s.id===a.sketchId)!;
+    const curveInputs=(part:CadPartDocument)=>[
+      part.constructions?.find(o=>o.id===a.surface)?.values,
+      part.stableReferences.find(r=>r.id===sketch.support),
+      part.constraints.filter(r=>sketch.constraintIds.includes(r.id)),
+      part.dimensions.filter(d=>sketch.dimensionIds.includes(d.id))
+    ];
+    if(prev&&equal(prev.link,a)&&equal(sketch,old.get(a.sketchId))&&(!a.owner||!dirty(a.owner))
+      &&equal(curveInputs(p),curveInputs(before)))continue;
+    const solved=sketch.constraintIds.length||sketch.dimensionIds.length?solver?.solve(p,sketch.id):undefined;
+    if(solved&&!solved.converged)throw Error('Проверьте ограничения кривой эскиза');
+    const model=a.owner?await render(a.owner):undefined;
+    c.values=refreshSpatial(p,a,model,solved?{...sketch,entities:solved.entities}:sketch);
+  }
+  validateProjectionLinks(p);
+  validateCadPartSemantics(p);
+  if(p.constructions?.some(o=>o.link))validateConstructions(p);
+}

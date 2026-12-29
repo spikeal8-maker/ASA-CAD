@@ -1,6 +1,7 @@
 import type {CadFeature,CadPartDocument} from './document';
 import type {CadHoleModifier} from './holeModifier';
 import type {CadSketchEntityId} from './ids';
+import {patternCopyIds} from './sketchPatterns';
 
 export interface OperationField {
   key:string; name:string; value:number; angle:boolean; signed:boolean;
@@ -40,12 +41,14 @@ export function operationFields(f:CadFeature,part?:Readonly<CadPartDocument>):Op
   if(part&&(f.type==='extrude'||f.type==='cut-extrude')){
     const profile=part.sketches.find(s=>s.id===p.sketchId);
     if(!profile)return fields;
-    const simple=profile.entities.length===1;
+    const derived=patternCopyIds(profile);
+    for(const link of profile.projections??[])for(const id of link.outputs)derived.add(id);
+    const simple=profile.entities.length-derived.size===1;
     const dimensions=part.dimensions.filter(d=>profile.dimensionIds.includes(d.id));
     const constraints=part.constraints.filter(c=>profile.constraintIds.includes(c.id));
     let number=0;
     for(const entity of profile.entities){
-      if(entity.type!=='circle')continue;
+      if(entity.type!=='circle'||derived.has(entity.id))continue;
       const circle=entity.id;
       number++;
       const linked=constraints.filter(c=>c.entityIds.some(id=>id===circle));

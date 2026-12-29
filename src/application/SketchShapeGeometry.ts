@@ -1,3 +1,4 @@
+import { validateEntity } from '../contracts/sketch';
 import type { CadSketchEntity, CadSketchLineEntity, CadPoint2 as P, CadSketchArcData } from '../contracts/sketch';
 import { isProjection, isSketchShape, shapeSteps, type ShapeInput } from '../contracts/sketchShapes';
 import { angle, arc, arcData, chain, circle, dist, dot, eps, left, length, line, mid, minus,
@@ -38,6 +39,15 @@ function polygon({mode,sides=6,points:[a,b,p]}:ShapeInput): Edge[] {
 export function shapeGeometry(input: ShapeInput, entities: readonly CadSketchEntity[]=[]): Edge[] {
   const {points,mode,lines=[],size} = input;
   if(isProjection(mode)){
+    if(input.projectedCurves){
+      if(!input.projectedCurves.length||input.projectedCurves.length>512)throw Error('Укажите от 1 до 512 рёбер');
+      return input.projectedCurves.map((edge,i)=>{
+        const e={type:edge.type,id:'curve_'+i,data:{...edge.data,construction:!!input.construction,role:mode}};
+        validateEntity(e,'Проекция');
+        if(e.type==='line')length(dist(e.data.from,e.data.to),'Отрезок');
+        return {type:e.type,data:e.data} as Edge;
+      });
+    }
     const paths=input.outlines;
     if(!paths?.length||paths.reduce((sum,c)=>sum+c.length-1,0)>512)
       throw Error('Укажите от 1 до 512 участков проекции');

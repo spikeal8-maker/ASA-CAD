@@ -58,9 +58,12 @@ export const sketchEditCommandHandlers = {
     execute: (part, command) => {
       const sketch = requireSketch(part, command.payload.sketchId);
       const entity = requireSketchEntity(sketch, command.payload.entityId);
-      if (entity.type !== 'line') throw new Error('Construction toggle currently requires a Line entity');
+      if(sketch.projections?.some(p=>p.outputs.includes(entity.id)))
+        throw Error('Для смены типа линии разорвите связь проекции или создайте её как основную');
       const index = sketch.entities.findIndex((item) => item.id === entity.id);
-      sketch.entities[index] = { ...entity, data: { ...entity.data, construction: !entity.data.construction } };
+      const next=structuredClone(entity);
+      next.data.construction=!entity.data.construction;
+      sketch.entities[index]=next;
       return { ok: true, changed: true };
     },
   }),

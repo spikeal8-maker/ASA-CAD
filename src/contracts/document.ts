@@ -1,3 +1,5 @@
+import {validPin} from './assembly';
+import {validateAssemblyJoints} from './assemblyJoints';
 import {validateConstructions} from './construction';
 import {validateExcluded} from './objects';
 import { validateFaceEdit,validateFacePrism } from './facePrism';
@@ -19,6 +21,7 @@ import type {DrawingState} from './drawingRules';
 import type { DraftLayer } from './draftLayers';
 import { firstSheet, validateDraft, type DraftEntity, type SheetSettings } from './drafting';
 import { createCadId } from './ids';
+import { validateProjectionLinks } from './projectionLinks';
 import { validateCadPartSketchCollections } from './sketch';
 import { validateObjects, type Item } from './objects';
 import { validateFullFillet, validatePartFillet } from './partFillet';
@@ -309,16 +312,17 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
       ids.add(item.id);
       if (item.part !== undefined) {
         if (item.part?.kind !== 'part' || item.part.documentId !== item.source.documentId ||
-            item.source.kind !== 'part' || !item.source.projectId || !Number.isSafeInteger(item.source.revision) ||
-            item.source.revision! < 1) throw Error('Деталь не соответствует источнику сборки');
+            item.source.kind !== 'part' || !validPin(item.source)) throw Error('Деталь не соответствует источнику сборки');
         validateCadDocument(item.part);
       }
     }
+    validateAssemblyJoints(document as CadAssemblyDocument);
   }
   if (document.kind === 'part') {
     validateCadPartSketchCollections(value);
     validateCadPartSemantics(value as CadPartDocument);
     validateConstructions(value as CadPartDocument);
+    validateProjectionLinks(value as CadPartDocument);
     const features=(value as CadPartDocument).features;
     features?.forEach((feature,index)=>{
       if (feature.type === 'full-fillet') validateFullFillet(value as CadPartDocument, feature.inputReferences);

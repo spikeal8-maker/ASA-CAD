@@ -4,7 +4,8 @@ import type { CadSketchEntityId } from '../../contracts/ids';
 import type { CadSketchCircleData } from '../../contracts/sketch';
 import type { CadRenderModel } from '../../contracts/render';
 import type { CadSketchPlaneFrame } from '../../contracts/sketchWorkplane';
-import { analyzeSketchProfile, type CadProfileLoop } from '../../application/SketchProfile';
+import { analyzePrismProfiles, type CadProfileLoop } from '../../application/SketchProfile';
+import { refreshSketchPatterns } from '../../contracts/sketchPatterns';
 import type { ExtrudeOperationController } from '../useExtrudeOperationController';
 import { resolveSketchWorkplaneProjection } from './SketchWorkplaneProjection';
 import { cutDirection } from './ExtrudeCutMaterial';
@@ -39,9 +40,10 @@ export function previewProfile(
 ) {
   const frame = resolveSketchWorkplaneProjection(sketch.support, part, model);
   if (!frame.modelContextReady) return null;
-  const analysis = analyzeSketchProfile(sketch);
+  const analysis = analyzePrismProfiles(sketch);
   if (!analysis.ok) return null;
-  const direction = model && cutDirection(model, frame, analysis.profile);
+  const profiles=analysis.profiles;
+  const directions = model && profiles.map(profile=>cutDirection(model, frame, profile));
   function blindDirection(depth: number, id?: string | null) {
     const prior = id ? part.features.find(f => f.id === id && f.type === 'cut-extrude') : undefined;
     if (id && !prior) return 0;
@@ -49,9 +51,10 @@ export function previewProfile(
     if (prior?.parameters.end === 'blind') {
       if (prior.parameters.anchor !== 'profile') return -1;
     } else if (frame.kind === 'stable-reference') return -1;
-    return direction?.(depth, prior) ?? 0;
+    const sign=directions?.[0](depth,prior)??0;
+    return sign&&directions?.every(fn=>fn(depth,prior)===sign)?sign:0;
   }
-  return { frame, profile: analysis.profile, range: model ? projectedRange(frame, model) : null, blindDirection };
+  return { frame, profile:profiles[0], profiles, range: model ? projectedRange(frame, model) : null, blindDirection };
 }
 export type PreviewProfile = NonNullable<ReturnType<typeof previewProfile>>;
 
@@ -80,9 +83,12 @@ export function previewCircles(
   }
   if (!changed) return base;
   const entities = sketch.entities.map(e => e.type === 'circle' ? {...e, data: circles.get(e.id)!} : e);
-  const draft = previewProfile(part, {...sketch, entities}, model);
+  const copy={...sketch, entities};
+  refreshSketchPatterns(copy);
+  const draft = previewProfile(part,copy,model);
   // Match editOperation: a hole cannot silently become the outside boundary.
-  return draft && draft.profile.outer.circle?.entityId === base.profile.outer.circle?.entityId ? draft : null;
+  return draft && draft.profiles.length===base.profiles.length&&draft.profiles.every((p,i)=>
+    p.outer.circle?.entityId===base.profiles[i].outer.circle?.entityId)?draft:null;
 }
 
 /** Signed start and actual swept length. The cut ghost shows the tool, before the kernel Boolean. */
@@ -106,11 +112,14 @@ export type PreviewSpan = NonNullable<ReturnType<typeof previewSpan>>;
 
 /** One unit-depth mesh per solved sketch. Entering a distance only changes the frame transform. */
 export function previewGeometry(three: Three, source: PreviewProfile) {
-  const { profile, frame } = source;
+  const { profiles, frame } = source;
   const points = (loop: CadProfileLoop) => loop.outline.map(([x, y]) => new three.Vector2(x, y));
-  const shape = new three.Shape(points(profile.outer));
-  for (const hole of profile.holes) shape.holes.push(new three.Path(points(hole)));
-  const solid = new three.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, steps: 1 });
+  const shapes=profiles.map(profile=>{
+    const shape = new three.Shape(points(profile.outer));
+    for (const hole of profile.holes) shape.holes.push(new three.Path(points(hole)));
+    return shape;
+  });
+  const solid = new three.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: false, steps: 1 });
   solid.computeBoundingBox();
   const center = solid.boundingBox!.getCenter(new three.Vector3());
   const base = new three.Vector3(...frame.origin);

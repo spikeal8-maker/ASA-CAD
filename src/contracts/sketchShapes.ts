@@ -28,6 +28,13 @@ export function isSketchShape(id: string | null): id is SketchShape {
   return id !== null && Object.prototype.hasOwnProperty.call(shapeSteps, id);
 }
 export interface ShapeInput {
+  projectedCurves?:(
+    {type:'line';data:import('./sketch').CadSketchLineData}|
+    {type:'circle';data:import('./sketch').CadSketchCircleData}|
+    {type:'arc';data:import('./sketch').CadSketchArcData}
+  )[];
+  projection?: import('./projectionLinks').ProjectionInput;
+  detachProjection?: string;
   sketchId: CadSketchId;
   mode: SketchShape;
   points: readonly CadPoint2[];

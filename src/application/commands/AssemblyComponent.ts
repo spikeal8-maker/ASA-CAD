@@ -1,6 +1,10 @@
 import type { CadCommandResult, ComponentEdit, ComponentPlacement } from '../../contracts/commands';
 import { validateCadDocument, type CadAssemblyDocument, type CadTransform } from '../../contracts/document';
 import { createCadId, type CadOccurrenceId } from '../../contracts/ids';
+import { validPin } from '../../contracts/assembly';
+import { isJoint, jointPoses, solveDrives, type JointEdit } from '../../contracts/assemblyJoints';
+import { product, spinAbout } from '../../contracts/jointTransforms';
+import { changeJoint } from './AssemblyJoint';
 
 function xyz(point:ComponentPlacement['translation']):ComponentPlacement['translation'] {
   if (!Array.isArray(point)||point.length!==3||!point.every(Number.isFinite))
@@ -13,22 +17,37 @@ function xyz(point:ComponentPlacement['translation']):ComponentPlacement['transl
 function rotated(q:CadTransform['rotationQuaternion'],axis:'X'|'Y'|'Z',degrees:number):CadTransform['rotationQuaternion'] {
   if(!['X','Y','Z'].includes(axis)||!Number.isFinite(degrees)||degrees%360===0)
     throw Error('Задайте ось и ненулевой угол поворота');
-  const half=(degrees%360)*Math.PI/360, sin=Math.sin(half);
-  const [x,y,z,w]=q, a=axis==='X'?sin:0,b=axis==='Y'?sin:0,c=axis==='Z'?sin:0,d=Math.cos(half);
-  const out=[d*x+a*w+b*z-c*y,d*y-a*z+b*w+c*x,d*z+a*y-b*x+c*w,d*w-a*x-b*y-c*z];
-  const n=Math.hypot(...out);
-  if(!Number.isFinite(n)||n<1e-12)throw Error('Не удалось определить ориентацию компонента');
-  const unit=out.map(v=>Math.abs(v/n)<1e-14?0:v/n);
-  return [unit[0],unit[1],unit[2],unit[3]];
+  return product(spinAbout(axis==='X'?0:axis==='Y'?1:2,degrees),q);
 }
 
 export function editComponent(doc:CadAssemblyDocument,p:ComponentEdit):CadCommandResult {
+  const joint=p.op==='attach'||p.op==='adjust'||p.op==='suppressJoint'||p.op==='detach';
+  if(!joint&&!doc.mates.some(isJoint))return modify(doc,p);
+  // Keep the original poses, fixed flags and revision pins intact on errors.
+  // Immutable part snapshots may be several MB and are shared until replaced.
+  const next={...doc,mates:doc.mates.slice(),occurrences:doc.occurrences.map(o=>({...o,transform:{...o.transform}}))};
+  const result=joint?changeJoint(next,p):modify(next,p);
+  next.mates=solveDrives(next.mates);
+  const poses=jointPoses(next);
+  for(const item of next.occurrences)item.transform=poses.get(item.id)??item.transform;
+  doc.mates=next.mates;
+  doc.occurrences=next.occurrences;
+  return result;
+}
+
+function modify(doc:CadAssemblyDocument,p:Exclude<ComponentEdit,JointEdit>):CadCommandResult {
   const changed={ok:true,changed:true} as const;
   const find=(id:CadOccurrenceId)=>{
     const item=doc.occurrences.find(o=>o.id===id);
     if(!item)throw Error('Компонент отсутствует в сборке');
-    if(p.op!=='visibility'&&p.op!=='duplicate'&&doc.mates.some(m=>m.occurrenceIds.includes(id)))
-      throw Error('Компонент связан сопряжением. Сначала снимите сопряжение.');
+    if(p.op!=='visibility'&&p.op!=='duplicate'){
+      for(const m of doc.mates){
+        if(!m.occurrenceIds.includes(id))continue;
+        if(!isJoint(m)||p.op==='remove')throw Error('Компонент связан сопряжением. Сначала снимите сопряжение.');
+        if(p.op!=='refresh'&&p.op!=='pinLocal'&&!m.suppressed&&m.occurrenceIds[1]===id)
+          throw Error('Измените параметры соединения или временно отключите его.');
+      }
+    }
     return item;
   };
   if(p.op==='add'){
@@ -37,7 +56,7 @@ export function editComponent(doc:CadAssemblyDocument,p:ComponentEdit):CadComman
         !source.documentId || !Number.isSafeInteger(source.revision)||source.revision!<0)
       throw Error('Проверьте источник компонента');
     if(part!==undefined){
-      if(part?.kind!=='part'||part.documentId!==source.documentId||part.units!==doc.units||source.revision!<1)
+      if(part?.kind!=='part'||part.documentId!==source.documentId||part.units!==doc.units||!validPin(source))
         throw Error('Деталь не соответствует источнику сборки');
       validateCadDocument(part);
     }
@@ -67,6 +86,16 @@ export function editComponent(doc:CadAssemblyDocument,p:ComponentEdit):CadComman
   }
   const item=find(p.id);
   switch(p.op){
+    case 'pinLocal': {
+      const pin={...item.source,projectId:'local:'+p.projectId,versionId:'local:'+p.revision};
+      if(item.part||item.source.versionId!==undefined||item.source.kind!=='part'||
+          item.source.projectId!==p.projectId||item.source.revision!==p.revision||!validPin(pin)||
+          p.part?.kind!=='part'||p.part.documentId!==item.source.documentId||p.part.units!==doc.units)
+        throw Error('Указанная редакция детали недоступна');
+      validateCadDocument(p.part);
+      item.part=structuredClone(p.part);item.source=pin;
+      break;
+    }
     case 'move':
       item.transform.translation=xyz(p.translation);
       break;
@@ -74,7 +103,7 @@ export function editComponent(doc:CadAssemblyDocument,p:ComponentEdit):CadComman
       const id=createCadId<CadOccurrenceId>('occ');
       const copy=structuredClone(item);
       copy.transform.translation=xyz(p.translation);
-      doc.occurrences.push({...copy,id,visible:true});
+      doc.occurrences.push({...copy,id,visible:true,fixed:true});
       return {...changed,createdIds:[id]};
     }
     case 'rotate':

@@ -1,5 +1,5 @@
 import type { CadPoint2, CadSketch, CadSketchEntity } from '../../contracts/document';
-import { analyzeSketchProfile } from '../../application/SketchProfile';
+import { analyzePrismProfiles } from '../../application/SketchProfile';
 import type { SketchOverlayModel } from '../viewport/SketchOverlayModel';
 import {
   sketchDisplayFrame,
@@ -81,7 +81,7 @@ export function sketchDisplayOverlay(
   overlay: SketchOverlayModel | null, showConstruction: boolean,
 ): SketchOverlayModel | null {
   if (!overlay || showConstruction) return overlay;
-  const entities = overlay.entities.filter(entity => entity.type !== 'line' || !entity.data.construction);
+  const entities = overlay.entities.filter(entity => !entity.data.construction);
   return entities.length === overlay.entities.length ? overlay : { ...overlay, entities };
 }
 
@@ -150,9 +150,9 @@ export function sketchEntityAnchor(entity: CadSketchEntity): CadPoint2 {
 
 /** The product profile analyzer alone decides whether a contour is a supported closed profile. */
 export function sketchProfilePath(sketch: Readonly<CadSketch>, entities: readonly CadSketchEntity[]): string | null {
-  const analysis = analyzeSketchProfile({ ...sketch, entities: [...entities] });
+  const analysis = analyzePrismProfiles({ ...sketch, entities: [...entities] });
   if (!analysis.ok) return null;
-  return [analysis.profile.outer, ...analysis.profile.holes].map(loop => {
+  return analysis.profiles.flatMap(p=>[p.outer,...p.holes]).map(loop => {
     if (loop.circle) {
       const { center: [x, y], radius } = loop.circle;
       return `M ${x - radius} ${-y} a ${radius} ${radius} 0 1 0 ${2 * radius} 0 a ${radius} ${radius} 0 1 0 ${-2 * radius} 0 Z`;

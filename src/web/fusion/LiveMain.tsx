@@ -87,8 +87,7 @@ export function CadShellMain(p:CadShellMainProps){
  useFusionDocumentEscape(ac,cancel);
  function fit(){if(sketchMode)requestSketchView('fit');else run('view.fit');}
  function showContext(nextContext:{x:number;y:number;selectionContext:boolean}){
-  // The shared selection and LiveTop's action bridge commit before menu mount.
-  // This avoids rendering availability from the previous selected entity.
+  // Commit selection before menus read availability from LiveTop.
   if(contextFrame.current!==null)cancelAnimationFrame(contextFrame.current);
   if(sketchMode)contextFrame.current=requestAnimationFrame(()=>{contextFrame.current=null;setContext(nextContext);});else setContext(nextContext);
  }
@@ -148,10 +147,10 @@ export function CadShellMain(p:CadShellMainProps){
   <FusionOffsetPanel document={part} activeSketch={sk} selectedSketchEntityId={p.selectedSketchEntityId??null} activeCommand={ac} workspace={ws}/>
   <FusionSketchFilletPanel document={part} activeSketch={sk} activeCommand={ac} workspace={ws}/>
   <FusionParametersPanel document={part} activeCommand={ac} workspace={ws}/>
-  {sketchMode?<SketchPalette settings={sketchView.settings}
+  {sketchMode?<SketchPalette linkedProfile={!!(sk?.projections?.length||sk?.patterns?.length)} settings={sketchView.settings}
     onToggle={toggleSketchDisplay} supportLabel={sketchView.active?.supportLabel||activeSketch?.support||'Эскиз'}
     onLookAt={()=>requestSketchView('look-at')} construction={action('sketch.construction')}
-    constructionChecked={selectedEntity?.type==='line'&&!!selectedEntity.data.construction} finish={action('sketch.finish')}
+    constructionChecked={!!selectedEntity?.data.construction} finish={action('sketch.finish')}
     parameters={p.activeCommand&&liveParams?<LiveParameters panel={liveParams} fallback={p.parametersContent} dimensionEditUnit={dimensionEditUnit} embedded/>:null}/>
     :p.activeCommand&&liveParams&&<LiveParameters panel={liveParams} fallback={p.parametersContent} dimensionEditUnit={dimensionEditUnit}/>}
   <div className="live-navigation" role="toolbar" aria-label="Навигация по модели">

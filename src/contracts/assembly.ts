@@ -6,6 +6,15 @@ import type {
 } from './document';
 import type { CadMateId, CadOccurrenceId } from './ids';
 
+/** A local catalogue starts at revision zero. A local pin uses a reserved
+ * namespace in both IDs and can never be used to query a Lab project. */
+export function validPin(source:CadDocumentReference){
+  const {revision:n,projectId:key}=source;
+  if(!Number.isSafeInteger(n)||typeof key!=='string'||!key)return false;
+  return key.startsWith('local:')?
+    n!>=0&&/^local:[\w-]{1,96}$/.test(key)&&source.versionId==='local:'+n:n!>=1;
+}
+
 export interface CadAssemblyResolvedComponent {
   occurrenceId: CadOccurrenceId;
   source: CadDocumentReference;

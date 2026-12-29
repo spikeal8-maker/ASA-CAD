@@ -5,6 +5,7 @@ import {MaterialLibrary,materialChoices,PlaneEditor} from './MaterialLibrary';
 import type {EditContext} from './SelectionContext';
 import {applyEdit,type EditOptions} from './SelectionApply';
 import {modelPaths} from './SelectionPath';
+import {guideOf} from '../../contracts/patternGuide';
 import {preselected,selectedFor} from './SelectionState';
 import {nativeLabel} from './liveActions';
 import {meshSource} from './FusionMeshExport';
@@ -126,8 +127,12 @@ export function SelectionEditDialog({context:c,close}:{context:EditContext;close
             value={v.count||''} onChange={e=>update({count:e.target.valueAsNumber})}/></label>
           <label className="fb-check"><input type="checkbox" checked={v.reverse}
             onChange={e=>update({reverse:e.target.checked})}/>Обратное направление</label>
-          <p>{!currentPath?'Выберите видимое тело с рёбрами':currentPath.points.length===2?
-            'По прямому ребру создаётся связанный линейный массив.':'По кривой создаются отдельные редактируемые копии с равным шагом.'}</p>
+          <label className="fb-check"><input type="checkbox" checked={v.linked!==false}
+            onChange={e=>update({linked:e.target.checked})}/>Связанные копии</label>
+          <p>{!currentPath?'Выберите видимое тело с рёбрами':v.linked===false?
+            'Копии независимы.':guideOf(c.items.find(i=>i.id===currentPath.meshId),currentPath.points)?
+            'Копии связаны с исходной фигурой и размером ребра.':
+            'Копии следуют за исходной фигурой. Путь сохраняется по текущим координатам ребра.'}</p>
         </>}
         {mode==='tessellate'&&<p>Тело заменится треугольной сеткой по текущему разбиению. Исходную форму можно вернуть отменой.</p>}
         {mode==='convert'&&<p>Фасетное тело будет сохранено в STEP с плоскими гранями треугольников.</p>}

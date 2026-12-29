@@ -7,11 +7,15 @@ import { addCoincidentConstraint } from './SketchCoincidentConstraintOwner';
 import { addsRelation } from '../../contracts/sketchChanges';
 import { sketchRelations } from './SketchRelations';
 import { changeRelations } from './SketchChangeRelations';
+import { isPatternMode } from '../../contracts/sketchPatterns';
+import { applySketchPattern } from './SketchPatternCommand';
 
 export const sketchChangeCommand = defineSketchCommandHandler<'sketch.change'>({
   availability:requireSketchAvailability,
   execute(part,{payload}){
     const {sketchId,mode}=payload;
+    if(isPatternMode(mode))return applySketchPattern(part,requireSketch(part,sketchId),payload);
+    if(payload.patternId!==undefined||payload.patternAction!==undefined)throw Error('Выберите команду массива');
     if(addsRelation(mode)) return sketchRelations(part,payload);
     const source=requireSketch(part,sketchId);
     const plan=changeGeometry(payload,source.entities);

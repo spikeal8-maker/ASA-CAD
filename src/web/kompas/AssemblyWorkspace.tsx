@@ -6,7 +6,11 @@ import { checkpointComponentUpdate } from '../../host/LabAssemblyRevisions';
 import type { LabPartSnapshot } from '../../host/LabAssemblyParts';
 import { editComponent } from '../../application/commands/AssemblyComponent';
 import { LabMode } from '../launcher/LabMode';
-import { AssemblyView } from './AssemblyView';
+import type { Joint } from '../../contracts/assemblyJoints';
+import { isJoint } from '../../contracts/assemblyJoints';
+import { JointEditor, JointList } from './JointEditor';
+import { LocalEditorContext } from '../launcher/LocalEditorContext';
+import { AssemblyView, type JointPreview } from './AssemblyView';
 import { DocumentBar, actionsFor, run } from './DocumentBar';
 import { useAssemblyParts } from './useAssemblyParts';
 import { ComponentRow, Coordinates, validPoint, point } from './ComponentRow';
@@ -15,7 +19,13 @@ import type { WorkspaceProps } from './WorkspaceProps';
 
 export function AssemblyWorkspace(props:WorkspaceProps & {doc:CadAssemblyDocument}){
   const {doc,app}=props;
-  const lab=useContext(LabMode);
+  const lab=useContext(LabMode),local=useContext(LocalEditorContext);
+  const [selected,configure]=useState<Joint|'new'>();
+  const [preview,show]=useState<JointPreview>();
+  const joint=selected==='new'?undefined:doc.mates.find((m):m is Joint=>isJoint(m)&&m.id===selected?.id);
+  const working=doc.occurrences.length>=2&&(selected==='new'||!!joint);
+  function open(j?:Joint){configure(j??'new');warn('');}
+  function close(){configure(undefined);warn('');}
   const {source,choice,parts,select,reload,title,message:status}=useAssemblyParts(true);
   const [message,tell]=useState(''),[error,warn]=useState('');
   const [xyz,place]=useState(['0','0','0']);
@@ -35,19 +45,34 @@ export function AssemblyWorkspace(props:WorkspaceProps & {doc:CadAssemblyDocumen
     const r=await app.execute({id:'assembly.component',payload});
     if(!r.ok)throw Error(r.error?.message??'Не удалось изменить сборку.');
   }
-  async function edit(payload:ComponentEdit){
-    if(editing.current)return;
+  async function perform(payload:ComponentEdit){
+    if(editing.current)return false;
     editing.current=true;wait(true);warn('');tell('');
     try{
       if(lab&&payload.op==='add')await lab.verify();
+      if(local&&!lab&&payload.op==='add'){
+        const source=payload.placement.source;
+        const part=await local.session.part(source.projectId!,source.revision!);
+        payload={op:'add',placement:{...payload.placement,part,
+          source:{...source,projectId:'local:'+source.projectId,versionId:'local:'+source.revision}}};
+      }
       if(app.getDocument()!==doc)throw Error('Открыта другая сборка.');
       check(payload);
-      await apply(payload);
-    }catch(e){warn((e as Error).message);}
+      await apply(payload);return true;
+    }catch(e){warn((e as Error).message);return false;}
     finally{editing.current=false;wait(false);}
   }
+  async function edit(payload:ComponentEdit){await perform(payload);}
+  async function pin(item:CadAssemblyOccurrence){
+    const {projectId,revision}=item.source;
+    if(!local||lab||!projectId||revision===undefined)return;
+    try{
+      const part=await local.session.part(projectId,revision);
+      await edit({op:'pinLocal',id:item.id,projectId,revision,part});
+    }catch{warn('Локальная деталь «'+item.name+'» редакции '+revision+' недоступна. Ссылка сохранена.');}
+  }
   const actions=actionsFor(props,{
-    'assembly.component.insert':{enabled:!!source&&valid&&!busy,execute:async()=>{
+    'assembly.component.insert':{enabled:!!source&&valid&&!busy&&!working,execute:async()=>{
       if(!source||!valid)return;
       await edit({op:'add',placement:{
         name:source.title,source:{kind:'part',documentId:source.documentId,projectId:source.id,revision:source.revision},
@@ -78,12 +103,17 @@ export function AssemblyWorkspace(props:WorkspaceProps & {doc:CadAssemblyDocumen
     }finally{editing.current=false;wait(false);}
   }
   return <DocumentBar info={props} actions={actions}>
-    <main className={lab?'kd-notes kd-assembly':'kd-notes kd-assembly kd-local-assembly'}>
+    <main className="kd-notes kd-assembly" data-joint-edit={working}>
       <article>
         <h1>{title??doc.title}</h1>
         <div className="kd-build">
-          {lab&&<AssemblyView doc={doc}/>}
+          <AssemblyView doc={doc} preview={preview}/>
           <section>
+            {working?<>
+              {error&&<p role="alert">{error}</p>}
+              <JointEditor doc={doc} joint={joint} apply={perform} disabled={busy} preview={show} close={close} setPendingEdit={props.setPendingEdit}/>
+            </>:<>
+            {doc.occurrences.length>=2&&<JointList doc={doc} disabled={busy} apply={perform} open={open}/>}
             <div className="kd-component">
               <header><h2>Добавить деталь</h2>{reload&&<button onClick={reload} disabled={busy}>Обновить список</button>}</header>
               {choice?<select aria-label="Деталь" value={choice.id} onChange={e=>select(e.target.value)}>
@@ -99,9 +129,12 @@ export function AssemblyWorkspace(props:WorkspaceProps & {doc:CadAssemblyDocumen
             <div className="kd-part-list">
               <table aria-label="Компоненты"><tbody>{doc.occurrences.map((o,i)=>
                 <ComponentRow key={o.id} item={o} index={i} disabled={busy} edit={edit}
+                  pin={local&&!lab&&!o.part&&o.source.projectId&&o.source.revision!==undefined?()=>void pin(o):undefined}
+                  linked={doc.mates.some(m=>isJoint(m)&&!m.suppressed&&m.occurrenceIds[1]===o.id)}
                   review={lab&&o.part&&!o.source.versionId?()=>inspect(o):undefined}/>
               )}</tbody></table>
             </div>
+            </>}
           </section>
         </div>
         {lab&&review&&<RevisionDialog item={review} count={matches.length}

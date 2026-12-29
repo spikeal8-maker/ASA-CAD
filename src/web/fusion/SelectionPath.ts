@@ -1,8 +1,8 @@
 import type {Item,Collection} from '../../contracts/objects';
-import {identity,minus,plus,times,type V3} from '../../contracts/spatial';
-import {remapWalls} from '../../contracts/WallLinks';
+import {minus,type V3} from '../../contracts/spatial';
+import {guideOf,guideOffsets} from '../../contracts/patternGuide';
 import {fresh} from '../vassalite/arrange';
-import {regenerate,rigid} from '../vassalite/spatialItems';
+import {regenerate} from '../vassalite/spatialItems';
 import {boundarySegments} from '../viewport/ViewportBoundaries';
 import type {CadRenderMesh} from '../../contracts/render';
 import {candidates} from './SelectionGeometry';
@@ -11,8 +11,8 @@ type Path={meshId:string;segment:number;label:string;points:V3[];distance:number
 const length=(p:V3)=>Math.hypot(...p);
 const same=(a:V3,b:V3)=>length(minus(a,b))<1e-5;
 
-/** Rejoin tessellated B-Rep chords in walking order. Paths live in the active
- * view only. Persist a true linked linear array or explicit rigid copies. */
+/** Rejoin tessellated B-Rep chords in walking order. Persist relative path
+ * coordinates instead of a transient render id or tessellation index. */
 export function modelPaths(entries:{mesh:CadRenderMesh;name:string}[]):Path[]{
   const paths:Path[]=[];
   for(const {mesh:source,name} of entries){
@@ -43,26 +43,16 @@ export function modelPaths(entries:{mesh:CadRenderMesh;name:string}[]):Path[]{
   return paths;
 }
 
-function walk(points:V3[],position:number){
-  for(let i=1;i<points.length;i++){
-    const start=points[i-1],step=minus(points[i],start),size=length(step);
-    if(position<=size&&size>0)return plus(start,times(step,position/size));
-    position-=size;
-  }
-  return points[points.length-1];
-}
-
-export function patternOnPath(seeds:Item[],path:Path,count:number,reverse:boolean):Collection{
+export function patternOnPath(seeds:Item[],path:Path,count:number,reverse:boolean,linked=true,items=seeds):Collection{
   if(!Number.isInteger(count)||count<2||count>64)throw Error('Укажите от 2 до 64 экземпляров');
   const itemCount=(i:Item):number=>1+(i.children?.reduce((a,c)=>a+itemCount(c),0)??0);
   if(seeds.reduce((sum,c)=>sum+itemCount(c),0)*count>=600)throw Error('Слишком много объектов в массиве');
   const points=reverse?[...path.points].reverse():path.points;
-  const stride=path.distance/(path.closed?count:count-1);
+  const body=items.find(c=>c.id===path.meshId);
+  const guide=guideOf(body,points);
   const group:Collection={id:fresh(),mode:'group',children:seeds.slice(),color:seeds[0].color,name:'По траектории × '+count};
-  if(points.length===2)return regenerate(group,{kind:'linear',stride:seeds.length,count,step:times(minus(points[1],points[0]),1/(count-1))});
-  for(let i=1;i<count;i++){
-    const offset=minus(walk(points,i*stride),points[0]);
-    group.children.push(...remapWalls(seeds,seeds.map(item=>rigid(item,[0,0,0],identity,offset,true,0))));
-  }
-  return group;
+  const array=regenerate(group,{kind:'positions',layout:'path',stride:seeds.length,count,
+    ...(guide&&linked&&{guide}),offsets:guide?guideOffsets(guide,body,count):points.slice(1).map(p=>minus(p,points[0]))});
+  if(!linked)delete array.pattern;
+  return array;
 }

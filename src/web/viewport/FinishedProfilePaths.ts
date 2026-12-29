@@ -4,7 +4,7 @@ import type { CadPoint3 } from '../../contracts/sketchWorkplane';
 import { planeFramePoint } from '../../contracts/sketchWorkplane';
 import type { CadRenderModel } from '../../contracts/render';
 import { resolveSketchWorkplaneProjection } from './SketchWorkplaneProjection';
-import { analyzeSketchProfile } from '../../application/SketchProfile';
+import { analyzePrismProfiles } from '../../application/SketchProfile';
 
 function sample(center: CadPoint2, radius: number, start = 0, end = 2*Math.PI): CadPoint2[] {
   const n = Math.max(4, Math.ceil(Math.abs(end-start)*20));
@@ -17,11 +17,11 @@ function sample(center: CadPoint2, radius: number, start = 0, end = 2*Math.PI): 
 export function profilePaths(doc: CadPartDocument, sketch: Readonly<CadSketch>, model: CadRenderModel | null) {
   const plane = resolveSketchWorkplaneProjection(sketch.support,doc,model);
   if (!plane.modelContextReady || !sketch.entities.length) return null;
-  const result = analyzeSketchProfile(sketch);
+  const result = analyzePrismProfiles(sketch);
   const paths: CadPoint3[][] = [];
   const add = (points: CadPoint2[]) => paths.push(points.map(p => planeFramePoint(plane,p)));
   if (result.ok) {
-    for (const loop of [result.profile.outer,...result.profile.holes]) {
+    for (const loop of result.profiles.flatMap(p=>[p.outer,...p.holes])) {
       add(loop.circle ? sample(loop.circle.center,loop.circle.radius) : loop.outline);
     }
   } else {

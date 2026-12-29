@@ -1,0 +1,11 @@
+.pattern-coordinates,.pattern-coordinates label {display:grid;min-width:0;gap:4px}
+.pattern-coordinates {grid-template-columns:minmax(0,1fr)}
+.pattern-coordinates textarea {
+  box-sizing:border-box;width:100%;min-width:0;padding:5px 8px;resize:vertical;
+  border:1px solid #b1c6d9;border-radius:4px;font:14px/1.3 monospace;color:#1f3546
+}
+.a3-pattern .pattern-coordinates {padding:4px 8px}
+.a3-pattern .pattern-coordinates input {min-width:0;width:90px}
+@media(pointer:coarse) {
+  .pattern-coordinates textarea {font-size:16px}
+}

@@ -1,7 +1,7 @@
 import type { CadFeature, CadPoint2 as P, CadSketch } from '../../contracts/document';
 import { originPlaneFrame } from '../../contracts/sketchWorkplane';
 import { apply, times, type Basis, type V3 } from '../../contracts/spatial';
-import { buildSketchProfile, type CadProfileLoop, type CadProfileSegment } from '../SketchProfile';
+import { buildPrismProfiles, type CadProfileLoop, type CadProfileSegment } from '../SketchProfile';
 
 type Edge={kind:'edge';curve:'line'|'circle';mid:V3;axis:V3;length:number;radius?:number};
 type Face={kind:'face';surf:'plane'|'cylinder';centroid:V3;axis:V3;area:number;radius?:number};
@@ -40,7 +40,7 @@ function moments(loop:CadProfileLoop){
 // Express each geometric signature in the original workplane. Keys are
 // derived from sketch entity identity and loop membership, never mesh order.
 export function prismBoundaries(sketch:CadSketch,p:CadFeature['parameters']){
-  const profile=buildSketchProfile(sketch);
+  const profiles=buildPrismProfiles(sketch);
   const plane=originPlaneFrame(sketch.support as 'XY'|'XZ'|'YZ');
   const basis=[plane.u,plane.v,plane.normal] as Basis,n=basis[2];
   const h=Number(p.distance),low=Number(p.start??(p.symmetric?-h/2:p.reverse?-h:0));
@@ -48,6 +48,7 @@ export function prismBoundaries(sketch:CadSketch,p:CadFeature['parameters']){
   const faces=new Map<string,Signature>();
   const ends=[[-1,low],[1,low+h]] as const;
   const midZ=low+h/2;
+  for(const profile of profiles){
   let x=0,y=0;
   for(const loop of [profile.outer,...profile.holes]){
     const {point,sign}=moments(loop),outer=loop===profile.outer;
@@ -84,7 +85,9 @@ export function prismBoundaries(sketch:CadSketch,p:CadFeature['parameters']){
     }
   }
   const center:P=[x/profile.area,y/profile.area];
-  for(const [side,z] of ends)faces.set('cap'+side,
+  const root=profile.outer.circle?.entityId??profile.outer.segments[0].entityId;
+  for(const [side,z] of ends)faces.set('cap'+side+':'+root,
     {kind:'face',surf:'plane',centroid:at(center,z),axis:times(n,side),area:profile.area});
+  }
   return faces;
 }

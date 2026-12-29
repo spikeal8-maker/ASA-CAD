@@ -23,6 +23,14 @@
 .cad-construction>[role=alert]{padding:4px 9px;color:#a02f1d}
 .cad-construction>small{padding:4px 9px;color:#086aab}
 .cad-construction .construct-actions{flex-wrap:wrap}
+.construction-surface{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding-bottom:5px;border-bottom:1px solid #d5e0e7}
+.construction-surface label{display:flex;align-items:center;gap:4px}
+.construction-surface input[type=checkbox]{margin:0;accent-color:#086aab}
+.construction-surface input[inputmode=decimal]{width:76px;text-align:right}
+.construction-surface .construction-tolerance{justify-content:space-between;width:100%}
+.construction-surface small b{color:#8f4614}
+.section-tools{display:inline-flex;gap:3px;margin:0 0 3px 6px}
+.section-tools button{min-width:31px}
 @media (max-width:650px),(max-height:510px){
  .cad-construction{top:auto;bottom:max(8px,env(safe-area-inset-bottom));right:8px;max-height:54dvh;width:min(338px,calc(100vw - 16px))}
  .cad-construction :is(button,input,select){min-height:34px}

@@ -6,3 +6,5 @@
 .cad-inspection.k-pattern nav{padding:4px 0}
 .cad-inspection.k-pattern p[role=alert]{color:#a72424}
 .cad-inspection.k-pattern nav button:last-child{background:#096fb4;color:white}
+.cad-inspection.k-pattern .k-pattern-link{display:flex;gap:7px;align-items:center}
+.cad-inspection.k-pattern .k-pattern-link input{margin:0;width:17px;height:17px}

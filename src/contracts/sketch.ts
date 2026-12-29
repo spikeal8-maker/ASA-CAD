@@ -1,3 +1,5 @@
+import { validateSketchPatterns, type SketchPattern } from './sketchPatterns';
+import type { ProjectionLink } from './projectionLinks';
 import type { CadPlaneName } from './commands';
 import type {
   CadConstraintId,
@@ -25,9 +27,9 @@ export type CadSketchSupport = CadPlaneName | CadStableReferenceId;
 
 export interface CadSketchLineData { from: CadPoint2; to: CadPoint2; role?: string; construction?: boolean; }
 
-export interface CadSketchCircleData { center: CadPoint2; diameter: number; }
+export interface CadSketchCircleData { role?:string; construction?:boolean; center: CadPoint2; diameter: number; }
 
-export interface CadSketchArcData { center: CadPoint2; radius: number; startAngle: number; endAngle: number; }
+export interface CadSketchArcData { role?:string; construction?:boolean; center: CadPoint2; radius: number; startAngle: number; endAngle: number; }
 
 export interface CadSketchLineEntity { id: CadSketchEntityId; type: 'line'; data: CadSketchLineData; }
 
@@ -37,7 +39,10 @@ export interface CadSketchArcEntity { id: CadSketchEntityId; type: 'arc'; data: 
 
 export type CadSketchEntity = CadSketchLineEntity | CadSketchCircleEntity | CadSketchArcEntity;
 
-export interface CadSketch { id: CadSketchId; name: string; support: CadSketchSupport; entities: CadSketchEntity[]; constraintIds: CadConstraintId[]; dimensionIds: CadDimensionId[]; }
+export interface CadSketch {
+  patterns?: SketchPattern[];
+  projections?: ProjectionLink[];
+  id: CadSketchId; name: string; support: CadSketchSupport; entities: CadSketchEntity[]; constraintIds: CadConstraintId[]; dimensionIds: CadDimensionId[]; }
 
 export type CadSketchPointSelector = 'a' | 'b' | 'c';
 
@@ -95,6 +100,8 @@ export function validateCadPartSketchCollections(value: unknown): asserts value 
   record.sketches.forEach((sketch,index) => validateSketch(sketch,`sketches[${index}]`));
   record.constraints.forEach((constraint,index) => validateConstraint(constraint,`constraints[${index}]`));
   record.dimensions.forEach((dimension,index) => validateCadDimension(dimension,`dimensions[${index}]`));
+  const part=value as CadPartSketchCollections;
+  part.sketches.forEach((s,i)=>validateSketchPatterns(s,'sketches['+i+']',part));
 }
 
 function validateSketch(value: unknown,path: string): asserts value is CadSketch {
@@ -112,13 +119,15 @@ function validateSketch(value: unknown,path: string): asserts value is CadSketch
 
 function validateSketchSupport(value: unknown, path: string): asserts value is CadSketchSupport { if (value === 'XY' || value === 'XZ' || value === 'YZ') return; if (typeof value === 'string' && value.startsWith('ref_') && value.length > 4) return; throw new Error(`${path} must be XY, XZ, YZ or a stable reference id`); }
 
-function validateEntity(value: unknown, path: string): asserts value is CadSketchEntity {
+export function validateEntity(value: unknown, path: string): asserts value is CadSketchEntity {
   const entity = expectRecord(value, path);
   expectId(entity.id, `${path}.id`);
   const data = expectRecord(entity.data, `${path}.data`);
 
+  if(data.role!==undefined&&typeof data.role!=='string')throw Error(path+'.data.role must be a string');
+  if(data.construction!==undefined&&typeof data.construction!=='boolean')throw Error(path+'.data.construction must be boolean');
   switch (entity.type) {
-    case 'line': expectPoint2(data.from, `${path}.data.from`); expectPoint2(data.to, `${path}.data.to`); if (data.role !== undefined && typeof data.role !== 'string') throw new Error(`${path}.data.role must be a string when provided`); if (data.construction !== undefined && typeof data.construction !== 'boolean') throw new Error(`${path}.data.construction must be boolean when provided`); return;
+    case 'line': expectPoint2(data.from, `${path}.data.from`); expectPoint2(data.to, `${path}.data.to`); return;
     case 'circle': expectPoint2(data.center, `${path}.data.center`); expectPositiveFinite(data.diameter, `${path}.data.diameter`); return;
     case 'arc': {
       expectPoint2(data.center, `${path}.data.center`); expectPositiveFinite(data.radius, `${path}.data.radius`); expectFinite(data.startAngle, `${path}.data.startAngle`); expectFinite(data.endAngle, `${path}.data.endAngle`);

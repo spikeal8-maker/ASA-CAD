@@ -2,8 +2,26 @@ import { useState } from 'react';
 import type { Collection } from '../../contracts/objects';
 import {identity,type Pattern} from '../../contracts/spatial';
 import type { Objects } from './useObjects';
+import {PatternCoordinates} from '../PatternCoordinates';
 
 export function PatternEditor({o,group}:{o:Objects;group?:Collection}){
+  if(group?.pattern&&(group.pattern.kind==='positions'||group.pattern.templateId))
+    return <PositionEditor key={group.id} o={o} group={group}/>;
+  return <BasicPatternEditor key={group?.id} o={o} group={group}/>;
+}
+
+function PositionEditor({o,group}:{o:Objects;group:Collection}){
+  const [value,set]=useState(group.pattern!);
+  return <form className="a3-pattern" onSubmit={e=>{e.preventDefault();o.array(value,true,group.id);}}>
+    <PatternCoordinates value={value} change={set}/>
+    <div className="a3-row">
+      {!value.templateId&&<button type="submit">Обновить массив</button>}
+      {group===o.one&&<button type="button" onClick={o.detach}>Разорвать связь копий</button>}
+    </div>
+  </form>;
+}
+
+function BasicPatternEditor({o,group}:{o:Objects;group?:Collection}){
   const current=group?.pattern;
   const linear=current?.kind==='linear'?current.step:[10,0,0];
   const ring=current?.kind==='circular'?current:undefined;

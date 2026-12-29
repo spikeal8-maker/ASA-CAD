@@ -3,6 +3,7 @@ import {round,turned,type Primitive} from '../contracts/primitive';
 import type {Pattern,V3} from '../contracts/spatial';
 import {ShapeParameters} from './vassalite/ShapeParameters';
 import {TextControls} from './vassalite/TextControls';
+import {PatternCoordinates} from './PatternCoordinates';
 
 type Props = {source:Item;value:Item;change(item:Item):void};
 
@@ -15,6 +16,7 @@ function field(name:string,n:number,change:(n:number)=>void,min=-100000,max=1000
 }
 
 function patternFields(p:Pattern,change:(next:Pattern)=>void) {
+  if(p.kind==='positions'||p.templateId)return <PatternCoordinates value={p} change={change}/>;
   const count=field('Всего фигур',p.count,n=>change(p.kind==='circular' && p.even
     ? {...p,count:n,angle:360/n} : {...p,count:n}),2,64,1);
   const linear=p.kind==='linear',v=linear?p.step:p.origin;

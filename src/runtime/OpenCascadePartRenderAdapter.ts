@@ -1,3 +1,4 @@
+import { circularEdges, revolvedFaces } from './OpenCascadeCircularEdges';
 import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
 import type { CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
 import type { CadDocument } from '../contracts/document';
@@ -9,6 +10,7 @@ import type {
 import { shapeBounds } from './ShapeAnalysis';
 import { isolatedMaterials } from './IsolatedMaterials';
 import {stepBounds,writeStep} from './StepExchange';
+import {writeSurfaceStep} from './OpenCascadeSheet';
 import type {StepSource} from '../contracts/importedBody';
 import {objectsOf} from '../contracts/objects';
 import {partColor,visibleObjects} from '../contracts/partColor';
@@ -55,6 +57,10 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
 
   async inspectStep(source:StepSource){
     return stepBounds((this.runtime as unknown as OpenCascadeRuntimeInternals).oc,source);
+  }
+
+  surfaceStep(tool:string,values:string[],second?:import('../contracts/construction/parametric').SheetData){
+    return writeSurfaceStep((this.runtime as unknown as OpenCascadeRuntimeInternals).oc,tool,values,second);
   }
 
   exportStep(doc:Readonly<CadDocument>,ids:string[]){
@@ -120,7 +126,10 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
           faceIndex: group.face,
         }));
 
+        const circles=meshes===material&&faceGroups.length<512?circularEdges(internals.oc,entry.shape):[];
+        if(circles.length)revolvedFaces(internals.oc,entry.shape,faceGroups);
         const mesh:CadRenderMesh={
+          ...circles.length?{circles}:{},
           ...(part.features.some(f=>!f.suppressed&&f.type==='edit-faces'&&
             ['split','silhouette'].includes(String(f.parameters.operation)))&&{splitSeams:true}),
           ...(entry.id?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),

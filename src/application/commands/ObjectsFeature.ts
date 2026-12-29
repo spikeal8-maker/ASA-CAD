@@ -1,5 +1,6 @@
 import {excludedOf,objectsOf,sameObjectData,validateExcluded,validateObjects,type Item} from '../../contracts/objects';
 import {rebindObjectReferences} from './ObjectReferences';
+import {followPatterns} from '../../contracts/patternInstances';
 import type {CadCommand,CadCommandResult} from '../../contracts/commands';
 import type {CadPartDocument} from '../../contracts/document';
 import {createCadId,type CadFeatureId,type CadBodyId} from '../../contracts/ids';
@@ -32,6 +33,10 @@ export function objectsFeature(part:CadPartDocument,command:CadCommand<'feature.
   // its supporting cylinder is being moved to the excluded list.
   if(excluded.length&&command.payload.excluded!==undefined&&objects.length)validateObjects(objects);
   if(objects.length)validateObjects(objects,prior??[]);
+  if(objects.some(o=>o.children&&(o.pattern?.templateId||o.pattern?.kind==='positions'))){
+    followPatterns(objects,true);
+    validateObjects(objects,prior??[]);
+  }
   validateExcluded(objects,excluded);
   if(linked&&!hasBody(objects))throw Error('Для следующих операций нужно оставить хотя бы одно исходное тело');
   if (!objects.length) {

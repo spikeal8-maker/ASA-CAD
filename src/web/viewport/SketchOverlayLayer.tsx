@@ -66,7 +66,7 @@ function renderEntity(entity: CadSketchEntity) {
       return (
         <circle
           key={entity.id}
-          className="cad-sketch-overlay-entity circle"
+          className={`cad-sketch-overlay-entity circle${entity.data.construction ? ' construction' : ''}`} data-sketch-construction={!!entity.data.construction}
           data-sketch-entity-id={entity.id}
           cx={entity.data.center[0]}
           cy={-entity.data.center[1]}
@@ -85,7 +85,7 @@ function renderEntity(entity: CadSketchEntity) {
       return (
         <path
           key={entity.id}
-          className="cad-sketch-overlay-entity arc"
+          className={`cad-sketch-overlay-entity arc${entity.data.construction ? ' construction' : ''}`} data-sketch-construction={!!entity.data.construction}
           data-sketch-entity-id={entity.id}
           d={geometry.path}
           vectorEffect="non-scaling-stroke"

@@ -3,6 +3,8 @@ import {createCadId,type CadStableReferenceId,type CadSketchId} from '../../cont
 import type {CadCommandResult} from '../../contracts/commands';
 import {objectsOf,excludedOf} from '../../contracts/objects';
 import {jointFields,plainSheet} from '../../contracts/construction/metalJoints';
+import {splitValues} from '../../contracts/construction/surfaceHistory';
+import {smoothValues} from '../../contracts/construction/parametric';
 import {Values} from '../../contracts/construction/geometry';
 import {solidSource} from '../../contracts/construction/solids';
 import {objectsFeature} from './ObjectsFeature';
@@ -53,6 +55,30 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
   const index=items.findIndex(o=>o.id===id);
   if(change.op!=='create'&&index<0)throw Error('Построение больше не существует');
   const current=items[index];
+  if(change.op==='sewSurface'){
+    const at=items.findIndex(o=>o.id===change.other),other=items[at];
+    if(!other||other===current||current.hidden||other.hidden||typeof change.join!=='boolean')
+      throw Error('Выберите две разные видимые поверхности');
+    if(change.join?!!(current.shellMate||other.shellMate):current.shellMate!==other.id||other.shellMate!==id)
+      throw Error('Проверьте состав оболочки');
+    items[index]={...current};items[at]={...other};
+    if(change.join){items[index].shellMate=other.id;items[at].shellMate=id;}
+    else{delete items[index].shellMate;delete items[at].shellMate;}
+    validateConstructions({...part,constructions:items});
+    part.constructions=items;
+    return {ok:true,changed:true};
+  }
+  if(change.op==='splitSurface'){
+    if(current.shellMate)throw Error('Сначала расшейте оболочку');
+    if(current.hidden||!smoothValues(current.tool,current.values))throw Error('Выберите видимую гладкую поверхность');
+    const [a,b]=splitValues(current.values,change.axis,change.parameter);
+    const other=createCadId<CadStableReferenceId>('ref_datum');
+    items[index]={...current,values:a};
+    items.splice(index+1,0,{...current,id:other,name:current.name.slice(0,90)+' · 2',values:b});
+    validateConstructions({...part,constructions:items});
+    part.constructions=items;
+    return {ok:true,changed:true,createdIds:[other]};
+  }
   if(change.op==='sketch'){
     const frame=construct(current.tool,current.values).plane;
     if(!frame)throw Error('Построение не является плоскостью');
@@ -66,9 +92,15 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
   }
   if(change.op==='create'){
     if(change.sketchId&&!part.sketches.some(s=>s.id===change.sketchId))throw Error('Эскиз не найден');
-    items.push({id,...change.sketchId?{sketchId:change.sketchId}:{},tool:change.tool,name:change.name,values:[...change.values]});
+    items.push({id,...change.link?{link:structuredClone(change.link)}:{},...change.sketchId?{sketchId:change.sketchId}:{},tool:change.tool,name:change.name,values:[...change.values]});
   }else if(change.op==='edit'){
     if(change.item.sketchId!==current.sketchId)throw Error('Нельзя перенести обозначение на другой эскиз');
+    if(change.item.shellMate!==current.shellMate)throw Error('Используйте команду сшивки поверхностей');
+    if(current.shellMate&&!!current.hidden!==!!change.item.hidden){
+      const peer=items.findIndex(o=>o.id===current.shellMate);
+      if(peer<0)throw Error('Вторая грань оболочки отсутствует');
+      items[peer]={...items[peer],hidden:!!change.item.hidden};
+    }
     if(change.item.tool!==current.tool)throw Error('Нельзя изменить тип построения');
     items[index]=structuredClone(change.item);
     if(JSON.stringify(items[index])===JSON.stringify(current))return {ok:true,changed:false};

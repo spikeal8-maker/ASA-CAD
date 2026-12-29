@@ -45,6 +45,9 @@ export interface CadRuntimeRequest {
 }
 
 export interface CadRuntimeAdapter {
+  /** Evaluate only an upstream feature prefix without replacing the displayed solid. */
+  projectSource?(part:Readonly<import('./document').CadPartDocument>,request:CadRuntimeRequest):
+    Promise<import('./render').CadRenderModel>;
   recompute(document: Readonly<CadDocument>, request?: CadRuntimeRequest): Promise<CadRuntimeRecomputeResult>;
   captureReference(
     document: Readonly<CadDocument>,

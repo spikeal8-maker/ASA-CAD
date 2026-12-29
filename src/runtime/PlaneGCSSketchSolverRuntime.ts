@@ -1,3 +1,4 @@
+import { refreshSketchPatterns } from '../contracts/sketchPatterns';
 import type {
   CadConstraint,
   CadConstraintPointReference,
@@ -42,11 +43,24 @@ export class PlaneGCSSketchSolverRuntime implements CadSketchSolverAdapter {
     if (!sketch) return this.failure('SKETCH_NOT_FOUND', `Sketch ${sketchId} not found`);
 
     try {
-      const geoms = this.toVendorGeometry(sketch);
+      const linked=new Set(sketch.projections?.flatMap(p=>p.outputs));
+      const derived=new Set([...linked,...sketch.patterns?.flatMap(p=>p.copies)??[]]);
       const constraints = [
         ...this.toVendorConstraints(document, sketch),
         ...this.toVendorDimensions(document, sketch),
       ];
+      // Reference edges may anchor other geometry, but cannot move during a solve.
+      const refs=new Set(constraints.flatMap(c=>c.refs.map(r=>r.id)));
+      for(const id of linked)if(refs.has(id))constraints.push({
+        id:'projection_'+id,type:'FIXED',refs:[{kind:'entity',id}],
+      });
+      // Unreferenced generated curves have no independent degrees of freedom.
+      const geoms=this.toVendorGeometry(sketch).filter(g=>!derived.has(g.id as CadSketchEntity['id'])||refs.has(g.id));
+      if(derived.size&&!geoms.length&&!constraints.length){
+        const out=structuredClone(sketch);
+        refreshSketchPatterns(out);
+        return {ok:true,converged:true,residual:0,iterations:0,degreesOfFreedom:0,entities:out.entities,diagnostics:[]};
+      }
       const result = this.solver.solve(geoms, constraints);
       const entities: CadSketchEntity[] = sketch.entities.map((entity) => {
         const solved = result.geoms[entity.id];
@@ -83,6 +97,7 @@ export class PlaneGCSSketchSolverRuntime implements CadSketchSolverAdapter {
             id: entity.id,
             type: 'arc',
             data: {
+              ...entity.data,
               center: [solved.c[0], solved.c[1]],
               radius: solved.r,
               startAngle,
@@ -117,13 +132,15 @@ export class PlaneGCSSketchSolverRuntime implements CadSketchSolverAdapter {
         });
       }
 
+      const solved={...sketch,entities};
+      if(result.converged)refreshSketchPatterns(solved);
       return {
         ok: result.converged,
         converged: result.converged,
         residual: result.residual,
         iterations: result.iterations,
         degreesOfFreedom: result.degreesOfFreedom,
-        entities,
+        entities:solved.entities,
         diagnostics,
       };
     } catch (error) {

@@ -30,10 +30,13 @@ function inOrder(source, steps) {
 // The application retains history and rejects a superseded asynchronous preparation.
 inOrder(application.slice(application.indexOf('async execute('), application.indexOf('async executeReferenced(')), [
   'const active = this.document', 'const before = cloneDocument(active)',
-  'const prepared = prepareCommand(this.document, command, this.drawingSolver, this.runtime)',
+  "const draft = active.kind === 'part' && needsAssociations(active,command) ? cloneDocument(active) : undefined",
+  'const prepared = prepareCommand(draft ?? active, command, this.drawingSolver, this.runtime)',
   'if (prepared.solver)', 'await prepared.solver.init()',
   'if (!owner.isCurrent() || active !== this.document) return supersededResult()',
-  'result = prepared.apply()', 'catch (error)', 'if (!isEdit(command)) this.document = before',
+  'result = prepared.apply()', 'await refreshDependencies(draft,before,command,this.runtime,request,this.drawingSolver)',
+  'if (!request.isCurrent() || active !== this.document) return supersededResult()', 'Object.assign(active,draft)',
+  'catch (error)', 'if (!draft && !isEdit(command)) this.document = before',
   'if (!result.changed) return result', 'pushRollbackFrame(this as unknown as CadCheckpointHost, before)',
 ]);
 // Ordinary commands and staged profile edits must use the same dispatch.

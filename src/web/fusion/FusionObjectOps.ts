@@ -4,6 +4,7 @@ import {identity,times,type Basis,type V3} from '../../contracts/spatial';
 import {remapWalls} from '../../contracts/WallLinks';
 import {fresh,reshape} from '../vassalite/arrange';
 import {regenerate,rigid} from '../vassalite/spatialItems';
+import {reflectedLayout} from '../../contracts/patternGuide';
 
 export const objectTools={
   AlignCmd:'align',FusionMoveCommand:'move',ModifyScale:'scale',MirrorCommand:'mirror',PatternRectangular:'grid',PatternCircular:'ring',
@@ -41,6 +42,7 @@ function reflect(item:Item,axis:number,distance:number):Item{
   if(item.children){
     const p=item.pattern;
     const pattern=!p?undefined:p.kind==='linear'?{...p,step:vector(p.step)}:
+      p.kind==='positions'?reflectedLayout(p,vector):
       {...p,origin:point(p.origin),axis:times(vector(p.axis),-1)};
     return {...item,pattern,children:item.children.map(c=>reflect(c,axis,distance))};
   }

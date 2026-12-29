@@ -1,4 +1,5 @@
 import { changesSketch, type ChangeInput } from '../contracts/sketchChanges';
+import {isPatternMode,patternEntity,patternPlacements} from '../contracts/sketchPatterns';
 import type { CadPoint2 as P, CadSketchEntity as Entity } from '../contracts/sketch';
 import { chamfer, splitCurve, type PlannedChange } from './SketchChangeParts';
 import { arc, circle, dist, dot, eps, left, length, line, mid, minus, plus, polar, unit, type Edge } from './SketchShapeMath';
@@ -60,10 +61,6 @@ export function changeGeometry(input:ChangeInput,entities:readonly Entity[]):Pla
   const one=(map:(p:P)=>P):PlannedChange => copy
     ? {updated:[],added:src.map(e=>transform(e,map))}
     : {updated:src.map(e=>({...transform(e,map),id:e.id})),added:[]};
-  const copies=(n:number)=>{
-    if(!Number.isInteger(n) || n<2 || n>100 || (n-1)*src.length>512)
-      throw new Error('Нужно от 2 до 100 позиций и не более 512 новых кривых');
-  };
   if(mode==='sketch.rotate'){
     const theta=v.angle*Math.PI/180;
     if(!Number.isFinite(theta)||Math.abs(v.angle%360)<eps)throw Error('Задайте угол поворота');
@@ -87,25 +84,11 @@ export function changeGeometry(input:ChangeInput,entities:readonly Entity[]):Pla
     const n=left(unit(axis.data.from,axis.data.to));
     for(const e of src)added.push(transform(e,p=>plus(p,n,-2*dot(n,minus(p,axis.data.from))),true));
   }
-  if(mode==='sketch.patternGrid'){
-    const {cols,rows,dx,dy}=v;
-    copies(rows*cols);
-    if(![cols,rows].every(n=>Number.isInteger(n)&&n>=1) || (cols>1&&Math.abs(dx)<eps)||(rows>1&&Math.abs(dy)<eps))
-      throw new Error('Проверьте количество и ненулевой шаг');
-    for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
-      if(i||j)for(const e of src)added.push(transform(e,p=>plus(p,[j*dx,i*dy])));
-    }
-  }
-  if(mode==='sketch.patternCircle'){
-    copies(v.count);
-    if (!(Math.abs(v.angle)>eps && Math.abs(v.angle)<=360)) throw new Error('Размах должен быть до 360° включительно');
-    const step=v.angle*Math.PI/180/(Math.abs(v.angle)===360?v.count:v.count-1);
-    for(let i=1;i<v.count;i++) {
-      const u:P=[Math.cos(i*step),Math.sin(i*step)];
-      for(const e of src)added.push(transform(e,p=>{
-        const [x,y]=minus(p,o);
-        return plus(plus(o,u,x),left(u),y);
-      }));
+  if(isPatternMode(mode)){
+    const byId=new Map(src.map(e=>[e.id,e]));
+    for(const slot of patternPlacements({mode,sources:entityIds,anchor:o,values:v})){
+      const {id,...edge}=patternEntity(byId.get(slot.source)!,slot.source,slot);
+      added.push(edge);
     }
   }
   return {added,updated:[]};

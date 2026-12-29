@@ -33,7 +33,7 @@ export function useSketchEntityMutationController(options: SketchEntityMutationC
   }
 
   async function toggleSelectedConstruction() {
-    if (!activeSketchId || !selectedEntityId) { setNotice('Выберите отрезок эскиза'); return false; }
+    if (!activeSketchId || !selectedEntityId) { setNotice('Выберите кривую эскиза'); return false; }
     const result = await app.execute({ id: 'sketch.construction', payload: { sketchId: activeSketchId, entityId: selectedEntityId } });
     if (!result.ok) { setNotice(result.error?.message ?? 'Не удалось переключить вспомогательную геометрию'); return false; }
     setNotice('Режим вспомогательной геометрии переключён');

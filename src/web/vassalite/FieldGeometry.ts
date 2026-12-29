@@ -2,6 +2,7 @@ import type {Item} from '../../contracts/objects';
 import type {CadRenderMesh} from '../../contracts/render';
 import {apply,compose,dot,identity,minus,plus,times,type Basis,type V3} from '../../contracts/spatial';
 import {asymmetric} from '../../contracts/primitive';
+import {reflectedLayout} from '../../contracts/patternGuide';
 import {support} from './PlaneContact';
 import {rigid} from './spatialItems';
 import type {Motion} from './ObjectView';
@@ -37,6 +38,7 @@ function reflectMember(item:Item,origin:V3,S:Basis):Item{
   if(item.children){
     const p=item.pattern;
     const pattern=!p?undefined:p.kind==='linear'?{...p,step:vector(p.step)}:
+      p.kind==='positions'?reflectedLayout(p,vector):
       {...p,origin:point(p.origin),axis:times(vector(p.axis),-1)};
     return {...item,...(pattern&&{pattern}),children:item.children.map(c=>reflectMember(c,origin,S))};
   }

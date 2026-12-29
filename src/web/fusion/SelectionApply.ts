@@ -18,6 +18,7 @@ export type EditOptions={
   library?:PartMaterial[];axis:0|1|2;offset:number;
   operation:'union'|'common'|'cut';target:string;restore:boolean;
   primitive:'box'|'cylinder'|'sphere';path?:ReturnType<typeof modelPaths>[number];count:number;reverse:boolean;
+  linked?:boolean;
 };
 function tint(item:Item,color:string):Item{
   return item.children?{...item,color,children:item.children.map(i=>tint(i,color))}:{...item,color};
@@ -91,7 +92,7 @@ export async function applyEdit(c:EditContext,ids:Set<string>,v:EditOptions){
   if(c.combined||mode==='path'){
     if(c.combined&&selected.length<2)throw Error('Выберите два или более тел');
     if(mode==='path'&&!v.path)throw Error('Укажите ребро траектории');
-    const result=mode==='path'?patternOnPath(selected,v.path!,v.count,v.reverse):combine(selected,v);
+    const result=mode==='path'?patternOnPath(selected,v.path!,v.count,v.reverse,v.linked,items):combine(selected,v);
     return commitSourceObjects(app,part,[...rest,result]);
   }
   const center=mode==='meshScale'?selectionCenter(items,ids):undefined;

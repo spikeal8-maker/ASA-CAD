@@ -2,6 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { PreviewMesh } from '../../browser/PreviewWorker';
 import type { PreviewHandle, PreviewOptions } from './entry';
+import { jointMarkers } from './jointMarkers';
 import {finish,frameModel,lightModel,previewContours} from './modelView';
 
 export function solid(host: HTMLElement, meshes: PreviewMesh[], options: PreviewOptions): PreviewHandle {
@@ -9,7 +10,7 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   lightModel(T,scene);
   const contours=previewContours(T);
   const materials=new Map<string,T.MeshStandardMaterial>();
-  const geometries:T.BufferGeometry[]=[];
+  const geometries:T.BufferGeometry[]=[],parts:T.Mesh[]=[];
   const shapes=meshes.map(mesh=>{
     const {color,opacity,positions,normals,indices,edges,transform}=mesh;
     const geometry = new T.BufferGeometry();
@@ -32,6 +33,10 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
       body.updateMatrix();
     }
     scene.add(body);
+    if(mesh.occurrence!==undefined){
+      body.userData.occurrence=mesh.occurrence;
+      parts.push(body);
+    }
     return {positions,transform:transform?body.matrix:undefined};
   });
   const {camera,center,pose,fit}=frameModel(T,shapes);
@@ -41,7 +46,7 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   canvas.setAttribute('aria-label','Трёхмерная модель');
   canvas.style.cssText='display:block;width:100%;height:100%;outline-offset:-3px';
   host.replaceChildren(canvas);
-  let width=0,height=0;
+  let width=0,height=0,placed=false;
   const controls = options.passive ? null : new OrbitControls(camera, canvas);
   if (controls) {
     controls.target.copy(center);
@@ -53,8 +58,10 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
     controls.update();
   }
   const initial=camera.quaternion.clone();
+  let markers:ReturnType<typeof jointMarkers>|undefined;
   function show() {
-    fit(width,height,Math.abs(camera.quaternion.dot(initial))<.999999);
+    fit(width,height,placed||Math.abs(camera.quaternion.dot(initial))<.999999);
+    markers?.scale(height);
     renderer.render(scene,camera);
   }
   let lastX=0,lastY=0;
@@ -105,7 +112,30 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   canvas.addEventListener('webglcontextlost',lost);
   resize();
   const frame=requestAnimationFrame(()=>options.ready());
-  return {point,dispose(){
+  return {point,
+    pose(transforms,marks){
+      if(marks&&!markers)markers=jointMarkers(T,scene,camera);
+      markers?.update(marks);
+      placed=true;
+      for(const body of parts){
+        const transform=transforms[body.userData.occurrence];
+        if(!transform)continue;
+        body.quaternion.fromArray(transform.rotationQuaternion).normalize();
+        body.position.fromArray(transform.translation);
+        body.updateMatrix();
+      }
+      show();
+    },
+    pick(x,y){
+      const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+      ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);
+      const first=ray.intersectObjects(parts,false)[0];
+      if(!first?.face)return;
+      return {occurrence:first.object.userData.occurrence,
+        origin:first.object.worldToLocal(first.point).toArray(),axis:first.face.normal.toArray()};
+    },
+    dispose(){
+    markers?.dispose();
     observer.disconnect();
     cancelAnimationFrame(frame);
     controls?.dispose();

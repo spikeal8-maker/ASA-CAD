@@ -2,9 +2,11 @@
 export type V3=[number,number,number];
 export type Basis=[V3,V3,V3];
 export type Frame={origin:V3;axes:Basis};
-export type Pattern={count:number;stride:number} & (
-  {kind:'linear';step:V3}|{kind:'circular';origin:V3;axis:V3;angle:number;even?:boolean}
+export type Pattern={count:number;stride:number;templateId?:string} & (
+  {kind:'linear';step:V3}|{kind:'circular';origin:V3;axis:V3;angle:number;even?:boolean}|
+  {kind:'positions';layout:'points'|'table'|'path';offsets:V3[];guide?:import('./patternGuide').PatternGuide}
 );
+export type PositionedPattern=Extract<Pattern,{kind:'positions'}>;
 export const identity:Basis=[[1,0,0],[0,1,0],[0,0,1]];
 export const floor:Frame={origin:[0,0,0],axes:identity};
 export const plus=(a:V3,b:V3):V3=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
@@ -34,8 +36,41 @@ export function frameOK(b:Basis){
     Math.hypot(...minus(cross(b[0],b[1]),b[2]))<1e-7;
 }
 export function checkPattern(p:Pattern,length:number){
-  if(!p||!Number.isInteger(p.count)||p.count<2||p.count>64||!Number.isInteger(p.stride)||p.stride<1||
+  if(!p||!Number.isInteger(p.count)||p.count<2||p.count>(p.kind==='positions'&&p.layout!=='path'?599:64)||
+     'guide' in p&&p.guide!==undefined&&(p.kind!=='positions'||p.layout!=='path'||!!p.templateId||
+        !p.guide||typeof p.guide.body!=='string'||!p.guide.body)||
+     p.templateId!==undefined&&(typeof p.templateId!=='string'||!p.templateId||p.templateId.length>120)||
+     !Number.isInteger(p.stride)||p.stride<1||
      p.stride*p.count!==length||!(p.kind==='linear'?vectorOK(p.step)&&Math.hypot(...p.step)>1e-6:
+       p.kind==='positions'?['points','table','path'].includes(p.layout)&&
+         Array.isArray(p.offsets)&&(p.layout==='path'?p.offsets.length>0&&p.offsets.length<=2048:
+           p.offsets.length===p.count-1)&&p.offsets.every(vectorOK):
        p.kind==='circular'&&vectorOK(p.origin)&&axisOK(p.axis)&&(p.even===undefined||typeof p.even==='boolean')&&Number.isFinite(p.angle)&&Math.abs(p.angle)<=360&&Math.abs(p.angle%360)>1e-6))
     throw Error('Проверьте параметры массива');
+  if(p.kind==='positions')patternOffsets(p);
+}
+
+/** Points are offsets from the source. A path additionally includes the
+ * implicit starting point (0,0,0). A final zero closes the trajectory. */
+export function patternOffsets(p:PositionedPattern):V3[]{
+  let offsets=p.offsets;
+  if(p.layout==='path'){
+    const path:V3[]=[[0,0,0],...p.offsets];
+    const size=p.offsets.map((v,i)=>Math.hypot(...minus(v,path[i])));
+    if(size.some(d=>d<1e-7))throw Error('В траектории есть совпадающие соседние точки');
+    const step=size.reduce((a,b)=>a+b,0)/(Math.hypot(...path.at(-1)!)<1e-5?p.count:p.count-1);
+    let k=0,distance=0;
+    offsets=Array.from({length:p.count-1},(_,i)=>{
+      const at=(i+1)*step;
+      while(k<size.length-1&&distance+size[k]<at)distance+=size[k++];
+      return plus(path[k],times(minus(path[k+1],path[k]),(at-distance)/size[k]));
+    });
+  }
+  const keys=new Set<string>();
+  for(const [i,v] of offsets.entries()){
+    const key=v.map(x=>Math.round(x*1e7)).join(',');
+    if(keys.has(key)||Math.hypot(...v)<1e-7)throw Error('Уберите совпадающую точку '+(i+1)+'.');
+    keys.add(key);
+  }
+  return offsets;
 }

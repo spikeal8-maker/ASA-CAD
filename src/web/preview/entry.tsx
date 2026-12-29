@@ -1,3 +1,5 @@
+import type { CadTransform } from '../../contracts/document';
+import type { V3 } from '../../contracts/spatial';
 import { acquireMesh } from './meshLease';
 
 export interface PreviewOptions {
@@ -6,7 +8,13 @@ export interface PreviewOptions {
   ready(): void;
   unavailable(reason: 'empty' | 'failed'): void;
 }
-export interface PreviewHandle { dispose(): void; point?(x:number, y:number): void }
+export interface AssemblyHit { occurrence:number;origin:V3;axis:V3 }
+export interface PreviewHandle {
+  dispose(): void;
+  point?(x:number, y:number): void;
+  pose?(transforms:CadTransform[],marks?:CadTransform[]): void;
+  pick?(x:number,y:number):AssemblyHit|undefined;
+}
 
 // Keep both the modelling kernel and the editor out of the portal's page load.
 function mount(element: HTMLElement, document: unknown, options: PreviewOptions): PreviewHandle {
@@ -28,6 +36,8 @@ function mount(element: HTMLElement, document: unknown, options: PreviewOptions)
   }
   return {
     point(x,y) { view?.point?.(x,y); },
+    pose(transforms,marks){ view?.pose?.(transforms,marks); },
+    pick(x,y){ return view?.pick?.(x,y); },
     dispose() { disposed=true; lease?.release(); view?.dispose(); }
   };
 }

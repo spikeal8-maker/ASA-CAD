@@ -2,6 +2,7 @@ import type {Block,Item} from './objects';
 import {apply,cross,dot,minus,orientation,plus,times,type V3} from './spatial';
 import {checkPrimitive,type Primitive,type XY} from './primitive';
 import {facetedCylinder} from './ShapeDetails';
+import {remapPatternLinks} from './patternGuide';
 
 /** A contact is expressed in the host's frame, independent of rendering or
  * topology indices. Nominal size survives a temporary reduction to fit. */
@@ -86,6 +87,7 @@ export function wallLinks(items:Item[],previous?:Item[]){
 export function remapWalls(source:Item[],copies:Item[]){
   const originals=[...leaves(source).keys()],clones=[...leaves(copies).values()];
   const ids=new Map(originals.map((id,i)=>[id,clones[i].id]));
+  remapPatternLinks(source,copies,ids);
   for(const c of clones){
     const l=c.shape.wrapLink;
     if(!l)continue;

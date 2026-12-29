@@ -89,7 +89,8 @@ export function stretching(s:Sizing,k:number,target:V3){
       if(pattern?.kind==='circular'&&factors.some(n=>Math.abs(n-factors[0])>1e-7))
         throw Error('Измените исходную фигуру кругового массива или снимите связь');
       return {...item,children:item.children.map(resize),...(pattern&&{pattern:pattern.kind==='linear'?
-        {...pattern,step:vector(pattern.step)}:{...pattern,origin:move(pattern.origin)}})};
+        {...pattern,step:vector(pattern.step)}:pattern.kind==='positions'?
+        {...pattern,offsets:pattern.offsets.map(vector)}:{...pattern,origin:move(pattern.origin)}})};
     }
     const p=item.shape;
     // A proportional grip drag scales the generator like the Scale command,

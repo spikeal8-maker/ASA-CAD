@@ -1,4 +1,4 @@
-import {selectFinished} from './PartSketchSelection';
+import {finishSketchSession} from './finishSketchSession';
 import {useState,type Dispatch,type SetStateAction} from 'react';
 import type {CadApplication} from '../contracts/application';
 import type {CadSketch} from '../contracts/document';
@@ -21,7 +21,7 @@ export interface SketchEditingControllerOptions {
 export function useSketchEditingController(options: SketchEditingControllerOptions) {
   const {
     app,activeSketchId,sketch,activeCommand,setActiveCommand,
-    setActiveWorkspace,setPanel,setNotice,clearTransientSelection,finishSession,
+    setActiveWorkspace,setPanel,setNotice,clearTransientSelection,
   } = options;
   const [rectangleWidth,setRectangleWidth]=useState(60);
   const [rectangleHeight,setRectangleHeight]=useState(40);
@@ -150,16 +150,7 @@ export function useSketchEditingController(options: SketchEditingControllerOptio
 
   async function finishSketch() {
     const target = current();
-    if (!target) return;
-    const result = await app.execute({ id: 'sketch.finish', payload: { sketchId: target.id } });
-    if (!result.ok) { setNotice(result.error?.message ?? 'Не удалось завершить эскиз'); return; }
-    setActiveCommand(null);
-    setPanel('tree');
-    setActiveWorkspace('solid');
-    clearTransientSelection();
-    finishSession();
-    selectFinished(app.getDocument(),target.id);
-    setNotice('Эскиз завершен');
+    if(target)await finishSketchSession(options,target.id);
   }
 
   function resetActiveTool(command: string | null) {
