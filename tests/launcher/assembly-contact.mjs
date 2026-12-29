@@ -56,6 +56,23 @@ async function run(browser,phone){
     await slider.fill('10')
     await panel.getByText('Касание',{exact:true}).waitFor()
     await shot('touching')
+    const bothVisible=await page.locator('.kd-assembly-view canvas').evaluate(c=>{
+      const temp=document.createElement('canvas')
+      temp.width=c.width;temp.height=c.height
+      const ctx=temp.getContext('2d')
+      ctx.drawImage(c,0,0)
+      // The centre of the pin must remain visible through the housing,
+      // not just its tip projecting above the top face.
+      const p=ctx.getImageData(0,c.height/3,c.width,c.height/3).data
+      let red=0,orange=0
+      for(let i=0;i<p.length;i+=4){
+        const [r,g,b]=[p[i],p[i+1],p[i+2]]
+        if(r>115&&g<r*.42&&b>g)red++
+        if(r>115&&g>r*.43&&g>b*1.6)orange++
+      }
+      return {red,orange}
+    })
+    assert.ok(bothVisible.red>200&&bothVisible.orange>200,JSON.stringify(bothVisible))
     await slider.fill('12')
     assert.equal(await pair.count(),0)
     await press('Первое пересечение')

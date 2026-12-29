@@ -40,6 +40,38 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
     }
     return {positions,transform:transform?body.matrix:undefined};
   });
+  // Paint smaller members over the housing even when orbiting changes
+  // their depth order. Otherwise two sides of the sleeve obscure the pin.
+  const extent=new Map<number,number>();
+  function size(index:number){
+    if(!extent.has(index)){
+      const box=new T.Box3();
+      for(const body of parts)if(body.userData.occurrence===index){
+        const g=body.geometry;
+        if(!g.boundingBox)g.computeBoundingBox();
+        box.union(g.boundingBox!);
+      }
+      extent.set(index,box.getSize(new T.Vector3()).lengthSq());
+    }
+    return extent.get(index)!;
+  }
+  function mark(body:T.Mesh,id:number,front:boolean){
+    body.renderOrder=id<0?0:front?2:1;
+    for(const child of body.children){
+      // A filled back-face silhouette only works behind an opaque body.
+      if(child instanceof T.Mesh)child.visible=id<0;
+      else child.renderOrder=id<0?0:3;
+    }
+    if(id<0){body.material=originals.get(body)!;return;}
+    const key='collision-'+id;
+    let material=materials.get(key);
+    if(!material){
+      material=finish(T,id?'#fa8a16':'#de293d',.83);
+      material.side=T.FrontSide;
+      materials.set(key,material);
+    }
+    body.material=material;
+  }
   const {camera,center,pose,fit}=frameModel(T,shapes);
   const renderer = new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:options.snapshot===true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,options.passive?1.25:2));
@@ -118,16 +150,12 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
       if(marks&&!markers)markers=jointMarkers(T,scene,camera);
       markers?.update(marks);
       placed=true;
+      const front=highlight?.length===2&&size(highlight[0])<size(highlight[1])?0:1;
       for(const body of parts){
         const transform=transforms[body.userData.occurrence];
         if(!transform)continue;
         const id=highlight?.indexOf(body.userData.occurrence)??-1;
-        if(id===-1)body.material=originals.get(body)!;
-        else{
-          const key='collision-'+id;
-          if(!materials.has(key))materials.set(key,finish(T,id?'#fa8a16':'#de293d',.82));
-          body.material=materials.get(key)!;
-        }
+        mark(body,id,id===front);
         body.quaternion.fromArray(transform.rotationQuaternion).normalize();
         body.position.fromArray(transform.translation);
         body.updateMatrix();

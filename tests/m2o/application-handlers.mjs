@@ -14,8 +14,8 @@ const dimensions = readFileSync('src/application/commands/SketchDimensionCommand
 assert.match(application, /isSketchGrowthCommandId\(id\)/, 'availability must delegate M3-growth commands to the handler registry');
 assert.match(application, /import\s*\{\s*prepareCommand\s*\}\s*from\s*['"]\.\/PreparedCommand['"]/);
 assert.match(prepared, /import\s*\{[^}]*applySketchGrowthCommand[^}]*\}\s*from\s*['"]\.\/commands\/SketchCommandHandlers['"]/);
-assert.match(prepared, /isSketchGrowthCommand\(cmd\)\s*\?\s*applySketchGrowthCommand\(part,\s*cmd\)\s*:\s*applyFeature\(part,\s*cmd\)/,
-  'prepared execution must route sketch commands through the handler registry and features through the feature owner');
+assert.match(prepared, /isSketchGrowthCommand\(cmd\)\s*\?\s*applySketchGrowthCommand\(part,\s*cmd\)\s*:\s*applyFeature\(part,\s*cmd,\s*runtime\.validateShell\?\.bind\(runtime\)\)/,
+  'prepared execution must route sketch commands through the handler registry and features through the feature owner with the bound shell validator');
 assert.match(application, /private undoStack:/, 'undo history must remain centralized in CadApplicationImpl');
 assert.match(application, /private redoStack:/, 'redo history must remain centralized in CadApplicationImpl');
 function inOrder(source, steps) {
