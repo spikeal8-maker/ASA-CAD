@@ -1,7 +1,7 @@
+import {resolveModelEdge} from './resolveModelEdge';
 import {
   captureEdge,
   captureFace,
-  resolveEdge,
   resolveFace,
   type EdgeSig,
   type FaceSig,
@@ -278,7 +278,7 @@ export function measureSolidEdge(
       ...(reference.axis ? { axis: [reference.axis[0], reference.axis[1], reference.axis[2]] } : {}),
       ...(reference.radius !== undefined ? { radius: reference.radius } : {}),
     };
-    const resolved = resolveEdge(oc, shape, stable);
+    const resolved = resolveModelEdge(oc, shape, stable);
     if (resolved.rejected || resolved.index < 0) edgeFailure(resolved.reason);
     const signature = captureEdge(oc, shape, resolved.index);
     if (!signature) throw new CadSolidMeasurementError(

@@ -1,8 +1,9 @@
+import {resolveModelEdge} from './resolveModelEdge';
 import type { CadPartDocument, CadSketch, CadStableReference } from '../contracts/document';
 import type { CadPlaneName } from '../contracts/commands';
 import {supportFrame} from '../contracts/construction';
 import { originPlaneFrame, sketchPlaneFrame, type CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
-import { captureFace, resolveEdge, resolveFace, type EdgeSig, type FaceSig } from '../../vendor/toubkal/src/services/StableRef';
+import { captureFace, resolveFace, type EdgeSig, type FaceSig } from '../../vendor/toubkal/src/services/StableRef';
 
 /** ASA validation and native retrieval around the existing StableRef resolver; no fallback matching. */
 export function resolveFilletReferenceEdge(
@@ -14,7 +15,7 @@ export function resolveFilletReferenceEdge(
     throw new Error(featureName + ': source feature ' + ownerId + ' is not built yet');
   }
   if (reference.locator.kind !== 'edge') throw new Error('Reference ' + reference.id + ' is not an edge');
-  const resolved = resolveEdge(oc, target, reference.locator as unknown as EdgeSig);
+  const resolved = resolveModelEdge(oc, target, reference.locator as unknown as EdgeSig);
   if (resolved.rejected) {
     throw new Error(featureName + ': stable edge reference unresolved (' + (resolved.reason ?? 'ambiguous') + ')');
   }

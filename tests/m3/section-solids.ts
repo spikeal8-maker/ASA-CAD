@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {parseCadDocument} from '../../src';
+import {measureSolidEdge} from '../../src/runtime/OpenCascadeMeasure';
 import {construct,actionId,constructionTools} from '../../src/contracts/construction';
 import {solidSource,solids} from '../../src/contracts/construction/solids';
 import {shells} from '../../src/contracts/importedBody';
@@ -40,5 +41,29 @@ for(const [tool,d] of Object.entries(solids)){
       await build(occ*1.5);
     }
     console.log('PASS',tool,occ.toFixed(3),'mm³, OCC, undo/redo, save/reopen');
+  }finally{app.dispose();}
+}
+
+for(const sheet of [false,true])for(const fillet of [true,false]){
+  const {app,save,run,build,pick,view}=fixture();
+  try{
+    if(sheet)await run({id:'feature.construction',payload:{op:'create',name:'Лист',tool:'sheet',values:['-30 -20 0','60','40','2']}});
+    else await run(source(box(60,2)));
+    await build(4800);
+    const loc=measureSolidEdge(view(),{point:[0,-20,2]}).signature;
+    near(measureSolidEdge(view(),{signature:loc}).length,60);
+    assert.throws(()=>measureSolidEdge(view(),{signature:{...loc,mid:[0,-20,1]}}),/ambiguous/);
+    const result=await app.executeReferenced([pick([0,-20,2])],references=>fillet
+      ?{id:'feature.fillet',payload:{references,radius:.75}}
+      :{id:'feature.chamfer',payload:{references,distance:.6}});
+    assert.ok(result.ok,result.error?.message);
+    const expected=4800-60*(fillet ? .75**2*(1-Math.PI/4):.6**2/2);
+    await build(expected);
+    const saved=save();
+    assert.ok((await app.undo()).ok);
+    await build(4800);
+    await app.replaceDocument(parseCadDocument(saved));
+    await build(expected);
+    console.log('PASS',sheet?'sheet':'box',fillet?'fillet':'chamfer','60×40×2, ambiguous pick, undo and reopen');
   }finally{app.dispose();}
 }

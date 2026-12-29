@@ -26,7 +26,7 @@ function combine(oc:any,op:'Cut'|'Fuse'|'Common',a:any,b:any){
   });
 }
 
-function block(oc:any,{shape:p,z}:Block){
+function block(oc:any,{shape:p,z,construction}:Block){
   return scoped(keep=>{
     const h=p.height,r=p.archRatio?h*p.archRatio:p.width/2,d=p.length,kind=p.kind;
     function prism(){
@@ -55,6 +55,21 @@ function block(oc:any,{shape:p,z}:Block){
     }
     function local(){
       const custom=profileSolid(oc,p,keep);
+      // Generated sections cross a triangular interchange boundary. Remove
+      // coplanar seams before cutting or rounding, without altering the
+      // editable mesh or merging faces of arbitrary user imports.
+      if(custom&&construction&&kind==='imported'){
+        keep(custom);
+        const merge=keep(new oc.ShapeUpgrade_UnifySameDomain_2(custom,true,true,false));
+        merge.SetSafeInputMode(true);
+        merge.Build();
+        const body=merge.Shape();
+        if(body.IsNull()||!keep(new oc.BRepCheck_Analyzer(body,true,false)).IsValid_2()){
+          body.delete();
+          throw Error('Не удалось восстановить грани построенного тела');
+        }
+        return body;
+      }
       if(custom)return custom;
       switch(kind){
         case 'cylinder':return keep(new oc.BRepPrimAPI_MakeCylinder_1(r,h)).Shape();
