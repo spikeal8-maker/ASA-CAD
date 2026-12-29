@@ -1,6 +1,9 @@
 import {bodyAction,type BodySource} from './FusionBodyAction';
 import {FusionBodyDialog} from './FusionBodyDialog';
 import {isObjectTool} from './FusionObjectOps';
+import {isSelectionTool,useFusionSelectionActions} from './SelectionTools';
+import {isSelectionEdit} from './SelectionIds';
+import {useSelectionEdits} from './SelectionEdits';
 import {useBodyExchange} from '../exchange/useBodyExchange';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {CadShellTopProps} from '../CadShellTop';
@@ -24,7 +27,11 @@ export function CadShellTop(p:CadShellTopProps){
  const exchange=useBodyExchange(p.getAction,sketchWorkspace);
  const [bodySource,setBodySource]=useState<BodySource|null>(null);
  const closeBodies=useCallback(()=>setBodySource(null),[]);
- const command=(id:string)=>isObjectTool(id)?bodyAction(id,p.getAction('part.box'),setBodySource):exchange.action(id);
+ const selection=useFusionSelectionActions(sketchWorkspace);
+ const edits=useSelectionEdits(sketchWorkspace||!p.getAction('part.box').enabled,exchange.action);
+ const command=(id:string)=>isSelectionTool(id)?selection(id):
+   isSelectionEdit(id)?edits.action(id):
+   isObjectTool(id)?bodyAction(id,p.getAction('part.box'),setBodySource):exchange.action(id);
  const menus=useRibbonMenus(command,sketchWorkspace);
  useLayoutEffect(()=>bindActions(p.getAction));
  useLayoutEffect(()=>registerSketchWorkspaceExit(()=>p.setActiveWorkspace('solid')),[p.setActiveWorkspace]);
@@ -93,7 +100,7 @@ export function CadShellTop(p:CadShellTopProps){
      </div>
     </div>
     <div className="live-groups" onScroll={menus.close}>
-     {sketchWorkspace&&tab==='SketchTab'?<SketchRibbon getAction={p.getAction}/>:active.panels.map(id=>{
+     {sketchWorkspace&&tab==='SketchTab'?<SketchRibbon getAction={command}/>:active.panels.map(id=>{
       const panel=ribbonPanels[id];
       return <section className="live-group" data-native-panel={id} key={id}>
        <div className="live-tools">{panel.promoted.map(item=>{
@@ -115,6 +122,7 @@ export function CadShellTop(p:CadShellTopProps){
   {menus.layers}
   {bodySource&&<FusionBodyDialog context={bodySource} close={closeBodies}/>}
   {exchange.dialogs}
+  {edits.dialog}
   {search&&<RibbonSearch search={search} get={command} sketch={sketchWorkspace} close={()=>setSearch('')}/>}
  </div>;
 }

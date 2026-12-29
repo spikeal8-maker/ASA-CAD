@@ -1,3 +1,4 @@
+import {ConstructionView} from '../construction/ConstructionView';
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import type { PerspectiveCamera } from 'three';
 import { clearPartSketchSelection, releaseConsumed, selectFinished, useSelectedPartSketchId } from '../PartSketchSelection';
@@ -6,7 +7,6 @@ import { useVisibleSketches } from './useVisibleSketches';
 import { observeModelCamera } from './FaceProjection';
 import type { ModelScene } from './ProfileScene';
 import { depthForCamera } from './ProfileDepth';
-export { profileDepth } from './ProfileDepth';
 import './finished-sketch.css';
 
 export function FinishedSketches({scene}: {scene:ModelScene}) {
@@ -130,10 +130,10 @@ export function FinishedSketches({scene}: {scene:ModelScene}) {
       host.removeEventListener('click',click,true);
     };
   },[data,doc,looking,current]);
-  return <svg ref={svg} className="part-finished-sketches" data-profile-selection={current??''}
+  return <><ConstructionView model={stage.renderModel} part={doc} revision={stage.revisionToken}/><svg ref={svg} className="part-finished-sketches" data-profile-selection={current??''}
     aria-label="Контуры эскизов" fillRule="evenodd">
     {data.map(({sketch,closed})=><path key={sketch.id} aria-label={sketch.name}
       data-finished-sketch={sketch.id} data-closed={closed} data-active={sketch.id===current}/>)}
     {data.map(({sketch})=><path key={'hit:'+sketch.id} className="profile-hit-edge" aria-hidden="true"/>)}
-  </svg>;
+  </svg></>;
 }

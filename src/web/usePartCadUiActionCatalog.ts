@@ -1,3 +1,4 @@
+import {kompasInspectionBindings} from './kompas/kompasInspectionBindings';
 import { useDraftAngle } from './solidDraft/useDraftAngle';
 import type { CadUiActionBindings, CadUiActionExecutor } from './CadUiAction';
 import { closeFusionMeasurePanel, toggleFusionMeasurePanel } from './fusion/FusionMeasurePanelActions';
@@ -13,6 +14,7 @@ import { useFusionChamferCatalog } from './fusion/useFusionChamferCatalog';
 import { useFusionMeasureEdgeAreaCatalog } from './fusion/useFusionMeasureEdgeAreaCatalog';
 import { useEditorMode } from './EditorMode';
 import { useM2CadUiActions } from './useM2CadUiActions';
+import { shapeBindings } from './sketchShapes/ShapeTool';
 import { useRevolveUiCatalog } from './RevolveUiActions';
 import { clearPartSketchSelection } from './PartSketchSelection';
 import type { PartCadUiActionCatalogOptions, PartSketchWorkspace, ResultExecutor } from './PartCadUiActionCatalogTypes';
@@ -195,7 +197,10 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     holeWizardDisabledReason,
   }, {
     ...files,
+    ...kompasInspectionBindings(workspace,editorMode),
+    ...shapeBindings(workspace,editorMode,()=>{pr();resetUi();shut();}),
     'part.draft': draftAngle,
+    'part.draftEdge': draftAngle.edge,
     'part.fullFillet': {
       enabled: workspace.canFillet && !occupied,
       disabledReason: occupied ?? 'Сначала постройте тело',

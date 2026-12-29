@@ -6,6 +6,8 @@ import { checkPrimitive, type Primitive, type XY } from './primitive';
 
 export type Join = 'group' | 'union' | 'common';
 interface Properties {
+  /** Construction parameters are retained alongside the evaluated source. */
+  construction?:{tool:string;values:string[]};
   id:string;
   name:string;
   note?:string;
@@ -17,12 +19,28 @@ interface Properties {
   opacity?:number;
 }
 export type Block = Properties & {shape:Primitive; z:number; children?:never};
-export type Collection = Properties & {children:Item[]; mode:Join; pattern?:Pattern; shape?:never};
+export type ComponentSource={documentId:string;derived:boolean;anchor?:string};
+export type Collection = Properties & {children:Item[]; mode:Join; pattern?:Pattern; direct?:true; component?:ComponentSource; shape?:never};
 export type Item = Block | Collection;
 
 export function objectsOf(doc:CadPartDocument):Item[] | undefined {
   const feature=doc.features[0];
   if(feature?.type==='objects') return feature.parameters.objects as Item[];
+}
+
+/** Reversibly removed sources are outside the evaluated object list.
+ * The active and excluded trees must fit one document budget together. */
+export function excludedOf(doc:Readonly<CadPartDocument>):Item[] {
+  const first=doc.features[0];
+  return first?.type==='objects'?(first.parameters.excluded as Item[]|undefined)??[]:[];
+}
+
+export function validateExcluded(active:Item[],excluded:Item[]){
+  if(!Array.isArray(excluded))throw Error('Проверьте список исключённых тел');
+  if(!excluded.length)return;
+  if(!active.length)throw Error('Оставьте исходное тело или сначала восстановите исключённые объекты');
+  validateObjects(excluded);
+  validateObjects([...active,...excluded]);
 }
 
 /** Source trees are immutable JSON records. Skip unchanged branches without
@@ -49,8 +67,19 @@ export function validateObjects(items:Item[],previous?:Item[]) {
         (item.opacity!==undefined&&(!Number.isFinite(item.opacity)||item.opacity<=0||item.opacity>1))||
         [item.locked,item.hidden,item.transparent].some(v=>v!==undefined&&typeof v!=='boolean'))
         throw Error('Проверьте имена, цвета и количество объектов (до 600)');
+      const recipe=item.construction;
+      if(recipe!==undefined&&(!recipe||typeof recipe.tool!=='string'||recipe.tool.length>64||
+        !Array.isArray(recipe.values)||recipe.values.length>32||
+        recipe.values.some(s=>typeof s!=='string'||s.length>8192)||recipe.values.join('').length>24000))
+        throw Error('Проверьте параметры исходной операции');
       ids.add(item.id);
       if(item.children!==undefined){
+        if(item.direct!==undefined&&item.direct!==true)throw Error('Проверьте тип базового элемента');
+        if(item.component!==undefined){
+          const c=item.component;
+          if(!c||typeof c.documentId!=='string'||!c.documentId||typeof c.derived!=='boolean'||
+            c.anchor!==undefined&&(typeof c.anchor!=='string'||!c.anchor))throw Error('Проверьте источник компонента');
+        }
         if(!['group','union','common'].includes(item.mode)||item.shape!==undefined)
           throw Error('Неизвестная операция с группой');
         walk(item.children,level+1);

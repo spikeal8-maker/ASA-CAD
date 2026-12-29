@@ -22,7 +22,9 @@ const dimensionPanel = readFileSync('src/web/SketchDimensionParameterPanel.tsx',
 const dimensionPresentation = readFileSync('src/web/SketchDimensionPresentation.ts', 'utf8');
 const appActionCatalog = readFileSync('src/web/usePartCadUiActionCatalog.ts', 'utf8');
 
-assert.match(app, /usePartCadUiActionCatalog/, 'App must delegate shared CadUiAction catalog wiring');
+const partActions=readFileSync('src/web/usePartActions.tsx','utf8');
+assert.match(app, /usePartActions\(app,workspace,state/, 'App must delegate Part actions');
+assert.match(partActions, /uiActions=usePartCadUiActionCatalog\(/, 'Part must delegate shared CadUiAction catalog wiring');
 assert.match(appActionCatalog, /useM2CadUiActions/, 'focused action-catalog owner must build the shared M2 CadUiAction catalog');
 assert.match(shellTop, /<KompasTop/, 'product wrapper must mount the canonical KOMPAS owner');
 assert.match(kTop, /lookup\(getAction, target\)/, 'KOMPAS commands must resolve the shared CadUiAction catalog');

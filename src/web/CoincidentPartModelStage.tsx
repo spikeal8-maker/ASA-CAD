@@ -2,6 +2,8 @@ import React, { createContext, useContext } from 'react';
 import type { CadSketchCommandReference } from '../contracts/commands';
 import type { CadSketchEntityId } from '../contracts/ids';
 import { PartModelStage } from './PartModelStage';
+import { ShapeToolContext, type ShapeTool } from './sketchShapes/ShapeTool';
+import { resolveSketchWorkplaneProjection } from './viewport/SketchWorkplaneProjection';
 import { SketchReadOnlyStage } from './SketchReadOnlyStage';
 import { useEditorMode } from './EditorMode';
 import { FusionReadOnlySketchStage } from './fusion/FusionReadOnlySketchStage';
@@ -41,17 +43,22 @@ export function CoincidentPartStage(
     symmetryCommit: SketchSymmetryCommit;
     pointOnCurveCommit: SketchPointOnCurveCommit;
     angularPair: SketchAngularPairSelect;
+    shape?: ShapeTool;
   },
 ) {
   const {
     commit, parallelCommit, perpendicularCommit, tangentCommit, concentricCommit,
-    equalCommit, symmetryCommit, pointOnCurveCommit, angularPair, ...stageProps
+    equalCommit, symmetryCommit, pointOnCurveCommit, angularPair, shape, ...stageProps
   } = props;
   const editorMode = useEditorMode();
   const selectedSketchId = useSelectedPartSketchId(stageProps.document);
   const selectedSketch = selectedSketchId ? resolveSelectedPartSketch(stageProps.document) : null;
   const fusion = editorMode === 'fusion';
   const doc = stageProps.document;
+  const body=stageProps.renderModel;
+  const plane=shape?.active&&body&&stageProps.activeSketch
+    ?resolveSketchWorkplaneProjection(stageProps.activeSketch.support,doc,body):null;
+  const shapeTools=shape&&body&&plane?.modelContextReady?{...shape,source:{body,plane}}:shape;
   const idle = stageProps.activeWorkspace !== 'sketch' && !stageProps.fixtureError;
   const empty = !stageProps.renderModel && doc.bodies.length === 0;
   const readOnlySketch = idle && (fusion || empty)
@@ -94,7 +101,7 @@ export function CoincidentPartStage(
                 <SymmetryCommitContext.Provider value={symmetryCommit}>
                   <PointOnCurveCommitContext.Provider value={pointOnCurveCommit}>
                     <AngularPairSelectContext.Provider value={angularPair}>
-                      {stage}
+                      <ShapeToolContext.Provider value={shapeTools}>{stage}</ShapeToolContext.Provider>
                     </AngularPairSelectContext.Provider>
                   </PointOnCurveCommitContext.Provider>
                 </SymmetryCommitContext.Provider>

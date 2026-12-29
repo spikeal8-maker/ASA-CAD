@@ -67,6 +67,8 @@ export function getSketchGrowthCommandAvailability(
     case 'sketch.rectangle':
     case 'sketch.circle':
     case 'sketch.arc':
+    case 'sketch.shape':
+    case 'sketch.change':
       return sketchGeometryCommandHandlers[id].availability(part);
 
     case 'sketch.offset':
@@ -124,6 +126,10 @@ export function applySketchGrowthCommand(
       return sketchGeometryCommandHandlers['sketch.circle'].execute(part, command);
     case 'sketch.arc':
       return sketchGeometryCommandHandlers['sketch.arc'].execute(part, command);
+    case 'sketch.shape':
+      return sketchGeometryCommandHandlers['sketch.shape'].execute(part, command);
+    case 'sketch.change':
+      return sketchGeometryCommandHandlers['sketch.change'].execute(part, command);
 
     case 'sketch.offset':
       return sketchOffsetCommandHandlers['sketch.offset'].execute(part, command);

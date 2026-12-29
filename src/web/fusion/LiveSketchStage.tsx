@@ -176,7 +176,7 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
         selectedEntityId={props.selectedSketchEntityId} draggingEntityId={drag.draggingEntityId}
         onEntitySelect={props.onSketchEntitySelect} onEntityDragStart={drag.start} onEntityDragMove={drag.move}
         onEntityDragEnd={drag.end} onEntityDragCancel={drag.cancel} />
-      <SketchDirectToolLayers model={displayOverlay} frame={frame} viewportState={viewport} onViewportStateChange={setViewport}
+      <SketchDirectToolLayers model={displayOverlay} frame={frame} viewportState={viewport} onViewportStateChange={setViewport} snapPoint={snapPoint}
         activeCommand={props.activeCommand} lineDraft={props.lineDraft} lineCommitting={props.lineCommitting || !lineReady}
         onLineMove={point => { if (lineReady) props.onSketchLinePointMove(linePoint(point)); }} onLinePoint={point => { if (lineReady) return props.onSketchLinePoint(linePoint(point)); }}
         rectangleDraft={props.rectangleDraft} rectangleCommitting={props.rectangleCommitting}

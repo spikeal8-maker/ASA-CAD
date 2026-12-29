@@ -1,4 +1,4 @@
-import { FinishedSketches, profileDepth } from './viewport/FinishedSketches';
+import { FinishedSketches } from './viewport/FinishedSketches';
 import { ModelSceneContext } from './viewport/ProfileScene';
 import { viewportAttributes } from './viewport/ViewportAttributes';
 import { frameRenderer } from './viewport/ProjectCard';
@@ -155,7 +155,7 @@ export function CadViewport({
     setError(null);
 
     void loadViewportPresentation(mode)
-      .then(([THREE, controlsModule, createViewportReferenceLayer]) => {
+      .then(([THREE, controlsModule, createViewportReferenceLayer, layer]) => {
         if (disposed || !hostRef.current) return;
 
         const scene = new THREE.Scene();
@@ -228,7 +228,7 @@ export function CadViewport({
 
         const project = sketchPlane && createPlaneProjection(host, camera, controls.target, sketchPlane);
         const render = frameRenderer(renderer,scene,camera,THREE,project,preview?[]:meshRecords);
-        const detachTool = (sceneTool ?? profileDepth)(THREE, scene, camera, renderer.domElement, meshRecords, render, controls);
+        const detachTool = (sceneTool ?? layer)(THREE, scene, camera, renderer.domElement, meshRecords, render, controls);
         const onCameraChange = () => {
           viewChangeCount += 1;
           lighting.sync(camera, controls.target);

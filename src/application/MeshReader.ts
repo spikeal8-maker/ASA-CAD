@@ -1,4 +1,5 @@
 import {facetBounds,maxFaces,shells,type FacetSource} from '../contracts/importedBody';
+import {repairFacets} from './MeshRepair';
 import {cross,dot,minus,type V3} from '../contracts/spatial';
 
 type Face=(a:V3,b:V3,c:V3)=>void;
@@ -84,7 +85,7 @@ function readObj(bytes:ArrayBuffer,add:Face){
 
 /** Return one body per closed shell. Never convert nested shells (cavities)
  * to solid material by guessing their boolean relationship. */
-export function readMesh(bytes:ArrayBuffer,format:FacetSource['format']):FacetSource[]{
+export function readMesh(bytes:ArrayBuffer,format:FacetSource['format'],repair=false):FacetSource[]{
   const ids=new Map<string,number>();
   const vertices:number[]=[],indices:number[]=[];
   const index=(p:V3)=>{
@@ -104,6 +105,7 @@ export function readMesh(bytes:ArrayBuffer,format:FacetSource['format']):FacetSo
     indices.push(index(a),index(b),index(c));
   });
   if(!indices.length)throw Error('Нет граней для импорта');
+  if(repair)repairFacets(vertices,indices);
   const connected=shells({vertices,indices,format});
   if(connected.length>600)throw Error('В модели больше 600 отдельных оболочек');
   const sources=connected.map(({faces,volume})=>{

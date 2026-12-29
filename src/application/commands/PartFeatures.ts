@@ -1,4 +1,4 @@
-import { facePrismTarget, validateFacePrism } from '../../contracts/facePrism';
+import { facePrismTarget, validateFaceEdit,validateFacePrism } from '../../contracts/facePrism';
 import { validatePartDraft } from '../../contracts/partDraft';
 import {faceAdmission,offsetFace} from './OffsetFace';
 import {objectsFeature,objectAvailability} from './ObjectsFeature';
@@ -18,6 +18,11 @@ import { applyRevolveFeature } from './RevolveFeature';
 import type { CadBody, CadFeature, CadPartDocument } from '../../contracts/document';
 import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/ids';
 
+import {changeConstruction} from './Construction';
+import {changeMaterial} from './PartMaterial';
+import {removeFeatures} from './RemoveFeatures';
+import {configure} from './PartConfiguration';
+
 type FeatureId = Extract<CadCommandId, `feature.${string}` | 'part.color'>;
 
 function paint(part:CadPartDocument,color:string):CadCommandResult {
@@ -28,6 +33,8 @@ function paint(part:CadPartDocument,color:string):CadCommandResult {
 }
 
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
+  if(id==='feature.construction'||id==='feature.material'||id==='feature.configure')return {enabled:true};
+  if(id==='feature.remove')return part.features.length>1?{enabled:true}:{enabled:false,reason:'Сначала добавьте операцию к телу'};
   if(id==='part.color'){
     const independent=part.features.length===1&&part.features[0].type==='objects';
     return part.bodies.length&&!independent?{enabled:true}:{enabled:false,reason:'Выберите параметрическую деталь'};
@@ -53,6 +60,7 @@ export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCo
         ? { enabled: true }
         : { enabled: false, reason: 'A stable edge/face reference is required' };
     case 'feature.offsetFace': return faceAdmission(part);
+    case 'feature.editFaces':
     case 'feature.facePrism':
       return facePrismTarget(part) ? { enabled: true } : { enabled: false, reason: 'Нужно видимое тело детали' };
     case 'feature.draft':
@@ -80,6 +88,14 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       // live document on rejection, so the open control can immediately retry.
       try{return command.id==='feature.objects'?objectsFeature(part,command):editOperation(part,command.payload);}
       catch(error){return errorResult(error);}
+    case 'feature.construction':
+      try{return changeConstruction(part,command.payload);}catch(e){return errorResult(e);}
+    case 'feature.material':
+      try{return changeMaterial(part,command.payload.material,command.payload.library);}catch(e){return errorResult(e);}
+    case 'feature.remove':
+      try{return removeFeatures(part,command.payload.ids);}catch(e){return errorResult(e);}
+    case 'feature.configure':
+      try{return configure(part,command.payload);}catch(e){return errorResult(e);}
     case 'part.color': return paint(part,command.payload.color);
     case 'feature.primitive':
     case 'feature.box': {
@@ -215,6 +231,17 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
     }
 
     case 'feature.offsetFace': return offsetFace(part,command.payload);
+    case 'feature.editFaces': {
+      const {operation,references}=command.payload;
+      const id=createCadId<CadFeatureId>('feature');
+      const labels={remove:'Удаление граней ',replace:'Замена грани ',split:'Разделение грани ',silhouette:'Разделение по силуэту '};
+      const name=labels[operation]+(part.features.filter(f=>f.type==='edit-faces').length+1);
+      const parameters='axis'in command.payload?{operation,axis:command.payload.axis,offset:command.payload.offset}:{operation};
+      const feature:CadFeature={id,type:'edit-faces',name,suppressed:false,parameters,inputReferences:[...references]};
+      validateFaceEdit(part,feature,part.features.length);
+      part.features.push(feature);
+      return {ok:true,changed:true,createdIds:[id]};
+    }
     case 'feature.facePrism': {
       const { offset, references } = command.payload;
       const id = createCadId<CadFeatureId>('feature');

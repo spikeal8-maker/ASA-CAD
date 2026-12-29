@@ -12,6 +12,22 @@
 .k-measure > header button { margin-left: auto; width: 32px; height: 30px; font-size: 20px; line-height: 1; }
 .k-measure > header button:hover { background: var(--k-btn-hover); }
 .k-measure > div { padding: 6px 11px; }
+.k-inspection select,.k-inspection .k-check-row{
+  display:block;width:100%;margin:4px 0;padding:4px 6px;min-height:32px;
+  background:var(--k-field);color:var(--k-field-text);border:1px solid var(--k-field-border);
+  text-align:left;overflow-wrap:anywhere;white-space:normal;
+}
+.k-inspection label select{width:auto}
+.k-inspection small,.k-resize-option small{display:block;opacity:.88;font-size:12px}
+.cad-inspection button.k-resize-option{
+  display:block;width:calc(100% - 18px);margin:7px 9px;padding:7px 12px;text-align:left;
+}
+.k-inspection .k-check-row:hover{background:var(--k-btn-hover)}
+@media (max-width:899px),(pointer:coarse){
+  .k-inspection .k-check-row,.k-inspection select{min-height:38px}
+  .k-inspection select{font-size:16px}
+  .k-work-area .k-inspection{max-height:min(46dvh,calc(100% - 40px));width:min(260px,calc(100% - 12px))}
+}
 .k-measure p { margin: 3px 0; color: var(--k-text-muted); }
 .k-measure .k-metric { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding: 3px 0; }
 .k-measure .k-metric strong { overflow-wrap: anywhere; text-align: right; }

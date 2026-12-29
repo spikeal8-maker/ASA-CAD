@@ -60,7 +60,8 @@ export async function referencedFeature(
       result = applySketchGrowthCommand(draft, command);
     } else {
       if (command.id !== 'feature.fullFillet' && command.id !== 'feature.fillet' && command.id !== 'feature.chamfer'
-          && command.id !== 'feature.facePrism' && command.id !== 'feature.shell' && command.id !== 'feature.draft') {
+          && command.id !== 'feature.editFaces' && command.id !== 'feature.facePrism'
+          && command.id !== 'feature.shell' && command.id !== 'feature.draft') {
         throw Error('Операция не поддерживает ссылки на грани и рёбра');
       }
       const ids = command.payload.references;

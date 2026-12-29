@@ -12,6 +12,7 @@ import {useFusionRectanglePresentation} from './FusionRectangleParameters';
 import {focusCadEditor} from '../CadKeyboardHandler';
 import {names, constraintHints} from './LiveParameterLabels';
 import {solidFeatureParameters} from './FusionSolidParameters';
+import {isPointTool} from '../../contracts/sketchChanges';
 type Props={panel:ParameterPanelProps;fallback:React.ReactNode;embedded?:boolean;dimensionEditUnit?:string};
 function Field({name,children}:{name:string;children:React.ReactNode}){return <label className="live-param-row"><span>{name}</span><div>{children}</div></label>;}
 function Numeric({name,value,onChange,unit='мм'}:{name:string;value:number;onChange:(n:number)=>void;unit?:string}){return <Field name={name}><input type="number" step="any" aria-label={name} value={Number.isFinite(value)?value:''} onChange={e=>onChange(e.target.value===''?NaN:Number(e.target.value))}/><small>{unit}</small></Field>;}
@@ -24,7 +25,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  const circle=useFusionCirclePresentation(p.circleInput,p.onCancel,box);
  const arc=useFusionArcPresentation(p.arcInput,p.onCancel,box);
  const rectangle=useFusionRectanglePresentation(p,box);
- if(id==='part.measureEdge'||id==='part.measureArea')return null;
+ if(id==='part.measureEdge'||id==='part.measureArea'||isPointTool(id))return null;
  // Fusion Create Sketch has no dialog: a small prompt floats beside the origin
  // planes while the canvas and tree stay the only plane/face selectors.
  if(id==='part.sketch.create')return <section className="live-parameters live-create-sketch-hint" role="status" aria-label="Создать эскиз" data-command={id}>

@@ -71,7 +71,7 @@ function MeasureDialog(props: FusionMeasurePanelProps & {
           ) : data.modelState.status === 'error' ? (
             <div className="live-measure-state is-error" role="alert">{data.modelState.message}</div>
           ) : (
-            <ModelSummaryView result={data.modelState.result} />
+            <ModelSummaryView result={data.modelState.result} part={props.document} />
           )
         )}
       </div>

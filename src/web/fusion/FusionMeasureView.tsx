@@ -1,5 +1,8 @@
 import React from 'react';
 import type { CadSketch } from '../../contracts/document';
+import {materialOf} from '../../contracts/partMaterial';
+import type {CadPartDocument} from '../../contracts/document';
+import {mmPerUnit} from '../../application/drawingViews';
 import type {
   CadMeasurementResult,
   CadSketchEntitiesResult,
@@ -68,11 +71,14 @@ export function entityLabel(sketch: Readonly<CadSketch> | null, id: string): str
   return `${kind} ${ordinal}`;
 }
 
-export function ModelSummaryView({ result }: { result: ModelSummary }) {
-  const { bounds, volume, featureCount } = result;
-  const sizeX = bounds.max[0] - bounds.min[0];
-  const sizeY = bounds.max[1] - bounds.min[1];
-  const sizeZ = bounds.max[2] - bounds.min[2];
+export function ModelSummaryView({ result,part }: { result: ModelSummary;part?:Readonly<CadPartDocument>|null }) {
+  const { bounds, featureCount } = result;
+  const mm=part?mmPerUnit[part.units]:1;
+  const material=materialOf(part);
+  const volume=result.volume*mm**3;
+  const sizeX = (bounds.max[0] - bounds.min[0])*mm;
+  const sizeY = (bounds.max[1] - bounds.min[1])*mm;
+  const sizeZ = (bounds.max[2] - bounds.min[2])*mm;
   const maxSize = Math.max(sizeX, sizeY, sizeZ);
   return <>
     <section className="live-measure-section" data-measure-section="body">
@@ -84,6 +90,16 @@ export function ModelSummaryView({ result }: { result: ModelSummary }) {
         value={`${fmt(sizeX)} × ${fmt(sizeY)} × ${fmt(sizeZ)}`} unit="мм" />
       <MeasureRow metric="max-size" label="Наибольший размер" value={maxSize} unit="мм" />
       <MeasureRow metric="volume" label="Объём" value={volume} unit="мм³" />
+      {material&&<>
+        <MeasureRow metric="material" label="Материал" value={material.name}/>
+        <MeasureRow metric="density" label="Плотность" value={material.density} unit="г/см³"/>
+        <MeasureRow metric="mass" label="Масса" value={volume*material.density/1000} unit="г"/>
+      </>}
+      {result.centerOfMass && <>
+        <h4>Центр масс · однородный материал</h4>
+        {result.centerOfMass.map((value,i)=><MeasureRow key={i} metric={'center-'+'xyz'[i]}
+          label={'XYZ'[i]} value={value*mm} unit="мм"/>)}
+      </>}
       <MeasureRow metric="feature-count" label="Элементов построения" value={featureCount} unit="шт." />
     </section>
     <p className="live-measure-hint">

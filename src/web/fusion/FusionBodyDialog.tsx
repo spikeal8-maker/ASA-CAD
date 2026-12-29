@@ -1,4 +1,5 @@
 import {useAlignment} from './FusionAlignFields';
+import {preselected} from './SelectionState';
 import {useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {applyBodies,selectable,selectionCenter,type BodySource} from './FusionBodyAction';
 import {defaults,invalid,objectTools,type Options} from './FusionObjectOps';
@@ -9,11 +10,15 @@ type Props={context:BodySource;close:()=>void;label?:string;copyOnly?:boolean};
 export function FusionBodyDialog({context,close,label,copyOnly=false}:Props){
   const ref=useRef<HTMLDialogElement>(null);
   const {items,tool}=context,mode=objectTools[tool];
-  const [ids,setIds]=useState(()=>new Set(items.filter(selectable).slice(0,1).map(item=>item.id)));
+  const [ids,setIds]=useState(()=>{
+    const editable=items.filter(selectable);
+    const selection=preselected(context.part,editable);
+    return new Set(selection??editable.slice(0,1).map(item=>item.id));
+  });
   const [v,set]=useState({...defaults,axis:mode==='ring'?2:0,copy:copyOnly});
   const center=useMemo(()=>mode==='scale'?selectionCenter(items,ids):undefined,[mode,items,ids]);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
-  const {plan,fields}=useAlignment(items,mode==='align');
+  const {plan,fields}=useAlignment(items,mode==='align',ids);
   const warning=plan?typeof plan==='string'?plan:null:!ids.size?'Выберите тела для операции':
     copyOnly&&!v.x&&!v.y&&!v.z?'Укажите смещение копии':invalid(tool,v);
   const update=(change:Partial<Options>)=>{setError('');set({...v,...change});};

@@ -1,3 +1,4 @@
+import {isSelectionTool,isSelectionEdit} from './SelectionIds';
 import {isObjectTool} from './FusionObjectOps';
 import {meshId,meshLabel,printId} from './FusionMeshExport';
 import type {CadUiAction} from '../CadUiAction';
@@ -49,7 +50,7 @@ export function ribbonCommand(item:MenuItem,get:(id:string)=>CadUiAction,sketch:
     const tool=get(bodyImport.id);
     return {name:tool.label,icon:item.icon,id:tool.id,enabled:tool.enabled,title:tool.enabled?tool.label:reason(tool),execute:tool.execute};
   }
-  if(nativeId&&isObjectTool(nativeId)){
+  if(nativeId&&(isObjectTool(nativeId)||isSelectionTool(nativeId)||isSelectionEdit(nativeId))){
     const tool=get(nativeId);
     return {name:tool.label,icon:nativeId,id:tool.id,enabled:tool.enabled,title:tool.enabled?tool.label:tool.label+' — '+reason(tool),execute:tool.execute};
   }

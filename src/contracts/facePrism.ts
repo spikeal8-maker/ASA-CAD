@@ -20,6 +20,25 @@ export function prismError(offset: number) {
     return 'Задайте смещение от 0,001 до 100 000 мм в любую сторону';
 }
 
+export function validateFaceEdit(part:Readonly<CadPartDocument>,f:CadFeature,index:number){
+  const op=f.parameters.operation,ids=f.inputReferences;
+  if(op==='split'||op==='silhouette'){
+    const {axis,offset}=f.parameters;
+    if(!Array.isArray(ids)||ids.length!==1||!(axis===0||axis===1||axis===2)||
+      typeof offset!=='number'||!Number.isFinite(offset)||Math.abs(offset)>1e5||op==='silhouette'&&offset!==0)
+      throw Error('Для разделения укажите грань, ось и допустимое смещение.');
+  }else if(op!=='remove'&&op!=='replace')throw Error('Неизвестный способ изменения граней');
+  if(!Array.isArray(ids)||ids.length===0||ids.length>32||new Set(ids).size!==ids.length)
+    throw Error('Выберите от одной до 32 различных граней');
+  if(op==='replace'&&ids.length!==2)throw Error('Укажите исходную и целевую плоскости.');
+  for(const id of ids){
+    const ref=part.stableReferences.find(v=>v.id===id);
+    if(ref?.locator?.kind!=='face'||!part.features.some((source,n)=>n<index&&source.id===ref.ownerFeatureId))
+      throw Error('Потеряна ссылка на грань.');
+    if(op==='replace'&&ref.locator.surf!=='plane')throw Error('Для замены выберите две плоские грани');
+  }
+}
+
 export function validateFacePrism(part: Readonly<CadPartDocument>, feature: CadFeature, index: number) {
   const ids = feature.inputReferences;
   if (!Array.isArray(ids) || ids.length !== 1) throw Error('Нужна одна плоская грань');

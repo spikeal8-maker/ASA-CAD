@@ -121,6 +121,8 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
         }));
 
         const mesh:CadRenderMesh={
+          ...(part.features.some(f=>!f.suppressed&&f.type==='edit-faces'&&
+            ['split','silhouette'].includes(String(f.parameters.operation)))&&{splitSeams:true}),
           ...(entry.id?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),
           meshId:entry.id||String(body?.id??sourceFeature?.id??document.documentId),
           bodyId: body?.id,

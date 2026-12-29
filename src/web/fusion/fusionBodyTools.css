@@ -1,4 +1,9 @@
 .asa-editor-root:is([data-mode=fusion],[data-mode=kompas]) .fusion-body-dialog {
+  & .fc-rule{display:grid;gap:6px;border:1px solid #d5dce1;padding:8px;min-width:0}
+  & .fc-grid{display:grid;grid-template-columns:1fr 54px 70px;gap:5px;align-items:center;font-size:12px}
+  & .fc-grid label{display:contents}
+  & .fc-grid span{overflow-wrap:anywhere}
+  & .fc-grid input[readonly]{background:#e5edf1}
   margin:auto;
   width:min(392px,calc(100vw - 20px));
   padding:0;

@@ -13,7 +13,8 @@ interface Border {
  * duplicated boundary vertices between faces. A shallow ridge on a drafted
  * block is selectable, diagonal lines across curved faces are not.
  */
-export function boundarySegments(mesh: CadRenderMesh) {
+export function boundarySegments(mesh: CadRenderMesh,
+  visit?: (a:number,b:number,segment:number|null)=>void) {
   const { positions:p, indices, normals:n, faceGroups } = mesh;
   const size = p.length / 3;
   const vertexKeys = new Map<string,number>();
@@ -50,7 +51,7 @@ export function boundarySegments(mesh: CadRenderMesh) {
         borders.set(key,{a:u<v?a:b, b:u<v?b:a, face:face.faceIndex});
       } else {
         edge.other=face.faceIndex;
-        edge.tangent=edge.face===edge.other || (aligned(edge.a,u<v?a:b) && aligned(edge.b,u<v?b:a));
+        edge.tangent=edge.face===edge.other || (!mesh.splitSeams&&aligned(edge.a,u<v?a:b) && aligned(edge.b,u<v?b:a));
       }
     }
   }
@@ -61,6 +62,8 @@ export function boundarySegments(mesh: CadRenderMesh) {
   // The two incident face ids and the shared vertex join the chords of a
   // circular rim. Disconnected holes on the same support remain independent.
   for(const [pair,edge] of borders) {
+    if(edge.other!==undefined && edge.other!==edge.face)
+      visit?.(edge.face,edge.other,edge.tangent?null:positions.length/3);
     if(edge.tangent)continue;
     const i=positions.length/3;
     for(const node of [edge.a,edge.b]) {

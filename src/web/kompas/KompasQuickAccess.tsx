@@ -35,7 +35,7 @@ export function KompasQuickAccess(props: KompasQuickAccessProps) {
     display: () => props.lists.display(false),
     hide: props.lists.hide,
     vis: props.lists.vis,
-    section: () => [M('Управление сечениями...', { i: 'sectionview' })],
+    section: () => [M('Сечение модели...', { i: 'sectionview',id:'part.sectionAnalysis' })],
     filter: props.lists.filter,
     grid: () => [M('Показывать сетку'), M('Шаг — по масштабу вида', { d: true })],
     views: () => [M('Изометрия', { i: 'orient', a: () => props.view('iso') }), M('Диметрия', { i: 'orient', a: () => props.view('dim') }), '-', M('Настройка', { i: 'gear' })],
@@ -89,7 +89,7 @@ export function KompasQuickAccess(props: KompasQuickAccessProps) {
     () => kompasShell.run('part.sketch.create', props.sketch ? 'Выйти из эскиза' : 'Создать эскиз'),
     { className: props.sketch ? 'k-sk-on' : undefined, pressed: props.sketch, commandId: props.sketch ? 'sketch.finish' : 'part.sketch.create' }));
   if (props.sketch) {
-    items.push(B('cons', 'showcons', 'Показать ограничения', NOT_YET('Показ ограничений'), { on: true }));
+    items.push(B('cons','showcons','Показать ограничения',()=>kompasShell.run('sketch.showConstraints','Показать ограничения')));
     items.push(SB('grid', 'grid', 'Сетка', NOT_YET('Сетка'), 'grid'));
     items.push(B('snap', 'snap', 'Привязки', NOT_YET('Управление привязками'), { on: true, pressed: true }));
   }
@@ -111,7 +111,7 @@ export function KompasQuickAccess(props: KompasQuickAccessProps) {
     items.push(B('gridOn', 'grid', 'Сетка', NOT_YET('Сетка')));
   }
   items.push(B('layers', 'layers', 'Слои', NOT_YET('Слои')));
-  items.push(SB('section', 'sectionview', 'Сечение модели', NOT_YET('Сечение модели'), 'section'));
+  items.push(SB('section','sectionview','Сечение модели',()=>kompasShell.run('part.sectionAnalysis','Сечение модели'),'section'));
   items.push(sep('s3'));
   items.push(SB('filter', 'filter', 'Фильтр выбора плоскостей', togglePlaneFilter, 'filter', { on: filtered, pressed: filtered }));
   items.push(B('measure', 'measure', 'Расстояние и угол', () => kompasShell.run('part.measureDistanceAngle', 'Расстояние и угол')));

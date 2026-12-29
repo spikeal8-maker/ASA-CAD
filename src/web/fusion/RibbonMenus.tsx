@@ -5,7 +5,7 @@ import {ribbonCommand,type MenuItem} from './ribbonCommands';
 
 type Menu = {
   anchor:HTMLButtonElement; items:MenuItem[]; left:number; top:number; width:number;
-  stacked:boolean; focus:boolean;
+  stacked:boolean; focus:boolean; parentY:number;
 };
 export function moveMenuFocus(menu:HTMLElement,key:string){
   const list=Array.from(menu.querySelectorAll<HTMLButtonElement>('button:enabled'));
@@ -62,7 +62,7 @@ export function useRibbonMenus(get:CadShellTopProps['getAction'],sketch:boolean)
     const parent=menus[level-1];
     const left=stacked?parent.left:level?(r.right+width<=innerWidth-6?r.right-1:r.left-width):Math.max(6,Math.min(r.left,innerWidth-width-6));
     const top=stacked?parent.top:Math.max(6,Math.min(level?r.top:r.bottom,innerHeight-180));
-    setMenus([...menus.slice(0,level),{anchor,items,left,top,width,stacked,focus}]);
+    setMenus([...menus.slice(0,level),{anchor,items,left,top,width,stacked,focus,parentY:anchor.parentElement?.scrollTop??0}]);
   };
   const trigger=(key:string,items:MenuItem[])=>({
     'data-live-trigger':key,'aria-haspopup':'menu' as const,
@@ -85,7 +85,7 @@ export function useRibbonMenus(get:CadShellTopProps['getAction'],sketch:boolean)
     return <div key={level} ref={child?undefined:end} className="live-menu live-ribbon-menu"
       role="menu" tabIndex={-1} aria-label={anchor.getAttribute('aria-label')??anchor.innerText}
       data-menu-level={level} style={{left,top,width,maxHeight:innerHeight-top-8}}
-      onKeyDown={onKey} onScroll={()=>{if(child)setMenus(menus.slice(0,level+1));}}>
+      onKeyDown={onKey} onScroll={e=>{if(child&&child.parentY!==e.currentTarget.scrollTop)setMenus(menus.slice(0,level+1));}}>
       {stacked&&<button className="live-menu-back" role="menuitem" type="button" onClick={()=>back(level)}>‹ Назад</button>}
       {items.map(item=>{
         if(item.kind==='SeparatorControl')return <hr key={item.id}/>;

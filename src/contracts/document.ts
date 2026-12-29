@@ -1,4 +1,6 @@
-import { validateFacePrism } from './facePrism';
+import {validateConstructions} from './construction';
+import {validateExcluded} from './objects';
+import { validateFaceEdit,validateFacePrism } from './facePrism';
 import { validatePartDraft } from './partDraft';
 import type {
   CadBodyId,
@@ -112,6 +114,7 @@ export interface CadBody {
 export interface CadPartDocument extends CadBaseDocument {
   kind: 'part';
   origin: CadOrigin;
+  constructions?: import('./construction').Construction[];
   variables: Record<string, number>;
   sketches: CadSketch[];
   constraints: CadConstraint[];
@@ -315,15 +318,19 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
   if (document.kind === 'part') {
     validateCadPartSketchCollections(value);
     validateCadPartSemantics(value as CadPartDocument);
+    validateConstructions(value as CadPartDocument);
     const features=(value as CadPartDocument).features;
     features?.forEach((feature,index)=>{
       if (feature.type === 'full-fillet') validateFullFillet(value as CadPartDocument, feature.inputReferences);
       if (feature.type === 'fillet') validatePartFillet(value as CadPartDocument, feature.parameters.radius, feature.inputReferences);
       if (feature.type === 'face-prism') validateFacePrism(value as CadPartDocument, feature, index);
+      if (feature.type === 'edit-faces') validateFaceEdit(value as CadPartDocument, feature, index);
       if (feature.type === 'draft') validatePartDraft(value as CadPartDocument, feature, index);
       if(feature.type==='objects'){
         if(index!==0)throw Error('Объекты должны быть в начале построения');
         validateObjects(feature.parameters.objects as Item[]);
+        if(feature.parameters.excluded!==undefined)
+          validateExcluded(feature.parameters.objects as Item[],feature.parameters.excluded as Item[]);
       }
     });
   }

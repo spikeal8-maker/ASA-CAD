@@ -1,3 +1,6 @@
+import {workshopIds} from './WorkshopActions';
+import {resourceIds} from './Resources';
+import {nativeConstructions} from '../../contracts/construction';
 import type {CadUiAction} from '../CadUiAction';
 import reference from './native-reference.v5.json';
 import {russianLabels} from './nativeLabels';
@@ -5,6 +8,15 @@ export const ref=reference;
 export const russian=russianLabels;
 export const tr=(n:string)=>russian[n]||n;
 export const nativeMap:Readonly<Record<string,string>>={
+ FusionSplitFaceCommand:'part.splitFace',FusionPartingLineSplitCmd:'part.splitSilhouette',
+ FusionSheetMetalFilletCommand:'part.fillet',FusionSheetMetalChamferCommand:'part.chamfer',
+ FusionRemoveFacesCommand:'part.removeFaces',FusionReplaceFaceCommand:'part.replaceFace',
+ InterferenceCheckCommand:'part.interference',
+ FusionCurvatureCombAnalysisCommand:'part.analysis.comb',FusionCurvatureMapAnalysisCommand:'part.analysis.curvature',
+ FusionDraftAnalysisCommand:'part.analysis.draft',FusionEnvironmentMapAnalysisCommand:'part.analysis.reflection',
+ FusionIsoCurveAnalysisCommand:'part.analysis.iso',FusionZebraAnalysisCommand:'part.analysis.zebra',
+ FusionAccessibilityAnalysisCommand:'part.analysis.access',FusionMinimumRadiusAnalysisCommand:'part.analysis.radius',
+ ...workshopIds,...resourceIds,...nativeConstructions,FusionHalfSectionViewCommand:'part.sectionAnalysis',FusionCenterOfMassCommand:'part.measure',
  FusionPressPullCommand:'part.offsetFace',FusionOffsetFacesCommand:'part.offsetFace',FusionDraftCommand:'part.draft',
  SketchCreate:'part.sketch.create',PrimitiveBox:'part.box',Extrude:'part.extrude',Revolve:'part.revolve',FusionFilletEdgesCommand:'part.fillet',FusionChamferCommand:'part.chamfer',FusionShellBodyCommand:'part.shell',FusionComputeAllCommand:'system.rebuild',
  MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',MeasureEdgeLengthCommand:'part.measureEdge',MeasureFaceAreaCommand:'part.measureArea',

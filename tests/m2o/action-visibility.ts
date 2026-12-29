@@ -13,12 +13,12 @@ const definitions = commandRegistryJson.commands as CadUiCommandDefinition[];
 const byId = indexCadUiActions(createCadUiActions(definitions, {
   'part.extrude': { execute: () => undefined },
   'part.revolve': { execute: () => undefined },
-  'part.sweep': { execute: () => { throw new Error('planned command must never execute'); } },
+  'part.hole.conical': { execute: () => { throw new Error('planned command must never execute'); } },
   'part.collection': { execute: () => { throw new Error('deferred command must never execute'); } },
 }));
 const implemented = byId.get('part.extrude');
 const revolve = byId.get('part.revolve');
-const planned = byId.get('part.sweep');
+const planned = byId.get('part.hole.conical');
 const deferred = byId.get('part.collection');
 assert.ok(implemented && revolve && planned && deferred);
 assert.equal(implemented.status, 'implemented');

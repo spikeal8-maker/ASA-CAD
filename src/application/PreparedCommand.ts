@@ -10,6 +10,7 @@ import { applyFeature } from './commands/PartFeatures';
 import { applySketchGrowthCommand, isSketchGrowthCommand } from './commands/SketchCommandHandlers';
 import { stockProfile } from './commands/ProfileReferences';
 import { rebindComplex } from './commands/ComplexReferences';
+import { addsRelation } from '../contracts/sketchChanges';
 
 type Edit=Exclude<CadCommand,{id:'document.rebuild'}>;
 interface Prepared {solver?: CadSketchSolverAdapter; apply():CadCommandResult}
@@ -35,6 +36,35 @@ export function prepareCommand(doc:CadDocument,cmd:Edit,shared:CadSketchSolverAd
   }
   if(doc.kind!=='part')throw Error('Command requires a Part document');
   const apply=(part:CadPartDocument)=>isSketchGrowthCommand(cmd)?applySketchGrowthCommand(part,cmd):applyFeature(part,cmd);
+  if(cmd.id==='sketch.change'||cmd.id==='sketch.shape'&&cmd.payload.lines?.length){
+    const solver=runtime.profileSolver??shared;
+    const source=doc.sketches.find(s=>s.id===cmd.payload.sketchId);
+    const relation=addsRelation(cmd.payload.mode);
+    if(!relation&&(!solver||!source?.constraintIds.length&&!source?.dimensionIds.length))return {apply:()=>apply(doc)};
+    return {solver,apply(){
+      try{
+        if(!solver)throw Error('Для ограничений нужен решатель эскиза');
+        const next=structuredClone(doc);
+        const sketch=next.sketches.find(s=>s.id===cmd.payload.sketchId);
+        if(!sketch)throw Error('Откройте эскиз');
+        // A displayed profile can differ from its saved solver seeds after a
+        // dimension edit. Transform exactly what the user saw and selected.
+        const solve=()=>{
+          const value=solver.solve(next,cmd.payload.sketchId);
+          if(!value.ok||!value.converged||value.diagnostics.some(x=>x.severity==='error'))
+            throw Error('Несовместимые ограничения. Уточните выбор');
+          return value.entities;
+        };
+        if(sketch.dimensionIds.length||sketch.constraintIds.length)sketch.entities=solve();
+        const result=apply(next);
+        if(!result.ok||!result.changed)return result;
+        const checked=solve();
+        if(relation)sketch.entities=checked;
+        Object.assign(doc,next);
+        return result;
+      }catch(error){return errorResult(error);}
+    }};
+  }
   const sketchId=complexSource(doc,cmd);
   if(!sketchId)return {apply:()=>apply(doc)};
   const solver=runtime.profileSolver??shared;

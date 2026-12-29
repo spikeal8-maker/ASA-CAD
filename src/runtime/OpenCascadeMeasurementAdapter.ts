@@ -8,6 +8,7 @@ import type { CadSketchId } from '../contracts/ids';
 import type { CadRuntimeRecomputeResult } from '../contracts/runtime';
 import type { OpenCascadePartAnalysis } from './OpenCascadePartRuntime';
 import { measureSketchEntities } from '../application/SketchMeasurements';
+import {checkInterference,inspectSurface} from './SolidInspection';
 import {
   CadSolidMeasurementError,
   measureSolidEdge,
@@ -80,6 +81,8 @@ export class OpenCascadeMeasurementAdapter implements CadMeasurementAdapter {
 
     const analysis = runtime.getLastAnalysis();
     if (!analysis) throw new Error('Model has no measurable B-Rep result');
+    const shape = request.inspect && runtime.getLastShape?.();
+    if(request.inspect&&!shape)throw Error('Для анализа нужно перестроенное тело.');
 
     return {
       kind: 'model-summary',
@@ -88,6 +91,9 @@ export class OpenCascadeMeasurementAdapter implements CadMeasurementAdapter {
         max: [analysis.bounds.maxX, analysis.bounds.maxY, analysis.bounds.maxZ],
       },
       volume: analysis.volume,
+      ...(shape&&request.inspect==='interference'&&{collisions:checkInterference(shape)}),
+      ...(shape&&request.inspect==='surface'&&{surface:inspectSurface(shape)}),
+      ...(analysis.centerOfMass && { centerOfMass: analysis.centerOfMass }),
       featureCount: analysis.featureCount,
     };
   }

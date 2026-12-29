@@ -6,7 +6,9 @@ const controller = fs.readFileSync('src/web/useSketchConstraintController.ts', '
 const workspace = fs.readFileSync('src/web/usePartSketchWorkspace.ts', 'utf8');
 const actions = fs.readFileSync('src/web/M2CadUiActions.ts', 'utf8');
 const mobile = fs.readFileSync('src/web/MobileToolsPanel.tsx', 'utf8');
-const app = fs.readFileSync('src/web/App.tsx', 'utf8');
+const root = fs.readFileSync('src/web/App.tsx', 'utf8');
+assert.match(root, /usePartActions\(app,workspace,state/);
+const app = root + '\n' + fs.readFileSync('src/web/usePartActions.tsx', 'utf8');
 const registry = JSON.parse(fs.readFileSync('spec/ui/command-registry.v1.json', 'utf8'));
 
 assert.match(handlers, /addLineOrientationConstraint/, 'H/V must share a focused orientation semantic owner');
@@ -27,8 +29,8 @@ assert.match(actions, /'constraint\.vertical': binding/, 'shared CadUiAction map
 assert.match(actions, /canApplyOrientationConstraint/, 'desktop/mobile/search must share one H/V enablement contract');
 assert.match(mobile, /id: 'constraint\.horizontal'/, 'mobile Sketch tools must use the shared Horizontal action');
 assert.match(mobile, /id: 'constraint\.vertical'/, 'mobile Sketch tools must use the shared Vertical action');
-assert.match(app, /horizontalConstraint: applyHorizontalConstraint/, 'App may wire but not own Horizontal semantics');
-assert.match(app, /verticalConstraint: applyVerticalConstraint/, 'App may wire but not own Vertical semantics');
+assert.match(app, /horizontalConstraint:\s*workspace\.applyHorizontalConstraint/, 'App may wire but not own Horizontal semantics');
+assert.match(app, /verticalConstraint:\s*workspace\.applyVerticalConstraint/, 'App may wire but not own Vertical semantics');
 assert.doesNotMatch(app, /id:\s*'constraint\.(horizontal|vertical)'/, 'App must not execute constraint commands directly');
 
 for (const id of ['constraint.horizontal', 'constraint.vertical']) {

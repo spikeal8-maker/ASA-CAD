@@ -1,4 +1,5 @@
 /* Типы и помощники главного меню КОМПАС-оболочки. */
+import {kompasGeometryId} from './kompasGeometryBindings';
 export const S = '-' as const;
 export interface KompasMenuItem {
   l: string;
@@ -38,7 +39,10 @@ export interface KompasMenuContext {
   openDocInfo(): void;
 }
 
-export const M = (l: string, o: Omit<KompasMenuItem, 'l'> = {}): KompasMenuItem => ({ l, ...o });
+export const M = (l: string, o: Omit<KompasMenuItem, 'l'> = {}): KompasMenuItem => {
+  const id=o.id??(!o.s&&!o.a?kompasGeometryId(l.replace(/(?:\.\.\.|…)$/,'')):null);
+  return id?{l,...o,id}:{l,...o};
+};
 export const leaf = (list: ReadonlyArray<string | KompasMenuEntry>): KompasMenuEntry[] => list.map((l) => typeof l === 'string' ? (l === S ? S : M(l)) : l);
 export const NOT_CAPTURED = (): KompasMenuEntry[] => [M('Содержимое подменю не снято с эталона', { d: true })];
 

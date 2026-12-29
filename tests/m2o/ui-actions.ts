@@ -9,6 +9,7 @@ import {
 } from '../../src/web/CadUiAction';
 
 const definitions = commandRegistryJson.commands as CadUiCommandDefinition[];
+let sweepCount = 0;
 let saveCount = 0;
 let rectangleCount = 0;
 let revolveCount = 0;
@@ -20,7 +21,8 @@ const actions = createCadUiActions(definitions, {
     enabled: false,
     disabledReason: 'Сначала создайте эскиз',
   },
-  'part.sweep': { execute: () => { throw new Error('planned command must never execute'); } },
+  'part.sweep': { execute: () => { sweepCount += 1; } },
+  'part.hole.conical': { execute: () => { throw new Error('planned command must never execute'); } },
   'part.revolve': { execute: () => { revolveCount += 1; } },
 });
 
@@ -47,10 +49,16 @@ assert.equal(await executeCadUiAction(rectangle), false);
 assert.equal(rectangleCount, 0);
 
 const sweep = byId.get('part.sweep');
-assert.ok(sweep, 'part.sweep action missing');
-assert.equal(sweep.status, 'planned');
-assert.equal(sweep.enabled, false, 'planned action must stay disabled even if an executor was accidentally supplied');
-assert.equal(await executeCadUiAction(sweep), false);
+assert.ok(sweep);
+assert.equal(sweep.status, 'implemented');
+assert.equal(await executeCadUiAction(sweep), true);
+assert.equal(sweepCount, 1);
+
+const planned = byId.get('part.hole.conical');
+assert.ok(planned, 'part.hole.conical action missing');
+assert.equal(planned.status, 'planned');
+assert.equal(planned.enabled, false, 'planned action must stay disabled even if an executor was accidentally supplied');
+assert.equal(await executeCadUiAction(planned), false);
 
 const revolve = byId.get('part.revolve');
 assert.ok(revolve, 'part.revolve action missing');

@@ -3,11 +3,12 @@ import type {Item} from '../../contracts/objects';
 import {bodyPicks,placement,type Alignment} from './FusionAlign';
 import {selectable} from './FusionBodyAction';
 
-export function useAlignment(items:Item[],active:boolean){
+export function useAlignment(items:Item[],active:boolean,ids?:ReadonlySet<string>){
   const picks=useMemo(()=>active?bodyPicks(items):[],[items,active]);
   const [v,set]=useState<Alignment>(()=>{
-    const from=picks.find(p=>selectable(p.item))?.item.id??'';
-    return {from,to:picks.find(p=>p.item.id!==from)?.item.id??'',fromAnchor:0,toAnchor:0,offset:0,
+    const from=picks.find(p=>selectable(p.item)&&ids?.has(p.item.id))?.item.id??picks.find(p=>selectable(p.item))?.item.id??'';
+    const to=picks.find(p=>p.item.id!==from&&ids?.has(p.item.id))??picks.find(p=>p.item.id!==from);
+    return {from,to:to?.item.id??'',fromAnchor:0,toAnchor:0,offset:0,
       flip:false,turn:0,axes:[true,true,true]};
   });
   const plan=active?placement(picks,v):undefined;

@@ -1,5 +1,6 @@
 import type { CadPartDocument, CadSketch, CadStableReference } from '../contracts/document';
 import type { CadPlaneName } from '../contracts/commands';
+import {supportFrame} from '../contracts/construction';
 import { originPlaneFrame, sketchPlaneFrame, type CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
 import { captureFace, resolveEdge, resolveFace, type EdgeSig, type FaceSig } from '../../vendor/toubkal/src/services/StableRef';
 
@@ -79,6 +80,8 @@ export function resolveSketchReferenceFrame(
 
   const reference = part.stableReferences.find(item => item.id === sketch.support);
   if (!reference) throw new Error(sketch.name + ': support reference ' + sketch.support + ' is missing');
+  const datum = supportFrame(part,reference);
+  if (datum) return datum;
   const ownerId = reference.ownerFeatureId;
   if (!ownerId) throw new Error(sketch.name + ': support reference has no source feature');
   const ownerShape = featureShapes.get(ownerId);

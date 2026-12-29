@@ -8,7 +8,7 @@ import type {CadRenderBounds} from '../contracts/render';
 
 export type BodyFile={name:string;bodies:Block[];bounds:CadRenderBounds};
 const palette=['#4199bf','#db854c','#648c63','#827bc1','#c0a145','#328e87'];
-export async function readBodyFile(file:File,step?:StepExchange,color=0):Promise<BodyFile>{
+export async function readBodyFile(file:File,step?:StepExchange,color=0,repair=false):Promise<BodyFile>{
   const format=file.name.split('.').pop()!.toLowerCase();
   if(!['stl','obj','stp','step'].includes(format))throw Error('Выберите файл STL, OBJ, STEP или STP');
   const mesh=format==='obj'||format==='stl';
@@ -18,7 +18,7 @@ export async function readBodyFile(file:File,step?:StepExchange,color=0):Promise
   const bytes=await file.arrayBuffer();
   const parts:{source:BodySource;b:CadRenderBounds}[]=[];
   if(mesh){
-    for(const source of readMesh(bytes,format))parts.push({source,b:facetBounds(source.vertices)});
+    for(const source of readMesh(bytes,format,repair))parts.push({source,b:facetBounds(source.vertices)});
   }else{
     if(!step)throw Error('Импорт STEP недоступен');
     const source:BodySource={format:'step',text:new TextDecoder('utf-8',{fatal:true}).decode(bytes).trim()};

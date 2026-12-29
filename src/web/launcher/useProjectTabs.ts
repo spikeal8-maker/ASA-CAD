@@ -101,8 +101,9 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
       catch(e){failure=e;return false;}
     },switchTab).then(()=>{if(failure)throw failure;});
   }
-  function copy(doc:DraftDocument|CadPartDocument,title:string,open:boolean,from?:{doc:DraftDocument;recipe:SolidRecipe}) {
+  function copy(doc:DraftDocument|CadPartDocument|import('../../contracts/document').CadAssemblyDocument,title:string,open:boolean,from?:{doc:DraftDocument;recipe:SolidRecipe}) {
     const id=crypto.randomUUID();
+    const editor=doc.kind==='assembly'?'kompas':mode;
     const store=()=>{
       const link=modelLink(doc);
       if(link?.host==='local'&&link.projectId===active){
@@ -113,16 +114,23 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
         const ref=doc.linkedDocuments.find(p=>p.projectId===active&&p.documentId===link.documentId);
         if(ref)ref.revision=source.revision;
       }
-      catalog.copyDraft(doc,id,title,mode,from&&{...from,id:active});return true;
+      if(doc.kind==='assembly'){
+        const source=catalog.list(()=>undefined).find(p=>p.id===active);
+        for(const row of doc.occurrences)if(row.source.projectId===active){
+          if(!source||source.documentId!==row.source.documentId)throw Error('Сохраните исходную модель перед созданием сборки.');
+          row.source.revision=source.revision;
+        }
+      }
+      catalog.copyDraft(doc,id,title,editor,from&&{...from,id:active});return true;
     };
     if(open){
       let failure:unknown;
-      return navigation.go(localCadEditorPath(mode,id),()=>{
+      return navigation.go(localCadEditorPath(editor,id),()=>{
         try{return store();} catch(err){failure=err;return false;}
       },true).then(()=>{if(failure)throw failure;});
     }
     store();
-    put(list=>[...list,{id,mode,dirty:false,title,kind:doc.kind}]);
+    put(list=>[...list,{id,mode:editor,dirty:false,title,kind:doc.kind}]);
     return Promise.resolve();
   }
   async function part(id:string,revision:number) {

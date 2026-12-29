@@ -34,6 +34,8 @@ export interface CadRenderMesh {
   normals: Float32Array;
   indices: Uint32Array;
   faceGroups: CadRenderFaceGroup[];
+  /** Expose tangent boundaries deliberately introduced by face splitting. */
+  splitSeams?:boolean;
 }
 
 export interface CadRenderModel {

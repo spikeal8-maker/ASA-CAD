@@ -11,7 +11,7 @@ import { closeFusionMeasurePanel } from '../fusion/FusionMeasurePanelActions';
 import { closeFusionParameters } from '../fusion/FusionParametersStore';
 
 export interface DraftSettings {
-  plane: CadPlaneName | 'face';
+  plane: CadPlaneName | 'face' | 'edge';
   target: CadViewportPick | null;
   fixed: CadViewportPick | null;
   picking: 'target' | 'fixed';
@@ -39,7 +39,7 @@ export function useDraftActive(part: CadPartDocument | null) {
 
 export function useDraftAngle(
   workspace: PartSketchWorkspace, editorMode: string, blocked?: string,
-): CadUiActionBinding {
+): CadUiActionBinding & {edge:CadUiActionBinding} {
   const part = workspace.part ?? null;
   const checked = useSyncExternalStore(subscribe, () => !!part && open.has(part), () => false);
   useEffect(() => () => closeDraft(part), [part, editorMode]);
@@ -48,9 +48,7 @@ export function useDraftAngle(
     : workspace.activeCommand ? 'Завершите текущую операцию'
     : !part.bodies.some(body => body.visible) ? 'Сначала постройте видимое тело' : blocked;
   useEffect(() => { if (disabledReason) closeDraft(part); }, [disabledReason, part]);
-  return {
-    enabled: !disabledReason, disabledReason, checked,
-    execute: () => {
+  const begin=(edge:boolean)=>{
       if (!part || disabledReason || open.has(part)) return;
       closeFusionBox(part);
       closeFusionShell(part);
@@ -60,11 +58,12 @@ export function useDraftAngle(
       const pick = workspace.selectedPick;
       workspace.clearTransientSelection();
       show(part, {
-        plane: 'XY', angle: '5', picking: 'target', fixed: null, busy: false,
+        plane: edge?'edge':'XY', angle: '5', picking: edge&&pick?.kind==='face'?'fixed':'target', fixed: null, busy: false,
         target: pick?.kind === 'face' && pick.sourceFeatureId ? pick : null,
       });
-    },
   };
+  const common={enabled:!disabledReason,disabledReason,checked};
+  return {...common,execute:()=>begin(false),edge:{...common,execute:()=>begin(true)}};
 }
 
 export function updateDraft(part: CadPartDocument, fields: Partial<DraftSettings>) {
@@ -82,7 +81,7 @@ export async function commitDraft(part: CadPartDocument) {
   const { target, fixed, plane } = settings;
   const angle = Number(settings.angle);
   const source = part.features.filter(item => !item.suppressed).at(-1);
-  const picks = plane === 'face' ? [target, fixed] : [target];
+  const picks = plane === 'face'||plane==='edge' ? [target, fixed] : [target];
   if (!source || picks.some(pick => pick?.sourceFeatureId !== source.id)) {
     return updateDraft(part, { error: 'Модель изменилась. Выберите грани заново' });
   }
@@ -90,7 +89,7 @@ export async function commitDraft(part: CadPartDocument) {
   let pending: string | undefined;
   try {
     const result = await app.executeReferenced(picks.map((pick, i) => ({
-      sourceFeatureId: source.id, point: pick!.point, kind: 'face', semanticRole: i ? 'draft-fixed' : 'draft-side',
+      sourceFeatureId:source.id,point:pick!.point,kind:i&&plane==='edge'?'edge':'face',semanticRole:i?'draft-fixed':'draft-side',
     })), references => ({ id: 'feature.draft', payload: { angle, plane, references } }));
     if (!result.ok || !result.changed) throw Error(result.error?.message ?? 'Не удалось создать уклон');
     pending = result.createdIds?.[0];

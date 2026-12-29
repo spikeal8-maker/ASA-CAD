@@ -5,7 +5,15 @@ import { cross, dot, minus, type V3 } from './spatial';
 
 /** Source coordinates and connectivity, independent of the viewport tessellation.
  * Each mesh body represents one oriented shell. STEP retains its original B-Rep file. */
-export type FacetSource = {format:'stl'|'obj'; vertices:number[]; indices:number[]};
+export type FacetSource = {format:'stl'|'obj'; vertices:number[]; indices:number[]; groups?:number[]; inward?:true};
+/** Keep actual face winding in the file. The solid modeler always consumes
+ * the outward orientation; mesh exchange preserves the chosen normals. */
+export function flipNormals(source:FacetSource):FacetSource{
+  const {inward,...rest}=source;
+  const indices=[...source.indices];
+  for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+  return {...rest,indices,...!inward&&{inward:true}};
+}
 export type StepSource = {format:'step'; text:string};
 export type BodySource = FacetSource | StepSource;
 export const maxFaces = 8192;
@@ -34,13 +42,15 @@ export function checkStep(source:StepSource) {
 }
 
 /** Trace paired half-edges, rejecting boundaries, non-manifold edges and
- * inconsistent winding. Positive orientation is canonical in saved documents. */
+ * inconsistent winding. The caller validates the intended orientation. */
 export function shells(source:FacetSource) {
   const {vertices:v,indices:t}=source;
   if(!Array.isArray(v)||!Array.isArray(t)||[v,t].some(a=>a.length<12||a.length%3||a.length>maxFaces*3)
     ||v.some(n=>!Number.isFinite(n)||Math.abs(n)>100000)||t.some(i=>!Number.isInteger(i)||i<0||i>=v.length/3))
     throw Error('Проверьте координаты, индексы и количество треугольников');
   const used=new Set(t);
+  if(source.groups!==undefined&&(!Array.isArray(source.groups)||source.groups.length!==t.length/3||
+    source.groups.some(n=>!Number.isInteger(n)||n<1||n>maxFaces)))throw Error('Проверьте группы граней сетки');
   if(used.size!==v.length/3)throw Error('Найдены вершины без граней');
   const edges=new Map<number,number>();
   const neighbors:number[][]=[];
@@ -84,7 +94,8 @@ export function checkSource(source?:BodySource) {
   if(source?.format==='step')return checkStep(source);
   if(source?.format!=='stl'&&source?.format!=='obj')throw Error('Неизвестный источник 3D-модели');
   const parts=shells(source);
-  if(parts.length!==1||parts[0].volume<=0)throw Error('Проверьте ориентацию и целостность оболочки');
+  if(parts.length!==1||source.inward!==undefined&&source.inward!==true||
+    parts[0].volume*(source.inward?-1:1)<=0)throw Error('Проверьте ориентацию и целостность оболочки');
 }
 
 /** Same local axes as any other independent ASA body, origin at bottom centre. */
@@ -98,7 +109,7 @@ export function localFacets(p:Primitive,source:FacetSource):V3[][] {
   ]);
   for(let i=0;i<t.length;i+=3){
     const face=[points[t[i]],points[t[i+1]],points[t[i+2]]];
-    faces.push(p.flip?face.reverse():face);
+    faces.push(!!p.flip!==!!source.inward?face.reverse():face);
   }
   return faces;
 }

@@ -4,18 +4,19 @@ import type {CadPoint3} from '../../contracts/sketchWorkplane';
 type Scene={camera:PerspectiveCamera;publish?:()=>void};
 const scenes=new WeakMap<HTMLElement,Scene>();
 
-const overlays = new WeakMap<HTMLElement, (camera: PerspectiveCamera) => void>();
+const overlays = new WeakMap<HTMLElement, Set<(camera: PerspectiveCamera) => void>>();
 export function observeModelCamera(host: HTMLElement, update: (camera:PerspectiveCamera) => void) {
-  overlays.set(host,update);
+  const listeners=overlays.get(host)??new Set<(camera:PerspectiveCamera)=>void>();
+  listeners.add(update);overlays.set(host,listeners);
   const scene=scenes.get(host);
   if(scene) update(scene.camera);
-  return () => { if(overlays.get(host)===update) overlays.delete(host); };
+  return () => { listeners.delete(update); if(!listeners.size) overlays.delete(host); };
 }
 
 // Camera ownership stays with CadViewport. Deferring the read until after
 // render also catches an orbit change before Three updates its view matrix.
 export function rememberCamera(host:HTMLElement,camera:PerspectiveCamera){
-  overlays.get(host)?.(camera);
+  overlays.get(host)?.forEach(f=>f(camera));
   const scene=scenes.get(host);
   if(!scene)scenes.set(host,{camera});
   else {scene.camera=camera;scene.publish?.();}

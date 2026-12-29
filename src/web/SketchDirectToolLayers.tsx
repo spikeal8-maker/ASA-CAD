@@ -8,6 +8,8 @@ import { SketchLineInteractionLayer } from './viewport/SketchLineInteractionLaye
 import { SketchCircleInteractionLayer } from './viewport/SketchCircleInteractionLayer';
 import { SketchArcInteractionLayer } from './viewport/SketchArcInteractionLayer';
 import { SketchRectangleInteractionLayer } from './viewport/SketchRectangleInteractionLayer';
+import { SketchAnnotations } from './construction/SketchAnnotations';
+import { ShapeLayer } from './sketchShapes/ShapeLayer';
 import {
   SketchAngularDimensionInteractionLayer, SketchCoincidentInteractionLayer, SketchParallelInteractionLayer,
   SketchPerpendicularInteractionLayer, SketchEqualInteractionLayer,
@@ -25,6 +27,7 @@ import { FusionTrimExtendLayer } from './fusion/FusionTrimExtendLayer';
 import { FusionSketchFilletLayer } from './fusion/FusionSketchFilletLayer';
 
 export interface SketchDirectToolLayersProps {
+  snapPoint?(point:CadPoint2): CadPoint2;
   model: SketchOverlayModel | null;
   frame: SketchDisplayFrame;
   viewportState: SketchViewportState;
@@ -58,6 +61,8 @@ export function SketchDirectToolLayers(props: SketchDirectToolLayersProps) {
   };
   return (
     <>
+      <SketchAnnotations frame={props.frame} id={props.model?.sketchId}/>
+      <ShapeLayer {...common} activeCommand={props.activeCommand} snapPoint={props.snapPoint} />
       <SketchOffsetPreviewLayer frame={props.frame} sketchId={props.model?.sketchId ?? null} />
       <FusionTrimExtendLayer
         model={props.model}

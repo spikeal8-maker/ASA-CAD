@@ -6,6 +6,7 @@ import {meshSource} from '../fusion/FusionMeshExport';
 // A card borrows the live GPU context and committed mesh buffers. Nothing
 // on the editor canvas (including preview and selection layers) is copied.
 const snapshots=new WeakMap<HTMLCanvasElement,()=>string|undefined>();
+export const imageScenes=new WeakMap<HTMLCanvasElement,{three:typeof import('three');scene:Scene;render:()=>void}>();
 
 export function frameRenderer(
   renderer: WebGLRenderer, scene: Scene, camera: Camera, three: typeof import('three'),
@@ -16,13 +17,15 @@ export function frameRenderer(
     const source=meshSource();
     if(source)return renderPartCard(three,renderer,records,source);
   });
-  return () => {
+  const render=() => {
     renderer.render(scene,camera);
     if (project) {
       renderer.getSize(size);
       project(size.x, size.y);
     }
   };
+  imageScenes.set(renderer.domElement,{three,scene,render});
+  return render;
 }
 
 /** Project Core accepts PNG and WebP. A suspended canvas must never block a save. */

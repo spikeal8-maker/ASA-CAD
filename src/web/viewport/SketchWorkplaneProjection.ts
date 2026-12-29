@@ -2,6 +2,7 @@ import type { CadRenderModel } from '../../contracts/render';
 import type { CadPartDocument, CadPoint2, CadSketchSupport } from '../../contracts/document';
 import type { CadPlaneName } from '../../contracts/commands';
 import type { CadStableReferenceId } from '../../contracts/ids';
+import {supportFrame} from '../../contracts/construction';
 import { originPlaneFrame, sketchPlaneFrame, type CadSketchPlaneFrame } from '../../contracts/sketchWorkplane';
 
 export type { CadPoint3 } from '../../contracts/sketchWorkplane';
@@ -36,7 +37,7 @@ const vector = (value: unknown): value is CadPoint3 =>
  * frame takes precedence, including an explicit resolution failure. */
 export function resolveSketchWorkplaneProjection(
   support: CadSketchSupport,
-  document?: Readonly<Pick<CadPartDocument, 'stableReferences'>>,
+  document?: Readonly<Pick<CadPartDocument, 'stableReferences'|'constructions'>>,
   model?: Pick<CadRenderModel, 'sketchPlanes'> | null,
 ): SketchWorkplaneProjection {
   if (support === 'XY' || support === 'XZ' || support === 'YZ') {
@@ -47,7 +48,9 @@ export function resolveSketchWorkplaneProjection(
   const id = support as CadStableReferenceId;
   let frame = model?.sketchPlanes?.[id];
   if (frame === undefined) {
-    const face = document?.stableReferences.find(ref => ref.id === id)?.locator;
+    const ref = document?.stableReferences.find(ref => ref.id === id);
+    if(document&&ref)frame=supportFrame(document,ref);
+    const face=ref?.locator;
     if (face?.kind === 'face' && face.surf === 'plane' && vector(face.axis)
       && Math.hypot(...face.axis) > 1e-9 && vector(face.centroid)) {
       frame = sketchPlaneFrame(face.axis, face.centroid);

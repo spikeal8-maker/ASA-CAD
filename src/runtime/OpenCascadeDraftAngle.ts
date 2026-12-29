@@ -1,5 +1,5 @@
 import type { CadFeature, CadPartDocument } from '../contracts/document';
-import { resolveShellReferenceFace } from './OpenCascadeReferenceResolver';
+import { resolveFilletReferenceEdge,resolveShellReferenceFace } from './OpenCascadeReferenceResolver';
 import { shapeBounds, shapeVolume } from './ShapeAnalysis';
 
 /** Constant-angle draft. The neutral plane remains fixed, the direction points into the side face. */
@@ -22,7 +22,19 @@ export function evaluateDraftAngle(
   try {
     const { plane, angle } = feature.parameters;
     const side = planeFace(0);
-    const neutral = plane === 'face' ? planeFace(1) : {
+    function baseline(){
+      const ref=part.stableReferences.find(item=>item.id===feature.inputReferences[1]);
+      if(!ref)throw Error('Не найдена базовая линия уклона');
+      const edge=keep(resolveFilletReferenceEdge(oc,target,ref,feature.name,shapes));
+      const it=keep(new oc.TopExp_Explorer_2(side.face,oc.TopAbs_ShapeEnum.TopAbs_EDGE,oc.TopAbs_ShapeEnum.TopAbs_SHAPE));
+      for(;it.More();it.Next())if(keep(it.Current()).IsSame(edge))break;
+      if(!it.More())throw Error('Выберите ребро, ограничивающее грань уклона');
+      const curve=keep(new oc.BRepAdaptor_Curve_2(edge));
+      if(curve.GetType()!==oc.GeomAbs_CurveType.GeomAbs_Line)throw Error('Базовое ребро должно быть прямым');
+      const line=keep(curve.Line()),axis=keep(line.Direction());
+      return {point:keep(line.Location()),normal:keep(side.normal.Crossed(axis))};
+    }
+    const neutral = plane === 'edge'?baseline():plane === 'face' ? planeFace(1) : {
       normal: keep(new oc.gp_Dir_4(+(plane === 'YZ'), +(plane === 'XZ'), +(plane === 'XY'))),
       point: keep(new oc.gp_Pnt_3(0, 0, 0)),
     };
