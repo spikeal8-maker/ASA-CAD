@@ -16,13 +16,28 @@ function geometry(test:Test,model:CadRenderModel){
     const raw=whole.userData.faceGroups;
     const indices=whole.getIndex()!.array;
     const positions=whole.getAttribute('position').array,normals=whole.getAttribute('normal').array;
-    let face=0,offset=0;
+    let face=0,offset=0,fillets=0;
     for(const mesh of model.meshes){
       assert.equal(mesh.sourceFeatureId,test.doc().features.at(-1)!.id);
       assert.equal(mesh.normals.length,mesh.positions.length);
       let local=0;
       for(const group of mesh.faceGroups){
-        assert.deepEqual(group,{faceIndex:face,start:local,count:raw[face].count});
+        const {revolution,...range}=group;
+        assert.deepEqual(range,{faceIndex:face,start:local,count:raw[face].count});
+        if(revolution){
+          fillets++;
+          const {radii,angle,center,top,u,v}=revolution;
+          near(radii[0],2);near(radii[1],2);near(angle,Math.PI/2);
+          near(Math.hypot(...top.map((x,i)=>x-center[i])),60);
+          // The two generators of the quarter cylinder must stay on the
+          // actual OCC mesh after rotating the source and splitting by colour.
+          for(const origin of [center,top])for(const axis of [u,v]){
+            const point=origin.map((x,i)=>x+2*axis[i]);
+            assert.ok(mesh.indices.slice(local,local+group.count).some(vertex=>
+              point.every((x,i)=>Math.abs(mesh.positions[vertex*3+i]-x)<.0001)
+            ));
+          }
+        }
         assert.equal(raw[face].face,face);
         assert.equal(raw[face].start,offset+local);
         local+=group.count;
@@ -38,6 +53,7 @@ function geometry(test:Test,model:CadRenderModel){
         }
       }
     }
+    assert.equal(fillets,1,'one analytic R2 face');
     assert.equal(face,13,'seven filleted faces and six untouched faces');
     assert.equal(offset,indices.length);
   }finally{whole.dispose();}
