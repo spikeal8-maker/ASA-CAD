@@ -2,6 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { PreviewMesh } from '../../browser/PreviewWorker';
 import type { PreviewHandle, PreviewOptions } from './entry';
+import { jointMarkers } from './jointMarkers';
 import {finish,frameModel,lightModel,previewContours} from './modelView';
 
 export function solid(host: HTMLElement, meshes: PreviewMesh[], options: PreviewOptions): PreviewHandle {
@@ -9,7 +10,8 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   lightModel(T,scene);
   const contours=previewContours(T);
   const materials=new Map<string,T.MeshStandardMaterial>();
-  const geometries:T.BufferGeometry[]=[];
+  const geometries:T.BufferGeometry[]=[],parts:T.Mesh[]=[];
+  const originals=new Map<T.Mesh,T.Material|T.Material[]>();
   const shapes=meshes.map(mesh=>{
     const {color,opacity,positions,normals,indices,edges,transform}=mesh;
     const geometry = new T.BufferGeometry();
@@ -32,8 +34,44 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
       body.updateMatrix();
     }
     scene.add(body);
+    if(mesh.occurrence!==undefined){
+      body.userData.occurrence=mesh.occurrence;
+      parts.push(body);originals.set(body,material);
+    }
     return {positions,transform:transform?body.matrix:undefined};
   });
+  // Paint smaller members over the housing even when orbiting changes
+  // their depth order. Otherwise two sides of the sleeve obscure the pin.
+  const extent=new Map<number,number>();
+  function size(index:number){
+    if(!extent.has(index)){
+      const box=new T.Box3();
+      for(const body of parts)if(body.userData.occurrence===index){
+        const g=body.geometry;
+        if(!g.boundingBox)g.computeBoundingBox();
+        box.union(g.boundingBox!);
+      }
+      extent.set(index,box.getSize(new T.Vector3()).lengthSq());
+    }
+    return extent.get(index)!;
+  }
+  function mark(body:T.Mesh,id:number,front:boolean){
+    body.renderOrder=id<0?0:front?2:1;
+    for(const child of body.children){
+      // A filled back-face silhouette only works behind an opaque body.
+      if(child instanceof T.Mesh)child.visible=id<0;
+      else child.renderOrder=id<0?0:3;
+    }
+    if(id<0){body.material=originals.get(body)!;return;}
+    const key='collision-'+id;
+    let material=materials.get(key);
+    if(!material){
+      material=finish(T,id?'#fa8a16':'#de293d',.83);
+      material.side=T.FrontSide;
+      materials.set(key,material);
+    }
+    body.material=material;
+  }
   const {camera,center,pose,fit}=frameModel(T,shapes);
   const renderer = new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:options.snapshot===true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,options.passive?1.25:2));
@@ -41,7 +79,7 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   canvas.setAttribute('aria-label','Трёхмерная модель');
   canvas.style.cssText='display:block;width:100%;height:100%;outline-offset:-3px';
   host.replaceChildren(canvas);
-  let width=0,height=0;
+  let width=0,height=0,placed=false;
   const controls = options.passive ? null : new OrbitControls(camera, canvas);
   if (controls) {
     controls.target.copy(center);
@@ -53,8 +91,10 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
     controls.update();
   }
   const initial=camera.quaternion.clone();
+  let markers:ReturnType<typeof jointMarkers>|undefined;
   function show() {
-    fit(width,height,Math.abs(camera.quaternion.dot(initial))<.999999);
+    fit(width,height,placed||Math.abs(camera.quaternion.dot(initial))<.999999);
+    markers?.scale(height);
     renderer.render(scene,camera);
   }
   let lastX=0,lastY=0;
@@ -105,7 +145,33 @@ export function solid(host: HTMLElement, meshes: PreviewMesh[], options: Preview
   canvas.addEventListener('webglcontextlost',lost);
   resize();
   const frame=requestAnimationFrame(()=>options.ready());
-  return {point,dispose(){
+  return {point,
+    pose(transforms,marks,highlight){
+      if(marks&&!markers)markers=jointMarkers(T,scene,camera);
+      markers?.update(marks);
+      placed=true;
+      const front=highlight?.length===2&&size(highlight[0])<size(highlight[1])?0:1;
+      for(const body of parts){
+        const transform=transforms[body.userData.occurrence];
+        if(!transform)continue;
+        const id=highlight?.indexOf(body.userData.occurrence)??-1;
+        mark(body,id,id===front);
+        body.quaternion.fromArray(transform.rotationQuaternion).normalize();
+        body.position.fromArray(transform.translation);
+        body.updateMatrix();
+      }
+      show();
+    },
+    pick(x,y){
+      const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+      ray.setFromCamera(new T.Vector2((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2),camera);
+      const first=ray.intersectObjects(parts,false)[0];
+      if(!first?.face)return;
+      return {occurrence:first.object.userData.occurrence,
+        origin:first.object.worldToLocal(first.point).toArray(),axis:first.face.normal.toArray()};
+    },
+    dispose(){
+    markers?.dispose();
     observer.disconnect();
     cancelAnimationFrame(frame);
     controls?.dispose();

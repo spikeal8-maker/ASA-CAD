@@ -27,16 +27,31 @@
 .asa-editor-root .change-entry input::-webkit-inner-spin-button{appearance:none}
 .asa-editor-root .change-entry small{font-size:11px}
 .asa-editor-root .change-entry {max-height:calc(100% - 86px);overflow:auto}
+.asa-editor-root .pattern-entry select{
+  box-sizing:border-box;width:100%;margin-top:4px;padding:3px 4px;min-height:30px;font:inherit;
+  color:inherit;background:#f7fafc;border:1px solid #c9d4db;border-radius:3px
+}
+.asa-editor-root .pattern-entry .changes input{width:49%;min-width:32px}
+.asa-editor-root .pattern-entry button{white-space:normal;height:auto;min-height:30px;line-height:1.15}
 @media (pointer:coarse) {
  .asa-editor-root .shape-entry :is(input,button){min-height:34px; min-width:33px}
  .asa-editor-root .shape-entry input{font-size:16px}
 }
 @media (max-width:599px){
  .asa-editor-root .shape-entry {top:58px; width:258px}
+  .asa-editor-root[data-mode=kompas] .shape-entry.pattern-entry{
+    top:auto;bottom:34px;width:340px;max-height:42%;padding:4px 6px
+  }
  .asa-editor-root[data-mode=fusion] .shape-entry {left:6px; transform:none; max-width:calc(100% - 122px)}
  .asa-editor-root .shape-entry input{width:69px}
 }
 @media (max-width:374px){
  .asa-editor-root .shape-entry :is(div,label){gap:2px}
  .asa-editor-root .shape-entry input{width:52px;padding:0 2px}
+}
+
+@media (max-width:599px) and (orientation:portrait){
+  .asa-editor-root[data-mode=fusion] .cad-app:has(aside.live-sketch-palette):has(.shape-entry) .live-toast {
+    top:auto!important;bottom:calc(164px + var(--fp-safe-bottom,0px))!important;
+  }
 }

@@ -96,7 +96,7 @@ function pump(){
       // Only a complete, authorised document can hit this key. No project IDs
       // or placements from the assembly are reused when previewing the part.
       for(const {key,first,end} of data.components??[]){
-        if(!cache.has(key))remember(key,meshes.slice(first,end).map(m=>({...m,transform:undefined})));
+        if(!cache.has(key))remember(key,meshes.slice(first,end).map(m=>({...m,transform:undefined,occurrence:undefined})));
       }
       finish(meshes);
     };

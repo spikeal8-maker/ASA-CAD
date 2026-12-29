@@ -3,8 +3,10 @@ import {round,turned,type Primitive} from '../contracts/primitive';
 import type {Pattern,V3} from '../contracts/spatial';
 import {ShapeParameters} from './vassalite/ShapeParameters';
 import {TextControls} from './vassalite/TextControls';
+import {PatternCoordinates} from './PatternCoordinates';
+import type {PathDraft} from './PathControls';
 
-type Props = {source:Item;value:Item;change(item:Item):void};
+type Props = {source:Item;value:Item;change(item:Item):void;draft:PathDraft};
 
 function field(name:string,n:number,change:(n:number)=>void,min=-100000,max=100000,step:'any'|1='any') {
   return <label key={name}>{name}
@@ -14,7 +16,8 @@ function field(name:string,n:number,change:(n:number)=>void,min=-100000,max=1000
   </label>;
 }
 
-function patternFields(p:Pattern,change:(next:Pattern)=>void) {
+function patternFields(p:Pattern,change:(next:Pattern)=>void,draft:PathDraft) {
+  if(p.kind==='positions'||p.templateId)return <PatternCoordinates value={p} change={change} draft={draft}/>;
   const count=field('Всего фигур',p.count,n=>change(p.kind==='circular' && p.even
     ? {...p,count:n,angle:360/n} : {...p,count:n}),2,64,1);
   const linear=p.kind==='linear',v=linear?p.step:p.origin;
@@ -35,8 +38,8 @@ function patternFields(p:Pattern,change:(next:Pattern)=>void) {
   </>;
 }
 
-export function SourceObjectFields({source,value,change}:Props) {
-  if(value.children)return value.pattern && patternFields(value.pattern,pattern=>change({...value,pattern}));
+export function SourceObjectFields({source,value,change,draft}:Props) {
+  if(value.children)return value.pattern && patternFields(value.pattern,pattern=>change({...value,pattern}),draft);
   const p=value.shape;
   const update=(patch:Partial<Primitive>)=>change({...value,shape:{...p,...patch}});
   const circular=round(p.kind) && !p.independent;

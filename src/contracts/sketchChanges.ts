@@ -20,6 +20,8 @@ export const isPointTool = (id:string|null) => isSketchShape(id) || changesSketc
 export interface ChangeInput {
   mode:SketchChange;
   sketchId:CadSketchId;
+  patternId?:string;
+  patternAction?:'edit'|'delete'|'detach';
   entityIds:CadSketchEntityId[];
   /** A point on each selected line identifies the retained side of its chamfer. */
   picks:CadPoint2[];

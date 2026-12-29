@@ -1,0 +1,37 @@
+.kd-assembly .kd-joints {
+  margin-bottom:14px; padding:10px 12px; border:1px solid #c8d8e6; border-radius:6px; background:#fafcfe;
+}
+.kd-assembly .kd-joints .kd-component-buttons { display:grid; grid-template-columns: minmax(0,1fr) auto auto }
+.kd-assembly .kd-joints .kd-component-buttons button:first-child { text-align:left }
+.kd-assembly .kd-jeditor {
+  display:grid; gap:10px; min-width:0; margin:0; padding:12px; border-radius:6px; border:1px solid #b1c7d9; color:#17324b;
+}
+.kd-assembly .kd-jeditor label { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
+.kd-assembly .kd-jeditor select { width:60%; min-width:0; text-overflow:ellipsis }
+.kd-assembly .kd-jeditor input[type=number] { width:92px; text-align:right }
+.kd-assembly .kd-jeditor label:has(input[type=checkbox]) { justify-content:flex-start; cursor:pointer }
+.kd-assembly .kd-jeditor :is(.kd-drive-limit,.kd-jvector) { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); align-items:center; gap:5px }
+.kd-assembly .kd-jeditor .kd-jvector { grid-template-columns:46px repeat(3,minmax(0,1fr)); margin-top:5px }
+.kd-assembly .kd-jeditor :is(.kd-drive-limit,.kd-jvector) input[type=number] { width:100% }
+.kd-assembly .kd-transfer { display:grid; gap:5px; background:#f3f7fb; padding:6px; border-radius:4px }
+.kd-assembly .kd-drive { border-top:1px solid #d5e0eb; padding-top:8px; display:grid; gap:3px }
+.kd-assembly .kd-jeditor input[type=range] { width:100%; min-height:25px; padding:0; margin:0; cursor:ew-resize; accent-color:#0765ab }
+.kd-assembly .kd-jeditor .kd-jport { background:#f3f7fb; padding:6px; margin-top:4px; border-radius:3px }
+.kd-assembly .kd-jeditor .kd-jport[open] { padding-bottom:8px }
+.kd-assembly .kd-jeditor summary { overflow-wrap:anywhere; cursor:pointer; color:#174f79; padding:2px }
+.kd-assembly .kd-jeditor .kd-jsave:enabled, .kd-assembly .kd-joints header button:enabled { color:white; background:#106dab }
+.kd-assembly[data-joint-edit=true] article { overflow:visible }
+.kd-assembly[data-joint-edit=true] .kd-assembly-view { position:sticky; top:0; z-index:1 }
+.kd-assembly-view:has(figcaption) { display:flex; flex-direction:column }
+.kd-assembly-view:has(figcaption) .kd-assembly-stage { position:relative; flex:1; min-height:0 }
+.kd-assembly-view figcaption { padding:5px; background:#e4edf5; color:#174f79; text-align:center; overflow-wrap:anywhere; max-height:60px; overflow:auto }
+.kd-assembly-view figcaption span { color:#005283 }
+.kd-assembly-view figcaption span+span { color:#984800 }
+.kd-assembly-stage[data-picking=true] canvas { cursor:crosshair!important }
+@media (max-width:640px) {
+  .kd-assembly[data-joint-edit=true] .kd-assembly-view { height:26dvh; min-height:150px }
+  .kd-assembly .kd-jeditor { padding:8px; gap:8px }
+  .kd-assembly .kd-jeditor label { gap:3px }
+  .kd-assembly .kd-joints .kd-component-buttons { grid-template-columns:1fr 1fr }
+  .kd-assembly .kd-joints .kd-component-buttons button:first-child { grid-column:1/-1 }
+}

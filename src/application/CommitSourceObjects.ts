@@ -36,6 +36,7 @@ export async function commitPartEdit(app:CadApplication,part:Readonly<CadPartDoc
   }
 }
 
-export function commitSourceObjects(app:CadApplication,part:Readonly<CadPartDocument>,objects:Item[]){
-  return commitPartEdit(app,part,{id:'feature.objects',payload:{objects}});
+export function commitSourceObjects(app:CadApplication,part:Readonly<CadPartDocument>,objects:Item[],
+  pathEdits?:import('../contracts/patternRoute').PathEdit[]){
+  return commitPartEdit(app,part,{id:'feature.objects',payload:{objects,...(pathEdits?.length&&{pathEdits})}});
 }

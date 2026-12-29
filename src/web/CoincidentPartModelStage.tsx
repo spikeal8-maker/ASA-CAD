@@ -56,9 +56,9 @@ export function CoincidentPartStage(
   const fusion = editorMode === 'fusion';
   const doc = stageProps.document;
   const body=stageProps.renderModel;
-  const plane=shape?.active&&body&&stageProps.activeSketch
-    ?resolveSketchWorkplaneProjection(stageProps.activeSketch.support,doc,body):null;
-  const shapeTools=shape&&body&&plane?.modelContextReady?{...shape,source:{body,plane}}:shape;
+  const plane=shape?.active&&stageProps.activeSketch
+    ?resolveSketchWorkplaneProjection(stageProps.activeSketch.support,doc,body??undefined):null;
+  const shapeTools=shape&&plane?.modelContextReady?{...shape,source:{body:body??undefined,plane}}:shape;
   const idle = stageProps.activeWorkspace !== 'sketch' && !stageProps.fixtureError;
   const empty = !stageProps.renderModel && doc.bodies.length === 0;
   const readOnlySketch = idle && (fusion || empty)

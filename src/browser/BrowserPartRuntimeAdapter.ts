@@ -11,6 +11,7 @@ import type {
 } from '../contracts/runtime';
 import type { CadRenderModel, CadRenderModelProvider } from '../contracts/render';
 import type { StepExchange, StepSource } from '../contracts/importedBody';
+import type {SheetData,SheetExchange} from '../contracts/construction/parametric';
 import type { CadMeasurementAdapter, CadMeasurementRequest, CadMeasurementResult } from '../contracts/measurement';
 import type { CadSketchSolverAdapter } from '../contracts/sketchSolver';
 import { SolvedSketchPartRuntimeAdapter } from '../runtime/SolvedSketchPartRuntimeAdapter';
@@ -25,7 +26,7 @@ interface LoadedPartRuntime {
   runtime: CadRuntimeAdapter;
   /** Dedicated solved adapter for read-only measurement; never shares app request ids. */
   measurementRuntime?: CadRuntimeAdapter;
-  render: CadRenderModelProvider & Partial<StepExchange>;
+  render: CadRenderModelProvider & Partial<StepExchange&SheetExchange>;
   releaseKernel?: () => void;
 }
 interface AcceptedRender {
@@ -102,6 +103,15 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
   /** Accepted analysis for the last valid recompute/capture; used by compound feature guards. */
   getLastAnalysis(): OpenCascadePartAnalysis | null {
     return copyAnalysis(this.accepted?.analysis ?? null);
+  }
+
+  async projectSource(part:Readonly<import('../contracts/document').CadPartDocument>, owner:CadRuntimeRequest){
+    const {runtime}=await this.load();
+    this.assertCurrent(owner);
+    if(!runtime.projectSource)throw Error('Не удалось получить модель для проекции');
+    const model=await runtime.projectSource(part,owner);
+    this.assertCurrent(owner);
+    return model;
   }
 
   async recompute(document: Readonly<CadDocument>, parent?: CadRuntimeRequest): Promise<CadRuntimeRecomputeResult> {
@@ -185,6 +195,22 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     const {render}=await this.load();
     if(!render.inspectStep)throw Error('Импорт STEP недоступен');
     return render.inspectStep(source);
+  }
+
+  validateShell(items:SheetData[]){
+    const k=this.loader.getIfReady()?.runtime;
+    if(!k?.validateShell)throw Error('Дождитесь загрузки ядра');
+    k.validateShell(items);
+  }
+  surfaceShell(items:SheetData[],solid:boolean){
+    const render=this.loader.getIfReady()?.render;
+    if(!render?.surfaceShell)throw Error('Для сшивки дождитесь загрузки ядра');
+    return render.surfaceShell(items,solid);
+  }
+  surfaceStep(tool:string,values:string[],second?:SheetData){
+    const render=this.loader.getIfReady()?.render;
+    if(!render?.surfaceStep)throw Error('Для STEP дождитесь загрузки ядра');
+    return render.surfaceStep(tool,values,second);
   }
 
   exportStep(document:Readonly<CadDocument>,ids:string[]){

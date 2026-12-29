@@ -6,6 +6,8 @@ import {construct,type Construction} from '../../contracts/construction';
 import type {Geometry,V} from '../../contracts/construction/geometry';
 import {observeModelCamera} from '../viewport/FaceProjection';
 import {mountImages,rasterTriangles} from './ImageMesh';
+import {mountSurfaces} from './SurfaceLayer';
+import {shellMembers,shellTopology} from '../../contracts/construction/seam';
 
 export type Preview={tool:string;geometry:Geometry;id?:string}|null;
 export const ConstructionPreview=createContext<Preview>(null);
@@ -14,7 +16,13 @@ import {resolveSketchWorkplaneProjection} from '../viewport/SketchWorkplaneProje
 
 function display(item:Construction,doc:CadPartDocument,model?:CadRenderModel|null){
   let g:Geometry;
-  try{g=construct(item.tool,item.values,model);}
+  try{
+    g=construct(item.tool,item.values,model);
+    if(item.shellMate&&g.surface){
+      const members=shellMembers(doc.constructions!,item);
+      if(members.every(s=>item.id<=s.id))g.surface.seams=shellTopology(members).joins.map(j=>j.points);
+    }
+  }
   catch(e){g={paths:[],labels:[[[0,0,0],e instanceof Error?e.message:'Ошибка построения']]};}
   if(item.sketchId){
     const sketch=doc.sketches.find(s=>s.id===item.sketchId);
@@ -50,6 +58,8 @@ export function ConstructionView({part,revision,model}:{part:CadPartDocument;rev
     if(!svg||!host||!items.length)return;
     const images=items.flatMap(g=>g.image?[g.image]:[]);
     const unmount=images.length?mountImages(host,images,model):undefined;
+    const surfaces=items.filter(g=>g.surface);
+    const removeSurfaces=surfaces.length?mountSurfaces(host,surfaces):undefined;
     const groups=Array.from(svg.querySelectorAll<SVGGElement>('[data-construction]')).map(group=>({
       tips:Array.from(group.querySelectorAll('path[data-tip]')),lines:group.querySelector('path')!, faces:group.querySelector('path+path')!,
       points:Array.from(group.querySelectorAll('circle')),labels:Array.from(group.querySelectorAll<SVGGElement>('g')),
@@ -79,7 +89,7 @@ export function ConstructionView({part,revision,model}:{part:CadPartDocument;rev
       }
       items.forEach((g,i)=>{
         const targets=groups[i];
-        targets.lines.setAttribute('d',g.image&&g.id!=='preview'?'':g.paths.map(path).join(''));
+        targets.lines.setAttribute('d',g.surface||g.image&&g.id!=='preview'?'':g.paths.map(path).join(''));
         targets.faces.setAttribute('d',g.faces?.map(path).join('')??'');
         g.tips?.forEach((line,j)=>targets.tips[j].setAttribute('d',path(line)));
         g.points?.forEach((p,j)=>move(targets.points[j],p));
@@ -89,11 +99,12 @@ export function ConstructionView({part,revision,model}:{part:CadPartDocument;rev
     const refresh=()=>{if(!frame)frame=requestAnimationFrame(draw);};
     const stop=observeModelCamera(host,c=>{camera=c;refresh();});
     const sizes=new ResizeObserver(refresh);sizes.observe(host);
-    return ()=>{unmount?.();stop();sizes.disconnect();cancelAnimationFrame(frame);};
+    return ()=>{removeSurfaces?.();unmount?.();stop();sizes.disconnect();cancelAnimationFrame(frame);};
   },[items]);
   if(!items.length)return null;
   return <svg ref={root} className="construction-view" aria-label="Вспомогательная геометрия">
-    {items.map(g=><g key={g.id} data-construction={g.tool} data-id={g.id}
+    {items.map(g=><g key={g.id} data-construction={g.tool} data-id={g.id} data-surface-area={g.surface?.area}
+      data-seam={g.surface?.seams?.length?'joined':undefined}
       color={g.id==='preview'?'#d66c11':g.labels?'#225371':'#1574a9'}>
       <title>{g.name}</title>
       <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray={dashed.has(g.tool)?'12 4 2 4':undefined}
@@ -101,7 +112,7 @@ export function ConstructionView({part,revision,model}:{part:CadPartDocument;rev
         markerEnd={!g.tips&&/linear|angular|diameter|radius|arcLength|chainDim/i.test(g.tool)?'url(#cad-ref-tip)':undefined}/>
       <path fill="currentColor" opacity=".14"/>
       {g.tips?.map((_,i)=><path key={'tip'+i} data-tip="" stroke="currentColor" fill="none" strokeWidth="1.25"
-        markerStart="url(#cad-ref-tip)" markerEnd={g.tool==='breakDim'?undefined:'url(#cad-ref-tip)'}/>)}
+        markerStart={g.surface?undefined:'url(#cad-ref-tip)'} markerEnd={g.tool==='breakDim'?undefined:'url(#cad-ref-tip)'}/>)}
       {g.points?.map((_,i)=><circle key={i} r="3.5" fill="currentColor" stroke="white"/>)}
       {g.labels?.map(([,s],i)=><g key={i}>
         {g.tool==='table'?<Grid rows={s.split('\n').map(l=>l.split('|'))}/>:

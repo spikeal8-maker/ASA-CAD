@@ -60,12 +60,28 @@ export function analyzeSketchProfile(sketch: Readonly<CadSketch>): CadSketchProf
 }
 
 export function buildSketchProfile(sketch: Readonly<CadSketch>): CadSketchProfile {
+  const profiles=buildPrismProfiles(sketch);
+  if(profiles.length!==1)fail(`профиль должен иметь один внешний контур, найдено ${profiles.length}`);
+  return profiles[0];
+}
+
+export function analyzePrismProfiles(sketch: Readonly<CadSketch>){
+  try{return {ok:true as const,profiles:buildPrismProfiles(sketch)};}
+  catch(error){
+    if(error instanceof CadSketchProfileError)return {ok:false as const,reason:error.message};
+    throw error;
+  }
+}
+
+/** Separate planar regions for one extrusion. Each island owns only its inner
+ * loops. Revolve and single-section tools still use buildSketchProfile. */
+export function buildPrismProfiles(sketch: Readonly<CadSketch>):CadSketchProfile[]{
   const loops: CadProfileLoop[] = [];
   const chainItems: ChainItem[] = [];
 
   for (const entity of sketch.entities) {
+    if (entity.data.construction) continue;
     if (entity.type === 'line') {
-      if (entity.data.construction) continue;
       const from = point(entity.data.from);
       const to = point(entity.data.to);
       if (distance(from, to) <= TOLERANCE) fail('в контуре есть отрезок нулевой длины');
@@ -117,12 +133,13 @@ export function buildSketchProfile(sketch: Readonly<CadSketch>): CadSketchProfil
   )).length);
   const outers = loops.filter((_, index) => depth[index] === 0);
   if (depth.some((value) => value > 1)) fail('вложенные острова внутри отверстий пока не поддерживаются');
-  if (outers.length !== 1) {
-    fail(`профиль должен иметь один внешний контур, найдено ${outers.length}`);
-  }
-  const outer = outers[0];
-  const holes = loops.filter((_, index) => depth[index] === 1);
-  return { outer, holes, area: outer.area - holes.reduce((sum, hole) => sum + hole.area, 0) };
+  if(!outers.length)fail('не найден внешний контур');
+  if(outers.length>100)fail('допустимо до 100 внешних контуров');
+  const inner=loops.filter((_,i)=>depth[i]===1);
+  return outers.map(outer=>{
+    const holes=outers.length===1?inner:inner.filter(loop=>insideLoop(loop.outline[0],outer));
+    return {outer,holes,area:outer.area-holes.reduce((sum,hole)=>sum+hole.area,0)};
+  });
 }
 
 interface LineItem { kind: 'line'; entityId: CadSketchEntityId; a: CadPoint2; b: CadPoint2 }

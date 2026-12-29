@@ -12,7 +12,16 @@ export interface CadRenderBounds {
 }
 
 /** Transient face mapping for viewport picking. Never persist faceIndex. */
+export interface RevolvedFace {
+  center:import('./sketchWorkplane').CadPoint3;
+  top:import('./sketchWorkplane').CadPoint3;
+  u:import('./sketchWorkplane').CadPoint3;
+  v:import('./sketchWorkplane').CadPoint3;
+  radii:[number,number];
+  angle:number;
+}
 export interface CadRenderFaceGroup {
+  revolution?:RevolvedFace;
   start: number;
   count: number;
   faceIndex: number;
@@ -22,7 +31,16 @@ export interface CadRenderFaceGroup {
  * Kernel-neutral tessellated body. Typed arrays are structured-cloneable and
  * can later move across a Worker boundary without exposing OCC/Three objects.
  */
+export interface CircularEdge {
+  center: import('./sketchWorkplane').CadPoint3;
+  normal: import('./sketchWorkplane').CadPoint3;
+  start: import('./sketchWorkplane').CadPoint3;
+  end: import('./sketchWorkplane').CadPoint3;
+  radius:number;
+  sweep:number;
+}
 export interface CadRenderMesh {
+  circles?:CircularEdge[];
   meshId: string;
   /** Committed colour before editor-specific selection and hover effects. */
   color?: string;

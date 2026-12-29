@@ -1,7 +1,9 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { projectionBox } from '../../application/ProjectionRefresh';
 import { projectSketch } from '../../application/SketchProjection';
-import { shapeGeometry } from '../../application/SketchShapeGeometry';
-import { dist,dot,minus,plus } from '../../application/SketchShapeMath';
+import { projectedCurves } from '../../application/ProjectedCurves';
+import { projectPointToSketchEntity } from '../../application/SketchCurveGeometry';
+import type { CadSketchEntityId } from '../../contracts/ids';
 import type { CadPoint2 as P } from '../../contracts/sketch';
 import { useCameraPresentation } from '../fusion/sketchLayerPresentation';
 import { sketchLocalPerPixel } from '../fusion/sketchVisualGeometry';
@@ -18,6 +20,7 @@ const message=(reason:unknown)=>reason instanceof Error?reason.message:String(re
 export function ProjectionLayer({mode,model,tool,frame,viewportState,onViewportStateChange}:Active) {
   const [index,choose]=useState(-1),[option,setOption]=useState(false);
   const [construction,setConstruction]=useState(true);
+  const [linked,link]=useState(true);
   const [picked,select]=useState<number[]>([]);
   const ref=useRef<HTMLElement>(null);
   const camera=useCameraPresentation();
@@ -32,7 +35,7 @@ export function ProjectionLayer({mode,model,tool,frame,viewportState,onViewportS
       const outlines=projectSketch(mode,body,plane,index,option);
       if(!outlines.length)throw Error('Нет рёбер в выбранной плоскости');
       const payload:ShapeInput={mode,sketchId,outlines,construction,points:[]};
-      const edges=shapeGeometry(payload);
+      const edges=projectedCurves(payload,body,plane,index);
       return {edges,payload};
     }catch(reason){return {warning:message(reason)};}
   },[body,plane,index,option,construction,mode,sketchId]);
@@ -40,22 +43,31 @@ export function ProjectionLayer({mode,model,tool,frame,viewportState,onViewportS
   const chooseEdge=(point:P)=>{
     let best=-1,nearest=px*12;
     plan.edges?.forEach((e,i)=>{
-      if(e.type!=='line')return;
-      const {from,to}=e.data,d=minus(to,from);
-      const t=Math.max(0,Math.min(1,dot(minus(point,from),d)/dot(d,d)));
-      const delta=dist(point,plus(from,d,t));
+      const hit=projectPointToSketchEntity({...e,id:String(i) as CadSketchEntityId},point);
+      if(!hit)return;
+      const delta=hit.distance;
       if(delta<nearest){nearest=delta;best=i;}
     });
     if(best<0){setError('Нажмите на ребро проекции');return;}
     setError('');
     select(ids=>ids.includes(best)?ids.filter(i=>i!==best):[...ids,best]);
   };
+  const detach=async(detachProjection:string)=>{
+    if(lock.current)return;
+    try{
+      lock.current=true;setBusy(true);
+      await tool.commit({mode,sketchId,points:[],detachProjection});
+    }catch(reason){setError(message(reason));}
+    finally{lock.current=false;setBusy(false);}
+  };
   const commit=async()=>{
     if(!plan.payload||lock.current)return;
     try{
       lock.current=true;setBusy(true);
-      const outlines=selected?.flatMap(e=>e.type==='line'?[[e.data.from,e.data.to]]:[]);
-      await tool.commit({...plan.payload,outlines});
+      if(linked&&!tool.owner)throw Error('Источник проекции не найден');
+      const projection=linked?{owner:tool.owner!,analytic:true,option,subset:!!picked.length,
+        box:projectionBox(plan.payload.outlines!),...index>=0?{mesh:body!.meshes[index].meshId}:{}}:undefined;
+      await tool.commit({...plan.payload,outlines:undefined,projectedCurves:selected,projection});
     }
     catch(reason){setError(message(reason));}
     finally{lock.current=false;setBusy(false);}
@@ -89,7 +101,14 @@ export function ProjectionLayer({mode,model,tool,frame,viewportState,onViewportS
         <small>{picked.length?'Выбрано рёбер '+picked.length:'Все рёбра или укажите на поле'}</small>
         {!!picked.length&&<button type="button" onClick={()=>{select([]);setError('');}}>Все</button>}
       </div>
-      <small>{axis?'Внешний профиль · ':''}По сетке · независимые отрезки {selected?.length}</small>
+      <div>
+        <label><input type="checkbox" checked={linked} onChange={e=>{setError('');link(e.target.checked);}}/>Связать с моделью</label>
+        <small>Рёбер {selected?.length??0}</small>
+      </div>
+      {tool.projections.filter(p=>p.mode===mode).map((p,i)=><div key={p.id}>
+        <small>Проекция {i+1} · {p.outputs.length} рёбер</small>
+        <button type="button" disabled={busy} onClick={()=>void detach(p.id)}>Разорвать связь</button>
+      </div>)}
       {(error||plan.warning)&&<span role="alert">{error||plan.warning}</span>}
     </section>
   </>;

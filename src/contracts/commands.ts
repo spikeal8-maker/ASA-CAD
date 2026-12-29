@@ -1,5 +1,5 @@
 import type {
-  CadBodyId, CadDraftId, CadSheetId, CadOccurrenceId,
+  CadBodyId, CadDraftId, CadSheetId, CadOccurrenceId, CadMateId,
   CadConstraintId,
   CadDimensionId,
   CadFeatureId,
@@ -14,8 +14,9 @@ import type { CadDocumentReference, CadPartDocument } from './document';
 
 export interface SpecRow { code: string; name: string; quantity: number; note: string }
 export interface ComponentPlacement { name: string; source: CadDocumentReference; translation: readonly [number, number, number]; part?: CadPartDocument }
-export type ComponentEdit =
+export type ComponentEdit = import('./assemblyJoints').JointEdit
   | { op:'add'; placement:ComponentPlacement }
+  | { op:'pinLocal'; id:CadOccurrenceId; projectId:string; revision:number; part:CadPartDocument }
   | { op:'remove'|'resetRotation'; id:CadOccurrenceId }
   | { op:'move'|'duplicate'; id:CadOccurrenceId; translation:ComponentPlacement['translation'] }
   | { op:'rotate'; id:CadOccurrenceId; axis:'X'|'Y'|'Z'; degrees:number }
@@ -270,7 +271,7 @@ export interface CadCommandMap {
     value: number;
     name?: string;
   };
-  'feature.objects': { objects: import('./objects').Item[];excluded?:import('./objects').Item[] };
+  'feature.objects': { objects: import('./objects').Item[];excluded?:import('./objects').Item[];pathEdits?:import('./patternRoute').PathEdit[] };
   'feature.editParameter': {featureId:CadFeatureId; values:Record<string,number>};
   'feature.construction': import('./construction').ConstructionChange;
   'feature.material': {material:import('./partMaterial').PartMaterial|null;library?:import('./partMaterial').PartMaterial[]};
@@ -355,7 +356,7 @@ export interface CadCommandResult {
   ok: boolean;
   changed: boolean;
   createdIds?: Array<
-    | CadDraftId | CadSheetId | CadOccurrenceId
+    | CadDraftId | CadSheetId | CadOccurrenceId | CadMateId
     | CadSketchId
     | CadSketchEntityId
     | CadConstraintId

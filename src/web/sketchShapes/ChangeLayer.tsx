@@ -11,9 +11,11 @@ import type { ShapeTool } from './ShapeTool';
 import { titleFor } from './ShapeForm';
 import type { Props } from './ShapeLayer';
 import { Ghost } from './ShapeGhost';
+import { isPatternMode, type PatternMode } from '../../contracts/sketchPatterns';
+import { PatternLayer } from './PatternLayer';
 
 type ToolProps=Props & { mode:SketchChange; tool:ShapeTool; model:NonNullable<Props['model']> };
-const fields:Record<SketchChange,[string,string,number][]> = {
+const fields:Record<Exclude<SketchChange,PatternMode>,[string,string,number][]> = {
   'constraint.smooth':[],
   'sketch.axisMark':[['over','Выход',2]], 'sketch.virtualCorner':[['over','Выход',2]],
   'sketch.stretch':[['w','Ширина',20],['h','Высота',20],['x','ΔX',5],['y','ΔY',0]],
@@ -27,17 +29,22 @@ const fields:Record<SketchChange,[string,string,number][]> = {
   'sketch.move':[['x','ΔX',10],['y','ΔY',0]],
   'sketch.scale':[['scale','Масштаб',2]],
   'sketch.mirror':[],
-  'sketch.patternGrid':[['cols','Столбцы',3],['rows','Строки',2],['dx','Шаг X',15],['dy','Шаг Y',15]],
-  'sketch.patternCircle':[['count','Число',4],['angle','Угол, °',360]],
 };
 
-export function ChangeLayer({mode,model,tool,snapPoint,frame,viewportState,onViewportStateChange}:ToolProps){
+export function ChangeLayer({mode,...props}:ToolProps){
+  return isPatternMode(mode)?<PatternLayer {...props} mode={mode}/>:<BasicChange {...props} mode={mode}/>;
+}
+function BasicChange({mode,model,tool,snapPoint,frame,viewportState,onViewportStateChange}:
+  ToolProps & {mode:Exclude<SketchChange,PatternMode>}){
   const [values,set]=useState<Record<string,number>>(()=>Object.fromEntries(fields[mode].map(([k,,v])=>[k,v])));
   const smooth=mode==='constraint.smooth';
   const auto=mode.startsWith('sketch.auto'),pair=twoLines(mode)||smooth,polygon=mode==='constraint.polygon';
   const datum=mode==='sketch.autoDatum',stretch=mode==='sketch.stretch',spline=mode==='sketch.toSpline';
   const choices=model.entities.filter(e=>smooth?e.type==='arc':e.type==='line'? !((addsRelation(mode)||spline)&&e.data.construction):!pair&&!polygon&&!spline&&!stretch);
-  const all=()=>choices.map(entity=>({entity,point:[0,0] as P}));
+  const all=()=>{
+    const copies=new Set(tool.patterns.flatMap(p=>p.copies));
+    return choices.filter(entity=>!copies.has(entity.id)).map(entity=>({entity,point:[0,0] as P}));
+  };
   const [chosen,select]=useState<{entity:Entity;point:P}[]>(()=>auto||stretch?all():[]);
   const [anchor,setAnchor]=useState<P>([0,0]),[placing,place]=useState(false);
   const [copy,setCopy]=useState(false),[error,setError]=useState('');
@@ -47,7 +54,7 @@ export function ChangeLayer({mode,model,tool,snapPoint,frame,viewportState,onVie
   const camera=useCameraPresentation();
   const px=sketchLocalPerPixel(camera,frame.width/Math.min(ref.current?.parentElement?.clientWidth||700,ref.current?.parentElement?.clientHeight||700));
   const split=mode==='sketch.split', mirror=mode==='sketch.mirror';
-  const pivot=mode==='sketch.scale'||mode==='sketch.patternCircle'||datum||mode==='sketch.rotate'||stretch;
+  const pivot=mode==='sketch.scale'||datum||mode==='sketch.rotate'||stretch;
   const multiple=!split&&!pair;
   const nearest=(p:P)=>nearestSketchEntity(choices,p,px*12);
   const clear=()=>{setError('');setHover(null);};
@@ -90,7 +97,7 @@ export function ChangeLayer({mode,model,tool,snapPoint,frame,viewportState,onVie
     polygon?'Укажите стороны одного выпуклого контура':
     datum?'База → начало первого отрезка':
     auto?'Направления осей и размеры':pair?'Укажите два отрезка':mirror?'Последний отрезок — ось':
-    split?'Выберите кривую с пересечением':mode.startsWith('sketch.pattern')?'Копии будут независимыми':'Выберите объекты на поле';
+    split?'Выберите кривую с пересечением':'Выберите объекты на поле';
   return <>
     <SketchInteractionSurface {...{frame,viewportState,onViewportStateChange}} active committing={busy}
       tool={mode} ariaLabel={titleFor(mode)} onPointMove={p=>setHover(placing?null:nearest(p)?.entity??null)} onPoint={pick}>

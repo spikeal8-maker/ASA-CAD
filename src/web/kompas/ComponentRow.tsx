@@ -25,10 +25,10 @@ function orientation([x,y,z,w]:CadTransform['rotationQuaternion']){
   return Math.round(degrees*100)/100+'° · '+(axis?(vector.includes(-1)?'−':'')+axis:'ось ('+vector.join(', ')+')');
 }
 
-type Props={item:CadAssemblyOccurrence;index:number;disabled:boolean;
+type Props={item:CadAssemblyOccurrence;index:number;disabled:boolean;linked?:boolean;pin?():void;
   edit(change:ComponentEdit):Promise<void>;review?:()=>void};
 
-export function ComponentRow({item,index,disabled,edit,review}:Props){
+export function ComponentRow({item,index,disabled,edit,review,linked,pin}:Props){
   const {id,transform}=item;
   const [open,setOpen]=useState(false);
   const [coords,setCoords]=useState(()=>transform.translation.map(String));
@@ -43,12 +43,13 @@ export function ComponentRow({item,index,disabled,edit,review}:Props){
       <span>Ред. {item.source.revision}</span>
     </header>
     <p className="kd-location">
-      {axes.map((a,i)=><span key={a}>{a} {transform.translation[i]}</span>)} мм
-      {rotation&&<span>Поворот {rotation}</span>}{!item.visible&&<span>Скрыт</span>}
+      {axes.map((a,i)=><span key={a}>{a} {+transform.translation[i].toFixed(5)}</span>)} мм
+      {linked&&<span>По соединению</span>}{rotation&&<span>Поворот {rotation}</span>}{!item.visible&&<span>Скрыт</span>}
       {item.suppressed&&<span>Исключён из расчёта</span>}
     </p>
     <div className="kd-component-buttons">
       <button aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Свернуть':'Изменить'}</button>
+      {pin&&<button disabled={disabled} onClick={pin}>Закрепить локальную деталь</button>}
       {review&&<button disabled={disabled} onClick={review}>Проверить редакцию</button>}
       <button disabled={disabled} onClick={()=>void edit({op:'visibility',id,visible:!item.visible})}>
         {item.visible?'Скрыть':'Показать'}
@@ -58,12 +59,13 @@ export function ComponentRow({item,index,disabled,edit,review}:Props){
       <legend>Положение и копирование</legend>
       <Coordinates values={coords} set={setCoords}/>
       <div className="kd-component-buttons">
-        <button disabled={!valid} onClick={()=>void edit({op:'move',id,translation:point(coords)})}>Переместить</button>
+        <button disabled={linked||!valid} onClick={()=>void edit({op:'move',id,translation:point(coords)})}>Переместить</button>
         <button disabled={!valid} onClick={()=>void edit({op:'duplicate',id,translation:point(coords)})}>Дублировать</button>
       </div>
       <small>Для копии укажите её координаты. Ориентация и редакция сохранятся.</small>
+      {linked?<small>Задайте движение в разделе «Сопряжения» или отключите соединение.</small>:<>
       <div className="kd-rotate">
-        <label>Ось<select value={axis} onChange={e=>choose(e.target.value as typeof axis)}>
+        <label>Ось<select aria-label="Ось" value={axis} onChange={e=>choose(e.target.value as typeof axis)}>
           {axes.map(a=><option key={a}>{a}</option>)}
         </select></label>
         <label>Угол, °<input type="number" step="any" value={angle} onChange={e=>setAngle(e.target.value)}/></label>
@@ -75,7 +77,7 @@ export function ComponentRow({item,index,disabled,edit,review}:Props){
         <button disabled={!rotation} onClick={()=>void edit({op:'resetRotation',id})}>Сбросить поворот</button>
         <button aria-label={'Удалить '+item.name} className="kd-remove-component"
           onClick={()=>void edit({op:'remove',id})}>Удалить</button>
-      </div>
+      </div></>}
     </fieldset>}
   </td></tr>;
 }

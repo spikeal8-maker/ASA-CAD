@@ -1,4 +1,4 @@
-import { analyzeSketchProfile } from '../application/SketchProfile';
+import { analyzePrismProfiles } from '../application/SketchProfile';
 import type { CadDocument, CadPartDocument, CadSketch } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
 import { currentFeatureProfile, type FeatureProfileSnapshot } from './PartFeatureProfile';
@@ -65,6 +65,6 @@ function profileAvailability(
 }
 
 function analyzedProfileAvailability(sketch: Readonly<CadSketch>): FeatureAvailability {
-  const profile = analyzeSketchProfile(sketch);
+  const profile = analyzePrismProfiles(sketch);
   return profile.ok ? { enabled: true } : { enabled: false, reason: profile.reason };
 }

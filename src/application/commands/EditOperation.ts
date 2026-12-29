@@ -3,7 +3,8 @@ import {validateCadDocument,type CadPartDocument} from '../../contracts/document
 import {operationFields,type OperationField} from '../../contracts/operationFields';
 import {validateHoleModifier} from '../../contracts/holeModifier';
 import {tipLength} from '../../contracts/boreBottom';
-import {analyzeSketchProfile} from '../SketchProfile';
+import {analyzePrismProfiles,analyzeSketchProfile} from '../SketchProfile';
+import {refreshSketchPatterns} from '../../contracts/sketchPatterns';
 import {rebindExtrusion,rebindProfileDimension} from './ProfileReferences';
 import {applySketchGrowthCommand} from './SketchCommandHandlers';
 import {shiftCircleReferences} from './CircleReferences';
@@ -62,9 +63,12 @@ export function editOperation(part:CadPartDocument,edit:CadCommandMap['feature.e
   }
   if(!changed)return {ok:true,changed:false};
   if(draft.sketches!==part.sketches){
-    const before=analyzeSketchProfile(part.sketches.find(s=>s.id===next.sketchId)!);
-    const after=analyzeSketchProfile(draft.sketches.find(s=>s.id===next.sketchId)!);
-    if(before.ok&&(!after.ok||before.profile.outer.circle?.entityId!==after.profile.outer.circle?.entityId))
+    const before=analyzePrismProfiles(part.sketches.find(s=>s.id===next.sketchId)!);
+    const snapshot={...draft.sketches.find(s=>s.id===next.sketchId)!};
+    refreshSketchPatterns(snapshot);
+    const after=analyzePrismProfiles(snapshot);
+    if(before.ok&&(!after.ok||before.profiles.length!==after.profiles.length||before.profiles.some((p,i)=>
+        p.outer.circle?.entityId!==after.profiles[i].outer.circle?.entityId)))
       throw Error('Проверьте размеры и центры окружностей. Контуры должны сохранять вложенность и не пересекаться.');
   }
   if((feature.type==='revolve'||feature.type==='cut-revolve')&&Number(next.angle)>360)

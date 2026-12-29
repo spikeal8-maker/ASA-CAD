@@ -148,7 +148,7 @@ export function usePartCadUiActionCatalog(options: PartCadUiActionCatalogOptions
     hasSketchEntitySelection: Boolean(workspace.selectedSketchEntityId),
     canToggleConstruction: Boolean(
       workspace.sketch?.entities.some(
-        (entity) => entity.id === workspace.selectedSketchEntityId && entity.type === 'line',
+        (entity) => entity.id === workspace.selectedSketchEntityId,
       ),
     ),
     canApplyOrientationConstraint: workspace.canApplyOrientationConstraint,

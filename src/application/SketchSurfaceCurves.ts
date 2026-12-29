@@ -1,14 +1,14 @@
-import type { CadRenderModel } from '../contracts/render';
+import type { CadRenderModel, RevolvedFace } from '../contracts/render';
 import type { CadSketchEntity as Entity, CadPoint2 as P } from '../contracts/sketch';
 import { planeFramePoint, sketchPlaneFrame, type CadSketchPlaneFrame as Frame } from '../contracts/sketchWorkplane';
-import { cross, dot, length, mix, scale, sub, unit, type V } from '../contracts/construction/geometry';
+import { add, cross, dot, length, mix, scale, sub, unit, type V } from '../contracts/construction/geometry';
 import { polar,tau } from './SketchShapeMath';
 
 import type { SurfaceMode } from '../contracts/sketchShapes';
 
 type Triangle=[V,V,V];
 type Segment=[V,V];
-type Face={title:string;triangles:Triangle[];frame:Frame;flat:boolean};
+export type Face={revolution?:RevolvedFace;side?:1|-1;mesh:string;title:string;triangles:Triangle[];frame:Frame;flat:boolean};
 const tol=1e-6;
 const pointKey=(p:V)=>p.map(n=>Math.round(n/tol)).join('/');
 export const onSketch=(p:V,{origin,u,v}:Frame):P=>[dot(sub(p,origin),u),dot(sub(p,origin),v)];
@@ -21,7 +21,7 @@ export function facesOf(body:CadRenderModel){
     const {indices,positions:p}=m;
     const at=(i:number):V=>[p[3*indices[i]],p[3*indices[i]+1],p[3*indices[i]+2]];
     const groups=m.faceGroups.length?m.faceGroups:[{start:0,count:indices.length,faceIndex:0}];
-    for(const {start,count,faceIndex} of groups){
+    for(const {start,count,faceIndex,revolution} of groups){
       const triangles:Triangle[]=[];
       let frame:Frame|undefined,flat=true;
       for(let i=start;i<start+count;i+=3){
@@ -33,7 +33,10 @@ export function facesOf(body:CadRenderModel){
       }
       if(!frame)continue;
       const normal=frame.normal.map(x=>+x.toFixed(2)).join(' ');
-      faces.push({triangles,frame,flat,title:(index+1)+' · '+(faceIndex+1)+(flat?' · N '+normal:' · сетка')});
+      const side=revolution?(dot(frame.normal,sub(triangles[0][0],mix(revolution.center,revolution.top,.5)))>0?1:-1):undefined;
+      const label=revolution?(Math.abs(revolution.radii[0]-revolution.radii[1])<tol?'цилиндр':'конус')+
+        (side===1?' · снаружи':' · внутри'):'сетка';
+      faces.push({triangles,frame,flat,revolution,side,mesh:m.meshId,title:(index+1)+' · '+(faceIndex+1)+(flat?' · N '+normal:' · '+label)});
     }
   }
   if(!faces.length)throw Error('В модели нет граней');
@@ -98,7 +101,7 @@ function isoCurve(face:Face,t:number,v:boolean){
   });
 }
 
-function sweep(face:Face,frame:Frame,entity:Entity,project:boolean){
+export function sampleEntity(entity:Entity){
   let path:P[];
   if(entity.type==='line')path=[entity.data.from,entity.data.to];
   else{
@@ -108,6 +111,11 @@ function sweep(face:Face,frame:Frame,entity:Entity,project:boolean){
     const b=entity.type==='circle'?tau:entity.data.endAngle;
     path=Array.from({length:65},(_,i)=>polar(center,r,a+(b-a)*i/64));
   }
+  return path;
+}
+
+function sweep(face:Face,frame:Frame,entity:Entity,project:boolean){
+  const path=sampleEntity(entity);
   if(path.length*face.triangles.length>1200000)throw Error('Выберите грань с меньшей детализацией');
   const parts:Segment[]=[];
   for(let i=1;i<path.length;i++){
@@ -138,6 +146,18 @@ export function surfacePaths(mode:SurfaceMode,faces:Face[],frame:Frame,
   entity:Entity|undefined,ratio=.5,v=false){
   if(!faces.length)throw Error('Выберите грань');
   if(mode!=='sketch.isoCurve'&&!entity)throw Error('Укажите кривую эскиза');
+  if(mode==='sketch.isoCurve'&&faces.length===1&&faces[0].revolution){
+    if(!(ratio>0&&ratio<1))throw Error('Задайте положение между 0 и 100 %');
+    const {center,top,u,v:axis,radii,angle}=faces[0].revolution;
+    const at=(t:number,h:number)=>{
+      const r=radii[0]*(1-h)+radii[1]*h;
+      const d=add(scale(u,r*Math.cos(t*angle)),scale(axis,r*Math.sin(t*angle)));
+      return add(mix(center,top,h),d);
+    };
+    if(!v)return [[at(ratio,0),at(ratio,1)]];
+    const count=Math.max(2,Math.ceil(96*angle/tau));
+    return [Array.from({length:count+1},(_,i)=>at(i/count,ratio))];
+  }
   const pieces=faces.flatMap(face=>mode==='sketch.isoCurve'
     ?isoCurve(face,ratio,v):sweep(face,frame,entity!,mode==='sketch.projectSurface'));
   if(pieces.length>30000)throw Error('Выберите одну грань');

@@ -15,6 +15,10 @@ export function sourceValue(g:Geometry,kind:FieldKind){
   if((kind==='point'||kind==='vertex')&&g.points?.length===1)return xyz(g.points[0]);
 }
 export const pickMode=(kind:FieldKind)=>['circle','line','vertex'].includes(kind)?'edge':'face';
+export const hints:Partial<Record<FieldKind,string>>={
+  point:'X Y Z',direction:'X Y Z',plane:'Точка XYZ и нормаль XYZ через ;',line:'Начало XYZ и конец XYZ через ;',
+  path:'Точки XYZ через ;',circle:'Центр XYZ и точка XYZ через ;',vertex:'Укажите ребро рядом с вершиной',
+};
 
 export async function readPick(doc:CadPartDocument,p:CadViewportPick,kind:FieldKind){
   if(kind==='point'||kind==='path')return xyz(p.point);

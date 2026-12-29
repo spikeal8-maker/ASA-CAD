@@ -18,6 +18,7 @@ export function KompasPattern({context,id,close}:{context:BodySource;id:CopyId;c
   const [text,change]=useState('');
   const [error,warn]=useState('');
   const [busy,wait]=useState(false);
+  const [linked,link]=useState(true);
   const source=choices.find(c=>c.id===chosen);
   const seed=samples.find(c=>c.id===template);
   const reference=useMemo(()=>points&&source?selectionCenter(items,new Set([source.id])):undefined,[items,source,points]);
@@ -40,7 +41,7 @@ export function KompasPattern({context,id,close}:{context:BodySource;id:CopyId;c
       if(app.getDocument()!==part||objectsOf(part)!==items||app.getState().recompute.status!=='clean')
         throw Error('Деталь изменилась. Выберите объекты заново.');
       const anchor:V3=reference?[reference.x,reference.y,reference.z]:[0,0,0];
-      const next=patternCopies(items,source,sample?seed!:coordinates(text),anchor);
+      const next=patternCopies(items,source,sample?seed!:coordinates(text),anchor,linked,points?'points':'table');
       if(!await commitSourceObjects(app,part,next))throw Error('Документ изменился. Откройте массив заново.');
       close();
     }catch(e){warn(e instanceof Error?e.message:'Не удалось построить массив.');}
@@ -61,7 +62,7 @@ export function KompasPattern({context,id,close}:{context:BodySource;id:CopyId;c
         </select>
       </label>
       {seed===source?<p>Для образца выберите другой массив.</p>:seed&&
-        <p>Будет создан самостоятельный {seed.pattern!.kind==='linear'?'линейный':'круговой'} массив из {seed.pattern!.count} экземпляров.</p>}</>:
+        <p>{seed.pattern!.count} экземпляров. {linked?'Параметры размещения наследуются от образца.':'Параметры нового массива независимы от образца.'}</p>}</>:
       <>
         {points?<>{reference?<p>Центр габаритов ({[reference.x,reference.y,reference.z].map(x=>+x.toFixed(5)).join(' · ')}) мм</p>:
           <p>Не удалось определить габариты. Покажите тело или выберите другое.</p>}
@@ -78,8 +79,10 @@ export function KompasPattern({context,id,close}:{context:BodySource;id:CopyId;c
           <textarea value={text} placeholder={'40; 0; 0\n40; 30; 0'} rows={4} maxLength={65536}
             onChange={e=>update(e.target.value)} />
         </label>
-        <p>По одной точке в строке. Копии можно менять независимо.</p>
+        <p>По одной точке в строке. {linked?'Копии следуют за исходным телом.':'Каждая копия изменяется отдельно.'}</p>
       </>}
+      <label className="k-pattern-link"><input type="checkbox" checked={linked}
+        onChange={e=>{link(e.target.checked);warn('');}}/>{sample?'Связать с образцом':'Связанные копии'}</label>
       {error&&<p role="alert">{error}</p>}
       <nav><button type="button" onClick={close}>Отмена</button>
         <button type="button" disabled={!valid} onClick={submit}>{busy?'Построение…':'Создать массив'}</button>

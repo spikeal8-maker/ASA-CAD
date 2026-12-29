@@ -4,6 +4,7 @@ import type {V3} from '../../contracts/spatial';
 import {identity,minus} from '../../contracts/spatial';
 import {remapWalls} from '../../contracts/WallLinks';
 import {createCadId} from '../../contracts/ids';
+import {layoutOf} from '../../contracts/patternInstances';
 import {regenerate,rigid} from '../vassalite/spatialItems';
 
 export const patterns={
@@ -13,31 +14,24 @@ export const patterns={
 } as const;
 export type CopyId=keyof typeof patterns;
 
-/** Offsets or absolute destinations, in mm. Keep semicolon-delimited
- * decimal commas distinct from comma-delimited CSV with decimal points. */
-export function coordinates(text:string){
-  const rows=text.trim().split(/\r?\n/).filter(s=>s.trim());
-  if(!rows.length||rows.length>599)throw Error('Введите от 1 до 599 строк.');
-  const result:V3[]=[];
-  for(const [i,row] of rows.entries()){
-    const s=row.trim();
-    const tokens=s.split(s.includes(';')?';':s.includes('\t')?'\t':s.includes(' ')&&!/,\s/.test(s)?/\s+/:',');
-    if(i===0&&tokens.map(t=>t.trim().toLowerCase()).join('')==='xyz')continue;
-    const values=tokens.map(t=>Number(t.trim().replace(',','.')));
-    if(tokens.length<2||tokens.length>3||tokens.some(t=>!t.trim())||
-      values.some(n=>!Number.isFinite(n)||Math.abs(n)>100000))throw Error('Проверьте координаты в строке '+(i+1));
-    result.push([values[0],values[1],values[2]??0]);
-  }
-  if(!result.length)throw Error('Добавьте координаты после заголовка.');
-  return result;
-}
+export {coordinates} from '../patternText';
 
-export function patternCopies(items:Item[],source:Item,plan:V3[]|Collection,anchor:V3=[0,0,0]):Item[]{
+export function patternCopies(items:Item[],source:Item,plan:V3[]|Collection,anchor:V3=[0,0,0],
+  linked=false,layout:'points'|'table'='table'):Item[]{
   if(!items.includes(source))throw Error('Нет исходной фигуры.');
   if(!Array.isArray(plan)){
     if(!plan.pattern||source.id===plan.id||!items.includes(plan))throw Error('Укажите другой массив в качестве образца.');
-    const pattern={...plan.pattern,stride:1};
+    const pattern={...layoutOf(plan.pattern),stride:1,templateId:linked?plan.id:undefined};
     const group=regenerate({id:createCadId('object'),name:'По образцу · '+plan.name.slice(0,68),
+      mode:'group',color:source.color,children:[source]},pattern);
+    const next=items.map(item=>item===source?group:item);
+    validateObjects(next);
+    return next;
+  }
+  if(linked){
+    const pattern={kind:'positions' as const,stride:1,count:plan.length+1,layout,
+      offsets:plan.map(p=>minus(p,anchor))};
+    const group=regenerate({id:createCadId('object'),name:(layout==='table'?'По таблице · ':'По точкам · ')+source.name.slice(0,68),
       mode:'group',color:source.color,children:[source]},pattern);
     const next=items.map(item=>item===source?group:item);
     validateObjects(next);

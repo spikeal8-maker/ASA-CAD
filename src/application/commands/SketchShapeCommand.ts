@@ -1,7 +1,7 @@
 import type { CadSketchEntityId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import { shapeGeometry } from '../SketchShapeGeometry';
-import { isSampled } from '../../contracts/sketchShapes';
+import { isProjection, isSampled } from '../../contracts/sketchShapes';
 import { defineSketchCommandHandler, requireSketch, requireSketchAvailability } from './SketchCommandHandlerShared';
 import { addCoincidentConstraint } from './SketchCoincidentConstraintOwner';
 import { addLinePairConstraint } from './SketchLinePairConstraintOwner';
@@ -15,6 +15,14 @@ export const sketchShapeCommand = defineSketchCommandHandler<'sketch.shape'>({
   execute(part,{payload}) {
     const {sketchId,mode} = payload;
     const sketch = requireSketch(part,sketchId);
+    if(payload.detachProjection){
+      const links=sketch.projections??[];
+      const rest=links.filter(p=>p.mode!==mode||p.id!==payload.detachProjection);
+      if(rest.length===links.length)throw Error('Связь проекции не найдена');
+      if(rest.length)sketch.projections=rest;
+      else delete sketch.projections;
+      return {ok:true,changed:true};
+    }
     const geometry = shapeGeometry(payload,sketch.entities);
     const additions = geometry.map(edge=>({...edge,id:createCadId<CadSketchEntityId>('entity')}));
     const ids = additions.map(e=>e.id);
@@ -37,6 +45,11 @@ export const sketchShapeCommand = defineSketchCommandHandler<'sketch.shape'>({
         if (i===ids.length-1 || !polygon && mode!=='sketch.rectangle3') continue;
         addLinePairConstraint(target,sketchId,mode==='sketch.rectangle3'?'perpendicular':'equal',a,b);
       }
+    }
+    if(payload.projection){
+      if(!isProjection(mode))throw Error('Неверный вид проекции');
+      sketch.projections=[...sketch.projections??[],{...structuredClone(payload.projection),
+        mode,id:createCadId('projection'),outputs:ids,construction:!!payload.construction}];
     }
     sketch.entities = next.entities;
     sketch.constraintIds = next.constraintIds;

@@ -1,6 +1,7 @@
 import {wallLinks} from './WallLinks';
 import {maxFaces,maxStepBytes} from './importedBody';
 import { checkPattern, type Pattern } from './spatial';
+import {followPatterns} from './patternInstances';
 import type { CadPartDocument } from './document';
 import { checkPrimitive, type Primitive, type XY } from './primitive';
 
@@ -86,6 +87,9 @@ export function validateObjects(items:Item[],previous?:Item[]) {
         if(item.pattern!==undefined){
           if(item.mode!=='group')throw Error('Массив должен быть группой');
           checkPattern(item.pattern,item.children.length);
+          if(level&&item.pattern.templateId)throw Error('Перед группировкой разорвите связь массива с образцом');
+          if(level&&item.pattern.kind==='positions'&&(item.pattern.guide||item.pattern.route))
+            throw Error('Перед группировкой отвяжите траекторию массива');
         }
         if(item.mode!=='group' && !item.children.some(c=>c.children||!c.shape.cut))
           throw Error('Для операции нужно тело');
@@ -101,6 +105,7 @@ export function validateObjects(items:Item[],previous?:Item[]) {
     }
   }
   walk(items,0);
+  followPatterns(items);
   wallLinks(items,previous);
 }
 

@@ -6,6 +6,8 @@ import {objectsOf,sameObjectData,type Item} from '../contracts/objects';
 import {createCadUiActions} from './CadUiAction';
 import {regenerate,replaceSource} from './vassalite/spatialItems';
 import {SourceObjectFields} from './SourceObjectFields';
+import {usePathDraft,type PathDraft} from './PathControls';
+import {planForEdit} from './pathModel';
 import './sourceObjects.css';
 
 type Props = {app:CadApplication;part:Readonly<CadPartDocument>;close():void};
@@ -27,13 +29,14 @@ function sources(objects:Item[]) {
 
 /** Keep changes to any number of sources in a single undo step. Apply pattern
  * edits from the outside in, then replaceSource rebuilds nested copies. */
-function edited(objects:Item[],rows:Entry[],drafts:Map<string,Item>) {
+function edited(objects:Item[],rows:Entry[],drafts:Map<string,Item>,path:PathDraft) {
   const next=objects.slice();
   for(const row of rows) {
     const draft=drafts.get(row.item.id);
     if(!draft || row.locked)continue;
     next[row.root]=replaceSource(next[row.root],draft.id,current=>{
-      if(current.children && draft.children && draft.pattern)return regenerate(current,draft.pattern);
+      if(current.children && draft.children && draft.pattern)
+        return regenerate(current,planForEdit(draft.pattern,path.part,current,path.edits));
       if(!current.children && !draft.children)return {...draft,name:draft.name.trim()};
       throw Error('Состав группы изменился. Откройте её заново.');
     });
@@ -45,6 +48,7 @@ export function SourceObjectsEditor({app,part,close}:Props) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [rows]=useState(()=>sources(objectsOf(part)??[]));
   const [snapshot]=useState(()=>objectsOf(part));
+  const path=usePathDraft(part);
   const [selected,select]=useState(()=>rows.find(row=>!row.locked)?.item.id??rows[0]?.item.id);
   const [drafts,set]=useState(()=>new Map<string,Item>());
   const [error,warn]=useState('');
@@ -64,8 +68,8 @@ export function SourceObjectsEditor({app,part,close}:Props) {
       const current=objectsOf(part);
       if(!current || part!==app.getDocument() || !sameObjectData(current,snapshot))
         throw Error('Исходные фигуры изменились. Откройте параметры заново.');
-      const changed=edited(current,rows,drafts);
-      if(await commitSourceObjects(app,part,changed))close();
+      const changed=edited(current,rows,drafts,path);
+      if(await commitSourceObjects(app,part,changed,path.edits))close();
       else warn('Деталь изменилась. Откройте параметры заново.');
     } catch(e) { warn((e as Error).message); }
     finally { applying.current=false;wait(false); }
@@ -84,7 +88,7 @@ export function SourceObjectsEditor({app,part,close}:Props) {
           </select>
         </label>
         {active && !active.locked
-          ? <SourceObjectFields key={selected} source={active.item} value={drafts.get(selected)??active.item}
+          ? <SourceObjectFields key={selected} source={active.item} value={drafts.get(selected)??active.item} draft={path}
               change={item=>{warn('');set(old=>new Map(old).set(item.id,item));}}/>
           : <p>Разблокируйте исходную фигуру в ASA 3D.</p>}
       </fieldset>

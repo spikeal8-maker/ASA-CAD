@@ -45,7 +45,7 @@ export function createM2CadUiActionBindings(
       ? binding(handlers.filletSketch, !!state.canFilletSketch, state.filletDisabledReason ?? 'Скругление недоступно', !!state.filletActive)
       : binding(() => {}, false, state.filletDisabledReason ?? 'Скругление недоступно'),
     'sketch.entity.delete': binding(handlers.deleteSketchEntity, state.hasSketchEntitySelection, 'Выберите элемент эскиза'),
-    'sketch.construction': binding(handlers.constructionToggle, state.canToggleConstruction, 'Select a Sketch Line'),
+    'sketch.construction': binding(handlers.constructionToggle, state.canToggleConstruction, 'Выберите отрезок, окружность или дугу'),
     'constraint.horizontal': binding(handlers.horizontalConstraint, state.canApplyOrientationConstraint, lineConstraintReason),
     'constraint.vertical': binding(handlers.verticalConstraint, state.canApplyOrientationConstraint, lineConstraintReason),
     'constraint.fixed': binding(handlers.fixedConstraint, state.canApplyFixedConstraint, fixedConstraintReason),

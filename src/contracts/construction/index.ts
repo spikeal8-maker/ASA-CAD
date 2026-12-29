@@ -12,6 +12,9 @@ import {modelTools,fromModel} from './model';
 import type {CadRenderModel} from '../render';
 import {annotations} from './annotations';
 import {images} from './images';
+import {readSurface,smoothValues} from './parametric';
+import {geometryFor} from './surfaceMesh';
+import {validateShells} from './seam';
 
 const groups=[images,ruleTools,modelTools,datums,curves,annotations,sheets,fileTools,derived,solids];
 export const constructionTools:Tools=Object.assign({},...groups);
@@ -22,19 +25,27 @@ export const actionId=(tool:string)=>['rib','loft','sweep'].includes(tool)?'part
 export const nativeConstructions:Record<string,string>=Object.fromEntries(
   Object.entries(constructionTools).filter(([,d])=>d.native).map(([k,d])=>[d.native!,actionId(k)]));
 export const sketchAnnotations=new Set(['autoaxis','label','angularChain','chainDim','breakDim','arcLength','canvas','decal']);
-export type Construction={sketchId?:CadSketchId;id:CadStableReferenceId; tool:string; values:string[]; name:string; hidden?:boolean};
+import type { SpatialLink } from '../projectionLinks';
+export type Construction={link?:SpatialLink;shellMate?:CadStableReferenceId;sketchId?:CadSketchId;id:CadStableReferenceId; tool:string; values:string[]; name:string; hidden?:boolean};
 export type ConstructionChange=
   | {op:'meshSection';source:string;axis:0|1|2;offset:number}
-  | {op:'create'; sketchId?:CadSketchId; tool:string; values:string[]; name:string; target?:string; partner?:string}
+  | {op:'splitSurface';id:CadStableReferenceId;axis:'u'|'v';parameter:number}
+  | {op:'shellSolid';id:CadStableReferenceId;body:import('../objects').Block}
+  | {op:'sewSurface';id:CadStableReferenceId;other:CadStableReferenceId;join:boolean;extra?:CadStableReferenceId[];peel?:boolean}
+  | {op:'create'; link?:SpatialLink; sketchId?:CadSketchId; tool:string; values:string[]; name:string; target?:string; partner?:string}
   | {op:'edit'; item:Construction}
   | {op:'delete'|'sketch'; id:CadStableReferenceId};
 
 export function construct(tool:string,values:string[],model?:CadRenderModel|null):Geometry {
   const d=Object.hasOwn(constructionTools,tool)?constructionTools[tool]:null;
   const imported=Object.hasOwn(fileTools,tool)||Object.hasOwn(images,tool);
-  if(!d||!Array.isArray(values)||values.length!==d.fields.length||
+  if(!d||!Array.isArray(values)||values.length!==d.fields.length&&!smoothValues(tool,values)||
       values.some((s,i)=>typeof s!=='string'||!s.trim()||s.length>(imported&&!i?65536:8192))||values.join('').length>(imported?66560:24000))
     throw Error('Заполните все параметры построения');
+  if(smoothValues(tool,values)){
+    const {surface,tolerance}=readSurface(tool,values);
+    return geometryFor(surface,tolerance);
+  }
   const input=new Values(values);
   const g=d.build(input);
   if(Object.hasOwn(ruleTools,tool))return g;
@@ -83,6 +94,7 @@ export function validateConstructions(doc:CadPartDocument){
     if(item.sketchId&&g.image?.corners.some(v=>Math.abs(v[2])>1e-6))
       throw Error('Изображение должно лежать в плоскости эскиза');
   }
+  validateShells(list);
   for(const ref of doc.stableReferences??[]){
     if(ref.semanticRole==='construction-plane')supportFrame(doc,ref);
     else if(ids.has(ref.id))throw Error('Построение совпало с другой опорой');

@@ -84,7 +84,8 @@ export const KOMPAS_TOOLSETS: Record<KompasToolsetId, KompasToolset> = {
    [I('Сдвиг','move','sketch.move'),I('Поворот','rotate','sketch.rotate'),I('Масштабирование','scale','sketch.scale')],
    [I('Зеркально отразить','mirror','sketch.mirror'),I('Эквидистанта','offset','sketch.offset'),I('Усечь','trim','sketch.trim')],
    [I('Удлинить','extend','sketch.extend'),I('Разбить кривую','split','sketch.split'),I('Удалить элемент','del','sketch.entity.delete')]],
-   x:[[I('Деформировать','scale','sketch.stretch')],[I('Преобразовать в сплайн','spline','sketch.toSpline')]]},
+   x:[[I('Деформировать','scale','sketch.stretch')],[I('Преобразовать в сплайн','spline','sketch.toSpline')],
+      [I('Массив по сетке','gridpat','sketch.patternGrid'),I('Массив по концентрической сетке','rotate','sketch.patternCircle')]]},
   {label:'Размеры',cols:[
    [I('Авторазмер','dimauto','dimension.auto'),I('Линейный размер','dimlin','dimension.linear'),I('Диаметральный размер','dimdia','dimension.diameter')],
    [I('Горизонтальный размер','dimh','dimension.horizontal'),I('Вертикальный размер','dimv','dimension.vertical'),I('Радиальный размер','dimrad','dimension.radius')],

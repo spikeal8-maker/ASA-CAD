@@ -34,6 +34,20 @@ export class SolvedSketchPartRuntimeAdapter implements CadRuntimeAdapter {
   /** Reuse the same constraint solver for old and edited reference frames. */
   get profileSolver(): CadSketchSolverAdapter { return this.solver; }
 
+  validateShell(items:import('../contracts/construction/parametric').SheetData[]){
+    if(this.disposed||!this.delegate.validateShell)throw Error('Для проверки оболочки нужно ядро');
+    this.delegate.validateShell(items);
+  }
+
+  async projectSource(part:Readonly<CadPartDocument>, owner:CadRuntimeRequest){
+    const solved=await solveFeatureDocument(part,this.solver,owner);
+    assertCurrent(owner);
+    if(this.delegate.projectSource)return this.delegate.projectSource(solved,owner);
+    const {renderSource}=await import('./ProjectionSource');
+    assertCurrent(owner);
+    return renderSource(this.delegate,solved);
+  }
+
   async recompute(document: Readonly<CadDocument>, parent?: CadRuntimeRequest): Promise<CadRuntimeRecomputeResult> {
     const ownership = this.beginRequest(parent);
     if (!ownership.isCurrent()) return superseded();

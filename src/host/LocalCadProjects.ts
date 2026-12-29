@@ -76,6 +76,14 @@ export class LocalCadProjects {
     return [...ids];
   }
 
+  assemblySnapshot(id:string,revision:number) {
+    const saved=this.envelope(id);
+    if(!saved||saved.revision!==revision)throw Error('Редакция детали изменилась');
+    const part=migrateCadDocument(saved.serializedDocument);
+    if(part.kind!=='part')throw Error('Нужна сохранённая деталь');
+    return part;
+  }
+
   list(onUnreadable?: (id: string) => void): LocalCadProject[] {
     return this.ids().flatMap(id => {
       try {

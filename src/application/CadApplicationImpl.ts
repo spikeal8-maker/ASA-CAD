@@ -12,6 +12,7 @@ import {
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
 import { editAvailability, isEditId, isEdit } from './commands/DocumentEdits';
 import { featureAvailability, featureExecutionAvailability } from './commands/PartFeatures';
+import { needsAssociations, refreshDependencies } from './SketchDependencies';
 import { prepareCommand } from './PreparedCommand';
 import { applyCheckpoint, captureCheckpoint, planRollbackDiscard, pushRollbackFrame, runtimeVolume, type CadCheckpointHost, type CadLastRollback } from './CadHistoryFrames';
 
@@ -93,17 +94,26 @@ export class CadApplicationImpl implements CadApplication {
 
     const active = this.document;
     const before = cloneDocument(active);
+    const draft=active.kind==='part'&&needsAssociations(active,command)?cloneDocument(active):undefined;
+    const request=this.documentRequest();
     let result: CadCommandResult;
     try {
-      const prepared=prepareCommand(this.document,command,this.drawingSolver,this.runtime);
+      const prepared=prepareCommand(draft??active,command,this.drawingSolver,this.runtime);
       if(prepared.solver){
         const owner=this.documentRequest();
         try{await prepared.solver.init();}catch(error){return errorResult(error);}
         if(!owner.isCurrent()||active!==this.document)return supersededResult();
       }
       result = prepared.apply();
+      if(draft&&before.kind==='part'&&result.ok&&result.changed){
+        await refreshDependencies(draft,before,command,this.runtime,request,this.drawingSolver);
+        if(!request.isCurrent()||active!==this.document)return supersededResult();
+        for(const key of Object.keys(active))if(!Object.hasOwn(draft,key))Reflect.deleteProperty(active,key);
+        Object.assign(active,draft);
+      }
     } catch (error) {
-      if (!isEdit(command)) this.document = before;
+      if(draft&&!request.isCurrent())return supersededResult();
+      if (!draft&&!isEdit(command)) this.document = before;
       return errorResult(error);
     }
     if (!result.changed) return result;

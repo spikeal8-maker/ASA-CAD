@@ -124,7 +124,24 @@ function fromProfileAnchor(oc:any,target:any,frame:CadSketchPlaneFrame,profile:C
 }
 
 export function cutProfile(oc:any,target:any,feature:CadFeature,frame:CadSketchPlaneFrame,
-  profile:CadSketchProfile,measure:Measure){
+  profile:CadSketchProfile|CadSketchProfile[],measure:Measure):any{
+  if(Array.isArray(profile)){
+    if(!profile.length)throw Error('Эскиз не содержит замкнутых контуров');
+    // Each copy must actually cut material. A silent no-op hidden in one
+    // large Boolean would leave the pattern count different from the sketch.
+    let result=target;
+    try{
+      for(const region of profile){
+        const next=cutProfile(oc,result,feature,frame,region,measure);
+        if(result!==target)result.delete();
+        result=next;
+      }
+      return result;
+    }catch(error){
+      if(result!==target)result.delete();
+      throw error;
+    }
+  }
   const {distance,end,entrySide,bottom,coneAngle,anchor,hole}=feature.parameters;
   if(hole!==undefined&&(entrySide!==undefined||bottom!==undefined||coneAngle!==undefined
     ||(anchor!=='profile'&&anchor!=='support')))

@@ -1,5 +1,5 @@
 import type { CadSketch } from '../contracts/document';
-import { buildSketchProfile, CadSketchProfileError } from '../application/SketchProfile';
+import { buildPrismProfiles, CadSketchProfileError } from '../application/SketchProfile';
 import type { CadProfileLoop, CadSketchProfile } from '../application/SketchProfile';
 import type { CadPoint2 } from '../contracts/document';
 import { planeFramePoint, type CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
@@ -12,12 +12,27 @@ import { planeFramePoint, type CadSketchPlaneFrame } from '../contracts/sketchWo
  */
 export function profilePrism(
   oc: any,
-  profile: Readonly<CadSketchProfile>,
+  profile: Readonly<CadSketchProfile> | CadSketchProfile[],
   frame: Readonly<CadSketchPlaneFrame>,
   start: number,
   length: number,
 ): any {
   if (!(length > 0)) throw new Error('Profile prism length must be positive');
+  if(Array.isArray(profile)){
+    if(!profile.length)throw Error('Эскиз не содержит замкнутых контуров');
+    if(profile.length===1)return profilePrism(oc,profile[0],frame,start,length);
+    // Disjoint, validated regions can be swept in one compound. A single
+    // Boolean with the parent stock avoids fusing copies one at a time.
+    return withTools(keep=>{
+      const builder=keep(new oc.BRep_Builder());
+      const compound=new oc.TopoDS_Compound();
+      try{
+        builder.MakeCompound(compound);
+        for(const region of profile)builder.Add(compound,keep(profilePrism(oc,region,frame,start,length)));
+        return compound;
+      }catch(error){compound.delete();throw error;}
+    });
+  }
   let solid = loopPrism(oc, profile.outer, frame, start, length);
   const margin = Math.max(length * 1e-3, 1e-3);
   for (const hole of profile.holes) {
@@ -104,8 +119,8 @@ function translate(oc: any, shape: any, x: number, y: number, z: number): any {
   });
 }
 
-export function solvedSketchProfile(sketch: CadSketch): CadSketchProfile {
-  try { return buildSketchProfile(sketch); } catch (error) {
+export function solvedSketchProfile(sketch: CadSketch): CadSketchProfile[] {
+  try { return buildPrismProfiles(sketch); } catch (error) {
     if (error instanceof CadSketchProfileError) throw new Error(`${sketch.name}: ${error.message}`);
     throw error;
   }

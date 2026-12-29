@@ -13,20 +13,31 @@ function slice(line:V[],start:number,end:number){
   const middle=line.slice(1,-1).filter((_,i)=>{d+=sizes[i]*100/total;return d>start+1e-8&&d<end-1e-8;});
   return wire([along(line,start)[0],...middle,along(line,end)[0]]);
 }
-function arc(a:V,b:V,c:V){
+export function arcAt(a:V,b:V,c:V){
   const u=sub(b,a),v=sub(c,a),n=unit(cross(u,v));
   const offset=scale(add(scale(cross(n,u),dot(v,v)),scale(cross(v,n),dot(u,u))),.5/length(cross(u,v)));
   const center=add(a,offset),from=sub(a,center),to=sub(c,center);
   let angle=Math.atan2(dot(n,cross(from,to)),dot(from,to));
   if(angle<0)angle+=Math.PI*2;
-  return wire(sample(64,t=>add(center,rotate(from,n,t*angle))));
+  return {size:length(from)*angle,at:(t:number)=>add(center,rotate(from,n,t*angle))};
 }
+export function splineAt(points:V[],i:number){
+  const a=points[i-1],b=points[i];
+  const t0=scale(sub(b,points[i-2]??a),.5),t1=scale(sub(points[i+1]??b,a),.5);
+  return (t:number)=>add(mix(a,b,t*t*(3-2*t)),add(scale(t0,t*(t-1)**2),scale(t1,t*t*(t-1))));
+}
+export function conicAt(a:V,b:V,c:V,w:number){
+  return (t:number)=>{
+    const x=(1-t)**2,y=2*t*(1-t)*w,z=t*t;
+    return scale(add(add(scale(a,x),scale(b,y)),scale(c,z)),1/(x+y+z));
+  };
+}
+export const helixAt=(p:V,r:number,h:number,n:number)=>(t:number)=>
+  add(p,[r*Math.cos(t*n*Math.PI*2),r*Math.sin(t*n*Math.PI*2),h*t*n]);
 export function spline(points:V[]){
   const line:V[]=[points[0]];
   for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i];
-    const t0=scale(sub(b,points[i-2]??a),.5),t1=scale(sub(points[i+1]??b,a),.5);
-    line.push(...sample(12,t=>add(mix(a,b,t*t*(3-2*t)),add(scale(t0,t*(t-1)**2),scale(t1,t*t*(t-1))))).slice(1));
+    line.push(...sample(12,splineAt(points,i)).slice(1));
   }
   return wire(line);
 }
@@ -40,18 +51,15 @@ export const curves:Tools={
   conic:{title:'Коническая кривая по вершинам',fields:[path('Три вершины'),num('Вес средней вершины',.707107)],build:f=>{
     const [a,b,c]=f.list(0,3,3),w=f.pos(1);
     unit(cross(sub(b,a),sub(c,a)));
-    return wire(sample(80,t=>{
-      const x=(1-t)**2,y=2*t*(1-t)*w,z=t*t;
-      return scale(add(add(scale(a,x),scale(b,y)),scale(c,z)),1/(x+y+z));
-    }));
+    return wire(sample(80,conicAt(a,b,c,w)));
   }},
   arc:{title:'Дуга по трем точкам',fields:[path('Начало, точка дуги и конец')],build:f=>{
-    const [a,b,c]=f.list(0,3,3);return arc(a,b,c);
+    const [a,b,c]=f.list(0,3,3);return wire(sample(64,arcAt(a,b,c).at));
   }},
   helix:{title:'Спираль цилиндрическая',fields:[pt('Начало оси'),num('Радиус, мм',12),num('Шаг со знаком, мм',5),num('Витки',4)],build:f=>{
     const p=f.v(0),r=f.pos(1),h=f.n(2),n=f.pos(3);
     if(!h||n>100)throw Error('Задайте ненулевой шаг и до 100 витков');
-    return wire(sample(Math.ceil(n*48),t=>add(p,[r*Math.cos(t*n*Math.PI*2),r*Math.sin(t*n*Math.PI*2),h*t*n])));
+    return wire(sample(Math.ceil(n*48),helixAt(p,r,h,n)));
   }},
   project:{title:'Проекционная кривая',fields:[path('Кривая','0 0 0; 20 10 5; 30 20 30'),plane()],build:f=>{
     const [p,n]=f.plane(1);

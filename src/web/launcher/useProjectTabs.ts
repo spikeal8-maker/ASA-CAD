@@ -118,7 +118,8 @@ export function useProjectTabs(route:CadClientRoute, navigation:Pick<CadHistoryN
         const source=catalog.list(()=>undefined).find(p=>p.id===active);
         for(const row of doc.occurrences)if(row.source.projectId===active){
           if(!source||source.documentId!==row.source.documentId)throw Error('Сохраните исходную модель перед созданием сборки.');
-          row.source.revision=source.revision;
+          row.part=catalog.assemblySnapshot(active,source.revision);
+          row.source={...row.source,revision:source.revision,projectId:'local:'+active,versionId:'local:'+source.revision};
         }
       }
       catalog.copyDraft(doc,id,title,editor,from&&{...from,id:active});return true;

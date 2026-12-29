@@ -4,6 +4,7 @@ export type V=CadPoint3;
 export type FieldKind='point'|'direction'|'plane'|'line'|'path'|'number'|'text'|'circle'|'vertex';
 export type Field=[label:string,kind:FieldKind,example:string];
 export type Geometry={
+  surface?:import('./surfaceMesh').SurfaceMesh;
   image?:import('./images').Raster;
   paths:V[][]; tips?:V[][]; points?:V[]; plane?:CadSketchPlaneFrame; axis?:[V,V];
   labels?:[V,string][]; faces?:V[][]; // Planar facets of a construction sheet, never solid material.

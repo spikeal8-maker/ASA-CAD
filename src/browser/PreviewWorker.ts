@@ -5,7 +5,7 @@ import { displayDirect } from './PreviewDirect';
 
 export type PreviewMesh = {
   positions: Float32Array; indices: Uint32Array; normals: Float32Array; edges: Float32Array;
-  color: string; opacity: number; transform?: CadTransform;
+  color: string; opacity: number; transform?: CadTransform; occurrence?:number;
 };
 export type PreviewGeometry=Pick<PreviewMesh,'positions'|'indices'|'normals'|'edges'>&{meshId:string};
 
@@ -13,13 +13,13 @@ export type PreviewGeometry=Pick<PreviewMesh,'positions'|'indices'|'normals'|'ed
 // separately: a simple part next to an imported STEP need not be rebuilt by OCC.
 async function tessellate(value: unknown) {
   validateCadDocument(value);
-  const parts: {part: CadPartDocument; transform?: CadTransform}[] = [];
+  const parts: {part: CadPartDocument; transform?: CadTransform; occurrence?:number}[] = [];
   if (value.kind === 'part') parts.push({part:value});
   else if (value.kind === 'assembly') {
-    for (const item of value.occurrences) {
+    for (const [occurrence,item] of value.occurrences.entries()) {
       if (!item.visible || item.suppressed) continue;
       if (!item.part) throw Error('Missing component');
-      parts.push({part:item.part, transform:item.transform});
+      parts.push({part:item.part, transform:item.transform,occurrence});
     }
   } else throw Error('Not a solid');
   const meshes: PreviewMesh[] = [];
@@ -27,7 +27,7 @@ async function tessellate(value: unknown) {
   // Each range indexes local-space buffers before the occurrence transform.
   const components:{key:string;first:number;end:number}[]=[];
   let count = 0;
-  for (const {part,transform} of parts) {
+  for (const {part,transform,occurrence} of parts) {
     if (!part.features.some(f => !f.suppressed)||!part.bodies.some(b=>b.visible)) continue;
     const styles=part.features.length===1&&objectsOf(part)?visibleObjects(objectsOf(part)!):undefined;
     const tint=partColor(part)??(part.metadata?.cadEditor==='vassalite' ? '#e91d2d' :
@@ -44,7 +44,7 @@ async function tessellate(value: unknown) {
       if(styles&&!style)continue;
       count+=buffers.indices.length;
       if(count>6000000)throw Error('Preview triangle limit');
-      meshes.push({...buffers,color:style?.color??tint,opacity:style?.opacity??1,transform});
+      meshes.push({...buffers,color:style?.color??tint,opacity:style?.opacity??1,transform,occurrence});
     }
     if(key&&meshes.length>first&&components.length<6&&!components.some(c=>c.key===key))
       components.push({key,first,end:meshes.length});

@@ -45,11 +45,15 @@ assert.ok(reopenedLine && reopenedLine.type === 'line');
 if (!reopenedLine || reopenedLine.type !== 'line') throw new Error('Expected reopened Line');
 assert.equal(reopenedLine.data.construction, true);
 
-const beforeInvalid = serializeCadDocument(app.getDocument());
-const invalid = await app.execute({ id: 'sketch.construction', payload: { sketchId, entityId: circleId } });
-assert.equal(invalid.ok, false);
-assert.match(invalid.error?.message ?? '', /requires a Line/);
-assert.equal(serializeCadDocument(app.getDocument()), beforeInvalid, 'invalid type must roll back');
+const arcId=(await app.execute({id:'sketch.arc',payload:{sketchId,center:[0,0],start:[1,0],end:[0,1]}})).createdIds![0] as CadSketchEntityId;
+for(const entityId of [circleId,arcId]){
+  assert.equal((await app.execute({id:'sketch.construction',payload:{sketchId,entityId}})).ok,true);
+  const solved=solver.solve(part(),sketchId);
+  assert.equal(solved.entities.find(e=>e.id===entityId)?.data.construction,true);
+}
+const beforeInvalid=serializeCadDocument(part());
+assert.equal((await app.execute({id:'sketch.construction',payload:{sketchId,entityId:'missing' as CadSketchEntityId}})).ok,false);
+assert.equal(serializeCadDocument(part()),beforeInvalid,'a missing entity must roll back');
 const otherSketchId = (await app.execute({ id: 'sketch.create', payload: { support: 'XY', name: 'Other' } })).createdIds?.[0] as CadSketchId;
 const otherLineId = (await app.execute({ id: 'sketch.line', payload: { sketchId: otherSketchId, from: [0, 0], to: [2, 0] } })).createdIds?.[0] as CadSketchEntityId;
 const beforeCross = serializeCadDocument(app.getDocument());
@@ -72,11 +76,11 @@ const profileSource = readFileSync('src/application/SketchProfile.ts', 'utf8');
 const overlaySource = readFileSync('src/web/viewport/SketchOverlayLayer.tsx', 'utf8');
 const solidSource = readFileSync('src/runtime/OpenCascadeProfileSolid.ts', 'utf8');
 assert.match(runtimeSource, /solvedSketchProfile\(sketch\)/, 'Part runtime must use the validated sketch profile for solids');
-assert.match(solidSource, /buildSketchProfile\(sketch\)/, 'Part runtime must delegate profile validation to the shared profile owner');
-assert.match(profileSource, /entity\.type === 'line'\) \{\s*if \(entity\.data\.construction\) continue;/, 'Profile owner must exclude construction Lines');
+assert.match(solidSource, /buildPrismProfiles\(sketch\)/, 'Part runtime must delegate profile validation to the shared profile owner');
+assert.match(profileSource, /if \(entity\.data\.construction\) continue;\s*if \(entity\.type === 'line'/, 'Exclude construction geometry before branching on type');
 assert.doesNotMatch(runtimeSource + solidSource, /rectangle-edge-/, 'Part runtime must not derive profile shape from Rectangle tool metadata');
 assert.match(overlaySource, /data-sketch-construction/);
 assert.match(overlaySource, /construction/);
 
 historyApp.dispose(); solver.dispose(); app.dispose();
-console.log('ASA-CAD Construction PASS (Line toggle + solver + profile exclusion + persistence/history)');
+console.log('ASA-CAD Construction PASS (Line, arc and circle toggle + solver + profile exclusion + persistence/history)');

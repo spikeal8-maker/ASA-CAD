@@ -1,0 +1,25 @@
+.kd-assembly .kd-contacts{display:grid;min-width:0;margin-bottom:10px;font-size:13px;border:1px solid #c8d8e6;border-radius:6px;overflow:hidden;background:#fafcfe}
+.kd-assembly .kd-contacts .kd-check-title{display:flex;align-items:center;gap:7px;min-height:39px;border:0;border-radius:0;text-align:left;background:#edf5fb;color:#235373;font-size:14px;font-weight:600}
+.kd-assembly .kd-contacts .kd-check-title:hover{background:#e2eef9}
+.kd-check-title span{margin-left:auto;font-size:17px}
+.kd-check-form,.kd-contact-results{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.kd-check-form{padding:10px}
+.kd-check-form label,.kd-contact-nav,.kd-contact-controls{display:flex;align-items:center;gap:7px;min-width:0}
+.kd-check-form label:not(:has([type=checkbox])){justify-content:space-between}
+.kd-assembly .kd-check-form :is(select,input:not([type=checkbox]),progress){min-width:0;box-sizing:border-box}
+.kd-assembly .kd-check-form select{width:72%;text-overflow:ellipsis}
+.kd-assembly .kd-check-form input:not([type]){width:98px;text-align:right}
+.kd-check-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.kd-check-range label{flex-direction:column;align-items:stretch}
+.kd-assembly .kd-check-range input:not([type]),.kd-contact-controls input{width:100%}
+.kd-contact-results{border-top:1px solid #d5e0ea;padding-top:8px}
+.kd-contact-controls input{accent-color:#0366a7;padding:0}
+.kd-contact-controls button{min-width:34px}
+.kd-contact-nav{flex-wrap:wrap}
+.kd-contact-nav output{margin-left:auto;font-variant-numeric:tabular-nums}
+.kd-contact-pairs{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;max-height:160px;overflow:auto}
+.kd-assembly .kd-contact-pairs button{display:grid;text-align:left;overflow-wrap:anywhere;white-space:normal;gap:4px}
+.kd-assembly .kd-contact-pairs button[aria-pressed=true]{border-color:#e2834a;background:#fff3ec;color:#633217}
+.kd-check-form small{font-size:12px;color:#465c6e}
+.kd-check-form [role=alert]{color:#a7351c;overflow-wrap:anywhere}
+@media(max-width:640px){.kd-assembly .kd-check-form{padding:8px;gap:6px}.kd-assembly .kd-check-form label{gap:4px}.kd-assembly .kd-contact-nav button{padding-inline:7px}}

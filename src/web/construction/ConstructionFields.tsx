@@ -3,26 +3,24 @@ import {images} from '../../contracts/construction/images';
 import {formats} from '../../contracts/construction/files';
 import {ImageField} from './ImageField';
 import type {Geometry,Tool,FieldKind} from '../../contracts/construction/geometry';
-import type {Construction} from '../../contracts/construction';
-import {pickMode} from './values';
+import type {SourceChoice} from './useConstructionSources';
+import {hints,pickMode} from './values';
+import {SectionTools} from './SurfaceFields';
 
 const presets:Partial<Record<FieldKind,string[]>>={
   plane:['0 0 0; 0 0 1','0 0 0; 0 -1 0','0 0 0; 1 0 0'],
   direction:['1 0 0','0 1 0','0 0 1'],
 };
-export const hints:Partial<Record<FieldKind,string>>={
-  point:'X Y Z',direction:'X Y Z',plane:'Точка XYZ и нормаль XYZ через ;',line:'Начало XYZ и конец XYZ через ;',
-  path:'Точки XYZ через ;',circle:'Центр XYZ и точка XYZ через ;',vertex:'Укажите ребро рядом с вершиной',
-};
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Проверьте параметры';
 
 type Props={
+  change(values:string[]):void;
   tool:string;def:Tool;raw:string[];draft:{geometry?:Geometry;values?:string[]};
-  profiles:{name:string;value:string}[];options:{item:Construction;value:string}[][];
+  profiles:{name:string;value:string}[];options:SourceChoice[][];
   update(i:number,s:string):void;lock(b:boolean):void;warn(s:string):void;
   canPick:boolean;busy:boolean;target?:number;partner:string;begin(i:number):void;
 };
-export function ConstructionFields({tool:key,def,raw,draft,profiles,options,update,lock,warn,canPick,busy,target,partner,begin}:Props){
+export function ConstructionFields({tool:key,def,raw,draft,profiles,options,update,lock,warn,canPick,busy,target,partner,begin,change}:Props){
   return <>
       {def.fields.map(([label,kind,example],i)=>{
         if(i===0&&Object.hasOwn(images,key))return <ImageField key="image" value={raw[0]} busy={busy} lock={lock} update={v=>update(0,v)} warn={warn}/>;
@@ -41,6 +39,7 @@ export function ConstructionFields({tool:key,def,raw,draft,profiles,options,upda
           return <small key={id}>{label} · {draft.values?.[i]??'—'}</small>;
         const props={id,value:raw[i],onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>update(i,e.target.value),placeholder:example};
         return <div key={id}><label htmlFor={id}>{label}</label>
+          <SectionTools tool={key} {...{raw,busy,change,i}}/>
           <div className="construct-input">
             {kind==='path'||key==='table'&&kind==='text'?<textarea {...props} rows={2}/>:
               <input {...props} inputMode={kind==='number'?'decimal':'text'}/>}
@@ -52,7 +51,7 @@ export function ConstructionFields({tool:key,def,raw,draft,profiles,options,upda
               <option value="">Из…</option>
               {presets[kind]?.map((s,j)=><option value={s} key={s}>{(kind==='plane'?['XY','XZ','YZ']:['X','Y','Z'])[j]}</option>)}
               {kind==='path'&&profiles.map(({name,value},k)=><option key={k} value={value}>{name}</option>)}
-              {options[i].map(({item,value})=><option key={item.id} value={value}>{item.name}</option>)}
+              {options[i].map(({item,value,edge})=><option key={item.id+(edge??'')} value={value}>{item.name}{edge&&' · '+edge}</option>)}
             </select>}
           </div>
           {hints[kind]&&<small>{hints[kind]}</small>}
