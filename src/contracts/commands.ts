@@ -47,6 +47,8 @@ export type CadCommandId =
   | 'sketch.rectangle'
   | 'sketch.circle'
   | 'sketch.arc'
+  | 'sketch.shape'
+  | 'sketch.change'
   | 'sketch.offset'
   | 'sketch.entity.delete'
   | 'sketch.entity.translate'
@@ -74,6 +76,10 @@ export type CadCommandId =
   | 'dimension.angular'
   | 'feature.objects'
   | 'feature.editParameter'
+  | 'feature.construction'
+  | 'feature.material'
+  | 'feature.remove'
+  | 'feature.configure'
   | 'part.color'
   | 'feature.primitive'
   | 'feature.box'
@@ -85,6 +91,7 @@ export type CadCommandId =
   | 'feature.fullFillet'
   | 'feature.chamfer'
   | 'feature.facePrism'
+  | 'feature.editFaces'
   | 'feature.draft'
   | 'feature.shell'
   | 'feature.offsetFace'
@@ -93,6 +100,8 @@ export type CadCommandId =
 export type CadPlaneName = 'XY' | 'XZ' | 'YZ';
 
 export interface CadCommandMap {
+  'sketch.shape': import('./sketchShapes').ShapeInput;
+  'sketch.change': import('./sketchChanges').ChangeInput;
   'draft.batch': {sheetId?:CadSheetId; add:DraftGeometry[]; remove:CadDraftId[]; copySources?:CadDraftId[]; param?:import('./drawingRules').ParamAction; linkProfile?:boolean; profile?:import('./profilePattern').PatternAction};
   'draft.layers': { sheetId?: CadSheetId; layers:DraftLayer[] };
   'draft.create': { sheetId?: CadSheetId; geometry: DraftGeometry };
@@ -261,8 +270,12 @@ export interface CadCommandMap {
     value: number;
     name?: string;
   };
-  'feature.objects': { objects: import('./objects').Item[] };
+  'feature.objects': { objects: import('./objects').Item[];excluded?:import('./objects').Item[] };
   'feature.editParameter': {featureId:CadFeatureId; values:Record<string,number>};
+  'feature.construction': import('./construction').ConstructionChange;
+  'feature.material': {material:import('./partMaterial').PartMaterial|null;library?:import('./partMaterial').PartMaterial[]};
+  'feature.remove': {ids:CadFeatureId[]};
+  'feature.configure': import('./configurations').Configure;
   'part.color': { color: string };
   'feature.primitive': import('./primitive').Primitive & { color?: string };
   'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
@@ -319,7 +332,10 @@ export interface CadCommandMap {
     distance: number;
   };
   'feature.facePrism': { offset: number; references: CadStableReferenceId[] };
-  'feature.draft': { angle: number; plane: CadPlaneName | 'face'; references: CadStableReferenceId[] };
+  'feature.editFaces': {references:CadStableReferenceId[]}&(
+    {operation:'remove'|'replace'}|{operation:'split'|'silhouette';axis:0|1|2;offset:number}
+  );
+  'feature.draft': { angle: number; plane: CadPlaneName | 'face'|'edge'; references: CadStableReferenceId[] };
   'feature.shell': {
     thickness: number;
     references?: CadStableReferenceId[];

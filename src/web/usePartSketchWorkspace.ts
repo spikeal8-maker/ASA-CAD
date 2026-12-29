@@ -3,6 +3,7 @@ import type {CadApplication} from '../contracts/application';
 import type {CadDocument} from '../contracts/document';
 import {useSketchSession} from './useSketchSession';
 import {useFullFillet} from './useFullFillet';
+import {useShapeTool} from './sketchShapes/ShapeTool';
 import {usePartSelectionController} from './usePartSelectionController';
 import {useSketchEditingController} from './useSketchEditingController';
 import {useSketchDimensionController} from './useSketchDimensionController';
@@ -32,39 +33,28 @@ export function usePartSketchWorkspace(options: PartSketchWorkspaceOptions) {
     part,activeSketchId,clearSketchEntitySelection: clearEntitySelection,
     selectSketchEntity: selectEntity,setNotice,
   });
-  const editing=useSketchEditingController({
-    app,activeSketchId,sketch,activeCommand,setActiveCommand,setActiveWorkspace,
-    setPanel,setNotice,clearTransientSelection: selection.clearTransientSelection,
-    finishSession: clearActiveSketch,
-  });
+  const common={app,activeSketchId,sketch,activeCommand,setActiveCommand,setActiveWorkspace,
+    setPanel,setNotice,clearTransientSelection:selection.clearTransientSelection};
+  const editing=useSketchEditingController({...common,finishSession:clearActiveSketch});
   const entityMutations=useSketchEntityMutationController({
     app,activeSketchId,selectedEntityId,setNotice,clearEntitySelection,
   });
-  const constraints=useSketchConstraintControllers({
-    app,activeSketchId,sketch,selectedEntityId,setActiveCommand,setPanel,setNotice,
-  });
+  const constraints=useSketchConstraintControllers({...common,selectedEntityId});
   const dimensions=useSketchDimensionController({
-    app,setActiveCommand,setActiveWorkspace,setPanel,setNotice,activeSketchId,
-    clearTransientSelection: selection.clearTransientSelection,
+    ...common,
     setRectangleWidth: editing.setRectangleWidth,
     setRectangleHeight: editing.setRectangleHeight,
     setCircleDiameter: editing.setCircleDiameter,
   });
-  const creation=useSketchDimensionCreation({
-    app,activeCommand,activeSketchId,sketch,selectedEntityId,
-    setActiveCommand,setPanel,setNotice,
-  });
+  const creation=useSketchDimensionCreation({...common,selectedEntityId});
   const featureSketch=sketch??part?.sketches.at(-1)??null;
-  const input={...selection,app,document,renderModelAvailable,activeSketchId,activeCommand,sketch:featureSketch,
-    setActiveCommand,setActiveWorkspace,setPanel,setNotice,activateSketch};
+  const input={...selection,...common,document,renderModelAvailable,sketch:featureSketch,activateSketch};
   const features=usePartFeatureController(input);
   const fullFillet=useFullFillet(input,selection,features.beginFillet);
   const navigation=usePartWorkspaceNavigation({
-    app,setActiveCommand,setActiveWorkspace,setPanel,setNotice,
-    activateSketch,clearActiveSketch,clearTransientSelection: selection.clearTransientSelection,
+    ...common,activateSketch,clearActiveSketch,
     clearDimensionEdit: dimensions.clearDimensionEdit,
   });
-  // Only a solid tree edit can run without a sketch camera in Fusion.
   const gate=sketchGate({fusionActive:useEditorMode()==='fusion',documentId:document.documentId,sketchId:activeSketchId,
     workspace:activeWorkspace,reject:setNotice});
   function cancelCommand(){
@@ -74,27 +64,25 @@ export function usePartSketchWorkspace(options: PartSketchWorkspaceOptions) {
       clearTransientSelection:selection.clearTransientSelection,setActiveCommand,setPanel,setActiveWorkspace,
       notice:setNotice,documentKind:document.kind});
   }
-  const commitActiveCommand=()=>fullFillet.active?fullFillet.commit():activeCommand==='part.offsetFace'?features.pressPull.commit():dispatchCmd(gate,{
+  const shape=useShapeTool(common,gate,cancelCommand,editing.finishSketch);
+  const commitActiveCommand=()=>shape.active?shape.accept():fullFillet.active?fullFillet.commit():activeCommand==='part.offsetFace'?features.pressPull.commit():dispatchCmd(gate,{
     ...editing,activeCommand,commitCreateSketch:features.commitCreateSketch,
     commitExtrude:features.extrude.commit,commitCut:features.commitCut,commitFillet:features.commitFillet,
     dimensionCreationMode:creation.dimensionCreation.mode,commitDimensionCreation:creation.dimensionCreation.commit,
     commitDimensionEdit:dimensions.commitDimensionEdit});
   return {
-    ...editing,...features,
+    ...editing,...features,shape,
     activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,
     selectedSketchEntityId: selectedEntityId,
     ...constraints,
     ...creation,
     ...selection, fullFillet,
-    dimensionEditValue: dimensions.dimensionEditValue,setDimensionEditValue: dimensions.setDimensionEditValue,
+    ...dimensions,
     sketch,
     clearSketchEntitySelection: clearEntitySelection,...navigation,
     handleViewportPick: fullFillet.active ? fullFillet.pick : selection.handleViewportPick,
     clearSelectedPick: fullFillet.active ? fullFillet.undo : selection.clearSelectedPick,
-    deleteSelectedSketchEntity: entityMutations.deleteSelectedSketchEntity,
-    toggleSelectedConstruction: entityMutations.toggleSelectedConstruction,
-    translateSketchEntity: entityMutations.translateSketchEntity,
-    beginDimensionEdit: dimensions.beginDimensionEdit,commitDimensionEdit: dimensions.commitDimensionEdit,
+    ...entityMutations,
     ...gateAll(gate,editing,constraints,entityMutations,dimensions,creation),
     cancelCommand,commitActiveCommand,
   };

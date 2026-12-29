@@ -1,0 +1,8 @@
+.cad-inspection.k-pattern fieldset{border:0;margin:0;padding:4px 10px 8px;min-width:0}
+.cad-inspection.k-pattern label{display:block;margin:6px 0}
+.cad-inspection.k-pattern :is(textarea,input,select){display:block;width:100%;margin-top:4px;font:inherit;box-sizing:border-box}
+.cad-inspection.k-pattern textarea{padding:6px;resize:vertical;font-size:16px}
+.cad-inspection.k-pattern p{margin:4px 0}
+.cad-inspection.k-pattern nav{padding:4px 0}
+.cad-inspection.k-pattern p[role=alert]{color:#a72424}
+.cad-inspection.k-pattern nav button:last-child{background:#096fb4;color:white}

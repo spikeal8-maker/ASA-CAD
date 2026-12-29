@@ -2,6 +2,7 @@ import React from 'react';
 import type { CadDocument } from '../../contracts/document';
 import type { CadMeasurementResult } from '../../contracts/measurement';
 import { mmPerUnit } from '../../application/drawingViews';
+import {materialOf,type PartMaterial} from '../../contracts/partMaterial';
 import { useFusionMeasureDialogState } from '../fusion/FusionMeasureData';
 import { fusionMeasurePanel, useFusionMeasureHost } from '../fusion/FusionMeasureState';
 import { closeFusionMeasurePanel } from '../fusion/FusionMeasurePanelActions';
@@ -20,8 +21,8 @@ function Metric({ name, label, value, unit }: { name: string; label: string; val
   </div>;
 }
 
-function Mass({ result, mm }: { result: Summary; mm: number }) {
-  const [input, change] = React.useState('');
+function Mass({ result, mm, material }: { result: Summary; mm: number; material?: PartMaterial }) {
+  const [input, change] = React.useState(material?String(material.density):'');
   const density = Number(input.trim().replace(',', '.'));
   const volume = result.volume * mm ** 3;
   const mass = volume * density / 1000;
@@ -32,6 +33,12 @@ function Mass({ result, mm }: { result: Summary; mm: number }) {
     {['X','Y','Z'].map((axis, i) => <Metric name={axis} key={axis} label={axis}
       value={(result.bounds.max[i] - result.bounds.min[i]) * mm} unit="мм" />)}
     <Metric name="volume" label="Объём" value={volume} unit="мм³" />
+    {result.centerOfMass && <>
+      <p>Центр масс · однородный материал</p>
+      {result.centerOfMass.map((value,i)=><Metric key={i} name={'center-'+'xyz'[i]}
+        label={'XYZ'[i]} value={value*mm} unit="мм" />)}
+    </>}
+    {material&&<p>Материал детали · {material.name}</p>}
     <label className="k-metric">Плотность, г/см³
       <input inputMode="decimal" placeholder="Например, 7,85" autoComplete="off"
         value={input} onChange={e => change(e.target.value)}
@@ -75,7 +82,7 @@ function Inspection({ doc }: { doc: CadDocument }) {
     </header>
     <div aria-live="polite">
       {mode !== 'none' ? <Selection mm={mm} />
-        : state.status === 'ready' ? <Mass result={state.result} mm={mm} />
+        : state.status === 'ready' ? <Mass key={materialOf(part)?.density} result={state.result} mm={mm} material={materialOf(part)} />
         : state.status === 'error' ? <p role="alert">{state.message}</p>
         : <p>{state.status === 'empty' ? state.reason : 'Измерение модели…'}</p>}
     </div>

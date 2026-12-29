@@ -1,5 +1,5 @@
 import {useCallback,useState} from 'react';
-import type {StepExchange} from '../../contracts/importedBody';
+import {stepExchange} from './StepExchange';
 import {createCadUiActions,type CadUiAction} from '../CadUiAction';
 import {getFusionMeasureHost} from '../fusion/FusionMeasureState';
 import {meshAction,meshId,type MeshSource} from '../fusion/FusionMeshExport';
@@ -8,10 +8,7 @@ import {BodyImportDialog,type ImportTarget} from './BodyImportDialog';
 
 export const importId='system.importBodies';
 export const importLabel='Импорт 3D · STL, OBJ, STEP';
-export function stepExchange():StepExchange|undefined{
-  const target=getFusionMeasureHost()?.adapter as Partial<StepExchange>|undefined;
-  if(target?.inspectStep&&target.exportStep)return target as StepExchange;
-}
+export {stepExchange};
 function importAction(blocked:boolean,open:(target:ImportTarget)=>void){
   const host=getFusionMeasureHost(),app=host?.app;
   const part=app?.getDocument();

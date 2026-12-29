@@ -1,0 +1,11 @@
+#k-print-part{display:none}
+.k-print-sheet{background:white;color:#142332;text-align:center;padding:12px 6px;font:14px/1.35 'Segoe UI',sans-serif}
+.k-print-sheet strong{overflow-wrap:anywhere}
+.k-print-sheet p{font-size:12px}
+.cad-inspection input[type=checkbox]{margin:0 6px 0 0;width:16px;height:16px;vertical-align:middle}
+@media print {
+  body:has(>#k-print-part) > :not(#k-print-part){display:none!important}
+  body:has(>#k-print-part){height:auto!important;overflow:visible!important;background:white}
+  #k-print-part{display:block;width:100%}
+  #k-print-part svg{width:100%;height:78vh;display:block;margin:10px auto}
+}

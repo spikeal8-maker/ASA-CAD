@@ -2,7 +2,7 @@ import { fuseExtrusion } from './OpenCascadeExtrude';
 import { evaluateFacePrism } from './OpenCascadeFacePrism';
 import { evaluateDraftAngle } from './OpenCascadeDraftAngle';
 import { nearestVertex } from './OpenCascadeVertex';
-import { shapeBounds, shapeVolume } from './ShapeAnalysis';
+import { shapeBounds, shapeMass, shapeVolume, type SolidMass } from './ShapeAnalysis';
 import { ObjectSolids } from './ObjectSolids';
 import type { Item } from '../contracts/objects';
 import { cutProfile } from './OpenCascadeCut';
@@ -20,9 +20,8 @@ import type {
 import { measureSolidEdge } from './OpenCascadeMeasure';
 import { captureFaceAtPoint } from '../../vendor/toubkal/src/services/StableRef';
 
-interface RuntimeBounds { minX: number; minY: number; minZ: number; maxX: number; maxY: number; maxZ: number; }
-export interface OpenCascadePartAnalysis {
-  bounds: RuntimeBounds; volume: number; featureCount: number; runtimeRevision: number;
+export interface OpenCascadePartAnalysis extends SolidMass {
+  bounds: ReturnType<typeof shapeBounds>; featureCount: number; runtimeRevision: number;
 }
 function finiteNumber(value: unknown, label: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label} must be a finite number`);
@@ -31,16 +30,14 @@ function finiteNumber(value: unknown, label: string): number {
 
 export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   readonly objects = new ObjectSolids();
-  private readonly oc: any;
   private featureShapes = new Map<string, any>();
   private finalShape: any | null = null;
   private runtimeRevision = 0;
   private lastAnalysis: OpenCascadePartAnalysis | null = null;
   private disposed = false;
 
-  constructor(openCascade: any) {
-    if (!openCascade) throw new Error('OpenCascade instance is required');
-    this.oc = openCascade;
+  constructor(private readonly oc: any) {
+    if (!oc) throw new Error('OpenCascade instance is required');
   }
 
   getLastAnalysis(): Readonly<OpenCascadePartAnalysis> | null {
@@ -68,7 +65,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       this.finalShape = shape;
       this.runtimeRevision++;
       this.lastAnalysis = shape ? {
-        bounds: shapeBounds(this.oc,shape), volume: shapeVolume(this.oc,shape,this.objects.adaptive),
+        bounds: shapeBounds(this.oc,shape), ...shapeMass(this.oc,shape,this.objects.adaptive),
         featureCount: document.features.filter((feature) => !feature.suppressed).length,
         runtimeRevision: this.runtimeRevision,
       } : null;
@@ -132,6 +129,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       case 'chamfer':
         if (!currentShape) throw new Error(`${feature.name}: ${feature.type} has no target body`);
         return evaluateEdgeBlend(this.oc, currentShape, feature, part, this.featureShapes);
+      case 'edit-faces':
       case 'face-prism': return evaluateFacePrism(this.oc, part, feature, currentShape, this.featureShapes);
       case 'draft': return evaluateDraftAngle(this.oc, part, feature, currentShape, this.featureShapes);
       case 'shell':

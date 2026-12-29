@@ -75,7 +75,7 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     }
     let captured: OpenCascadePartAnalysis | null = null;
     let capturedShape: OpenCascadeShapeView | null = null;
-    const requireShape = request.kind === 'solid-edge' || request.kind === 'solid-face';
+    const requireShape = request.kind !== 'model-summary'||!!request.inspect;
     const adapter = new OpenCascadeMeasurementAdapter({
       recompute: async (source) => {
         const outcome = await this.measureModel(source, requireShape);
@@ -426,6 +426,7 @@ function copyAnalysis(analysis: Readonly<OpenCascadePartAnalysis> | null): OpenC
   return {
     bounds: { ...bounds },
     volume,
+    ...(analysis.centerOfMass && { centerOfMass: [...analysis.centerOfMass] as const }),
     featureCount,
     runtimeRevision,
   };

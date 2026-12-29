@@ -40,7 +40,14 @@ try {
   const cylinder = menu.locator('[data-native-menu-command="PrimitiveCylinder"]');
   ok(await cylinder.isEnabled()); assert.match(await cylinder.getAttribute('title'), /Цилиндр/);
   const coil=menu.locator('[data-native-menu-command="PrimitiveCoil"]');
-  ok(await coil.isDisabled()); assert.match(await coil.getAttribute('title'), /не реализована/);
+  ok(await coil.isEnabled());
+  await coil.click();
+  const spring=page.locator('.cad-construction');
+  await spring.waitFor();
+  assert.match(await spring.getAttribute('aria-label'), /Спираль/);
+  await spring.getByLabel('Закрыть',{exact:true}).click();
+  await spring.waitFor({state:'hidden'});
+  await page.locator('.live-top [data-native-group="SolidCreatePanel"]').click();
   await item.click(); await panel().waitFor();
   eq(await Promise.all(['Длина', 'Ширина', 'Высота'].map(n => field(n).inputValue())), ['60', '40', '10']);
   const st = await panel().evaluate(el => { const c = getComputedStyle(el), r = el.getBoundingClientRect();

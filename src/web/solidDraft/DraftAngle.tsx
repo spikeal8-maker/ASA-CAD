@@ -16,14 +16,15 @@ export function useDraftScene(part: CadPartDocument | null, modelContent: React.
     return { modelContent, panel: null };
   }
   const { picking, plane, target, fixed } = settings;
+  const baseline=plane==='edge'&&picking==='fixed';
   const stage = React.cloneElement(modelContent, {
-    selectionMode: 'face',
-    selectedPick: target,
-    fixedPick: fixed,
+    selectionMode: baseline?'edge':'face',
+    selectedPick: baseline&&fixed?fixed:target,
+    fixedPick: baseline&&fixed?target:fixed,
     onPick(pick) {
-      if (pick.kind !== 'face' || !pick.sourceFeatureId || settings.busy) return;
+      if (pick.kind !== (baseline?'edge':'face') || !pick.sourceFeatureId || settings.busy) return;
       if (picking === 'fixed') updateDraft(part, { fixed: pick, picking: !target ? 'target' : 'fixed' });
-      else updateDraft(part, { target: pick, picking: plane === 'face' && !fixed ? 'fixed' : 'target' });
+      else updateDraft(part, { target: pick, picking: (plane === 'face'||plane==='edge') && !fixed ? 'fixed' : 'target' });
     },
   });
   return { modelContent: stage, panel: <DraftPanel part={part} settings={settings} /> };
@@ -44,7 +45,8 @@ function DraftPanel({ part, settings: s }: { part: CadPartDocument; settings: Dr
   const update = (fields: Partial<DraftSettings>) => updateDraft(part, fields);
   const angle = Number(s.angle);
   const valid = Number.isFinite(angle) && Math.abs(angle) >= 0.01 && Math.abs(angle) <= 89.99;
-  const ready = valid && s.target && (s.plane !== 'face' || s.fixed) && !s.busy;
+  const edge=s.plane==='edge',pickBase=edge||s.plane==='face';
+  const ready = valid && s.target && (!pickBase || s.fixed) && !s.busy;
   const submit = () => { if (ready) void commitDraft(part); };
   const pick = (slot: DraftSettings['picking'], name: string) => (
     <button type="button" aria-label={name} data-draft-pick={slot} data-selected={!!s[slot]}
@@ -57,7 +59,7 @@ function DraftPanel({ part, settings: s }: { part: CadPartDocument; settings: Dr
     <header>
       <button type="button" aria-label={collapsed ? 'Развернуть параметры' : 'Свернуть параметры'}
         aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? '+' : '−'}</button>
-      <strong>Уклон</strong>
+      <strong>{edge?'Уклон от базовой линии':'Уклон'}</strong>
       <button type="button" aria-label="Отменить команду" disabled={s.busy} onClick={() => closeDraft(part)}>×</button>
     </header>
     {!collapsed && <>
@@ -65,15 +67,16 @@ function DraftPanel({ part, settings: s }: { part: CadPartDocument; settings: Dr
         <label className="live-param-row"><span>Плоскость</span>
           <select aria-label="Опорная плоскость" value={s.plane} disabled={s.busy} onChange={e => {
             const plane = e.target.value as DraftSettings['plane'];
-            update({ plane, fixed: null, picking: plane === 'face' ? 'fixed' : 'target' });
+            update({ plane, fixed: null, picking: plane === 'face'||plane==='edge'&&s.target ? 'fixed' : 'target' });
           }}>
             <option>XY</option><option>XZ</option><option>YZ</option>
             <option value="face">По грани</option>
+            <option value="edge">По ребру</option>
           </select>
         </label>
         <div className="draft-picks">
           {pick('target', 'Грань уклона')}
-          {s.plane === 'face' && pick('fixed', 'Опорная грань')}
+          {pickBase && pick('fixed', edge?'Базовое ребро':'Опорная грань')}
         </div>
         <div className="live-param-row"><span>Угол, °</span>
           <div>
@@ -86,8 +89,9 @@ function DraftPanel({ part, settings: s }: { part: CadPartDocument; settings: Dr
         </div>
         {s.error || !valid ? <p role="alert" className="live-param-error">{s.error ?? 'Модуль угла от 0,01° до 89,99°'}</p>
           : <p className="live-param-note" aria-live="polite">{!ready
-            ? s.picking === 'fixed' ? 'Выберите неподвижную плоскую грань' : 'Выберите боковую грань, перпендикулярную плоскости'
-            : 'Опорное сечение останется на месте'}</p>}
+            ? edge?s.picking==='fixed'?'Укажите прямое ребро на выбранной грани':'Укажите плоскую грань для наклона':
+              s.picking === 'fixed' ? 'Выберите неподвижную плоскую грань' : 'Выберите боковую грань, перпендикулярную плоскости'
+            : edge?'Базовое ребро останется на месте':'Опорное сечение останется на месте'}</p>}
       </div>
       <footer>
         <button type="button" className="live-commit" disabled={!ready} onClick={submit}>{s.busy ? 'Расчёт…' : 'ОК'}</button>

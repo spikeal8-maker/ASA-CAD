@@ -15,12 +15,24 @@ export function shapeBounds(oc:any,shape: any) {
   return result;
 }
 
-export function shapeVolume(oc:any,shape: any,adaptive=false): number {
+export type SolidMass = {volume:number;centerOfMass?:readonly [number,number,number]};
+
+export function shapeMass(oc:any,shape:any,adaptive=false,withCenter=true):SolidMass {
   const properties = new oc.GProp_GProps_1();
   try{
     // Non-uniform transforms produce spline surfaces that require adaptive integration.
     if(adaptive)oc.BRepGProp.VolumeProperties_2(shape,properties,1e-8,true,false);
     else oc.BRepGProp.VolumeProperties_1(shape,properties,true,false,false);
-    return properties.Mass();
+    const volume=properties.Mass();
+    if(!withCenter||!(volume>0))return {volume};
+    const p=properties.CentreOfMass();
+    try {
+      const centerOfMass=[p.X(),p.Y(),p.Z()] as const;
+      return centerOfMass.every(Number.isFinite)?{volume,centerOfMass}:{volume};
+    } finally { p.delete(); }
   }finally{properties.delete();}
+}
+
+export function shapeVolume(oc:any,shape:any,adaptive=false):number {
+  return shapeMass(oc,shape,adaptive,false).volume;
 }

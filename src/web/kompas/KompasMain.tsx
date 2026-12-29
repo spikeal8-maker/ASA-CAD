@@ -1,4 +1,5 @@
 import { SupportFit } from './useKompasSupportView';
+import { isPointTool } from '../../contracts/sketchChanges';
 import { fusionMeasurePanel } from '../fusion/FusionMeasureState';
 import { PressPullCompact } from '../fusion/PressPullPanel';
 import { KompasFullFillet } from '../FullFilletPanel';
@@ -23,6 +24,7 @@ import { KompasHole } from './KompasHole';
 import { useKompasHole } from './useKompasHole';
 import { closeKompasHole } from './useHoleRollback';
 import { KompasMeasure } from './KompasMeasure';
+import { KompasInspection } from './KompasInspection';
 import { KompasLegend } from './KompasLegend';
 import { KompasQuickAccess } from './KompasQuickAccess';
 import { clearPartSketchSelection } from '../PartSketchSelection';
@@ -217,7 +219,7 @@ export function KompasMain(props: CadShellMainProps) {
           view={view}
           fit={fit}
           normal={normal}
-          commandActive={Boolean(props.activeCommand) && !measuring && !hole}
+          commandActive={Boolean(props.activeCommand) && !measuring && !hole && !isPointTool(props.activeCommand ?? null)}
           commit={() => { void props.commitActiveCommand(); }}
           cancel={props.cancelCommand}
         />
@@ -236,6 +238,7 @@ export function KompasMain(props: CadShellMainProps) {
           activeCommand={props.activeCommand} workspace={sketchMode?'sketch':'solid'}/>
         {!desktop && tab !== 'params' && wizard}
         {loaded && <KompasMeasure doc={loaded} />}
+        {stage && tree && <KompasInspection stage={stage} solved={params?.solvedProfile} edit={tree.onEditDimension}/>}
       </section>
       {tree && <KompasDialogs document={tree.document} />}
     </main>

@@ -29,7 +29,7 @@ export async function checkKompasSketch(browser,phone) {
     await hit(page.getByRole('button',{name:'Создать и открыть',exact:true}));
     await page.locator('.cad-app').waitFor({timeout:30000});
     await closeTree();
-    // Disabled placeholder, registered but context-disabled command, real
+    // Registered import, planned and context-disabled commands, real
     // submenu and real callback without a registry ID, in the same session.
     const main = name => hit(page.locator('[data-menu="'+name+'"]'));
     const item = name => page.locator('.k-mi[aria-label="'+name+'"]');
@@ -40,7 +40,7 @@ export async function checkKompasSketch(browser,phone) {
       assert.equal(await row.getAttribute('data-dis'),await row.getAttribute('aria-description'));
     };
     await main('Моделирование');
-    await inactive('Добавить деталь-заготовку...',/не реализована/);
+    assert.equal(await item('Добавить деталь-заготовку...').getAttribute('aria-disabled'),null);
     await hit(item('Отверстия'));
     await inactive('Отверстие простое',/тело/);
     await inactive('Отверстие коническое',/запланирована/);

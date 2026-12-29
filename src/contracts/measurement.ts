@@ -101,8 +101,21 @@ export interface CadSolidFaceResult {
   signature: CadSolidFaceSignature;
 }
 
+export interface CollisionReport {
+  solids:number;
+  pairs:Array<{a:number;b:number;volume:number;center?:CadVec3}>;
+}
+/** Per-face UV and principal curvature samples. Never saved in a project. */
+export interface SurfaceReport {
+  positions:Float32Array;
+  normals:Float32Array;
+  uv:Float32Array;
+  curvature:Float32Array;
+  indices:Uint32Array;
+  singular:number;
+}
 export type CadMeasurementRequest =
-  | { kind: 'model-summary' }
+  | { kind: 'model-summary';inspect?:'interference'|'surface' }
   | {
       kind: 'sketch-entities';
       sketchId: CadSketchId;
@@ -129,6 +142,10 @@ export type CadMeasurementResult =
       kind: 'model-summary';
       bounds: CadBounds3d;
       volume: number;
+      /** Uniform-density centroid of the evaluated solid in document units. */
+      centerOfMass?: CadVec3;
+      collisions?:CollisionReport;
+      surface?:SurfaceReport;
       featureCount: number;
     }
   | CadSketchEntitiesResult

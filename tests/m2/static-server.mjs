@@ -39,7 +39,7 @@ async function existingFile(candidate) {
   }
 }
 
-const server = createServer(async (request, response) => {
+export const server = createServer(async (request, response) => {
   try {
     response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
@@ -75,7 +75,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`ASA-CAD M2 static server listening on http://127.0.0.1:${port}`);
+  console.log(`ASA-CAD M2 static server listening on http://127.0.0.1:${server.address().port}`);
 });
 
 for (const signal of ['SIGTERM', 'SIGINT']) {

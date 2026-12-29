@@ -36,6 +36,19 @@ export function meshSource(){
 }
 
 export type MeshSource=NonNullable<ReturnType<typeof meshSource>>;
+export function orientedEntries(entries:MeshSource['entries'],part:MeshSource['part']){
+  if(part.features.length!==1)return entries;
+  const ids=new Set(objectsOf(part)?.filter(item=>{
+    const source=item.shape?.source;
+    return source&&source.format!=='step'&&source.inward;
+  }).map(item=>item.id));
+  return entries.map(item=>{
+    if(!ids.has(item.mesh.meshId))return item;
+    const indices=item.mesh.indices.slice();
+    for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
+    return {...item,mesh:{...item.mesh,indices}};
+  });
+}
 export function meshAction(sketch:boolean,open:(source:MeshSource)=>void,id=meshId){
   const source=sketch?null:meshSource();
   const [action]=createCadUiActions([

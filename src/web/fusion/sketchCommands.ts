@@ -1,4 +1,5 @@
 import type {CadUiAction} from '../CadUiAction';
+import {isSelectionTool} from './SelectionIds';
 import nativeReference from './sketch-native-reference.v1.json';
 import activeNativeReference from './sketch-active-ui-20261106.json';
 
@@ -11,6 +12,24 @@ export type SketchPanel = {id:string; key:string; label:string; items:SketchItem
 type NativeControl = {id:string;type:string;commandDefinition?:{id:string;name:string|null}|null;controls?:NativeControl[]};
 
 export const sketchNativeActions:Readonly<Record<string,string>> = {
+ FusionAddCanvasCommand:'part.datum.canvas',FusionAddEditDecalCommand:'part.datum.decal',
+ ProjectToSurface:'sketch.projectSurface',IntersectionCurve:'sketch.intersectionCurve',SketchIsoparametricCurve:'sketch.isoCurve',
+ ConstraintSmooth:'constraint.smooth',
+ ProjectNewCmd:'sketch.project',IntersectCmd:'sketch.section',Include3DGeometry:'sketch.include',SpunProfileCmd:'sketch.spun',
+ DrawPoint:'sketch.point',MTextCmd:'sketch.text',
+ ConstraintMidPoint:'constraint.midpoint',ConstraintCollinear:'constraint.collinear',SketchPolygonConstraintCmd:'constraint.polygon',
+ SketchAutoConstraintAndDimCmd:'sketch.autoDimensions',SketchAutoConstraintAndDimFromDatumCmd:'sketch.autoDatum',
+ SketchAutoConstrainAndFinish:'sketch.autoFinish',BlendG1CurveSketchCmd:'sketch.blend',
+ MirrorSketchCommand:'sketch.mirror',CircularSketchPatternCommand:'sketch.patternCircle',RectangularSketchPatternCommand:'sketch.patternGrid',
+ ChamferSketchEqualDistance:'sketch.chamfer',ChamferSketchDistanceAngle:'sketch.chamferAngle',ChamferSketchDistanceDistance:'sketch.chamfer2',
+ BreakSketchCmd:'sketch.split',SketchScaleCmd:'sketch.scale',FusionMoveCommand:'sketch.move',
+ CircleElipse:'sketch.ellipse',DrawSpline:'sketch.spline',DrawCVMSpline5D:'sketch.controlSpline',ConicCurveCmd:'sketch.conic',
+ SketchMidpointLine:'sketch.midpointLine',ShapeRectangleThreePoint:'sketch.rectangle3',ShapeRectangleCenter:'sketch.rectangleCenter',
+ CircleTwoPoint:'sketch.circle2',CircleThreePoint:'sketch.circle3',CircleTanTanRadius:'sketch.circleTan2',CircleThreeTangent:'sketch.circleTan3',
+ ArcThreePoint:'sketch.arc3',ArcTangent:'sketch.arcTangent',
+ ShapePolygonCircumscribed:'sketch.polygonOutside',ShapePolygonInscribed:'sketch.polygon',ShapePolygonEdge:'sketch.polygonEdge',
+ ShapeSlotCenterToCenter:'sketch.slot',ShapeSlotOverall:'sketch.slotOverall',ShapeSlotCenterPoint:'sketch.slotCenter',
+ ShapeArcSlotThreePoint:'sketch.arcSlot3',ShapeArcSlotCenterTwoPoint:'sketch.arcSlotCenter',
  DrawPolyline:'sketch.line',ShapeRectangleTwoPoint:'sketch.rectangle',CircleCenterRadius:'sketch.circle',ArcCenterTwoPoint:'sketch.arc',Offset:'sketch.offset',SketchStop:'sketch.finish',MeasureCommand:'part.measure',ChangeParameterCommand:'part.parameters',
  ConstraintCoincident:'constraint.coincident',ConstraintTangent:'constraint.tangent',ConstraintEqual:'constraint.equal',ConstraintParallel:'constraint.parallel',ConstraintPerpendicular:'constraint.perpendicular',ConstraintFix:'constraint.fixed',ConstraintConcentric:'constraint.concentric',ConstraintSymmetry:'constraint.symmetric',
  TrimSketchCmd:'sketch.trim',ExtendSketchCmd:'sketch.extend',FilletSketchCmd:'sketch.fillet',
@@ -46,6 +65,7 @@ export function contextualDimension(get:SketchActionGetter):CadUiAction|null{
  return sketchAction(get,'dimension.linear');
 }
 export function itemAction(item:SketchItem,get:SketchActionGetter):CadUiAction|null{
+ if(item.nativeId && isSelectionTool(item.nativeId))return sketchAction(get,item.nativeId);
  if(item.nativeId==='SketchDimension'&&!item.actionId)return contextualDimension(get);
  if(item.nativeId==='ConstraintHorizontalVertical'&&!item.actionId)return null;
  return sketchAction(get,item.actionId);

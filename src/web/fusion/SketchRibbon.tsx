@@ -70,7 +70,7 @@ export function SketchRibbon({getAction}:{getAction:SketchActionGetter}){
  const promotedButton=(item:SketchItem)=>{
   const a=itemAction(item,getAction),active=select(item)?!pan&&!activeCommand:!!a&&(a.checked===true||activeCommand===a.id);
   const chooser=item.nativeId==='ConstraintHorizontalVertical'&&!!item.children?.length;
-  return <div className="live-sketch-tool-slot" key={item.id} onPointerEnter={e=>beginHover(item,e.currentTarget)} onPointerLeave={clearHover}>
+  return <div className="live-sketch-tool-slot" key={item.id} onPointerEnter={e=>{if(e.pointerType==='mouse')beginHover(item,e.currentTarget);}} onPointerLeave={clearHover}>
    <button type="button" className={`live-tool live-sketch-tool${active?' is-active':''}`} data-native-command={item.nativeId} data-command-id={a?.id||item.actionId}
     aria-label={item.label} aria-pressed={active} aria-haspopup={chooser?'menu':undefined} aria-expanded={chooser?menus.some(menu=>menu.items===item.children):undefined}
     disabled={!chooser&&!select(item)&&!a?.enabled} onFocus={e=>beginHover(item,e.currentTarget)} onBlur={clearHover}
@@ -111,7 +111,12 @@ export function SketchRibbon({getAction}:{getAction:SketchActionGetter}){
       data-native-menu-command={nativeDropdown?undefined:item.nativeId} data-native-dropdown={nativeDropdown?item.id:undefined} data-command-id={hasMenu?undefined:a?.id||item.actionId}
       data-authored-command={item.authored||undefined} aria-label={item.label} aria-haspopup={hasMenu?'menu':undefined} aria-expanded={hasMenu?menus[level+1]?.items===item.children:undefined}
       disabled={!hasMenu&&!select(item)&&!a?.enabled} title={unavailableReason(item)||undefined}
-      onPointerEnter={e=>{if(hasMenu)open(item.children!,e.currentTarget,level+1,item.label,false,item.id);else setMenus(previous=>previous.slice(0,level+1));}}
+      onPointerEnter={e=>{
+        // A touch pointer enters before its click. On narrow screens the popup
+        // covers this row, so opening on touch-enter activates a different tool.
+        if(e.pointerType!=='mouse')return;
+        if(hasMenu)open(item.children!,e.currentTarget,level+1,item.label,false,item.id);else setMenus(previous=>previous.slice(0,level+1));
+      }}
       onClick={e=>hasMenu?open(item.children!,e.currentTarget,level+1,item.label,false,item.id):invoke(item)}
       onKeyDown={e=>{if(e.key==='ArrowRight'&&hasMenu){e.preventDefault();e.stopPropagation();open(item.children!,e.currentTarget,level+1,item.label,true,item.id);}}}>
       <span className="live-sketch-menu-icon">{!nativeDropdown&&<LiveIcon id={item.icon} size={18}/>}</span>

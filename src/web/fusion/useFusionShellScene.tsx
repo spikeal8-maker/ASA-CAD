@@ -1,4 +1,7 @@
 import { SurfaceActions } from '../SurfaceActions';
+import { SectionAnalysis } from '../kompas/SectionAnalysis';
+import { useDirectFaces } from '../kompas/DirectFaces';
+import { SelectionPanel } from './SelectionPanel';
 import { useDraftScene } from '../solidDraft/DraftAngle';
 import React, { useSyncExternalStore } from 'react';
 import type { CadPartDocument } from '../../contracts/document';
@@ -42,8 +45,13 @@ export function useShellScene(
     <FusionShellPanel document={part} activeCommand={p.activeCommand || null} workspace={sketchMode ? 'sketch' : 'solid'} />
   );
   const draft = useDraftScene(part, modelContent, sketchMode || !!p.activeCommand || shellMode);
-  const kind = modelProps?.selectedBodyId && modelProps.selectedPick?.kind;
+  const faces=useDirectFaces(part,draft.modelContent,!!p.activeCommand||sketchMode||shellMode||!!draft.panel,p.setActivePanel);
+  const kind = !faces.panel&&modelProps?.selectedBodyId && modelProps.selectedPick?.kind;
   const shortcuts = modelProps && kind && !p.activeCommand && !sketchMode && !shellMode && !draft.panel
     && <SurfaceActions stage={modelProps} getAction={p.getAction}/>;
-  return { modelContent: draft.modelContent, shellPanel: <>{shortcuts}{shellPanel}{draft.panel}</> };
+  const blocked=!!p.activeCommand||sketchMode||shellMode||!!draft.panel;
+  return { modelContent: faces.modelContent, shellPanel: <>{shortcuts}{shellPanel}{draft.panel}{faces.panel}
+    <SelectionPanel stage={blocked||faces.panel?null:modelProps} shell={shellMode?part:null}/>
+    <SectionAnalysis part={part} blocked={!!p.activeCommand||sketchMode} />
+  </> };
 }

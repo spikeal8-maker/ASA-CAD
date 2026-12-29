@@ -121,10 +121,10 @@ export class LocalCadProjects {
     });
   }
 
-  copyDraft(doc:DraftDocument|CadPartDocument, id:string, title:string, mode:CadEditorMode='kompas',
+  copyDraft(doc:DraftDocument|CadPartDocument|import('../contracts/document').CadAssemblyDocument, id:string, title:string, mode:CadEditorMode='kompas',
     from?:LinkInput) {
     if(!title.trim() || title.length>120 || this.envelope(id))throw Error('Проверьте название и адрес копии');
-    if(doc.kind!=='part')validateDraft(doc);
+    if(doc.kind!=='part'&&doc.kind!=='assembly')validateDraft(doc);
     if(from&&doc.kind!=='part')throw Error('Связь поддерживается только для деталей.');
     const drawingLink=from&&this.links.create(from);
     const copy={...doc,title:title.trim(),documentId:createCadId<CadDocumentId>('doc')};

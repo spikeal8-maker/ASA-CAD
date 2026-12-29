@@ -85,12 +85,13 @@ async function menusAndKeyboard() {
   await page.keyboard.press('Escape');
   await level0.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-menu')), 'Моделирование');
-  // Skip the two disabled leaves, enter the first real submenu and return.
+  // Both import actions precede the feature submenu and accept keyboard focus.
   await page.keyboard.press('ArrowDown');
   await level0.waitFor();
-  const unavailable = level0.locator('.k-mi').first();
-  assert.equal(await unavailable.getAttribute('aria-disabled'), 'true');
-  assert.match(await unavailable.getAttribute('data-dis'), /не реализована/);
+  for (const id of ['system.importBodies', 'part.datum.layout']) {
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-command-id')), id);
+    await page.keyboard.press('ArrowDown');
+  }
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Добавить элемент');
   await page.keyboard.press('ArrowRight');
   await page.locator('.k-pop[data-level="1"] [data-command-id="part.extrude"]').waitFor();
@@ -138,17 +139,22 @@ async function ribbonAndTools() {
   await page.mouse.click(hole.x+hole.width/2, hole.y+hole.height/2, {button:'right'});
   await page.locator('.k-pop[data-level="0"]').getByText('Отверстие с зенковкой', { exact: true }).waitFor();
   await page.keyboard.press('Escape');
-  // Commands ASA-CAD does not have explain their registry status instead of pretending to work.
-  const missing = page.locator('.k-command-ribbon').getByRole('button', { name: 'Придать толщину' });
-  assert.equal(await missing.getAttribute('aria-disabled'), 'true');
-  assert.match(await missing.getAttribute('aria-description'), /ASA-CAD/);
-  const bounds = await missing.boundingBox();
-  await page.mouse.click(bounds.x+bounds.width/2, bounds.y+bounds.height/2);
-  assert.match(await toast(page), /в ASA-CAD|в реестре ASA-CAD нет/);
+  const thicken = page.locator('.k-command-ribbon').getByRole('button', { name: 'Придать толщину' });
+  assert.equal(await thicken.getAttribute('data-command-id'), 'part.datum.thicken');
+  await thicken.click();
+  const panel = page.locator('.cad-construction');
+  await panel.waitFor();
+  assert.match(await panel.getAttribute('aria-label'), /Придать толщину/);
+  await panel.getByLabel('Закрыть',{exact:true}).click();
+  await panel.waitFor({state:'hidden'});
   // Unavailable implemented commands are marked and explain why.
   const cut = page.locator('.k-command-ribbon [data-command-id="part.cutExtrude"]');
   assert.equal(await cut.getAttribute('aria-disabled'), 'true');
-  assert.ok(await cut.getAttribute('data-dis'));
+  const reason = await cut.getAttribute('data-dis');
+  assert.ok(reason);
+  const bounds = await cut.boundingBox();
+  await page.mouse.click(bounds.x+bounds.width/2, bounds.y+bounds.height/2);
+  assert.ok((await toast(page)).includes(reason));
   // Alt+/ command search runs the shared product action.
   await page.keyboard.press('Alt+/');
   const search = page.getByRole('textbox', { name: 'Поиск по командам' });

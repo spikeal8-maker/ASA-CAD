@@ -37,7 +37,8 @@ function lookup(getAction: (id: string) => CadUiAction, id: string | null): CadU
  */
 export function KompasTop(props: CadShellTopProps) {
   const {action,dialogs}=useBodyExchange(props.getAction,props.activeWorkspace==='sketch');
-  const {action:getAction,bodyDialog}=useKompasBodies(action);
+  const shell = useKompasShell();
+  const {action:getAction,bodyDialog}=useKompasBodies(action,!!shell.activeCommand||shell.sketchMode);
   React.useLayoutEffect(() => bindActions(getAction), [getAction]);
   React.useLayoutEffect(() => {
     const release = registerSketchWorkspaceExit(() => props.setActiveWorkspace('solid'));
@@ -45,7 +46,6 @@ export function KompasTop(props: CadShellTopProps) {
     // before the wizard. Cancel its temporary sketch while exit is still bound.
     return () => { closeKompasHole(); release(); };
   }, [props.setActiveWorkspace]);
-  const shell = useKompasShell();
   const desktop = useKompasDesktop();
   const sketchMode = shell.sketchMode;
   const toolset = shell.toolset;

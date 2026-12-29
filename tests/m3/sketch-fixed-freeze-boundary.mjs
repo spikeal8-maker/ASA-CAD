@@ -8,7 +8,9 @@ const workspace = fs.readFileSync('src/web/usePartSketchWorkspace.ts', 'utf8');
 const actions = fs.readFileSync('src/web/M2CadUiActions.ts', 'utf8');
 const mobile = fs.readFileSync('src/web/MobileToolsPanel.tsx', 'utf8');
 const toolsets = fs.readFileSync('src/web/kompas/kompasToolsets.ts', 'utf8');
-const app = fs.readFileSync('src/web/App.tsx', 'utf8');
+const root = fs.readFileSync('src/web/App.tsx', 'utf8');
+assert.match(root, /usePartActions\(app,workspace,state/);
+const app = root + '\n' + fs.readFileSync('src/web/usePartActions.tsx', 'utf8');
 const registry = JSON.parse(fs.readFileSync('spec/ui/command-registry.v1.json', 'utf8'));
 
 assert.match(commands, /'constraint\.fixed':[\s\S]*frozenGeometry:[\s\S]*type: 'line'/, 'Fixed command must carry serializable solved Line geometry');
@@ -32,7 +34,7 @@ assert.match(actions, /'constraint\.fixed': binding/, 'shared CadUiAction model 
 assert.match(actions, /canApplyFixedConstraint/, 'desktop/mobile/search must share one Fixed enablement contract');
 assert.match(mobile, /id: 'constraint\.fixed'/, 'mobile Sketch tools must consume shared Fixed action');
 assert.match(toolsets, /I\([^)]*,'constraint\.fixed'\)/, 'canonical KOMPAS Sketch ribbon must consume shared Fixed action');
-assert.match(app, /fixedConstraint: applyFixedConstraint/, 'App may wire but not own Fixed semantics');
+assert.match(app, /fixedConstraint:\s*workspace\.applyFixedConstraint/, 'App may wire but not own Fixed semantics');
 assert.doesNotMatch(app, /id:\s*'constraint\.fixed'/, 'App must not execute Fixed directly');
 
 for (const id of ['constraint.horizontal', 'constraint.vertical']) {

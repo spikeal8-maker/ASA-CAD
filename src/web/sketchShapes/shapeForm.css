@@ -1,0 +1,42 @@
+.asa-editor-root .shape-entry {
+  position:absolute; z-index:12; left:50%; transform:translateX(-50%); top:8px;
+  max-width:calc(100% - 12px); width:286px; box-sizing:border-box; padding:4px 6px;
+  color:#273b4d; background:#fff; border:1px solid #b7c8d6; border-radius:5px;
+  font:12px/1.3 "Segoe UI",sans-serif; box-shadow:0 2px 6px #18394b1c;
+}
+.asa-editor-root[data-mode=kompas] .shape-entry{top:42px}
+.asa-editor-root .shape-entry :is(header,div,label) {display:flex; align-items:center; gap:4px}
+.asa-editor-root .shape-entry :is(div,label){justify-content:space-between}
+.asa-editor-root .shape-entry div {margin-top:3px}
+.asa-editor-root .shape-entry strong {flex:1; font-weight:600; overflow-wrap:anywhere}
+.asa-editor-root .shape-entry :is(button,input){
+  box-sizing:border-box; margin:0; padding:0 5px; background:#f7fafc; border:1px solid #c9d4db;
+  border-radius:3px; color:inherit; height:30px; min-width:30px; font:inherit;
+}
+.asa-editor-root .shape-entry input {width:75px; background:white}
+.asa-editor-root .shape-entry input[type=text]{min-width:0;flex:1}
+.asa-editor-root .shape-entry select{max-width:48%;min-height:32px;font:inherit;color:inherit}
+.asa-editor-root .shape-entry button:disabled{opacity:.42}
+.asa-editor-root .shape-entry button:is([aria-pressed=true],:hover:not(:disabled)){color:#0065a3; background:#e1f3ff}
+.asa-editor-root .shape-entry [role=alert]{display:block; padding:4px 0; color:#a03a24}
+.asa-editor-root .shape-entry .changes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.asa-editor-root .shape-entry .changes label{font-size:11px;min-width:0}
+.asa-editor-root .shape-entry .changes input{width:55%;min-width:38px;padding:0 3px}
+.asa-editor-root .change-entry input[type=checkbox]{height:18px;width:18px;min-width:18px;min-height:18px}
+.asa-editor-root .change-entry input[type=number]{appearance:textfield}
+.asa-editor-root .change-entry input::-webkit-inner-spin-button{appearance:none}
+.asa-editor-root .change-entry small{font-size:11px}
+.asa-editor-root .change-entry {max-height:calc(100% - 86px);overflow:auto}
+@media (pointer:coarse) {
+ .asa-editor-root .shape-entry :is(input,button){min-height:34px; min-width:33px}
+ .asa-editor-root .shape-entry input{font-size:16px}
+}
+@media (max-width:599px){
+ .asa-editor-root .shape-entry {top:58px; width:258px}
+ .asa-editor-root[data-mode=fusion] .shape-entry {left:6px; transform:none; max-width:calc(100% - 122px)}
+ .asa-editor-root .shape-entry input{width:69px}
+}
+@media (max-width:374px){
+ .asa-editor-root .shape-entry :is(div,label){gap:2px}
+ .asa-editor-root .shape-entry input{width:52px;padding:0 2px}
+}

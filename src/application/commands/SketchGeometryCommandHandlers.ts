@@ -5,6 +5,8 @@ import { createCadId } from '../../contracts/ids';
 import { addLineOrientationConstraint, constrainRectangle, validateLineOrientation } from './SketchConstraintCommandHandlers';
 import { addCoincidentConstraint, requireLineEndpointReference } from './SketchCoincidentConstraintOwner';
 import { addLinearDimension, validateLinearDimensionValue } from './SketchDimensionCommandHandlers';
+import { sketchShapeCommand } from './SketchShapeCommand';
+import { sketchChangeCommand } from './SketchChangeCommand';
 import {
   ENABLED,
   defineSketchCommandHandler,
@@ -19,11 +21,15 @@ export const SKETCH_GEOMETRY_COMMAND_IDS = [
   'sketch.rectangle',
   'sketch.circle',
   'sketch.arc',
+  'sketch.shape',
+  'sketch.change',
 ] as const satisfies readonly CadCommandId[];
 
 export type SketchGeometryCommandId = typeof SKETCH_GEOMETRY_COMMAND_IDS[number];
 
 export const sketchGeometryCommandHandlers = {
+  'sketch.shape': sketchShapeCommand,
+  'sketch.change': sketchChangeCommand,
   'sketch.create': defineSketchCommandHandler<'sketch.create'>({
     availability: () => ENABLED,
     execute: (part, command) => {

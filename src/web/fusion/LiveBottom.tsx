@@ -10,5 +10,5 @@ export function CadShellBottom(p:React.ComponentProps<typeof Original>){
  useEffect(()=>{if(!toast)return;const timer=window.setTimeout(()=>setToast(null),3200);return()=>window.clearTimeout(timer);},[toast]);
  // The Fusion surface has no status strip; notices and errors surface as a
  // short scene toast instead of disappearing with the hidden footer.
- return <><footer className="live-status" role="status"><span className={'live-status-dot '+(error?'error':p.recomputeStatus)}/><span>{error||p.notice}</span><span className="live-status-units">мм</span></footer>{toast&&<div className="live-toast" data-sketch-support-error={isSketchSupportError(toast)||undefined} role="status" aria-live="polite">{toast}</div>}</>;
+ return <><footer className="live-status" role="status"><span className={'live-status-dot '+(error?'error':p.recomputeStatus)}/><span>{error||p.notice}</span><span className="live-status-units">мм</span></footer>{toast&&<div className="live-toast" data-selection-notice={toast==='Выбор очищен'||toast==='Тело выбрано'||undefined} data-sketch-support-error={isSketchSupportError(toast)||undefined} role="status" aria-live="polite">{toast}</div>}</>;
 }

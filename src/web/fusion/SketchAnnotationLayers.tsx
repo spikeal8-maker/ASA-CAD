@@ -11,7 +11,8 @@ import {
 import { editSketchDimension, type SketchViewSnapshot } from './sketchView';
 import { sketchLayerStyle, sketchSvgBasis, useCameraPresentation } from './sketchLayerPresentation';
 
-const drawingCommands = new Set(['sketch.line', 'sketch.rectangle', 'sketch.circle', 'sketch.arc']);
+import { shapeSteps } from '../../contracts/sketchShapes';
+const drawingCommands = new Set(['sketch.line', 'sketch.rectangle', 'sketch.circle', 'sketch.arc', ...Object.keys(shapeSteps)]);
 
 interface AnnotationProps {
   frame: SketchDisplayFrame;

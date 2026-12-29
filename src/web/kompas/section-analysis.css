@@ -1,0 +1,36 @@
+.cad-inspection {
+  position:fixed;inset:0;margin:auto;padding:0;
+  border:1px solid #97a8b8;border-radius:6px;box-shadow:0 12px 45px #18283a45;
+  background:#fff;color:#23374c;font:14px/1.35 'Segoe UI',sans-serif;
+  width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 16px);overflow:auto;
+}
+.cad-inspection::backdrop{background:#172a4144}
+.cad-inspection header,.cad-inspection nav,.cad-inspection-input{
+  display:flex;align-items:center;gap:6px;padding:5px 9px;
+}
+.cad-inspection header{background:#e8eef5;justify-content:space-between;position:sticky;top:0;z-index:1}
+.cad-inspection p{margin:4px 10px 9px}
+.cad-inspection canvas{width:100%;height:min(42dvh,350px);display:block;cursor:grab;touch-action:none}
+.cad-inspection canvas:active{cursor:grabbing}
+.cad-inspection .surface-control{display:flex;align-items:center;gap:8px;margin:6px 10px}
+.cad-inspection .surface-control input{min-width:0;flex:1}
+.cad-inspection .surface-control select{margin-left:auto}
+.cad-inspection svg{display:block;width:100%;height:min(38vh,300px);margin:7px auto}
+.cad-inspection button,.cad-inspection select,.cad-inspection input:not([type=range],[type=checkbox]){
+  color:inherit;background:white;font:inherit;border:1px solid #abb8ca;border-radius:4px;
+  min-height:32px;padding:1px 9px;min-width:32px;
+}
+.cad-inspection button{cursor:pointer}
+.cad-inspection header button{font-size:20px;line-height:1;background:transparent;border:none}
+.cad-inspection button:is(:hover,[aria-pressed=true]){background:#086fbe;border-color:#086fbe;color:#fff}
+.cad-inspection button:disabled{opacity:.55;cursor:default}
+.cad-inspection nav>*{flex:1}
+.cad-inspection-input input:not([type=range]){width:85px;text-align:right;font-size:16px;padding:1px}
+.cad-inspection-input input[aria-invalid=true]{border-color:#b53928}
+.cad-inspection-input input[type=range]{margin:0;min-width:0;flex:1}
+@media (pointer:coarse){
+  .cad-inspection button,.cad-inspection select,.cad-inspection input:not([type=checkbox]){min-height:38px;min-width:38px}
+}
+@media(max-height:430px){
+  .cad-inspection svg{height:30dvh}
+}

@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState} from 'react';
-import {meshLabel,meshSource,type MeshSource} from './FusionMeshExport';
+import {meshLabel,meshSource,orientedEntries,type MeshSource} from './FusionMeshExport';
 import {binaryStl,stlBaseName,millimetres} from './binaryStl';
 import type {StepExchange} from '../../contracts/importedBody';
 import {objFile} from '../exchange/objFile';
@@ -44,8 +44,9 @@ export function MeshExportDialog({source,close,step}:{source:MeshSource;close:()
       return;
     }
     try{
+      const oriented=orientedEntries(selected,source.part);
       const file=format==='step'?new Blob([new Uint8Array(step!.exportStep(source.part,selected.map(e=>e.mesh.meshId)))],{type:'model/step'}):
-        format==='obj'?objFile(selected,source.part.units):binaryStl(selected.map(item=>item.mesh),source.part.units);
+        format==='obj'?objFile(oriented,source.part.units):binaryStl(oriented.map(item=>item.mesh),source.part.units);
       const url=URL.createObjectURL(file);
       const link=document.createElement('a');
       link.href=url;
