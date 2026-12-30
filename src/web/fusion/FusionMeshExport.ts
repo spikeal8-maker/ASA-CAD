@@ -21,13 +21,13 @@ export function meshSource(){
     !part.bodies.length||!canRender(host.adapter))return null;
   const model=host.adapter.getRenderModel(part);
   if(!model?.meshes.length)return null;
-  const objects=part.features.length===1||model.objectDisplay?.isolated?objectsOf(part):undefined;
+  const objects=part.features.filter(f=>!f.suppressed).at(-1)?.type==='objects'||model.objectDisplay?.isolated?objectsOf(part):undefined;
   const visible=objects?visibleObjects(objects):undefined;
   const bodies=new Map(part.bodies.filter(body=>body.visible).map(body=>[body.id,body.name]));
   const entries:{mesh:CadRenderMesh;name:string;style?:VisibleObject}[]=[];
   for(const mesh of model.meshes){
     if(mesh.bodyId&&!bodies.has(mesh.bodyId)||!bodies.size)continue;
-    if(visible&&!visible.has(mesh.meshId))continue;
+    if(visible&&mesh.meshId!==mesh.bodyId&&!visible.has(mesh.meshId))continue;
     const style=visible?.get(mesh.meshId);
     const name=style?.name??(mesh.bodyId&&bodies.get(mesh.bodyId))??part.title;
     entries.push({mesh,name,style});

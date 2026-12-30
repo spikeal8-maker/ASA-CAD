@@ -16,11 +16,12 @@ export function profilePrism(
   frame: Readonly<CadSketchPlaneFrame>,
   start: number,
   length: number,
+  axis=frame.normal,
 ): any {
   if (!(length > 0)) throw new Error('Profile prism length must be positive');
   if(Array.isArray(profile)){
     if(!profile.length)throw Error('Эскиз не содержит замкнутых контуров');
-    if(profile.length===1)return profilePrism(oc,profile[0],frame,start,length);
+    if(profile.length===1)return profilePrism(oc,profile[0],frame,start,length,axis);
     // Disjoint, validated regions can be swept in one compound. A single
     // Boolean with the parent stock avoids fusing copies one at a time.
     return withTools(keep=>{
@@ -28,17 +29,17 @@ export function profilePrism(
       const compound=new oc.TopoDS_Compound();
       try{
         builder.MakeCompound(compound);
-        for(const region of profile)builder.Add(compound,keep(profilePrism(oc,region,frame,start,length)));
+        for(const region of profile)builder.Add(compound,keep(profilePrism(oc,region,frame,start,length,axis)));
         return compound;
       }catch(error){compound.delete();throw error;}
     });
   }
-  let solid = loopPrism(oc, profile.outer, frame, start, length);
+  let solid = loopPrism(oc, profile.outer, frame, start, length,axis);
   const margin = Math.max(length * 1e-3, 1e-3);
   for (const hole of profile.holes) {
     solid = withTools(keep => {
       const target = keep(solid);
-      const tool = keep(loopPrism(oc, hole, frame, start - margin, length + 2 * margin));
+      const tool = keep(loopPrism(oc, hole, frame, start - margin, length + 2 * margin,axis));
       const progress = keep(new oc.Message_ProgressRange_1());
       const operation = keep(new oc.BRepAlgoAPI_Cut_3(target, tool, progress));
       if (!operation.IsDone()) throw new Error('OpenCascade could not cut a profile hole');
@@ -69,10 +70,10 @@ export function profileLoopFace(oc: any, loop: Readonly<CadProfileLoop>, frame: 
   });
 }
 
-function loopPrism(oc: any, loop: Readonly<CadProfileLoop>, frame: Readonly<CadSketchPlaneFrame>, start: number, length: number): any {
+function loopPrism(oc: any, loop: Readonly<CadProfileLoop>, frame: Readonly<CadSketchPlaneFrame>, start: number, length: number,axis:CadSketchPlaneFrame['normal']): any {
   return withTools(keep => {
     let face = keep(profileLoopFace(oc, loop, frame));
-    const [nx, ny, nz] = frame.normal;
+    const [nx, ny, nz] = axis;
     if (Math.abs(start) > 1e-12) face = keep(translate(oc, face, nx * start, ny * start, nz * start));
     const vector = keep(new oc.gp_Vec_4(nx * length, ny * length, nz * length));
     const prism = keep(new oc.BRepPrimAPI_MakePrism_1(face, vector, false, true));

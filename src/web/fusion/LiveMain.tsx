@@ -161,7 +161,7 @@ export function CadShellMain(p:CadShellMainProps){
    <button type="button" aria-label="Приблизить" title="Приблизить" onClick={()=>sketchMode?requestSketchView('zoom-in'):navigation.zoom(.8)}><LiveNavIcon id="zoomIn"/></button><button type="button" aria-label="Отдалить" title="Отдалить" onClick={()=>sketchMode?requestSketchView('zoom-out'):navigation.zoom(1.25)}><LiveNavIcon id="zoomOut"/></button>
    <button type="button" aria-label="Показать всё" title="Показать всё" onClick={fit}><LiveNavIcon id="fit"/></button><i/><DisplaySettingsMenu/>
   </div>
-  <FusionTimeline part={part} onEditSketch={id=>tree?.onEditSketch(id)}/>
+  <FusionTimeline part={part} blocked={sketchMode||!!ac} onEditSketch={id=>tree?.onEditSketch(id)}/>
   {context&&<MarkingMenu x={context.x} y={context.y} selectionContext={context.selectionContext} workspace={ws} activeCommand={p.activeCommand} commit={p.activeCommand==='sketch.line'?acceptLiveLine:p.commitActiveCommand} cancel={cancel} close={closeContext}/>}
 
  </main>;

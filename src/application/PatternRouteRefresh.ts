@@ -28,7 +28,8 @@ export async function refreshRoutes(part:CadPartDocument,solver?:CadSketchSolver
   const refreshed=items.map(item=>{
     if(!item.children||item.pattern?.kind!=='positions'||!item.pattern.route)return item;
     const p=item.pattern;
-    const offsets=routeOffsets({sketches,constructions:part.constructions},p.route!,p.count,p.spacing,cache);
+    const offsets=routeOffsets({sketches,constructions:part.constructions,stableReferences:part.stableReferences},
+      p.route!,p.count,p.spacing,cache);
     if(offsets.every((v,i)=>v.every((x,j)=>Math.abs(x-p.offsets[i][j])<1e-8)))return item;
     changed=true;
     return {...item,pattern:{...p,offsets}};

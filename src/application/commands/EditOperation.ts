@@ -1,14 +1,14 @@
 import type {CadCommandMap,CadCommandResult} from '../../contracts/commands';
 import {validateCadDocument,type CadPartDocument} from '../../contracts/document';
 import {operationFields,type OperationField} from '../../contracts/operationFields';
-import {validateHoleModifier} from '../../contracts/holeModifier';
+import {holeEntries} from '../HoleProfiles';
 import {tipLength} from '../../contracts/boreBottom';
-import {analyzePrismProfiles,analyzeSketchProfile} from '../SketchProfile';
+import {analyzePrismProfiles} from '../SketchProfile';
 import {refreshSketchPatterns} from '../../contracts/sketchPatterns';
 import {rebindExtrusion,rebindProfileDimension} from './ProfileReferences';
 import {applySketchGrowthCommand} from './SketchCommandHandlers';
 import {shiftCircleReferences} from './CircleReferences';
-import {circleProfile} from './StockBoundary';
+
 
 /** Dimension a free circle once. The same driver then appears in the two
  * sketch editors and a second edit reuses its stable id. */
@@ -76,11 +76,7 @@ export function editOperation(part:CadPartDocument,edit:CadCommandMap['feature.e
   if(next.bottom==='cone')tipLength(1,next.bottom,next.coneAngle);
   if(next.hole){
     const sketch=draft.sketches.find(s=>s.id===next.sketchId);
-    const profile=sketch&&analyzeSketchProfile(sketch);
-    if(!sketch||!profile?.ok||!profile.profile.outer.circle)throw Error('Проверьте исходную окружность отверстия');
-    // A sketch dimension may have changed without overwriting the seed geometry.
-    const diameter=circleProfile(draft,sketch)?.width??2*profile.profile.outer.circle.radius;
-    next.hole=validateHoleModifier(next.hole,diameter,next.end==='blind'?Number(next.distance):undefined);
+    next.hole=holeEntries(draft,sketch,next.hole,next.end==='blind'?Number(next.distance):undefined);
   }
   const edited={...feature,parameters:next};
   if(feature.type==='extrude')rebindExtrusion(draft,feature,next);

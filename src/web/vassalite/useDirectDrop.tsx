@@ -9,7 +9,7 @@ import type { ShapeProps } from './ShapePanel';
 
 /** Arming a tile is transient. A drop and a point pick enter the exact same undo path. */
 export function useDirectDrop(props:ShapeProps,tool:ReturnType<typeof createPlacement>,objects:Objects,
-  step:number,plane:Frame,openFields:(draft:Draft)=>void){
+  step:number,plane:Frame & {base?:boolean},openFields:(draft:Draft)=>void){
   const [armed,arm]=useState<Tile>();
   const queue=useRef<Draft[]>([]);
   const [waiting,setWaiting]=useState<Draft[]>([]);
@@ -38,7 +38,7 @@ export function useDirectDrop(props:ShapeProps,tool:ReturnType<typeof createPlac
     if(!hit)return;
     const [u,v,z]=world(plane,[hit.x,hit.y,0]);
     return {value:{...tile.value,x:u,y:v,...(plane!==floor&&{basis:plane.axes})},
-      color,z,name};
+      ...(plane.base&&props.doc.features[0]?.type==='extrude'&&{planeSupport:props.doc.features[0].id}),color,z,name};
   }
   function begin(tile:Tile,x?:number,y?:number){
     cancel();

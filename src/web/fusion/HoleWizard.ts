@@ -185,7 +185,7 @@ export const holeWizard={
   applyVariant({...state.variant,[field]:value});
  },
  beginCircle(){
-  if(state.stage!=='circle'||editor.activeCommand||!action('sketch.circle')?.enabled)return false;
+  if(!['circle','finish'].includes(state.stage)||editor.activeCommand||!action('sketch.circle')?.enabled)return false;
   run('sketch.circle');
   return true;
  },
@@ -210,7 +210,7 @@ export const holeWizard={
   if(state.variant.kind==='simple')return null;
   const diameter=singleCircleDiameter(sketch);
   if(diameter===null)
-   throw Error('Отверстие с цековкой или зенковкой поддерживается только для одного круглого контура.');
+   throw Error('Нужны отдельные окружности без внутренних контуров.');
   const hole=holeVariantModifier(state.variant);
   if(!hole)return null;
   return validateHoleModifier(hole,diameter,blindDistance);

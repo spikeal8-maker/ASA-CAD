@@ -1,4 +1,4 @@
-import { analyzeSketchProfile } from '../../application/SketchProfile';
+import { boreProfiles } from '../../application/HoleProfiles';
 import type { CadSketch } from '../../contracts/document';
 import { validateHoleModifier, type CadHoleModifier } from '../../contracts/holeModifier';
 
@@ -50,10 +50,9 @@ export function holeVariantModifier(variant: HoleVariantSnapshot): CadHoleModifi
 }
 
 export function circleDiameterFromEntities(entities: readonly HoleSnapshotEntity[]): number | null {
-  const visible = entities.filter((entity) => !(entity.type === 'line' && entity.construction));
-  if (visible.length !== 1 || visible[0].type !== 'circle') return null;
-  const diameter = visible[0].diameter;
-  return typeof diameter === 'number' && Number.isFinite(diameter) && diameter > 0 ? diameter : null;
+  const visible=entities.filter(e=>!e.construction);
+  if(!visible.length||visible.some(e=>e.type!=='circle'||!Number.isFinite(e.diameter)||!(e.diameter!>0)))return null;
+  return Math.max(...visible.map(e=>e.diameter!));
 }
 
 export function holeVariantError(
@@ -63,7 +62,7 @@ export function holeVariantError(
 ): string | null {
   if (variant.kind === 'simple') return null;
   if (options.requireCircle && holeDiameter === null) {
-    return 'Отверстие с цековкой или зенковкой поддерживается только для одного круглого контура.';
+    return 'Выберите одну или несколько отдельных окружностей без внутренних контуров.';
   }
   const hole = holeVariantModifier(variant);
   if (!hole) return null;
@@ -77,9 +76,8 @@ export function holeVariantError(
 
 export function singleCircleDiameter(sketch: Readonly<CadSketch> | null): number | null {
   if (!sketch) return null;
-  const analysis = analyzeSketchProfile(sketch);
-  if (!analysis.ok || !analysis.profile.outer.circle || analysis.profile.holes.length > 0) return null;
-  return analysis.profile.outer.circle.radius * 2;
+  const circles=boreProfiles(sketch);
+  return circles?Math.max(...circles.map(c=>2*c.radius)):null;
 }
 
 export function holeStageError(

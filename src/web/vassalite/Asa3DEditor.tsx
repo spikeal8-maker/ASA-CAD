@@ -98,6 +98,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
   const state = app.getState().recompute;
   const tool = useShapeTool(props);
   const o=tool.objects;
+  const base=doc.bodies.length>0&&doc.features[0]?.type!=='objects';
   const button = (id: string, label: string, icon: Icon) => {
     const command = action(id);
     return <button aria-label={label} title={label} data-command-id={id} disabled={busy || !command.enabled}
@@ -129,7 +130,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       {button('system.redo','Повторить','redo')}
       <SheetLink/>
       <hr/>
-      {o.available && !doc.features.length && !tool.draft && !tool.direct.armed && <ConstructionMode o={o} busy={busy}/>}
+      {o.available && !doc.features.some(f=>f.type==='objects') && !tool.draft && !tool.direct.armed && <ConstructionMode o={o} busy={busy}/>}
       {o.active && <ObjectBar o={o} busy={busy||!!tool.draft||!!tool.direct.armed} edit={tool.edit}/>}
       {!o.active&&<button disabled={busy || !tool.canRepeat} title="Повторить последнюю фигуру" aria-label="Повторить последнюю фигуру"
         onClick={tool.duplicate}><ToolIcon name="duplicate"/></button>}
@@ -145,8 +146,8 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
       </>}
       <button title="Показать сетку" aria-label="Показать сетку" aria-pressed={tool.grid}
         onClick={()=>tool.toggle(!tool.grid)}><ToolIcon name="grid"/></button>
-      {!o.active && doc.bodies.length > 0 && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
-        aria-pressed={tool.show} onClick={()=>tool.inspect(!tool.show)}><i style={{background:tool.tint}}/><span>Деталь</span></button>}
+      {base && !tool.draft && <button aria-label="Параметры детали" title="Параметры детали"
+        aria-pressed={tool.show} onClick={()=>{o.pick();tool.inspect(!tool.show||!!o.chosen.length);}}><i style={{background:tool.tint}}/><span>Деталь</span></button>}
       {!local&&home&&button('system.open','Открыть проект','open')}
       {controls}
       <button aria-label="Отправить" className="a3-send" title="Отправить копию" onClick={()=>share(true)}><ToolIcon name="send"/><span>Отправить</span></button>
@@ -161,6 +162,6 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
     {palette && <PaletteEdge/>}
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
     {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} wrap={tool.wrap.start} preview={tool.previewText} edit={tool.edit} busy={busy}/>}
-    {(tool.draft || (!o.active && doc.bodies.length > 0 && tool.show)) && <Inspector {...props} {...tool}/>}
+    {(tool.draft || (base && tool.show && !o.chosen.length && !o.panel && !tool.direct.armed && !tool.surface.selecting && !tool.ruler.active)) && <Inspector {...props} {...tool}/>}
   </main>;
 }

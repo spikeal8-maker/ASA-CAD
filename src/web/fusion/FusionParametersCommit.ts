@@ -1,3 +1,4 @@
+import type {FormulaEdit} from '../../contracts/dimensionExpressions';
 import type { CadApplication } from '../../contracts/application';
 import { serializeCadDocument, type CadDocument } from '../../contracts/document';
 import type { CadDimensionId } from '../../contracts/ids';
@@ -61,6 +62,7 @@ export async function commitParameterValue(
   app: CadApplication,
   dimensionId: CadDimensionId,
   value: number,
+  formulas?:FormulaEdit[],
 ): Promise<ParameterCommitResult> {
   const before = app.getDocument();
   if (before.kind !== 'part') {
@@ -71,7 +73,7 @@ export async function commitParameterValue(
   if (!dimension.driving) return { ok: false, changed: false, error: 'Размер не является управляющим' };
   const validation = parameterValueError(dimension.type, value);
   if (validation) return { ok: false, changed: false, error: validation };
-  if (dimension.value === value) return { ok: true, changed: false };
+  if (!formulas&&dimension.value === value) return { ok: true, changed: false };
 
   const beforeSnapshot = serializeCadDocument(before);
   let committedDocument: Readonly<CadDocument> | null = null;
@@ -79,7 +81,7 @@ export async function commitParameterValue(
   try {
     const setValue = await app.execute({
       id: 'part.dimension.setValue',
-      payload: { dimensionId, value },
+      payload: { dimensionId, value, ...(formulas&&{formulas}) },
     });
     if (!setValue.ok || !setValue.changed) {
       return { ok: false, changed: false, error: setValue.error?.message ?? 'Не удалось изменить размер' };
@@ -152,4 +154,13 @@ export async function commitParameterValues(
     applied.push(edit);
   }
   return { ok: true, applied };
+}
+
+/** Formula-linked values commit in a single transaction. */
+export async function commitTable(app:CadApplication,edits:ParameterBatchEdit[],
+  formulas?:FormulaEdit[]):Promise<ParameterBatchResult>{
+  if(!formulas||!edits.length)return commitParameterValues(app,edits);
+  const edit=edits[0];
+  const result=await commitParameterValue(app,edit.dimensionId,edit.value,formulas);
+  return result.ok?{ok:true,applied:edits}:{ok:false,applied:[],failed:{edit,error:result.error??'Проверьте формулу'}};
 }

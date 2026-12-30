@@ -27,7 +27,7 @@ export function objectChanges(props:ShapeProps,items:Item[],chosen:Item[],other:
       if(latest.kind!=='part'||latest.documentId!==doc.documentId)throw Error('Документ изменился');
       const current=objectsOf(latest)??[];
       if(!fromForm)fields.name=fields.name.replace(/ \d+$/, ' '+(current.length+1));
-      const item:Block={id:fresh(),...fields};
+      const item:Block={id:fresh(),...fields,...(d.planeSupport&&{planeSupport:d.planeSupport})};
       await save([...current,item],[item],fromForm?item.name:'',false);
       return;
     }

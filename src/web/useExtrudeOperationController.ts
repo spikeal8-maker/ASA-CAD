@@ -1,6 +1,6 @@
 import {useExtrusionEdit} from './useExtrusionEdit';
 import { applyExtrusionEdit } from './ExtrusionHistory';
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useMemo,useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { CadApplication } from '../contracts/application';
 import { serializeCadDocument, type CadDocument, type CadFeature, type CadSketch } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
@@ -8,6 +8,7 @@ import type { CadWorkspacePanel, SetWorkspace } from './PartSketchWorkspaceTypes
 import { findSketch, partDocument } from './PartSketchWorkspaceModel';
 import { clearPartSketchSelection, resolveEffectivePartSketch, selectPartSketch, useSelectedPartSketchId } from './PartSketchSelection';
 import { extrudeAvailability } from './PartFeatureAvailability';
+import {prismStop,readLimits,type PrismLimits,type PrismStop} from '../contracts/PrismLimits';
 import type { PartFeatureProfile } from './PartFeatureProfile';
 import {
   cutExtrudeOptionStore, cutExtrudeValidation, useCutExtrudeOptions,
@@ -17,6 +18,9 @@ import {
 export type ExtrudeDirection = 'forward' | 'reverse' | 'symmetric';
 
 export interface ExtrudeOperationController {
+  limits?:PrismLimits;
+  stops?:PrismStop[];
+  setLimits?(values:PrismLimits):void;
   profileFields?: ReturnType<typeof useExtrusionEdit>['profileFields'];
   editingId: CadFeature['id'] | null;
   edit(feature: CadFeature): void;
@@ -74,7 +78,17 @@ export function useExtrudeOperationController(
   const cutOptions = useCutExtrudeOptions(options.profile);
   useSelectedPartSketchId(options.document);
   const part = partDocument(options.document);
-  const {target,edit,resolve,locked,updates,profileFields} = useExtrusionEdit(options, reset, setDistance, setDirection);
+  const [limits,setLimits]=useState<PrismLimits>({});
+  const {target,edit,resolve,locked,updates,profileFields} = useExtrusionEdit(options, reset, setDistance, setDirection,setLimits);
+  const stops=useMemo(()=>options.activeCommand==='part.extrude'?part?.constructions?.flatMap(c=>{
+    try{const stop=prismStop(c);return stop?[stop]:[];}catch{return [];}
+  }):[],[options.activeCommand,part?.constructions]);
+  function invalidLimit(){
+    try{readLimits({...limits,symmetric});}
+    catch(e){return (e as Error).message;}
+    if(limits.endPlane&&!stops?.some(s=>s.id===limits.endPlane))return 'Выберите плоскость или точку окончания';
+    return executionError;
+  }
   const running = useRef(false);
 
   async function commitEdit() {
@@ -86,7 +100,7 @@ export function useExtrudeOperationController(
     if (!sketch || problem) return options.setNotice(problem ?? 'Нет эскиза');
     running.current = true;
     try {
-      await applyExtrusionEdit(options,part,resolve(),sketch,distance,reverse,symmetric,cutOptions,updates);
+      await applyExtrusionEdit(options,part,resolve(),sketch,distance,reverse,symmetric,cutOptions,updates,limits);
       options.setActiveCommand(null);
       options.clearTransientSelection();
       clearPartSketchSelection(part);
@@ -124,7 +138,7 @@ export function useExtrudeOperationController(
 
   const validationError = !currentAvailability.enabled
     ? currentAvailability.reason ?? 'Выдавливание недоступно'
-    : Number.isFinite(distance) && distance > 0 ? executionError : 'Расстояние должно быть больше 0';
+    : Number.isFinite(distance) && distance > 0 ? invalidLimit() : 'Расстояние должно быть больше 0';
 
   function inspect() {
     const document = options.app.getDocument();
@@ -137,6 +151,7 @@ export function useExtrudeOperationController(
   }
 
   function reset() {
+    setLimits({});
     setDistance(10);
     setReverse(false);
     setSymmetricState(false);
@@ -144,6 +159,7 @@ export function useExtrudeOperationController(
   }
 
   function setSymmetric(value: boolean) {
+    if(value)setLimits(({slopeU,slopeV})=>({slopeU,slopeV}));
     setSymmetricState(value);
     if (value) setReverse(false);
     setExecutionError(null);
@@ -156,6 +172,7 @@ export function useExtrudeOperationController(
   }
 
   function setDirection(direction: ExtrudeDirection) {
+    if(direction==='symmetric')setLimits(({slopeU,slopeV})=>({slopeU,slopeV}));
     setSymmetricState(direction === 'symmetric');
     setReverse(direction === 'reverse');
     setExecutionError(null);
@@ -184,6 +201,7 @@ export function useExtrudeOperationController(
 
   async function commit() {
     if (target) return commitEdit();
+    if(invalidLimit()&&!executionError)return options.setNotice(invalidLimit()!);
     setExecutionError(null);
     const { sketch: currentSketch, availability: current } = inspect();
     if (!current.enabled || !currentSketch) {
@@ -202,6 +220,7 @@ export function useExtrudeOperationController(
       id: 'feature.extrude',
       payload: {
         sketchId: currentSketch.id,
+        ...readLimits(limits),
         ...(source.kind === 'part' && source.bodies.length ? { requireGrowth: true } : {}),
         distance,
         reverse: symmetric ? false : reverse,
@@ -236,11 +255,12 @@ export function useExtrudeOperationController(
     options.setPanel('tree');
     options.setActiveWorkspace('solid');
     options.clearTransientSelection();
-    options.setNotice(`Выдавливание ${distance} мм построено локально`);
+    options.setNotice(limits.endPlane?'Выдавливание до границы построено':`Выдавливание ${distance+(limits.backDistance??0)} мм построено локально`);
   }
 
   return {
     editingId: target?.id ?? null, edit, profileFields,
+    limits,stops,setLimits(v){setExecutionError(null);setLimits(v);},
     profileId: effectiveSketch?.id ?? null,
     profileName: effectiveSketch?.name ?? null,
     profileSupport: effectiveSketch ? String(effectiveSketch.support) : null,

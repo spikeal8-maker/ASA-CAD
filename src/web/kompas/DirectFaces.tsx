@@ -107,8 +107,8 @@ export function useDirectFaces(part:CadPartDocument|null,content:React.ReactNode
         <p className="live-param-note" role="status">{split?
           silhouette?'Выберите цилиндрическую или сферическую грань.':'Выберите грань и смещение плоскости от центра габаритов грани.':
           replace?
-          picked.length===0?'Укажите заменяемую плоскую грань':picked.length===1?'Укажите параллельную опорную грань':
-          'Заменяемая грань переместится на опорную плоскость.':
+          picked.length===0?'Укажите заменяемую плоскую грань':picked.length===1?'Укажите опорную плоскость или цилиндр':
+          'Продолжить стенки до опоры. Для цилиндра используется ближайшая сторона.':
           'Выберите грани. Соседние поверхности будут продолжены до замыкания тела.'}</p>
         <div className="draft-picks">
           <button type="button" onClick={()=>{set([]);warn('');}} disabled={busy||!picked.length}>

@@ -9,8 +9,8 @@ import {validColor} from '../../contracts/partColor';
 import { primitiveFeature } from './PrimitiveFeature';
 import { filletTarget, validateFullFillet, validatePartFillet } from '../../contracts/partFillet';
 import { tipLength } from '../../contracts/boreBottom';
-import { validateHoleModifier } from '../../contracts/holeModifier';
-import { analyzeSketchProfile } from '../SketchProfile';
+import {readLimits,stopOf} from '../../contracts/PrismLimits';
+import { holeEntries } from '../HoleProfiles';
 import type { CadCommandId, CadCommand, CadCommandAvailability, CadCommandResult } from '../../contracts/commands';
 import { boxAdditiveAvailability, boxAvailability, boxExtrusion } from './BoxFeature';
 import { editExtrusion } from './EditExtrusion';
@@ -110,6 +110,10 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
     }
     case 'feature.extrude': {
       if (command.payload.editId !== undefined) return editExtrusion(part, command);
+      try{
+        const {endPlane}=readLimits(command.payload);
+        if(endPlane)stopOf(part,endPlane);
+      }catch(e){return errorResult(e);}
       if (!part.sketches.some((sketch) => sketch.id === command.payload.sketchId)) {
         throw new Error(`Unknown sketch: ${command.payload.sketchId}`);
       }
@@ -158,11 +162,7 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       let normalizedHole=hole;
       if(hole!==undefined){
         const sketch=part.sketches.find((item)=>item.id===command.payload.sketchId);
-        const analysis=sketch?analyzeSketchProfile(sketch):null;
-        const circle=analysis?.ok?analysis.profile.outer.circle:null;
-        if(!analysis?.ok||!circle||analysis.profile.holes.length>0)
-          throw Error('Отверстие с цековкой или зенковкой поддерживается только для одного круглого контура.');
-        normalizedHole=validateHoleModifier(hole,circle.radius*2,end==='blind'?command.payload.distance:undefined);
+        normalizedHole=holeEntries(part,sketch,hole,end==='blind'?command.payload.distance:undefined);
       }
       const id = createCadId<CadFeatureId>('feature');
       part.features.push({

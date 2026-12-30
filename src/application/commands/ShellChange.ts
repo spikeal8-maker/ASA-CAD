@@ -3,17 +3,26 @@ import type {Construction,ConstructionChange} from '../../contracts/construction
 import {objectsOf,type Block} from '../../contracts/objects';
 import type {CadPartDocument} from '../../contracts/document';
 import {objectsFeature} from './ObjectsFeature';
+import {checkSize,shellSeed} from './LinkedShellBody';
+import type {ShellGeometry} from '../../contracts/construction/bodyShell';
 
-/** Snapshot the verified STEP in an independent object. Source surfaces,
- * their links and all previous solids remain available after reopening. */
-export function addShellSolid(part:CadPartDocument,current:Construction,body:Block){
+/** Existing independent STEP bodies keep their old semantics. New linked
+ * bodies are generated in the kernel from the actual driving shell. */
+export function addShellSolid(part:CadPartDocument,current:Construction,body:Block|undefined,geometry?:ShellGeometry){
+  if(geometry)body=shellSeed(current.id,geometry);
   if(part.units!=='mm'||!current.shellMate||body?.shape?.kind!=='imported'||body.shape.cut||
     body.shape.source?.format!=='step'||body.hidden||body.locked)throw Error('Для тела нужна замкнутая оболочка и STEP');
   const all=part.constructions!,members=shellMembers(all,current);
   if(!shellTopology(members).closed)throw Error('Сначала закройте оболочку');
+  if(body.shape.source.shell&&!geometry)throw Error('Проверьте источник тела');
   const objects=[...objectsOf(part)??[],body];
-  const result=objectsFeature(part,{id:'feature.objects',payload:{objects}});
-  if(result.ok&&result.changed)part.constructions=all.map(s=>members.includes(s)?{...s,hidden:true}:s);
+  const next=structuredClone(part);
+  const result=objectsFeature(next,{id:'feature.objects',payload:{objects}});
+  if(result.ok&&result.changed){
+    next.constructions=all.map(s=>members.includes(s)?{...s,hidden:true}:s);
+    checkSize(next);
+    Object.assign(part,next);
+  }
   return result;
 }
 

@@ -2,6 +2,7 @@ import {withWasmScope} from '../../vendor/toubkal/src/utils/WasmScope';
 import {add,length,scale,sub,Values,type V} from '../contracts/construction/geometry';
 import {readSurface,splineStep,variableSections,type SheetData} from '../contracts/construction/parametric';
 import {sewSheets} from './OpenCascadeSew';
+import {stepBounds} from './StepExchange';
 import {editedKnots,editedValues,history,span,type SurfaceEdit} from '../contracts/construction/surfaceHistory';
 
 type Keep=(value:any)=>any;
@@ -101,7 +102,12 @@ function transfer(oc:any,keep:Keep,shape:any){
   }finally{try{oc.FS.unlink(path);}catch{/* Transfer failed before file creation. */}}
 }
 
-export function checkShell(oc:any,items:SheetData[]){
+export function checkShell(oc:any,items:SheetData[],make=false){
+  if(make){
+    const {data}=writeShellStep(oc,items,true);
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(data).trim();
+    return {text,bounds:stepBounds(oc,{format:'step',text})};
+  }
   withWasmScope(scope=>{
     const keep=(value:any)=>scope.keep(value);
     sewSheets(oc,keep,items,item=>sheetFace(oc,keep,item.tool,item.values),false);

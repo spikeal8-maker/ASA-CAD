@@ -83,7 +83,7 @@ export function mirrorPattern(p:Pattern,pivot:V3,factor:number,mirror?:'x'|'y'):
 }
 
 export function layoutOf(p:Pattern):Pattern{
-  if(p.kind==='positions'&&(p.route||p.guide?.kind==='rim'&&p.spacing)){
+  if(p.kind==='positions'&&(p.route||p.guide?.kind==='rim'&&p.spacing||p.guide?.kind==='import'&&p.guide.arc)){
     const {route,guide,spacing,...layout}=p;
     return {...layout,layout:'points'};
   }

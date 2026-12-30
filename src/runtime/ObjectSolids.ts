@@ -153,7 +153,7 @@ export class ObjectSolids {
     this.prototypes.clear();
     this.entries=[];
   }
-  build(oc:any,items:Item[]){
+  build(oc:any,items:Item[],base?:any){
     const stretched=(item:Item):boolean=>item.children?item.children.some(stretched):
       !!(item.shape.independent||item.shape.archRatio||item.shape.deform||item.shape.source?.format==='step');
     this.adaptive=items.some(stretched);
@@ -183,6 +183,7 @@ export class ObjectSolids {
     const builder=new oc.BRep_Builder();
     try{
       builder.MakeCompound(output);
+      if(base)builder.Add(output,base);
       for(const item of flattened(items)){
         const key=JSON.stringify(solidInput(item,keepBase));
         const prior=present.get(item.id);

@@ -25,8 +25,8 @@ function toolFor(state: { current: State }, listeners: Set<Update>): SceneTool {
       if (cut) controls.setCutDistance(distance);
       else controls.setDistance(distance);
     });
-    function createGhost(source: PreviewProfile) {
-      const { solid, base, normal, anchor, rotation } = previewGeometry(three, source);
+    function createGhost(source: PreviewProfile,initial:State,signature:string) {
+      const { solid, base, normal, anchor, rotation,blocked } = previewGeometry(three, source,initial.cut?undefined:initial.controls);
       const faces = new three.MeshStandardMaterial({
         transparent: true, depthWrite: false, side: three.DoubleSide, roughness: .6, metalness: .03,
         polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
@@ -45,14 +45,18 @@ function toolFor(state: { current: State }, listeners: Set<Update>): SceneTool {
       edges.frustumCulled = false;
       edges.onBeforeRender = () => handle.project(tip, axis);
       return {
-        source,
+        source,signature,
         refresh({ cut, controls, invalid }: State) {
           const span = previewSpan(source, cut, controls);
+          if(blocked){
+            message.textContent='Граница должна быть за всем профилем. Проверьте направление и наклон.';
+            message.hidden=false;group.visible=false;handle.sync(null);return;
+          }
           message.hidden = !invalid && (!!span || !cut || controls.cutEnd !== 'blind' || !(controls.cutDistance > 0));
           if (!message.hidden) message.textContent = invalid
             ? 'Проверьте диаметры и центры. Показан последний допустимый профиль.'
             : 'Направление выреза не определено. Проверьте сечение и глубину в параметрах.';
-          handle.sync(span);
+          handle.sync(!cut&&controls.limits?.endPlane?null:span);
           group.visible = !!span;
           if (!span) return;
           group.position.copy(base).addScaledVector(normal, span.start);
@@ -80,9 +84,11 @@ function toolFor(state: { current: State }, listeners: Set<Update>): SceneTool {
       if (next.source) canvas.dataset.previewProfileArea = String(next.source.profile.area);
       else delete canvas.dataset.previewProfileArea;
       canvas.dataset.previewProfileInvalid = String(next.invalid);
-      if (next.source !== ghost?.source) {
+      const {limits:l,distance,direction}=next.controls;
+      const signature=!next.cut&&(l?.slopeU||l?.slopeV||l?.endPlane)?JSON.stringify([l,distance,direction]):'';
+      if (next.source !== ghost?.source||signature!==ghost?.signature) {
         ghost?.dispose();
-        ghost = next.source ? createGhost(next.source) : null;
+        ghost = next.source ? createGhost(next.source,next,signature) : null;
       }
       if (ghost) ghost.refresh(next);
       else { message.hidden = true; handle.sync(null); }
@@ -130,7 +136,8 @@ export function useExtrudePreview(
     const source = invalid && sameEdit ? prior.source : draft ?? base;
     state.current = { base, source, invalid, cut, controls: extrude };
     if (source !== prior.source || invalid !== prior.invalid || cut !== prior.cut || extrude.editingId !== old.editingId || extrude.distance !== old.distance ||
-      extrude.direction !== old.direction || extrude.cutEnd !== old.cutEnd || extrude.cutDistance !== old.cutDistance) {
+      extrude.direction !== old.direction || extrude.cutEnd !== old.cutEnd || extrude.cutDistance !== old.cutDistance||
+      extrude.limits!==old.limits) {
       for (const update of listeners) update(state.current);
     }
   });

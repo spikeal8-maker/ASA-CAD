@@ -1,3 +1,4 @@
+import {sphericalLoop} from './sphericalLoop';
 import type { Joint,JointFrame } from './assemblyJoints';
 import type { CadAssemblyDocument,CadAssemblyOccurrence,CadTransform } from './document';
 import type { CadMateId,CadOccurrenceId } from './ids';
@@ -65,11 +66,19 @@ export function solveLoop(doc:CadAssemblyDocument,s:FourBarSpec,frame:Resolve,fi
     !Array.isArray(s.gaps)||s.gaps.length!==4||!s.gaps.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e6)||
     ![1,-1].includes(s.side)||!Number.isFinite(s.angle)||Math.abs(s.angle)>1e6)
     throw Error('Проверьте четыре детали, угол и смещения осей.');
-  const records=s.bars.map(({id,start,end})=>{
+  const frames=s.bars.map(({id,start,end})=>{
     const item=doc.occurrences.find(o=>o.id===id);
     if(!item?.part)throw Error('Закрепите детали в сборке и выберите четыре разных звена.');
     if(item.part.units!==doc.units)throw Error('Единицы звеньев должны совпадать с единицами сборки');
-    const t=pose(inverse(frame(item,start)),frame(item,end));
+    return pose(inverse(frame(item,start)),frame(item,end));
+  });
+  const tilted=frames.every(t=>{
+    const [x,y,z,w]=t.rotationQuaternion;
+    return Math.hypot(x,y)>1e-8&&Math.hypot(z,w)>1e-8;
+  });
+  if(tilted)return sphericalLoop(s,frames,fit);
+  const records=frames.map((t,i)=>{
+    const item=doc.occurrences.find(o=>o.id===s.bars[i].id)!;
     basis(t);
     const [x,y]=t.translation,len=Math.hypot(x,y);
     if(len<1e-5)throw Error('В детали «'+item.name+'» совпадают оси. Задайте две разные точки.');
@@ -98,7 +107,7 @@ export function solveLoop(doc:CadAssemblyDocument,s:FourBarSpec,frame:Resolve,fi
   if(![...out.pin.translation,...check.translation].every(Number.isFinite)||
      out.pin.translation.some((v,i)=>Math.abs(v-check.translation[i])>1e-6))
     throw Error('Оси C не совпали по высоте. Проверьте зазоры и направления осей.');
-  return {clock,closing,rod:out.angle,rocker:arm.angle,lengths:records.map(r=>r.len),marks:[a,b,out.pin,d]};
+  return {spherical:false,clock,closing,rod:out.angle,rocker:arm.angle,lengths:records.map(r=>r.len),marks:[a,b,out.pin,d]};
 }
 
 /** Store solved joint angles with the driver for clients that only read

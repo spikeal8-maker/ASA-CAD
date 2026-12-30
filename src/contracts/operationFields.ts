@@ -25,7 +25,10 @@ export function operationFields(f:CadFeature,part?:Readonly<CadPartDocument>):Op
     case 'draft':add('angle','Угол уклона',true,true);break;
     case 'revolve':
     case 'cut-revolve':add('angle','Угол вращения',true);break;
-    case 'extrude':add('distance','Высота выдавливания');break;
+    case 'extrude':
+      if(!p.endPlane)add('distance','Высота выдавливания');
+      if(p.backDistance)add('backDistance','Вторая сторона');
+      break;
     case 'cut-extrude':{
       if(p.end==='blind')add('distance','Глубина выреза');
       if(p.bottom==='cone')add('coneAngle','Угол конуса',true);

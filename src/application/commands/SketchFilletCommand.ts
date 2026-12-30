@@ -1,8 +1,8 @@
 import type { CadCommandId, CadCommandResult } from '../../contracts/commands';
-import type { CadPartDocument, CadSketch, CadSketchLineEntity } from '../../contracts/document';
+import type { CadPartDocument, CadSketch, CadSketchEntity } from '../../contracts/document';
 import type { CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
-import { buildSketchFillet } from '../SketchFilletGeometry';
+import { buildCurveFillet } from '../SketchArcFillet';
 import {
   CREATE_SKETCH_FIRST,
   ENABLED,
@@ -47,12 +47,12 @@ function resolveEntityIds(payload: FilletPayloadShape): [CadSketchEntityId, CadS
 function filletAvailability(part: CadPartDocument) {
   if (!part.sketches.length) return CREATE_SKETCH_FIRST;
   const eligible = part.sketches.some(
-    (sketch) => sketch.entities.filter((entity) => entity.type === 'line').length >= 2,
+    (sketch) => sketch.entities.filter((entity) => entity.type !== 'circle').length >= 2,
   );
   if (eligible) return ENABLED;
   return {
     enabled: false,
-    reason: 'Create two sketch lines first · Создайте два отрезка эскиза',
+    reason: 'Create two sketch lines first · Создайте два отрезка эскиза или дуги',
   };
 }
 
@@ -66,7 +66,7 @@ export const sketchFilletCommandHandlers = {
       const aEntity = requireSketchEntity(sketch, aId);
       const bEntity = requireSketchEntity(sketch, bId);
       // Validate radius, entity types, adjacency and the full result before any mutation.
-      const built = buildSketchFillet(aEntity, bEntity, payload.radius);
+      const built = buildCurveFillet(sketch.entities,aEntity, bEntity, payload.radius);
       if (!built.ok) throw new Error(built.message);
       assertNotFixed(part, sketch, aId);
       assertNotFixed(part, sketch, bId);
@@ -77,8 +77,12 @@ export const sketchFilletCommandHandlers = {
       if (aIndex < 0 || bIndex < 0) throw new Error('Выбранный элемент эскиза недоступен');
       const plannedA = geometry.lines[0];
       const plannedB = geometry.lines[1];
-      const nextA: CadSketchLineEntity = { id: aId, type: 'line', data: plannedA.data };
-      const nextB: CadSketchLineEntity = { id: bId, type: 'line', data: plannedB.data };
+      const planned=(item:typeof plannedA):CadSketchEntity=>'center' in item.data?
+        {id:item.entityId,type:'arc',data:item.data}:{id:item.entityId,type:'line',data:item.data};
+      const nextA=planned(plannedA),nextB=planned(plannedB);
+      const old=geometry.replace;
+      if(old&&(part.dimensions.some(d=>d.entityIds.includes(old))||part.constraints.some(c=>c.entityIds.includes(old))))
+        throw Error('Снимите ограничения и размеры с дуги скругления');
       sketch.entities[aIndex] = nextA;
       sketch.entities[bIndex] = nextB;
 
@@ -87,8 +91,8 @@ export const sketchFilletCommandHandlers = {
         part,
         sketch,
         targetId: aId,
-        oldType: 'line',
-        newType: 'line',
+        oldType: aEntity.type,
+        newType: nextA.type,
         endpointUse: plannedA.endpointUse,
         primary: nextA,
       });
@@ -97,15 +101,17 @@ export const sketchFilletCommandHandlers = {
         part,
         sketch,
         targetId: bId,
-        oldType: 'line',
-        newType: 'line',
+        oldType: bEntity.type,
+        newType: nextB.type,
         endpointUse: plannedB.endpointUse,
         primary: nextB,
       });
       warnings.push(...reconciledB.warnings);
 
-      const arcId = createCadId<CadSketchEntityId>('entity');
-      sketch.entities.push({ id: arcId, type: 'arc', data: geometry.arc });
+      const arcId = old??createCadId<CadSketchEntityId>('entity');
+      const arc={id:arcId,type:'arc' as const,data:geometry.arc};
+      if(old)sketch.entities[sketch.entities.findIndex(e=>e.id===old)]=arc;
+      else sketch.entities.push(arc);
       return {
         ok: true,
         changed: true,

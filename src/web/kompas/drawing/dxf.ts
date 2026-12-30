@@ -1,40 +1,11 @@
-import { angle, distance, polar, type DraftEntity, type DraftGeometry, type Point, validateDraft } from '../../../contracts/drafting';
+import { distance, polar, type DraftEntity, type DraftGeometry, type Point, type Stroke, validateDraft } from '../../../contracts/drafting';
 import { createEmptyCadDocument } from '../../../contracts/document';
 import { createCadId, type CadDraftId } from '../../../contracts/ids';
-import { vertices } from './geometry';
+import {extension,extendedGeometry,field,restore,type Record2d} from './DxfExtras';
+import {baseLayer} from '../../../contracts/draftLayers';
+import {blockText} from './DxfBlocks';
+export {writeDxf} from './DxfWrite';
 
-/** Small, explicit ASCII DXF subset. Coordinates are model millimetres, independent of plot scale. */
-export function writeDxf(list:DraftEntity[]) {
-  const data:(string|number)[]=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$MEASUREMENT',70,1,0,'ENDSEC',0,'SECTION',2,'ENTITIES'];
-  const skip=new Set<string>();
-  const xy=(p:Point)=>data.push(10,p[0],20,p[1],30,0);
-  let emitted=0;
-  for(const g of list) {
-    if(g.style==='auxiliary')continue;
-    const [a,b,c]=g.points;
-    const header=(name:string)=>data.push(0,name,8,'0');
-    if(g.type==='line'||g.type==='axis'){
-      header('LINE');xy(a);data.push(11,b[0],21,b[1],31,0);
-    }else if(g.type==='circle'||g.type==='arc'){
-      header(g.type.toUpperCase());xy(a);data.push(40,distance(a,b));
-      if(c)data.push(50,(360+angle(a,b)*180/Math.PI)%360,51,(360+angle(a,c)*180/Math.PI)%360);
-    }else if(g.type==='point'){
-      header('POINT');xy(a);
-    }else if(['rectangle','polygon','polyline'].includes(g.type)){
-      const v=vertices(g), closed=distance(v[0],v.at(-1)!)<1e-6;
-      header('POLYLINE');data.push(66,1);xy([0,0]);data.push(70,closed?1:0);
-      for(const p of closed?v.slice(0,-1):v){header('VERTEX');xy(p);data.push(70,0);}
-      header('SEQEND');
-    }else{skip.add(g.type==='ellipse'?'эллипсы':'размеры и надписи');continue;}
-    if(g.centerMark||g.hatch||g.solid)skip.add('заливка, штриховка и центры');
-    emitted++;
-  }
-  if(!emitted)throw Error('Для DXF на видимых слоях нет поддерживаемой геометрии');
-  data.push(0,'ENDSEC',0,'EOF');
-  return {text:data.join('\r\n')+'\r\n',omitted:[...skip],emitted};
-}
-
-type Record2d={name:string; fields:[number,string][]};
 export function readDxf(raw:string,title:string) {
   const lines=raw.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
   if(lines.length%2 || raw.includes('\0'))throw Error('Нужен текстовый DXF с парными строками кода и значения');
@@ -50,20 +21,39 @@ export function readDxf(raw:string,title:string) {
     else if(active)active.fields.push([code,value]);
   }
   const doc=createEmptyCadDocument('fragment',{title}), skipped=new Set<string>();
+  let meta:DraftEntity|undefined,layer:string|undefined;
+  const layerName=(name?:string,visible=true)=>{
+    if(!name||name==='0'||name===baseLayer)return;
+    if(!doc.layers.some(l=>l.name===name))doc.layers.push({name,visible});
+    return name;
+  };
+  for(const entry of records)if(entry.name==='LAYER')layerName(field(entry,2),Number(field(entry,62)??7)>0);
   function insert(g:DraftGeometry) {
     if(doc.entities.length>=8000)throw Error('Лимит импорта — 8000 объектов');
-    doc.entities.push({...g,id:createCadId<CadDraftId>('draft')});
+    doc.entities.push({...meta?restore(g,meta):g,...layer&&{layer},id:meta?.id??createCadId<CadDraftId>('draft')});
+    meta=undefined;
   }
-  const field=(r:Record2d,n:number)=>r.fields.find(pair=>pair[0]===n)?.[1];
   const pt=(r:Record2d,n=0):Point=>[Number(field(r,10+n))*unit,Number(field(r,20+n))*unit];
+  const notes=blockText(records,unit);
   let i=records.findIndex(r=>r.name==='SECTION' && field(r,2)==='ENTITIES');
   if(i<0) throw Error('Раздел ENTITIES не найден');
   while(++i<records.length && records[i].name!=='ENDSEC') {
     const r=records[i], type=r.name, n=(k:number)=>Number(field(r,k)), a=pt(r);
-    const style='main';
+    const x=extension(r);
+    if(x==='decoration')continue;
+    meta=x;
+    layer=layerName(field(r,8));
+    const pen=field(r,6)?.toUpperCase();
+    const style:Stroke=pen==='CENTER'?'center':pen==='DASHED'?'dashed':'main';
     if(r.fields.some(([k,v])=>[30,31,38,210,220].includes(k)&&Number(v)!==0||k===230&&Number(v)!==1))
       throw Error('Доступна только геометрия в плоскости XY');
-    if(type==='LINE')insert({type:'line',style,points:[a,pt(r,1)]});
+    const extra=extendedGeometry(r,meta,unit);
+    if(type==='INSERT'){
+      const entries=notes(r);
+      if(!entries)skipped.add(type);
+      else for(const row of entries){meta=undefined;layer=layerName(row.layer);insert(row.g);}
+    }else if(extra)insert(extra);
+    else if(type==='LINE')insert({type:'line',style,points:[a,pt(r,1)]});
     else if(type==='POINT')insert({type:'point',style,points:[a]});
     else if(type==='CIRCLE'||type==='ARC') {
       const radius=n(40)*unit;

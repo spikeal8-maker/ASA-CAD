@@ -1,3 +1,15 @@
 .asa-editor-root[data-mode="fusion"] .live-parameters.live-fillet-parameters{right:276px;top:160px}
 .asa-editor-root[data-mode="fusion"] .live-fillet-selection{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;margin:4px 0 2px}
 .asa-editor-root[data-mode="fusion"] .live-fillet-selection>span{display:block;min-width:0;padding:3px 5px;background:#e3f0f7;border:1px solid #9ac5de;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+
+@media (max-width:599px) and (orientation:portrait){
+  .asa-editor-root[data-mode=fusion] main.live-workarea[data-workspace=sketch] .live-parameters.live-fillet-parameters {
+    bottom:104px!important;
+    & .live-param-note{display:none}
+    & .live-param-body{padding-block:3px!important}
+  }
+  .asa-editor-root[data-mode=fusion] .live-workarea:has(.live-fillet-parameters) .live-sketch-palette{visibility:hidden}
+  .asa-editor-root[data-mode=fusion] .live-workarea [data-testid=fusion-sketch-fillet-status] {
+    top:108px!important; width:min(80vw,280px);
+  }
+}

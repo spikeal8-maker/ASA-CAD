@@ -332,7 +332,7 @@ export function validateCadDocument(value: unknown): asserts value is CadDocumen
       if (feature.type === 'edit-faces') validateFaceEdit(value as CadPartDocument, feature, index);
       if (feature.type === 'draft') validatePartDraft(value as CadPartDocument, feature, index);
       if(feature.type==='objects'){
-        if(index!==0)throw Error('Объекты должны быть в начале построения');
+        if(index!==(value as CadPartDocument).features.findIndex(f=>f.type==='objects'))throw Error('В детали уже есть набор объектов');
         validateObjects(feature.parameters.objects as Item[]);
         if(feature.parameters.excluded!==undefined)
           validateExcluded(feature.parameters.objects as Item[],feature.parameters.excluded as Item[]);

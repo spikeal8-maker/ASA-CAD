@@ -9,6 +9,9 @@ export interface SectionLayout {
   reference:boolean;
   /** Centre of the original projection in drawing coordinates. */
   anchor?:Point;
+  /** XY cutting line at z=0. Each following pair is a parallel step. */
+  trace?:Point[];
+  inclination?:number;
   hatch:boolean;
   angle:number;
   pitch:number;
@@ -31,6 +34,19 @@ export function checkSectionLayout(l:SectionLayout){
     !Number.isFinite(l.angle)||Math.abs(l.angle)>180||!Number.isFinite(l.pitch)||l.pitch<.5||l.pitch>50||
     typeof l.letter!=='string'||!/^[А-ЯЁA-Z]{1,2}$/.test(l.letter))
     throw Error('Проверьте координаты, букву, угол и шаг штриховки от 0,5 до 50 мм.');
+  if(l.inclination!==undefined&&(!l.trace||!Number.isFinite(l.inclination)||Math.abs(l.inclination)>=90))
+    throw Error('Задайте наклон от −90° до 90° без крайних значений.');
+  if(l.trace===undefined)return;
+  if(l.axis!==1||!Array.isArray(l.trace)||l.trace.length<2||l.trace.length>16||l.trace.length%2||
+    !l.trace.every(coordinate))throw Error('Для линии сечения задайте от 1 до 8 пар точек X Y.');
+  const [a,b]=l.trace,dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+  if(d<1e-5)throw Error('Начало и конец линии сечения совпадают.');
+  for(let i=2;i<l.trace.length;i++){
+    const p=l.trace[i-1],q=l.trace[i],x=q[0]-p[0],y=q[1]-p[1];
+    const u=(x*dx+y*dy)/d,v=(y*dx-x*dy)/d;
+    if(i%2?u<1e-5||Math.abs(v)>1e-5:Math.abs(u)>1e-5||Math.abs(v)<1e-5)
+      throw Error('Ступени ведите вдоль первой линии в одном направлении с перпендикулярными переходами.');
+  }
 }
 
 export function checkSectionGroups(entities:DraftEntity[]){

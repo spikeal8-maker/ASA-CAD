@@ -10,19 +10,10 @@ import type {
 
 import type { DraftLayer } from './draftLayers';
 import type { DraftGeometry, SheetSettings } from './drafting';
-import type { CadDocumentReference, CadPartDocument } from './document';
+import type { ComponentEdit } from './componentEdit';
+export type { ComponentEdit, ComponentPlacement } from './componentEdit';
 
 export interface SpecRow { code: string; name: string; quantity: number; note: string }
-export interface ComponentPlacement { name: string; source: CadDocumentReference; translation: readonly [number, number, number]; part?: CadPartDocument }
-export type ComponentEdit = import('./assemblyJoints').JointEdit
-  | { op:'add'; placement:ComponentPlacement }
-  | { op:'pinLocal'; id:CadOccurrenceId; projectId:string; revision:number; part:CadPartDocument }
-  | { op:'remove'|'resetRotation'; id:CadOccurrenceId }
-  | { op:'move'|'duplicate'; id:CadOccurrenceId; translation:ComponentPlacement['translation'] }
-  | { op:'rotate'; id:CadOccurrenceId; axis:'X'|'Y'|'Z'; degrees:number }
-  | { op:'visibility'; id:CadOccurrenceId; visible:boolean }
-  | { op:'refresh'; ids:CadOccurrenceId[]; projectId:string; from:number; revision:number; part:CadPartDocument };
-
 export type CadSketchPointName = 'a' | 'b' | 'c';
 export type CadSketchOffsetSide = 'left' | 'right' | 'inside' | 'outside';
 export type CadRevolveAxis = 'horizontal' | 'vertical' | { entityId: CadSketchEntityId };
@@ -281,6 +272,10 @@ export interface CadCommandMap {
   'feature.primitive': import('./primitive').Primitive & { color?: string };
   'feature.box': { sizeX: number; sizeY: number; sizeZ: number; additive?: boolean };
   'feature.extrude': {
+    backDistance?:number;
+    slopeU?:number;
+    slopeV?:number;
+    endPlane?:string;
     profileValues?: Record<string,number>;
     /** Existing operation with the same sketch. Never serialized as a parameter. */
     editId?: CadFeatureId;
@@ -301,7 +296,7 @@ export interface CadCommandMap {
     entrySide?: 'min' | 'max';
     /** Opt-in UI bounded anchors; absent keeps the legacy saved-document prism. */
     anchor?: 'profile' | 'support';
-    /** Optional coaxial counterbore/countersink entry on one circular sketch profile. */
+    /** Optional coaxial counterbore/countersink entry on each disjoint circular sketch profile. */
     hole?: import('./holeModifier').CadHoleModifier;
     bottom?: import('./boreBottom').BoreBottom;
     coneAngle?: number;
@@ -343,6 +338,7 @@ export interface CadCommandMap {
   };
   'feature.offsetFace': { target: string; axis: 0|1|2; side: -1|1; offset: number };
   'part.dimension.setValue': {
+    formulas?: import('./dimensionExpressions').FormulaEdit[];
     dimensionId: CadDimensionId;
     value: number;
   };

@@ -1,3 +1,4 @@
+import {refreshFormulas} from './DimensionTable';
 import type { CadCommand } from '../contracts/commands';
 import { supportFrame,validateConstructions } from '../contracts/construction';
 import type { CadPartDocument,CadStableReference } from '../contracts/document';
@@ -17,7 +18,8 @@ import {routesOf} from '../contracts/patternSources';
 import {refreshRoutes} from './PatternRouteRefresh';
 
 export function needsAssociations(p:CadPartDocument,c:CadCommand){
-  return !!routesOf(objectsOf(p)).length||!!routesOf(excludedOf(p)).length||
+  return p.metadata.dimensionExpressions!==undefined||c.id==='part.dimension.setValue'&&c.payload.formulas!==undefined||
+    !!routesOf(objectsOf(p)).length||!!routesOf(excludedOf(p)).length||
     c.id==='feature.objects'&&(!!c.payload.pathEdits||Array.isArray(c.payload.objects)&&!!routesOf(c.payload.objects).length||
       Array.isArray(c.payload.excluded)&&!!routesOf(c.payload.excluded).length)||
     p.sketches.some(s=>s.projections?.length||s.patterns?.length)||p.constructions?.some(o=>o.link)||
@@ -70,6 +72,7 @@ function inputs(p:CadPartDocument,owner:CadFeatureId){
 export async function refreshDependencies(p:CadPartDocument,before:CadPartDocument,cmd:CadCommand,
   runtime:CadRuntimeAdapter & {readonly profileSolver?:CadSketchSolverAdapter},
   owner:CadRuntimeRequest,shared?:CadSketchSolverAdapter){
+  if(cmd.id!=='part.dimension.setValue'&&cmd.id!=='feature.editParameter')refreshFormulas(p,before.dimensions);
   validateProjectionLinks(p);
   const solver=runtime.profileSolver??shared;
   if(p.sketches.some(s=>(s.constraintIds.length||s.dimensionIds.length)&&

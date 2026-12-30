@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { LabMode } from '../../launcher/LabMode';
 import { serializeCadDocument, type CadPartDocument } from '../../../contracts/document';
 import type { DraftDocument } from '../../../contracts/drafting';
 import type { SolidRecipe } from '../../../application/DrawingSolidRecipe';
@@ -12,6 +13,13 @@ type Props={
   doc:DraftDocument;session?:ProjectTabs;linked:boolean;part:CadPartDocument;recipe:SolidRecipe;
   busy:boolean;work:(value:boolean)=>void;warn:(error:string)=>void;reset:()=>void;
 };
+export function SolidNotice({target,session,linked}:Pick<Props,'target'|'session'|'linked'>){
+  const lab=useContext(LabMode);
+  return <small>{lab?'В ASA Lab деталь сохранится отдельным проектом. Изменения чертежа не обновят эту копию.':
+    target?'Проверьте модель и нажмите «Обновить деталь». Изменения сохранятся в этом проекте.':
+    session&&linked?'После сохранения листа деталь в этом браузере перестроится. Ручная правка детали с сохранением разорвёт связь.':
+    'Будет создана независимая копия.'}{!target&&' Скачанный файл всегда независим.'}</small>;
+}
 export function SolidDestination({doc,session,linked,part,recipe,busy,work,warn,reset,target}:Props){
   const [choices,show]=useState<LocalCadProject[]>(),[index,select]=useState(0);
   const copy=useLabCopy();
@@ -43,7 +51,7 @@ export function SolidDestination({doc,session,linked,part,recipe,busy,work,warn,
     })}>Связать существующую</button>}
     {session&&<button className="primary" disabled={busy}
       onClick={()=>run(()=>session.copy(part,part.title,true,linked?{doc,recipe}:undefined))}>Создать в новой вкладке</button>}
-    {copy&&<button className="primary" disabled={busy}
-      onClick={()=>run(()=>copy(part,part.title))}>Создать деталь в ASA Lab</button>}
+    {copy&&<button className="primary" disabled={busy} title="Отдельный проект детали без автоматической связи с чертежом"
+      onClick={()=>run(()=>copy(part,part.title))}>Создать независимую копию в ASA Lab</button>}
   </>;
 }

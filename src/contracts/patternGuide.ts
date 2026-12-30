@@ -1,12 +1,32 @@
 import type {Block,Item} from './objects';
 import {hasDetails} from './ShapeDetails';
+import type {BodySource} from './importedBody';
+import type {CircularEdge} from './render';
+import {arcOffsets,importArc,type ImportedArc} from './importedArc';
 import {apply,cross,identity,minus,orientation,pathStep,project,times,type Basis,type PositionedPattern,type V3} from './spatial';
 
 /** Only the local span and traversal direction matter for a translated array.
  * No segment index or transient mesh id survives the pick. */
 export type PatternGuide={body:string;direction:1|-1} & (
-  {kind:'box';axis:0|1|2}|{kind:'rim';inner:boolean;phase:number}
+  {kind:'box';axis:0|1|2}|{kind:'rim';inner:boolean;phase:number}|
+  {kind:'import';revision:string;points:V3[];arc?:ImportedArc}
 );
+
+/** Rigid/affine edits of an imported body preserve its local edge. Replacing
+ * the file or re-triangulating does not. Track the geometry alone, never
+ * viewer segment numbers, face colours, names or generated mesh IDs. */
+function revision(s:BodySource){
+  const text=s.format==='step'?s.text:JSON.stringify([s.vertices,s.indices]);
+  let a=2166136261,b=1;
+  for(let i=0;i<text.length;i++){
+    const n=text.charCodeAt(i);
+    a=Math.imul(a^n,16777619);
+    b=Math.imul(b,31)+n|0;
+  }
+  return [s.format,text.length,a,b].join('.');
+}
+const normalized=(p:unknown):p is V3=>Array.isArray(p)&&p.length===3&&
+  p.every((v,i)=>Number.isFinite(v)&&Math.abs(v-(i===2?.5:0))<.51);
 
 function plain(item?:Item):item is Block{
   return !!item?.shape&&!item.shape.deform&&!item.shape.cut&&!hasDetails(item.shape);
@@ -33,11 +53,19 @@ export function reflectedLayout(p:PositionedPattern,vector:(v:V3)=>V3,scale=1):P
   return next;
 }
 
-export function guideOf(item:Item|undefined,points:V3[]):PatternGuide|undefined{
+export function guideOf(item:Item|undefined,points:V3[],circle?:CircularEdge):PatternGuide|undefined{
   if(!plain(item)||points.length<2)return;
   const p=item.shape,basis=orientation(p);
   const local=points.map(v=>project(basis,minus(v,[p.x,p.y,item.z])));
   const near=(a:number,b:number)=>Math.abs(a-b)<1e-4;
+  if(p.kind==='imported'&&p.source&&local.length<=2049){
+    const scale=([x,y,z]:V3):V3=>[x/(p.flip?-p.width:p.width),y/p.length,z/p.height];
+    const route=local.map(scale);
+    if(route.every(normalized)){
+      const arc=circle&&p.source.format==='step'?importArc(circle,points,v=>scale(project(basis,v))):undefined;
+      return {body:item.id,direction:1,kind:'import',revision:revision(p.source),points:route,...arc&&{arc}};
+    }
+  }
   if(p.kind==='box'&&points.length===2){
     const edges=[p.width,p.length,p.height];
     if(!local.every(v=>v.every((n,i)=>near(Math.abs(i===2?n-p.height/2:n),edges[i]/2))))return;
@@ -58,6 +86,15 @@ export function guideOffsets(g:PatternGuide,item:Item|undefined,count:number,spa
   if(!plain(item)||item.id!==g.body||![1,-1].includes(g.direction))
     throw Error('Сначала отвяжите траекторию массива от исходного ребра.');
   const p=item.shape,basis=orientation(p);
+  if(g.kind==='import'){
+    if(p.kind!=='imported'||!p.source||!Array.isArray(g.points)||g.points.length<2||g.points.length>2049||
+      !g.points.every(normalized)||revision(p.source)!==g.revision)
+      throw Error('Исходное ребро изменилось. Отвяжите путь и выберите ребро заново.');
+    const world=([x,y,z]:V3)=>apply(basis,[x*(p.flip?-p.width:p.width),y*p.length,z*p.height]);
+    if(g.arc!==undefined)return arcOffsets(g.arc,world,g.direction===-1,count,spacing);
+    const path=g.direction===1?g.points:[...g.points].reverse();
+    return path.slice(1).map(point=>world(minus(point,path[0])));
+  }
   if(g.kind==='box'&&p.kind==='box'&&[0,1,2].includes(g.axis)){
     return [times(basis[g.axis],g.direction*[p.width,p.length,p.height][g.axis])];
   }
@@ -91,7 +128,10 @@ export function remapPatternLinks(source:Item[],copies:Item[],leaves:Map<string,
     if(p.kind==='positions'&&p.guide&&old.kind==='positions'&&old.guide){
       const body=leaves.get(old.guide.body);
       if(body)p.guide={...p.guide,body};
-      else delete p.guide;
+      else{
+        if(p.guide.kind==='import'&&p.guide.arc||p.guide.kind==='rim'&&p.spacing){p.layout='points';delete p.spacing;}
+        delete p.guide;
+      }
     }
     copy.pattern=p;
   }

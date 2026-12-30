@@ -34,9 +34,9 @@ export class SolvedSketchPartRuntimeAdapter implements CadRuntimeAdapter {
   /** Reuse the same constraint solver for old and edited reference frames. */
   get profileSolver(): CadSketchSolverAdapter { return this.solver; }
 
-  validateShell(items:import('../contracts/construction/parametric').SheetData[]){
+  validateShell(items:import('../contracts/construction/parametric').SheetData[],make=false){
     if(this.disposed||!this.delegate.validateShell)throw Error('Для проверки оболочки нужно ядро');
-    this.delegate.validateShell(items);
+    return this.delegate.validateShell(items,make);
   }
 
   async projectSource(part:Readonly<CadPartDocument>, owner:CadRuntimeRequest){

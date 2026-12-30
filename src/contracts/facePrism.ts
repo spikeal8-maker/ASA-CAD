@@ -30,12 +30,13 @@ export function validateFaceEdit(part:Readonly<CadPartDocument>,f:CadFeature,ind
   }else if(op!=='remove'&&op!=='replace')throw Error('Неизвестный способ изменения граней');
   if(!Array.isArray(ids)||ids.length===0||ids.length>32||new Set(ids).size!==ids.length)
     throw Error('Выберите от одной до 32 различных граней');
-  if(op==='replace'&&ids.length!==2)throw Error('Укажите исходную и целевую плоскости.');
+  if(op==='replace'&&ids.length!==2)throw Error('Укажите исходную и опорную грани.');
   for(const id of ids){
     const ref=part.stableReferences.find(v=>v.id===id);
     if(ref?.locator?.kind!=='face'||!part.features.some((source,n)=>n<index&&source.id===ref.ownerFeatureId))
       throw Error('Потеряна ссылка на грань.');
-    if(op==='replace'&&ref.locator.surf!=='plane')throw Error('Для замены выберите две плоские грани');
+    if(op==='replace'&&ref.locator.surf!=='plane'&&!(id===ids[1]&&ref.locator.surf==='cylinder'))
+      throw Error('Для замены выберите плоскую грань, затем опорную плоскость или цилиндр');
   }
 }
 

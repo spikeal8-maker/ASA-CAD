@@ -52,3 +52,11 @@
 .asa-editor-root[data-mode="fusion"] .live-fusion-parameters>footer small{flex-basis:100%;margin-right:0}
 .asa-editor-root[data-mode="fusion"] .live-fusion-parameters>footer button{flex:1;min-height:44px;min-width:0}
 }
+
+.asa-editor-root[data-mode=fusion] .live-fusion-parameters-label textarea{resize:none;overflow:hidden;font-family:inherit;white-space:nowrap;
+  width:100%; min-width:0; max-width:130px; box-sizing:border-box; background:#fff;
+  border:1px solid #c9d4db; height:26px; border-radius:3px; padding:2px 6px; font-size:12px;
+}
+@media (pointer:coarse){
+  .asa-editor-root[data-mode=fusion] .live-fusion-parameters-label textarea{resize:none;overflow:hidden;font-family:inherit;white-space:nowrap;height:44px;font-size:16px;padding-top:10px}
+}

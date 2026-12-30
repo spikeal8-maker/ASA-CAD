@@ -6,7 +6,7 @@ import {objectsOf, type Item} from '../contracts/objects';
 /** A command and its replay belong to one undo frame. Never discard work from
  * a later edit or another project if a worker answers after a tab change. */
 export async function commitPartEdit(app:CadApplication,part:Readonly<CadPartDocument>,
-  command:CadCommand<'feature.construction'|'feature.objects'|'feature.editParameter'|'part.dimension.setValue'|'feature.material'|'feature.remove'|'feature.configure'|'part.color'>):Promise<boolean>{
+  command:CadCommand<'sketch.change'|'feature.construction'|'feature.objects'|'feature.editParameter'|'part.dimension.setValue'|'feature.material'|'feature.remove'|'feature.configure'|'part.color'>):Promise<boolean>{
   if(app.getDocument()!==part)return false;
   const result=await app.execute(command);
   if(!result.ok)throw Error(result.error?.message??'Не удалось применить изменение');
@@ -18,8 +18,10 @@ export async function commitPartEdit(app:CadApplication,part:Readonly<CadPartDoc
   const dimension=command.id==='part.dimension.setValue'?part.dimensions.find(d=>d.id===command.payload.dimensionId):undefined;
   const value=dimension?.value;
   const metadata=part.metadata,constructions=part.constructions,features=part.features;
+  const entities=command.id==='sketch.change'?part.sketches.find(s=>s.id===command.payload.sketchId)?.entities:undefined;
   const current=()=>part.constructions===constructions&&app.getDocument()===part&&source===objectsOf(part)&&feature?.parameters===parameters&&
-    dimension?.value===value&&part.metadata===metadata&&(command.id!=='feature.remove'||part.features===features);
+    dimension?.value===value&&part.metadata===metadata&&(command.id!=='feature.remove'||part.features===features)&&
+    (command.id!=='sketch.change'||part.sketches.some(s=>s.entities===entities));
   try{
     const rebuilt=await app.execute({id:'document.rebuild',payload:{}});
     if(!current()||rebuilt.error?.code==='CAD_OPERATION_SUPERSEDED')return false;

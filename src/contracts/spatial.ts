@@ -86,7 +86,9 @@ export function pathStep(distance:number,closed:boolean,count:number,spacing?:nu
  * implicit starting point (0,0,0). A final zero closes the trajectory. */
 export function patternOffsets(p:PositionedPattern):V3[]{
   let offsets=p.offsets;
-  if(p.layout==='path'&&!p.route&&!(p.guide?.kind==='rim'&&p.spacing)){
+  const resolved=p.route||p.guide?.kind==='rim'&&p.spacing||p.guide?.kind==='import'&&p.guide.arc;
+  if(resolved&&offsets.length!==p.count-1)throw Error('Проверьте число точек на связанном пути');
+  if(p.layout==='path'&&!resolved){
     const path:V3[]=[[0,0,0],...p.offsets];
     const size=p.offsets.map((v,i)=>Math.hypot(...minus(v,path[i])));
     if(size.some(d=>d<1e-7))throw Error('В траектории есть совпадающие соседние точки');

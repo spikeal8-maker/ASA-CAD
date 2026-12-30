@@ -8,6 +8,7 @@ import {editableExtrusion} from './ExtrusionHistory';
 import type {ExtrudeDirection, ExtrudeOperationControllerOptions} from './useExtrudeOperationController';
 import {cutExtrudeOptionStore} from './CutExtrudeOptions';
 import {operationFields,type OperationField} from '../contracts/operationFields';
+import {readLimits,type PrismLimits} from '../contracts/PrismLimits';
 
 const circles=(f:CadFeature,p:CadPartDocument)=>operationFields(f,p).filter(field=>field.circle);
 
@@ -23,7 +24,8 @@ interface EditSession {
 /** A history edit pins the original profile. A rollback restores a fresh
  * copy of the document, so match its unchanged feature by ID and intent. */
 export function useExtrusionEdit(options: ExtrudeOperationControllerOptions,
-  resetFields:()=>void, setDistance:(value:number)=>void, setDirection:(direction:ExtrudeDirection)=>void) {
+  resetFields:()=>void, setDistance:(value:number)=>void, setDirection:(direction:ExtrudeDirection)=>void,
+  limits:(value:PrismLimits)=>void) {
   const [session,setSession] = useState<EditSession|null>(null);
   const [updates,change]=useState<Record<string,number>>({});
   const part = partDocument(options.document);
@@ -70,6 +72,7 @@ export function useExtrusionEdit(options: ExtrudeOperationControllerOptions,
     } else {
       setDistance(Number(p.distance));
       setDirection(p.symmetric ? 'symmetric' : p.reverse ? 'reverse' : 'forward');
+      limits(readLimits(p));
     }
     options.setActiveWorkspace('solid');
     options.setActiveCommand(cut ? 'part.cutExtrude' : 'part.extrude');

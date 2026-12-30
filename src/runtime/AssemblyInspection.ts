@@ -1,3 +1,4 @@
+import {hingeContact} from './HingeContact';
 import {withWasmScope} from '../../vendor/toubkal/src/utils/WasmScope';
 import type {CadSketchSolverAdapter} from '../contracts/sketchSolver';
 import type {CadAssemblyDocument,CadTransform} from '../contracts/document';
@@ -35,9 +36,11 @@ function fractions(oc:any,source:Body[],steps:number,at:At){
   return [...times].sort((a,b)=>a-b);
 }
 
-function inspectFrames(oc:any,bodies:Body[],at:At,options:CheckOptions,notify:Progress):Inspection{
+function inspectFrames(oc:any,doc:CadAssemblyDocument,bodies:Body[],at:At,options:CheckOptions,notify:Progress):Inspection{
   const {travel,clearance}=options;
-  const times=fractions(oc,bodies,travel?.steps??0,at);
+  const regular=fractions(oc,bodies,travel?.steps??0,at);
+  const hinge=travel&&hingeContact(oc,doc,bodies,at,travel);
+  const times=hinge?[...new Set([...regular,...hinge.samples])].sort((a,b)=>a-b):regular;
   let queries=0,total=0;
   // Retain only the last answer per pair, never native handles from another frame.
   const cache=new Map<number,{key:string;contact?:Contact}>();
@@ -71,7 +74,7 @@ function inspectFrames(oc:any,bodies:Body[],at:At,options:CheckOptions,notify:Pr
     pairs.sort((a,b)=>severity(b)-severity(a)||b.volume-a.volume||a.gap-b.gap);
     return {...frame,pairs};
   });
-  return {frames,count:bodies.length};
+  return {frames,count:bodies.length,...hinge&&{hinge:{checks:hinge.checks,incomplete:hinge.incomplete,arm:hinge.arm,stationary:hinge.stationary}}};
 }
 
 export async function inspectAssembly(oc:any,newSolver:()=>CadSketchSolverAdapter,assembly:CadAssemblyDocument,
@@ -99,6 +102,6 @@ export async function inspectAssembly(oc:any,newSolver:()=>CadSketchSolverAdapte
       bodies.push({local:loaded.get(key),i});
       notify(Math.round(20*bodies.length/targets.length));
     }
-    return inspectFrames(oc,bodies,at,options,notify);
+    return inspectFrames(oc,assembly,bodies,at,options,notify);
   }finally{for(const r of owned)r.dispose();}
 }

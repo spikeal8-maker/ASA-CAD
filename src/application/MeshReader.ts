@@ -4,7 +4,9 @@ import {cross,dot,minus,type V3} from '../contracts/spatial';
 
 type Face=(a:V3,b:V3,c:V3)=>void;
 const malformed='Проверьте формат и полноту файла';
-const limit=()=>Error('В файле должно быть не более '+maxFaces+' треугольников');
+export const maxReadFaces=65536;
+const limit=(n:number)=>Error('В файле должно быть не более '+n+' треугольников'+
+  (n===maxFaces?'. Для большей модели включите упрощение плоских участков.':''));
 function point(parts:string[]):V3 {
   if(parts.length!==3||parts.some(n=>!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]?\d+)?$/.test(n)))
     throw Error(malformed);
@@ -68,7 +70,7 @@ function readObj(bytes:ArrayBuffer,add:Face){
     const [tag,...data]=raw.split('#',1)[0].trim().split(/\s+/);
     if(!tag||['mtllib','usemtl','o','g','s','vn','vt'].includes(tag))continue;
     if(tag==='v'){
-      if(vertices.length>=maxFaces*3)throw limit();
+      if(vertices.length>=maxReadFaces*3)throw limit(maxReadFaces);
       if(data.length===4&&Number(data[3])===1)data.pop();
       vertices.push(point(data));
     }else if(tag==='f'){
@@ -85,7 +87,8 @@ function readObj(bytes:ArrayBuffer,add:Face){
 
 /** Return one body per closed shell. Never convert nested shells (cavities)
  * to solid material by guessing their boolean relationship. */
-export function readMesh(bytes:ArrayBuffer,format:FacetSource['format'],repair=false):FacetSource[]{
+export function readMesh(bytes:ArrayBuffer,format:FacetSource['format'],repair=false,large=false):FacetSource[]{
+  const capacity=large?maxReadFaces:maxFaces;
   const ids=new Map<string,number>();
   const vertices:number[]=[],indices:number[]=[];
   const index=(p:V3)=>{
@@ -101,12 +104,12 @@ export function readMesh(bytes:ArrayBuffer,format:FacetSource['format'],repair=f
     return id;
   };
   (format==='stl'?readStl:readObj)(bytes,(a,b,c)=>{
-    if(indices.length>=3*maxFaces)throw limit();
+    if(indices.length>=3*capacity)throw limit(capacity);
     indices.push(index(a),index(b),index(c));
   });
   if(!indices.length)throw Error('Нет граней для импорта');
   if(repair)repairFacets(vertices,indices);
-  const connected=shells({vertices,indices,format});
+  const connected=shells({vertices,indices,format},capacity);
   if(connected.length>600)throw Error('В модели больше 600 отдельных оболочек');
   const sources=connected.map(({faces,volume})=>{
     const source:FacetSource={format,vertices:[],indices:[]};

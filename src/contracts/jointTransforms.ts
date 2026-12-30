@@ -21,7 +21,7 @@ export function spinAbout(axis:0|1|2,degrees:number):Q {
   const half=(degrees%360)*Math.PI/360;
   return [...times(identity[axis],Math.sin(half)),Math.cos(half)];
 }
-function rotate([x,y,z,w]:Q,v:V3):V3 {
+export function rotate([x,y,z,w]:Q,v:V3):V3 {
   const u:V3=[x,y,z],s=times(cross(u,v),2);
   return plus(v,plus(times(s,w),cross(u,s)));
 }

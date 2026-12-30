@@ -8,7 +8,7 @@ export const segment=(a:V,b:V):Span=>({size:gap(a,b),at:t=>mix(a,b,t)});
 
 /** Use the exact parametric evaluator at placement. Subdivide only to invert
  * length to parameter, including collinear cubic spans with non-uniform speed. */
-function byLength(point:Span['at']):Span {
+export function byLength(point:Span['at']):Span {
   const d=[0],ts=[0];
   const split=(a:number,b:number,p:V,q:V,depth:number)=>{
     const t=(a+b)/2,m=point(t);

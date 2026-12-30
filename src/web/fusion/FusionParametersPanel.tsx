@@ -1,18 +1,19 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CadDocument, CadPartDocument } from '../../contracts/document';
 import { focusCadEditor } from '../CadKeyboardHandler';
+import {parameterDraft} from './ParameterExpressions';
 import { action } from './liveActions';
 import {
-  buildFusionParameterModel, formatParameterInput, parameterValueError, parseParameterInput,
+  buildFusionParameterModel, formatParameterInput,
   type FusionParameterRow,
 } from './FusionParametersModel';
 import {
   closeFusionParameters, getFusionParametersHostFor, resetFusionParametersForDocument,
   subscribeFusionParameters, type FusionParametersHostSnapshot,
 } from './FusionParametersStore';
-import { commitParameterValue, commitParameterValues, parameterBatchError } from './FusionParametersCommit';
+import { commitParameterValue, commitTable, parameterBatchError } from './FusionParametersCommit';
 import {
-  FusionParametersFooter, FusionParametersMessages, FusionParametersRows, type FusionParameterRowState,
+  FusionParametersFooter, FusionParametersMessages, FusionParametersRows,
 } from './FusionParametersRows';
 import { LiveIcon } from './LiveIcon';
 import './FusionParametersPanel.css';
@@ -60,24 +61,13 @@ function ParametersDialog({ host, part, workspace }: {
   const model = buildFusionParameterModel(part);
   const working = busy || host.state.mode === 'rebuilding' || host.state.recompute.status === 'running';
 
-  const stateFor = (row: FusionParameterRow): FusionParameterRowState => {
-    const hasDraft = Object.prototype.hasOwnProperty.call(drafts, row.dimensionId);
-    const text = hasDraft ? drafts[row.dimensionId] : formatParameterInput(row.value);
-    const parsed = parseParameterInput(text);
-    return {
-      row,
-      text,
-      parsed,
-      error: parameterValueError(row.type, parsed),
-      dirty: hasDraft && (Number.isNaN(parsed) || parsed !== row.value),
-    };
-  };
-  const rowStates = model.rows.map(stateFor);
+  const [names,setNames]=useState<Record<string,string>>({});
+  const {rowStates,formulas,error:formulaError}=parameterDraft(part,model.rows,drafts,names);
   const firstInvalid = rowStates.find((state) => state.error) ?? null;
   const pending = rowStates.filter((state) => state.dirty);
   const changedRows = pending.filter((state) => !state.error);
-  const anyInvalid = firstInvalid !== null;
-  const error = statusError ?? (firstInvalid ? `${firstInvalid.row.label}: ${firstInvalid.error}` : null);
+  const anyInvalid = firstInvalid !== null||!!formulaError;
+  const error = statusError || formulaError || (firstInvalid ? `${firstInvalid.row.label}: ${firstInvalid.error}` : null);
 
   useLayoutEffect(() => {
     const node = panelRef.current;
@@ -122,7 +112,8 @@ function ParametersDialog({ host, part, workspace }: {
 
   async function commitRow(row: FusionParameterRow): Promise<boolean> {
     if (busyRef.current || working) return false;
-    const current = stateFor(row);
+    if(formulas){await commitAll(false);return true;}
+    const current=rowStates.find(s=>s.row===row)!;
     if (current.error) {
       setStatusError(`${row.label}: ${current.error}`);
       return false;
@@ -173,11 +164,12 @@ function ParametersDialog({ host, part, workspace }: {
     setStatusError(null);
     setStatusNote(null);
     try {
-      const result = await commitParameterValues(
+      const result = await commitTable(
         host.app,
-        pending.map((item) => ({ dimensionId: item.row.dimensionId, value: item.parsed })),
+        pending.map((item) => ({ dimensionId: item.row.dimensionId, value: item.parsed })),formulas,
       );
       if (result.applied.length > 0) {
+        setNames({});
         const appliedIds = new Set(result.applied.map((item) => item.dimensionId));
         setDrafts((previous) => {
           const next = { ...previous };
@@ -235,6 +227,7 @@ function ParametersDialog({ host, part, workspace }: {
     </header>
     <div className="live-fusion-parameters-body">
       <FusionParametersRows model={model} rowStates={rowStates} working={working} firstInput={firstInput}
+        onName={(id,name)=>{setStatusError(null);setStatusNote(null);setNames(n=>({...n,[id]:name}));}}
         onChange={changeDraft} onCommit={(row) => { void commitRow(row); }} />
       <FusionParametersMessages error={error} working={working} statusNote={statusNote} />
     </div>

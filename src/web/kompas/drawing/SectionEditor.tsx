@@ -10,7 +10,7 @@ import { sectionPlanes } from '../../../application/meshSection';
 import { checkedSection, type SectionLayout } from '../../../contracts/sheetSection';
 import type { CadPartDocument } from '../../../contracts/document';
 import type { CadRenderModel } from '../../../contracts/render';
-import type { DraftEntity } from '../../../contracts/drafting';
+import type { DraftEntity,Point } from '../../../contracts/drafting';
 import type { Props } from './SheetSections';
 import { sections } from './SectionPreview';
 import { SectionPlacement, usePlacement } from './SectionPlacement';
@@ -51,8 +51,8 @@ export function SectionEditor({c,local,app,seed,current,views,close,lab}:Props&{
   const {items,warning}=usePlacement(c,built?.model,layout);
   const options=useMemo(()=>built?sections(built.model,built.part):[],[built]);
   const patch=(data:Partial<SectionLayout>)=>{change({...plan,...data});warn('');};
-  const field=(title:string,key:'x'|'y'|'pitch'|'angle'|'offset')=>{
-    const v=key==='x'?plan.origin[0]:key==='y'?plan.origin[1]:plan[key];
+  const field=(title:string,key:'x'|'y'|'pitch'|'angle'|'offset'|'inclination')=>{
+    const v=key==='x'?plan.origin[0]:key==='y'?plan.origin[1]:plan[key]??0;
     return <label>{title}<input inputMode="decimal" value={raw[key]??String(+v.toFixed(5)).replace('.',',')}
       onChange={e=>{
         const text=e.target.value,n=text.trim()?Number(text.trim().replace(',','.')):NaN;
@@ -103,13 +103,28 @@ export function SectionEditor({c,local,app,seed,current,views,close,lab}:Props&{
         <SectionSource {...{seed,parts,id,lab,link}} connect={v=>{connect(v);warn('');}}
           select={v=>{choose(v);set(undefined);connect(true);warn('');}}/>
         <div>
-          <label>Плоскость<select value={plan.axis} onChange={e=>patch({axis:+e.target.value as 0|1|2})}>
-            {sectionPlanes.map((p,i)=><option value={i} key={p}>{p}</option>)}</select></label>
-          {field('XYZ'[plan.axis]+' сечения, мм','offset')}
+          <label>Плоскость<select value={plan.trace?'trace':plan.axis} onChange={e=>{
+            const {trace,inclination,offset,...rest}=raw;edit(rest);
+            if(e.target.value!=='trace')return patch({axis:+e.target.value as 0|1|2,trace:undefined,inclination:undefined});
+            const b=built?.model.bounds;
+            const x=b?(b.minX+b.maxX)/2:0,y=b?(b.minY+b.maxY)/2:0;
+            patch({axis:1,offset:0,trace:[[x-10,y-5],[x+10,y+5]].map(p=>p.map(n=>+n.toFixed(5)) as [number,number])});
+          }}>
+            {sectionPlanes.map((p,i)=><option value={i} key={p}>{p}</option>)}
+            <option value="trace">По линии XY</option></select></label>
+          {plan.trace?field('Наклон от вертикали, °','inclination'):field('XYZ'[plan.axis]+' сечения, мм','offset')}
         </div>
+        {plan.trace&&<>
+          <label>Линия сечения XY, мм<input value={raw.trace??plan.trace.map(p=>p.join(' ')).join('; ')}
+            onChange={e=>{
+              const trace=e.target.value;edit({...raw,trace});
+              patch({trace:trace.split(';').map(p=>p.trim().split(/\s+/).map(n=>Number(n.replace(',','.'))) as unknown as Point)});
+            }}/></label>
+          <small>Задайте X Y при Z = 0. Прямая через две точки или ступени, например −30 −5; 0 −5; 0 5; 30 5.</small>
+        </>}
         {!!options.length&&<label>Быстрый выбор<select value="" onChange={e=>{
           const sel=options[+e.target.value];
-          const {offset,...rest}=raw;edit(rest);patch({axis:sel.axis,offset:sel.value});
+          const {offset,trace,inclination,...rest}=raw;edit(rest);patch({axis:sel.axis,offset:sel.value,trace:undefined,inclination:undefined});
         }}>
           <option value="" disabled>По центру или отверстию</option>
           {options.map((p,i)=><option value={i} key={i}>{p.name}</option>)}

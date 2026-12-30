@@ -1,18 +1,20 @@
 import {canSmooth,smoothValues,splineStep,toggleSmooth,variableSections,type SheetData} from '../../contracts/construction/parametric';
 import {SurfaceStep} from './ShellActions';
+import {bodySections} from '../../contracts/construction/sectionBody';
 import {mix,path,Values,xyz,type Tool,type Geometry} from '../../contracts/construction/geometry';
 import {curve} from '../../contracts/construction/sectionSpline';
 import {caption,editedValues,history} from '../../contracts/construction/surfaceHistory';
 
 export function surfaceFields(tool:string,def:Tool,sections:number):Tool{
-  if(!variableSections(tool)||!sections)return def;
+  if(!(variableSections(tool)||bodySections(tool)&&sections>2)||!sections)return def;
   return {...def,fields:Array.from({length:sections},(_,i)=>path('Сечение '+(i+1),def.fields[i]?.[2]))};
 }
 type Props={tool:string;raw:string[];geometry?:Geometry;change(values:string[]):void;busy:boolean;other?:SheetData[]};
 export function SurfaceFields({tool,raw,geometry,change,busy,other}:Props){
-  if(!canSmooth(tool))return null;
+  const body=bodySections(tool);
+  if(!canSmooth(tool)&&!body)return null;
   const smooth=smoothValues(tool,raw),variable=smooth&&variableSections(tool);
-  const n=raw.length-2,min=tool==='lofted'?2:3,g=geometry?.surface;
+  const n=body?raw.length:raw.length-2,min=tool==='lofted'?2:3,g=geometry?.surface;
   const ops=smooth?history(raw):[];
   const toggle=variable&&n>min;
   const updateTolerance=(s:string)=>change([...raw.slice(0,-1),s]);
@@ -26,6 +28,10 @@ export function SurfaceFields({tool,raw,geometry,change,busy,other}:Props){
     next.splice(n-1,0,value);
     change(next);
   }
+  if(body)return <div className="construction-surface">
+    <button type="button" onClick={insert} disabled={busy||n>=12}>+ Сечение</button>
+    <small>От 2 до 12 плоских контуров. Начните с соответствующих углов, соблюдайте одинаковый обход. Число вершин может различаться.</small>
+  </div>;
   return <div className="construction-surface">
     <label><input type="checkbox" checked={smooth} disabled={busy||toggle||!!ops.length||!!other}
       onChange={e=>change(toggleSmooth(tool,raw,e.target.checked))}/>Гладкая поверхность</label>
@@ -71,8 +77,9 @@ export function SurfaceFields({tool,raw,geometry,change,busy,other}:Props){
 }
 
 export function SectionTools({tool,raw,busy,change,i}:Omit<Props,'geometry'>&{i:number}){
-  if(!variableSections(tool)||!smoothValues(tool,raw))return null;
-  const size=raw.length-2,min=tool==='lofted'?2:3;
+  const body=bodySections(tool);
+  if(!body&&(!variableSections(tool)||!smoothValues(tool,raw)))return null;
+  const size=body?raw.length:raw.length-2,min=tool==='lofted'||body?2:3;
   const move=(j:number)=>{
     const next=[...raw];
     [next[i],next[j]]=[next[j],next[i]];

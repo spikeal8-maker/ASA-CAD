@@ -79,7 +79,9 @@ export function HoleWizardPanel({state,activeCommand,cancelActive,clearCutError}
   {state.stage!=='complete'&&<HoleOptions state={state} clearCutError={clearCutError}/>}
   {state.stage==='support'&&<p>Эскиз откроется сразу после выбора грани.</p>}
   {state.stage==='circle'&&<p>Укажите центр окружности на эскизе и задайте диаметр.</p>}
-  {state.stage==='finish'&&<p>Завершите эскиз для выреза отверстия.</p>}
+  {state.stage==='finish'&&<><p>Все окружности получат общую обработку входа.</p>
+    <button type="button" className="hole-add" disabled={!!activeCommand||!action('sketch.circle')?.enabled}
+      onClick={()=>holeWizard.beginCircle()}>Ещё окружность</button></>}
   {state.stage==='cut'&&<p>Выберите вырез «Через всё» или «На глубину».</p>}
   {state.stage==='complete'&&<p className="hole-done">{kindLabel(kind)} создано. Результат доступен в дереве модели и истории построения.</p>}
   <div role="status" className="hole-status">{state.message}</div>

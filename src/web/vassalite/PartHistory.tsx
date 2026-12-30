@@ -5,6 +5,8 @@ import {objectsOf} from '../../contracts/objects';
 import {SourceObjectsEditor} from '../SourceObjectsEditor';
 import {OperationParameters} from '../OperationParameters';
 import {BoxDimensions} from './BoxDimensions';
+import {ProfileEditor} from './ProfileEditor';
+import {profileLine} from './profileNodes';
 import type {ShapeProps} from './ShapePanel';
 import './partHistory.css';
 
@@ -33,6 +35,12 @@ function HistoryList(props:ShapeProps & {close():void;choose(id:string):void}){
             </svg></button>
         : label}</li>;
     })}</ol>
+    {doc.sketches.some(s=>s.entities.some(profileLine))&&<><h3>Профили эскизов</h3>
+      <ol>{doc.sketches.filter(s=>s.entities.some(profileLine)).map(s=><li key={s.id}>
+        <button type="button" disabled={props.busy} data-profile={s.id} onClick={()=>choose(s.id)}>
+          {s.name}<small>Изменить вершины</small>
+        </button>
+      </li>)}</ol></>}
     {doc.dimensions.some(d=>d.driving)&&<><h3>Размеры эскизов</h3><BoxDimensions {...props} sketchOnly/></>}
   </dialog>;
 }
@@ -40,6 +48,7 @@ function HistoryList(props:ShapeProps & {close():void;choose(id:string):void}){
 export function PartHistory(props:ShapeProps){
   const [dialog,open]=useState<string>();
   const feature=props.doc.features.find(f=>f.id===dialog);
+  const sketch=props.doc.sketches.find(s=>s.id===dialog);
   const close=()=>open(undefined);
   return <>
     <button className="a3-history" aria-label="История построения" title="История построения"
@@ -47,7 +56,7 @@ export function PartHistory(props:ShapeProps){
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path d="M3 9a7 7 0 1 1 1.5 5M3 4v5h5m2-3v4l3 2" strokeLinecap="round" strokeLinejoin="round"/>
       </svg><span>Операции</span></button>
-    {dialog&&createPortal(feature
+    {dialog&&createPortal(sketch?<ProfileEditor {...props} sketch={sketch} close={close}/>:feature
       ? feature.type==='objects'?<SourceObjectsEditor app={props.app} part={props.doc} close={close}/>
         : <OperationParameters app={props.app} part={props.doc} feature={feature} close={close}/>
       : <HistoryList {...props} close={close} choose={open}/>,document.body)}

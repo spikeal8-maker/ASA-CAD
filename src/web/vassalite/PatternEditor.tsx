@@ -1,11 +1,12 @@
 import { useMemo,useState } from 'react';
-import type { Collection } from '../../contracts/objects';
-import {identity,type Pattern} from '../../contracts/spatial';
+import {objectsOf,type Collection} from '../../contracts/objects';
+import {guideOf} from '../../contracts/patternGuide';
+import {identity,minus,type Pattern} from '../../contracts/spatial';
 import type { Objects } from './useObjects';
 import {PatternCoordinates} from '../PatternCoordinates';
 import {usePathDraft} from '../PathControls';
 import {routeChoices} from '../pathModel';
-import {PathPicker,type PathInput} from '../PathPicker';
+import {PathPicker,sourcePaths,type PathInput} from '../PathPicker';
 import {usePathPart} from '../usePathPart';
 
 export function PatternEditor({o,group}:{o:Objects;group?:Collection}){
@@ -22,15 +23,18 @@ export function PatternEditor({o,group}:{o:Objects;group?:Collection}){
 function RouteEditor({o,back}:{o:Objects;back():void}){
   const part=usePathPart(o.doc,'new');
   const curves=useMemo(()=>routeChoices(part),[part]);
-  const paths=useMemo(()=>curves.map(p=>({...p,meshId:'',segment:-1})),[curves]);
+  const paths=useMemo(()=>[...curves.map(p=>({...p,meshId:'',segment:-1})),...sourcePaths(part)],[curves,part]);
   const [v,set]=useState<PathInput>({reverse:false,count:3});
-  const path=v.path?paths.find(c=>c.piece.id===v.path?.piece?.id):paths[0];
+  const path=v.path??paths[0];
+  const points=path&&(v.reverse?[...path.points].reverse():path.points);
+  const guide=path&&guideOf(objectsOf(part)?.find(c=>c.id===path.meshId),points,'circle' in path?path.circle:undefined);
   return <form className="a3-pattern" onSubmit={e=>{
     e.preventDefault();
-    if(path)o.array({kind:'positions',layout:'path',stride:o.chosen.length,count:v.count,spacing:v.spacing,offsets:[],
-      route:{pieces:[v.path?.piece??path.piece,...v.tail??[]],reverse:v.reverse}},v.linked!==false,undefined,[],part);
+    if(path)o.array({kind:'positions',layout:'path',stride:o.chosen.length,count:v.count,spacing:v.spacing,
+      offsets:points.slice(1).map(p=>minus(p,points[0])),guide,
+      route:path.piece?{pieces:[path.piece,...v.tail??[]],reverse:v.reverse}:undefined},v.linked!==false,undefined,[],part);
   }}>
-    <PathPicker value={{...v,path:v.path??path}} paths={paths} curves={curves} guide={false} update={patch=>set({...v,...patch})}/>
+    <PathPicker value={{...v,path}} paths={paths} curves={curves} guide={!!guide} update={patch=>set({...v,...patch})}/>
     <div className="a3-row"><button type="button" onClick={back}>Назад</button>
       <button type="submit" disabled={!path}>Построить массив</button></div>
   </form>;

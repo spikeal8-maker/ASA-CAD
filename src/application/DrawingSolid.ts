@@ -5,7 +5,7 @@ import { tau, turn } from '../contracts/curveBase';
 import type { CadSketchEntity } from '../contracts/sketch';
 import { addPocket, type DrawingCuts } from './DrawingCuts';
 import { applyFeature } from './commands/PartFeatures';
-import { buildSketchProfile } from './SketchProfile';
+import { buildSketchProfile, buildPrismProfiles } from './SketchProfile';
 import { profileSketch, type DrawingLoop } from './DrawingContours';
 
 export type SolidOptions={
@@ -38,18 +38,21 @@ function shifted(e:CadSketchEntity,dx:number,dy:number):CadSketchEntity{
 }
 
 /** An independent native part. No drawing IDs, renderer data or runtime objects persist. */
-export function drawingSolid(outer:DrawingLoop,holes:DrawingLoop[],options:SolidOptions,cuts?:DrawingCuts){
+export function drawingSolid(outer:DrawingLoop,holes:DrawingLoop[],options:SolidOptions,cuts?:DrawingCuts,regions?:DrawingLoop[]){
   const {title,distance,direction,plane,centered}=options;
   if(!title.trim()||title.length>120)throw Error('Введите название детали до 120 символов.');
   if(!Number.isFinite(distance)||distance<=0)throw Error('Задайте положительное расстояние в миллиметрах.');
   if(holes.some(h=>h.loop.area>=outer.loop.area))throw Error('Проверьте выбор внешнего контура.');
-  const {x,y,width,height}=loopBox(outer);
-  const place=(c:DrawingLoop)=>c.entities.map(e=>shifted(e,centered?x+width/2:0,centered?y+height/2:0));
+  const boxes=(regions??[outer]).map(loopBox);
+  const cx=(Math.min(...boxes.map(b=>b.x))+Math.max(...boxes.map(b=>b.x+b.width)))/2;
+  const cy=(Math.min(...boxes.map(b=>b.y))+Math.max(...boxes.map(b=>b.y+b.height)))/2;
+  const place=(c:DrawingLoop)=>c.entities.map(e=>shifted(e,centered?cx:0,centered?cy:0));
   const pockets=holes.filter(h=>cuts?.has(h));
   if(pockets.length)buildSketchProfile(profileSketch([outer,...holes].flatMap(place)));
-  const sketch=profileSketch([outer,...holes.filter(h=>!cuts?.has(h))].flatMap(place));
+  const sketch=profileSketch((regions??[outer,...holes.filter(h=>!cuts?.has(h))]).flatMap(place));
   sketch.support=plane;
-  buildSketchProfile(sketch);
+  if(regions)buildPrismProfiles(sketch);
+  else buildSketchProfile(sketch);
   const part=createEmptyCadDocument('part',{title:title.trim()});
   part.sketches.push(sketch);
   applyFeature(part,{id:'feature.extrude',payload:{

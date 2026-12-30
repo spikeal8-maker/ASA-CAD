@@ -10,7 +10,7 @@ type Gesture={
 };
 
 export function useObjectPointer(view:View,items:Item[],keys:string[],multi:boolean,step:number,plane:Frame,
-  enabled:boolean,select:(ids:string[])=>void,move:(ids:string[],delta:V3,duplicate:boolean)=>void){
+  enabled:boolean,select:(ids:string[],base?:boolean)=>void,move:(ids:string[],delta:V3,duplicate:boolean)=>void){
   const drag=useRef<Gesture|undefined>(undefined);
   const marquee=useRef<HTMLDivElement>(null);
   function end(){
@@ -65,11 +65,11 @@ export function useObjectPointer(view:View,items:Item[],keys:string[],multi:bool
     const up=e.type==='pointerup';
     if(Math.hypot(x-g.x,y-g.y)>(e.pointerType==='touch'?6:3))g.moved=true;
     if(g.orbit){
-      if(up){end();if(!g.moved)select([]);}
+      if(up){end();if(!g.moved)select([],!!view.support(x,y)?.base);}
       return;
     }
     if(!g.moved){
-      if(up){end();select(!g.add&&g.hit?[g.hit.id]:g.ids);}
+      if(up){end();select(!g.add&&g.hit?[g.hit.id]:g.ids,!g.add&&!g.hit&&!!view.support(x,y)?.base);}
       return;
     }
     if(!g.hit){

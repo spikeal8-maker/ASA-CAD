@@ -19,20 +19,20 @@ interface Properties {
   /** Retain the material's alpha when temporarily switching to opaque. */
   opacity?:number;
 }
-export type Block = Properties & {shape:Primitive; z:number; children?:never};
+export type Block = Properties & {shape:Primitive; z:number; planeSupport?:string; children?:never};
 export type ComponentSource={documentId:string;derived:boolean;anchor?:string};
 export type Collection = Properties & {children:Item[]; mode:Join; pattern?:Pattern; direct?:true; component?:ComponentSource; shape?:never};
 export type Item = Block | Collection;
 
 export function objectsOf(doc:CadPartDocument):Item[] | undefined {
-  const feature=doc.features[0];
+  const feature=doc.features.find(f=>f.type==='objects');
   if(feature?.type==='objects') return feature.parameters.objects as Item[];
 }
 
 /** Reversibly removed sources are outside the evaluated object list.
  * The active and excluded trees must fit one document budget together. */
 export function excludedOf(doc:Readonly<CadPartDocument>):Item[] {
-  const first=doc.features[0];
+  const first=doc.features.find(f=>f.type==='objects');
   return first?.type==='objects'?(first.parameters.excluded as Item[]|undefined)??[]:[];
 }
 
@@ -68,6 +68,8 @@ export function validateObjects(items:Item[],previous?:Item[]) {
         (item.opacity!==undefined&&(!Number.isFinite(item.opacity)||item.opacity<=0||item.opacity>1))||
         [item.locked,item.hidden,item.transparent].some(v=>v!==undefined&&typeof v!=='boolean'))
         throw Error('Проверьте имена, цвета и количество объектов (до 600)');
+      if(!item.children&&item.planeSupport!==undefined&&(typeof item.planeSupport!=='string'||item.planeSupport.length>256))
+        throw Error('Проверьте опору рабочей плоскости');
       const recipe=item.construction;
       if(recipe!==undefined&&(!recipe||typeof recipe.tool!=='string'||recipe.tool.length>64||
         !Array.isArray(recipe.values)||recipe.values.length>32||
@@ -99,7 +101,7 @@ export function validateObjects(items:Item[],previous?:Item[]) {
         if(source?.format==='step')stepBytes+=new TextEncoder().encode(source.text).length;
         else if(source)facets+=source.indices.length/3;
         if(facets>maxFaces||stepBytes>2*maxStepBytes)
-          throw Error('На одну деталь доступно до 8192 треугольников STL и OBJ и до 4 МиБ исходников STEP');
+          throw Error(`На одну деталь доступно до ${maxFaces} треугольников STL и OBJ и до ${2*maxStepBytes/1048576} МиБ исходников STEP`);
         if(!Number.isFinite(item.z)||Math.abs(item.z)>100000) throw Error('Проверьте высоту над плоскостью');
       }
     }

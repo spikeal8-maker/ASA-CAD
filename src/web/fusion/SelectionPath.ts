@@ -4,11 +4,13 @@ import {guideOf,guideOffsets} from '../../contracts/patternGuide';
 import {fresh} from '../vassalite/arrange';
 import {regenerate} from '../vassalite/spatialItems';
 import {boundarySegments} from '../viewport/ViewportBoundaries';
-import type {CadRenderMesh} from '../../contracts/render';
+import type {CadRenderMesh,CircularEdge} from '../../contracts/render';
+import {circleFor} from '../../contracts/importedArc';
 import {candidates} from './SelectionGeometry';
 import {routeOffsets,type RouteDoc,type RoutePiece} from '../../contracts/patternRoute';
 
-export type Path={meshId:string;segment:number;label:string;points:V3[];distance:number;closed:boolean;piece?:RoutePiece};
+export type Path={meshId:string;segment:number;label:string;points:V3[];distance:number;closed:boolean;
+  piece?:RoutePiece;circle?:CircularEdge};
 const length=(p:V3)=>Math.hypot(...p);
 const same=(a:V3,b:V3)=>length(minus(a,b))<1e-5;
 
@@ -37,7 +39,9 @@ export function modelPaths(entries:{mesh:CadRenderMesh;name:string}[]):Path[]{
       }
       if(points.length!==chain.length+1||distance<.00001)continue;
       const closed=same(points[0],points[points.length-1]);
-      paths.push({meshId:source.meshId,segment,points,closed,distance,
+      const circle=circleFor(points,source.circles);
+      if(circle)distance=circle.radius*circle.sweep;
+      paths.push({meshId:source.meshId,segment,points,closed,distance,...circle&&{circle},
         label:name+' · '+(++seq)+' · '+Number(distance.toFixed(3))+' мм'+(closed?' · контур':'')});
     }
   }
@@ -51,7 +55,7 @@ export function patternOnPath(seeds:Item[],path:Path,count:number,reverse:boolea
   if(seeds.reduce((sum,c)=>sum+itemCount(c),0)*count>=600)throw Error('Слишком много объектов в массиве');
   const points=reverse?[...path.points].reverse():path.points;
   const body=items.find(c=>c.id===path.meshId);
-  const guide=guideOf(body,points);
+  const guide=guideOf(body,points,path.circle);
   const route=path.piece&&{pieces:[path.piece,...tail],reverse};
   if(route&&!source)throw Error('Для массива выберите документ с исходной кривой');
   const offsets=route?routeOffsets(source!,route,count,spacing):

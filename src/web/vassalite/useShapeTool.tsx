@@ -20,8 +20,11 @@ export function useShapeTool(props:ShapeProps) {
   const [draft, modify] = useState<Draft>();
   const [previous, repeat] = useState<Draft>();
   const [selected, select] = useState('');
-  const [show, inspect] = useState(true);
-  const field=useSurface(tool,'asa-mat:'+doc.documentId);
+  const [show, inspect] = useState(()=>!doc.features.length||!window.matchMedia('(max-width: 760px)').matches);
+  const model=props.model;
+  const stock=doc.features[0]?.type==='extrude'&&doc.features.slice(1).every(f=>f.type==='objects')
+    ?doc.features.length===1?model?.bounds:model?.meshes.find(m=>m.meshId===m.bodyId)?.objectBounds:undefined;
+  const field=useSurface(tool,'asa-mat:'+doc.documentId,stock);
   const surface={...field,reset(){
     if(draft&&draft.z!==undefined&&!draft.edit){
       const {basis,...value}=draft.value;
@@ -31,7 +34,7 @@ export function useShapeTool(props:ShapeProps) {
   }};
   const step=field.mat.snap;
   const snap=(snap:number)=>field.save({...field.mat,snap});
-  const objects=useObjects(props,tool,step,surface.plane);
+  const objects=useObjects(props,tool,step,surface.plane,inspect);
   const free=objects.active;
   useLayoutEffect(()=>{
     if(!free&&(field.selecting||field.plane!==floor))field.reset();
@@ -70,7 +73,7 @@ export function useShapeTool(props:ShapeProps) {
     return ()=>window.removeEventListener('keydown', escape);
   },[busy,draft,ruler.active]);
   function paint(hex: string) {
-    if(free||!body||busy)return;
+    if(!body||busy||doc.features[0]?.type==='objects')return;
     void run(async()=>{
       const result=await app.execute({id:'part.color',payload:{color:hex}});
       if(!result.ok)throw Error(result.error?.message??'Не удалось изменить цвет');

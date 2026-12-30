@@ -27,5 +27,7 @@ export interface ChangeInput {
   picks:CadPoint2[];
   anchor:CadPoint2;
   copy:boolean;
+  /** Explicit vertices of one deformation, in solved sketch coordinates. */
+  vertices?:{from:CadPoint2;to:CadPoint2}[];
   values:Record<string,number>;
 }

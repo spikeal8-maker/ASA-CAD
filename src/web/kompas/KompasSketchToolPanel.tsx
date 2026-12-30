@@ -3,10 +3,10 @@ import type { ParameterPanelProps } from '../ParameterPanel';
 import { KompasParameterFrame as Frame } from './KompasParameterFrame';
 
 /** Numeric KOMPAS field: comma or dot, Enter creates the object, invalid values stay visible. */
-export function NumberField(props: { label: string; value: number; onChange(value: number): void; onEnter(): void; disabled?: boolean; unit?: string }) {
+export function NumberField(props: { label: string; value: number; onChange(value: number): void; onEnter(): void; disabled?: boolean; unit?: string; min?:number }) {
   const [text, setText] = React.useState(String(props.value));
   const parsed = Number(text.trim().replace(',', '.'));
-  const valid = text.trim() !== '' && Number.isFinite(parsed) && parsed > 0;
+  const valid = text.trim() !== '' && Number.isFinite(parsed) && (props.min===undefined?parsed>0:parsed>=props.min);
   React.useEffect(() => {
     if (!Number.isNaN(props.value) && Number(text.trim().replace(',', '.')) !== props.value) setText(String(props.value));
   }, [props.value]);

@@ -154,6 +154,11 @@ try {
       await built(2);
       assert.equal(await page.locator('.a3-actions i').evaluate(el=>el.style.background),'rgb(0, 159, 215)');
     }
+    if (phone) {
+      // The inspector is initially collapsed on a phone to leave room for the palette.
+      await press('Все инструменты');
+      await press('Параметры детали');
+    }
     await page.locator('.a3-sizes button').filter({hasText:'Диаметр'}).click();
     await field('Э2 · Диаметр').fill('9');
     await press('Применить');

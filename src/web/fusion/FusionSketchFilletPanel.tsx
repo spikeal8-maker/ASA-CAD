@@ -31,8 +31,9 @@ function lineLabel(sketch: Readonly<CadSketch> | null, entityId: string | null):
   if (!sketch || !entityId) return '—';
   const index = sketch.entities.findIndex(entity => entity.id === entityId);
   if (index < 0) return '—';
-  const ordinal = sketch.entities.slice(0, index + 1).filter(item => item.type === 'line').length;
-  return `Отрезок ${ordinal}`;
+  const type=sketch.entities[index].type;
+  const ordinal = sketch.entities.slice(0, index + 1).filter(item => item.type === type).length;
+  return (type==='arc'?'Дуга ':'Отрезок ')+ordinal;
 }
 
 export function FusionSketchFilletPanel(props: FusionSketchFilletPanelProps) {
@@ -156,10 +157,10 @@ export function FusionSketchFilletPanel(props: FusionSketchFilletPanelProps) {
         </div>
         {state.error ? <p role="alert" className="live-param-error" data-fillet-error="true">{state.error}</p>
           : <p className="live-param-note">{!state.firstEntityId
-            ? 'Выберите два соприкасающихся или пересекающихся отрезка эскиза.'
+            ? 'Выберите два отрезка или дуги. Для смены радиуса укажите обе исходные кривые.'
             : !bothPicked
-              ? 'Выберите второй отрезок; затем задайте радиус и нажмите ОК.'
-              : 'Дуга касательна обоим отрезкам; отрезки будут обрезаны до точек касания.'}</p>}
+              ? 'Выберите вторую кривую, задайте радиус и нажмите ОК.'
+              : 'Кривые будут обрезаны до точек касания.'}</p>}
       </div>
       <footer>
         <small>мм</small>

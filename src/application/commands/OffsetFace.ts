@@ -52,11 +52,13 @@ export function faceAxes(part:CadPartDocument):FaceAxis[]{
   }
   if(feature.type==='extrude'){
     const p=feature.parameters,sketch=part.sketches.find(s=>s.id===p.sketchId);
+    if(p.endPlane||p.slopeU||p.slopeV)return [];
     if(!sketch||!(sketch.support==='XY'||sketch.support==='XZ'||sketch.support==='YZ'))return [];
     const rect=rectangle(part,sketch);
     if(linked&&!rect)return [];
-    const frame=originPlaneFrame(sketch.support as "XY"|"XZ"|"YZ"),size=Number(p.distance);
-    const low=Number(p.start??(p.symmetric?-size/2:p.reverse?-size:0));
+    const frame=originPlaneFrame(sketch.support as "XY"|"XZ"|"YZ"),d=Number(p.distance);
+    const back=Number(p.backDistance??0),size=d+back;
+    const low=Number(p.start??(p.symmetric?-size/2:p.reverse?-d:-back));
     axes.push({target:feature.id,axis:2,direction:frame.normal,low,size});
     for(const {low,size,axis} of rect?.spans??[])
       axes.push({target:feature.id,axis,direction:axis===0?frame.u:frame.v,low,size});
@@ -101,10 +103,16 @@ export function offsetFace(part:CadPartDocument,change:Change):CadCommandResult{
   }
   if(axis===2){
     const p=feature.parameters;
-    const base=p.symmetric?-size/2:p.reverse?-size:0;
-    if(Math.abs(low-base)<1e-9)delete p.start;
-    else p.start=low;
-    p.distance=size;
+    if(p.backDistance&&low<0&&low+size>0){
+      p.distance=p.reverse?-low:low+size;
+      p.backDistance=p.reverse?low+size:-low;
+    }else{
+      delete p.backDistance;
+      const base=p.symmetric?-size/2:p.reverse?-size:0;
+      if(Math.abs(low-base)<1e-9)delete p.start;
+      else p.start=low;
+      p.distance=size;
+    }
   }else{
     const sketch=part.sketches.find(s=>s.id===feature.parameters.sketchId)!;
     const {lines,spans}=rectangle(part,sketch)!;

@@ -1,0 +1,22 @@
+dialog.a3-profile{font:14px "Segoe UI",sans-serif;color:#17364c;border:1px solid #aac2d0;border-radius:12px;
+  padding:0;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 12px 36px #214c7240}
+dialog.a3-profile::backdrop{background:#3249654d}
+dialog.a3-profile :is(header,footer,fieldset div){display:flex;align-items:center;justify-content:space-between;gap:12px}
+dialog.a3-profile :is(header,footer){padding:10px 14px;background:#f4f8fc;font-weight:600;position:sticky}
+dialog.a3-profile header{top:0}
+dialog.a3-profile footer{bottom:0}
+dialog.a3-profile fieldset{margin:0;border:0;display:grid;gap:9px;padding:12px 14px;min-width:0}
+dialog.a3-profile label{display:grid;gap:4px;flex:1;min-width:0;font-size:13px;font-weight:500}
+dialog.a3-profile :is(input,select,button){border:1px solid #bfd0dc;border-radius:6px;color:inherit;background:white;
+  font:inherit;min-height:37px;box-sizing:border-box;padding:6px 12px;touch-action:manipulation}
+dialog.a3-profile :is(input,select){width:100%;min-width:0}
+dialog.a3-profile button{cursor:pointer}
+dialog.a3-profile header button{font-size:20px;line-height:20px}
+dialog.a3-profile button[type=submit]{background:#0872be;border-color:#0872be;color:white}
+dialog.a3-profile :disabled:not(fieldset){opacity:.55;cursor:default}
+dialog.a3-profile svg{width:100%;height:clamp(170px,35dvh,290px);background:#f3f9ff;
+  border:1px solid #ddeaf2;border-radius:6px;touch-action:none;user-select:none;cursor:crosshair}
+dialog.a3-profile svg circle{cursor:grab;stroke:white;vector-effect:non-scaling-stroke}
+dialog.a3-profile p[role=alert]{padding:6px 14px;margin:0;color:#a52a23}
+dialog.a3-profile small{color:#425d73;font-size:12px}
+@media(pointer:coarse){dialog.a3-profile :is(input,select,button){min-height:44px;font-size:16px}}

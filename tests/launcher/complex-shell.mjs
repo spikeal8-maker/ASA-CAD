@@ -132,6 +132,8 @@ async function test(browser,phone){
     await measure(22.8)
     await download(false)
     await download(true)
+    // Independent STEP copies retain their historic unsew workflow.
+    await hit(dlg.getByLabel('Связать с оболочкой'))
     await apply('Создать тело из оболочки')
     await shot('added')
     await ready('fusion',n)
