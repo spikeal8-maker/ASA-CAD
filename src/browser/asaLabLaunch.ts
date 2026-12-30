@@ -31,6 +31,6 @@ const classroomReturn = new RegExp(`^/classrooms/${uuid}(?:/projects|[?]seat=${u
 export function labReturnPath(search: string) {
   const targets = new URLSearchParams(search).getAll('returnTo');
   const target = targets.length === 1 ? targets[0] : undefined;
-  if (target && (target === '/projects' || classroomReturn.test(target))) return '/#' + target;
+  if (target && (target === '/projects' || target === '/classrooms?tab=projects' || classroomReturn.test(target))) return '/#' + target;
   return '/#/home';
 }

@@ -125,7 +125,8 @@ without overwriting their data.
    memory. The next save records the selected editor. Refresh reads the saved
    revision and respects the editor in the URL.
 4. The mark returns to the ASA Lab home, projects, or an allowlisted classroom
-   route from `returnTo`. Unknown or repeated destinations fall back to home.
+   route from `returnTo`. The all-classes gallery uses the exact path
+   `/classrooms?tab=projects`. Unknown or repeated destinations fall back to home.
    Open leads to Projects. New confirms a separate personal project and
    saves pending changes first. A failed save stops creation.
 5. Before enabling the portal tile, register the CAD provider and permit
