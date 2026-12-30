@@ -2,6 +2,7 @@ import {visibilityTools} from './visibilityTools';
 import {objectChanges} from './ObjectChanges';
 import {cylinderControl} from './Diameter';
 import {fieldGeometry,mirrorReason} from './FieldGeometry';
+import {useConstructionMode} from './useConstructionMode';
 import {useRepeat} from './useRepeat';
 import {planeBounds,resizeProfile,sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
@@ -22,7 +23,7 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   const [clip,copyTo]=useState<Item[]>([]);
   const [page,tab]=useState('move');
   const [anchor,pin]=useState<string>();
-  const [wanted,toggle]=useState(!!doc.features.length||!doc.sketches.length);
+  const [wanted,toggle]=useConstructionMode(doc.documentId,!!doc.features.length||!doc.sketches.length);
   const [keys,select]=useState<string[]>([]);
   const [multi,multiple]=useState(false);
   const [panel,open]=useState(false);
