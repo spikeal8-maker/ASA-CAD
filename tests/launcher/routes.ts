@@ -142,10 +142,11 @@ await test('the CAD mark returns only to a known Lab page or a specific classroo
   const classroom = '/classrooms/66d6315d-20b4-4d19-8f89-62a66cb38c69';
   const seat = 'ecce3505-f688-4063-a891-84747ce19868';
   const back = (target: string) => labReturnPath('?' + new URLSearchParams({returnTo: target}));
-  for (const target of ['/home', '/projects', classroom, classroom + '/projects', classroom + '?seat=' + seat]) {
+  for (const target of ['/home', '/projects', '/classrooms?tab=projects', classroom, classroom + '/projects', classroom + '?seat=' + seat]) {
     assert.equal(back(target), '/#' + target);
   }
   for (const target of [
+    '/classrooms?tab=projects&next=/admin', '/classrooms?tab=projects#other', '/classrooms?tab=other',
     '//example.org', 'https://example.org/projects', 'javascript:alert(1)', '/#/projects',
     '/admin', '/projects?next=/admin', '/classrooms/abc', '/classrooms/../projects',
     classroom + '/..', classroom + '/projects/other', classroom + '%2Fprojects',

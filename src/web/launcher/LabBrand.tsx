@@ -4,6 +4,7 @@ import { labReturnPath } from '../../browser/asaLabLaunch';
 export function homeLabel() {
   if (currentCadClientRoute().kind !== 'editor') return 'ASA CAD — на главную';
   const destination = labReturnPath(window.location.search);
+  if (destination === '/#/classrooms?tab=projects') return 'Вернуться к проектам классов ASA Lab';
   if (destination.startsWith('/#/classrooms/')) return 'Вернуться в класс ASA Lab';
   return destination === '/#/projects' ? 'Проекты ASA Lab' : 'На главную ASA Lab';
 }

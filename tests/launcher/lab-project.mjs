@@ -133,6 +133,14 @@ try {
     assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('asa-cad-local-project:')).length),0);
     await hit(page.locator('.live-brand'));
     await page.waitForURL(origin+'/#'+(phone?'/projects':'/home'));
+    const gallery='/classrooms?tab=projects';
+    for(const mode of ['kompas','fusion','vassalite']){
+      await page.goto(url+'?'+new URLSearchParams({editor:mode,returnTo:gallery}));
+      await ready(mode);
+      await hit(page.getByRole('button',{name:'Вернуться к проектам классов ASA Lab',exact:true}).first());
+      await page.waitForURL(origin+'/#'+gallery);
+    }
+    assert.equal(writes.length,1,'class gallery round trips cannot write the model');
     if(!phone){
       await page.goto(url+'?editor=fusion');
       await ready('fusion');
