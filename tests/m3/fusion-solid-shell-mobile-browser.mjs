@@ -60,7 +60,7 @@ try {
   await page.locator('.live-top [data-native-command="Extrude"]').tap();
   const extrude = page.locator('.live-parameters[data-command="part.extrude"]');
   await extrude.waitFor();
-  await extrude.locator('input[type="number"]').fill('10');
+  await extrude.getByLabel('Расстояние', { exact: true }).fill('10');
   await extrude.locator('.live-commit').tap();
   await extrude.waitFor({ state: 'detached' });
   await waitReady(page, 1);

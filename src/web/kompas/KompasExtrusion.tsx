@@ -79,12 +79,14 @@ export function KompasExtrusion({p}:{p:ParameterPanelProps}) {
         value={Number.isFinite(f.value)?f.value:''} onChange={ev=>f.set(ev.target.valueAsNumber)}/>
       <span>мм</span>
     </label>)}
+    <div className="k-extrude-plane">{!cut && (limits.slopeU || limits.slopeV)
+      ? 'Наклонное направление относительно эскиза' : 'Нормаль к плоскости эскиза'}</div>
     {!cut&&e.setLimits&&<>
       {!e.symmetric&&<>
         <label className="k-pp-row"><span className="k-pp-label">До объекта</span>
           <select className="k-pp-field" aria-label="Граница выдавливания" style={{gridColumn:'2/-1'}}
             value={stop??''} onChange={ev=>e.setLimits!({...limits,endPlane:ev.target.value||undefined})}>
-            <option value="">На расстояние</option>
+            <option value="">Заданная длина</option>
             {e.stops?.map(s=><option key={s.id} value={s.id}>{s.normal?'Плоскость':'Точка'} · {s.name}</option>)}
             {!e.stops?.length&&<option disabled>Постройте плоскость или точку</option>}
           </select>
