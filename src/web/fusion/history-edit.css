@@ -18,7 +18,7 @@
 .asa-editor-root[data-mode=fusion] .live-timeline button.live-timeline-feature:disabled {cursor:default}
 @media (max-width:599px) {
   /* The first screenful belongs to the editable steps. */
-  .asa-editor-root[data-mode=fusion] .live-timeline:has([data-timeline-sketch],[data-edit-objects]) .live-timeline-playback:not(:has(button:enabled)) {
+  .asa-editor-root[data-mode=fusion] .live-timeline:has([data-timeline-sketch],[data-edit-objects]) .live-timeline-playback {
     order:1; flex:none; margin:0 0 0 auto; padding:0 0 0 6px; border-right:0;
   }
 }
