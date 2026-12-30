@@ -75,10 +75,12 @@ const runtimeSource = readFileSync('src/runtime/OpenCascadePartRuntime.ts', 'utf
 const profileSource = readFileSync('src/application/SketchProfile.ts', 'utf8');
 const overlaySource = readFileSync('src/web/viewport/SketchOverlayLayer.tsx', 'utf8');
 const solidSource = readFileSync('src/runtime/OpenCascadeProfileSolid.ts', 'utf8');
-assert.match(runtimeSource, /solvedSketchProfile\(sketch\)/, 'Part runtime must use the validated sketch profile for solids');
+const prismSource = readFileSync('src/runtime/RuntimePrisms.ts', 'utf8');
+assert.match(runtimeSource, /return runtimePrism\(this\.oc,part,feature,currentShape,this\.featureShapes,this\.objects\.adaptive\)/);
+assert.match(prismSource, /solvedSketchProfile\(sketch\)/, 'Part runtime must use the validated sketch profile for solids');
 assert.match(solidSource, /buildPrismProfiles\(sketch\)/, 'Part runtime must delegate profile validation to the shared profile owner');
 assert.match(profileSource, /if \(entity\.data\.construction\) continue;\s*if \(entity\.type === 'line'/, 'Exclude construction geometry before branching on type');
-assert.doesNotMatch(runtimeSource + solidSource, /rectangle-edge-/, 'Part runtime must not derive profile shape from Rectangle tool metadata');
+assert.doesNotMatch(runtimeSource + prismSource + solidSource, /rectangle-edge-/, 'Part runtime must not derive profile shape from Rectangle tool metadata');
 assert.match(overlaySource, /data-sketch-construction/);
 assert.match(overlaySource, /construction/);
 
