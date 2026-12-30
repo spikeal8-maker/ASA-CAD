@@ -1,7 +1,7 @@
 import type {CadPartDocument} from './document';
 import {objectsOf,excludedOf,type Item} from './objects';
 import {curves} from './construction/curves';
-import {routeOffsets,type PathEdit} from './patternRoute';
+import {routeFrame,routeOffsets,type PathEdit} from './patternRoute';
 import type {Span} from './patternMetric';
 
 export function routesOf(objects:Item[]|undefined){
@@ -23,8 +23,8 @@ export function validateRoutes(p:CadPartDocument,refreshing=false){
       const s=sketches.get(piece.sketchId);
       if(!s||!s.entities.some(e=>e.id===piece.id&&e.type===piece.tool))
         throw Error('Кривая эскиза задаёт путь массива. Сначала отвяжите его.');
-      if(s.projections?.length||!['XY','XZ','YZ'].includes(s.support))
-        throw Error('Циклическая связь массива. Нужен независимый эскиз на базовой плоскости.');
+      if(!routeFrame(s,p))
+        throw Error('Циклическая связь массива. Нужен независимый эскиз на базовой или вспомогательной плоскости.');
     }else{
       const c=curvesById.get(piece.id);
       if(!c||!Object.hasOwn(curves,c.tool)||c.tool==='group'||c.tool!==piece.tool||c.sketchId||c.link)

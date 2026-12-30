@@ -43,7 +43,27 @@ export function marker(src:Entity[],{mode,values}:ChangeInput):PlannedChange{
   return {added,updated:[]};
 }
 
-export function stretch(src:Entity[],{anchor:o,values:v}:ChangeInput):PlannedChange{
+export function stretch(src:Entity[],{anchor:o,values:v,vertices}:ChangeInput):PlannedChange{
+  if(vertices){
+    const valid=(p:P)=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e6);
+    if(!Array.isArray(vertices)||!vertices.length||vertices.length>2048||vertices.some(v=>!v||!valid(v.from)||!valid(v.to)))
+      throw Error('Проверьте координаты вершин профиля');
+    const used=new Set<number>();
+    const move=(p:P)=>{
+      const i=vertices.findIndex(v=>dist(v.from,p)<=eps);
+      if(i<0)return p;
+      used.add(i);
+      return [...vertices[i].to] as [number,number];
+    };
+    const updated=src.map(e=>{
+      if(e.type!=='line'||e.data.construction)throw Error('Для этой правки выберите отрезки профиля');
+      const from=move(e.data.from),to=move(e.data.to);
+      length(dist(from,to),'Длина после деформации');
+      return {...e,data:{...e.data,from,to}};
+    });
+    if(used.size!==vertices.length)throw Error('Вершины изменились. Откройте эскиз заново.');
+    return {added:[],updated};
+  }
   const w=length(v.w,'Ширина')/2,h=length(v.h,'Высота')/2;
   length(Math.hypot(v.x,v.y),'Сдвиг');
   let moved=0;

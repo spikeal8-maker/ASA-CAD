@@ -4,6 +4,8 @@ import type {CadCommandResult} from '../../contracts/commands';
 import {objectsOf,excludedOf} from '../../contracts/objects';
 import {jointFields,plainSheet} from '../../contracts/construction/metalJoints';
 import {sewChange,addShellSolid} from './ShellChange';
+import {linkedShell} from '../../contracts/construction/bodyShell';
+import {rewriteShell} from './LinkedShellBody';
 import {shellMembers,shellTopology} from '../../contracts/construction/seam';
 import {splitValues} from '../../contracts/construction/surfaceHistory';
 import {smoothValues} from '../../contracts/construction/parametric';
@@ -59,11 +61,14 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
   const index=items.findIndex(o=>o.id===id);
   if(change.op!=='create'&&index<0)throw Error('Построение больше не существует');
   const current=items[index];
+  if(change.op==='unlinkShell')return rewriteShell(part,shellMembers(items,current));
   if(change.op==='shellSolid'){
-    check(shellMembers(items,current));
-    return addShellSolid(part,current,change.body);
+    const shape=check(shellMembers(items,current),change.linked);
+    if(change.linked&&!shape)throw Error('Для связи с оболочкой дождитесь загрузки ядра');
+    return addShellSolid(part,current,change.body,shape||undefined);
   }
   if(change.op==='sewSurface'){
+    if(current.shellMate&&linkedShell(part,shellMembers(items,current)))throw Error('Сначала отвяжите тело от оболочки');
     const linked=sewChange(items,change);
     validateConstructions({...part,constructions:items});
     if(linked.length)check(linked);
@@ -101,6 +106,20 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
     if(current.shellMate&&JSON.stringify(current.values)!==JSON.stringify(change.item.values)){
       const linked=[change.item,...shellMembers(items,current).slice(1)];
       shellTopology(linked,current);
+      if(linkedShell(part,linked)){
+        if(change.item.tool!==current.tool)throw Error('Нельзя изменить тип построения');
+        const geometry=check(linked,true);
+        if(!geometry)throw Error('Для обновления тела дождитесь загрузки ядра');
+        items[index]=structuredClone(change.item);
+        if(!!current.hidden!==!!change.item.hidden){
+          for(const peer of linked.slice(1))items[items.indexOf(peer)]={...peer,hidden:!!change.item.hidden};
+        }
+        const draft={...part,constructions:items};
+        validateConstructions(draft);
+        const result=rewriteShell(draft,linked,geometry);
+        Object.assign(part,draft);
+        return result;
+      }
       check(linked);
     }
     if(current.shellMate&&!!current.hidden!==!!change.item.hidden){
@@ -110,6 +129,8 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
     items[index]=structuredClone(change.item);
     if(JSON.stringify(items[index])===JSON.stringify(current))return {ok:true,changed:false};
   }else if(change.op==='delete'){
+    if(part.features.some(f=>f.type==='extrude'&&f.parameters.endPlane===id))
+      throw Error('На эту плоскость или точку опирается выдавливание');
     if(part.sketches.some(s=>s.support===id))throw Error('Плоскость служит опорой эскиза. Её можно скрыть');
     items.splice(index,1);
   }else throw Error('Неизвестное действие с построением');

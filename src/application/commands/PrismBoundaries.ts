@@ -40,10 +40,13 @@ function moments(loop:CadProfileLoop){
 // Express each geometric signature in the original workplane. Keys are
 // derived from sketch entity identity and loop membership, never mesh order.
 export function prismBoundaries(sketch:CadSketch,p:CadFeature['parameters']){
+  // A ruled or obliquely trimmed side has no orthogonal prism signature.
+  if(p.endPlane||p.slopeU||p.slopeV)return new Map<string,Signature>();
   const profiles=buildPrismProfiles(sketch);
   const plane=originPlaneFrame(sketch.support as 'XY'|'XZ'|'YZ');
   const basis=[plane.u,plane.v,plane.normal] as Basis,n=basis[2];
-  const h=Number(p.distance),low=Number(p.start??(p.symmetric?-h/2:p.reverse?-h:0));
+  const back=Number(p.backDistance??0),d=Number(p.distance),h=d+back;
+  const low=Number(p.start??(p.symmetric?-h/2:p.reverse?-d:-back));
   const at=(xy:P,z:number)=>apply(basis,[xy[0],xy[1],z]);
   const faces=new Map<string,Signature>();
   const ends=[[-1,low],[1,low+h]] as const;

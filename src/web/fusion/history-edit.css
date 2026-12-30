@@ -18,7 +18,23 @@
 .asa-editor-root[data-mode=fusion] .live-timeline button.live-timeline-feature:disabled {cursor:default}
 @media (max-width:599px) {
   /* The first screenful belongs to the editable steps. */
-  .asa-editor-root[data-mode=fusion] .live-timeline:has([data-timeline-sketch],[data-edit-objects]) .live-timeline-playback:not(:has(button:enabled)) {
+  .asa-editor-root[data-mode=fusion] .live-timeline:has([data-timeline-sketch],[data-edit-objects]) .live-timeline-playback {
     order:1; flex:none; margin:0 0 0 auto; padding:0 0 0 6px; border-right:0;
   }
 }
+
+.asa-editor-root[data-mode=fusion] .live-timeline-playback{display:flex;flex:none}
+.asa-editor-root[data-mode=fusion] .live-timeline-playback button:enabled{color:#395870;cursor:pointer}
+.asa-editor-root[data-mode=fusion] .fu-history[open] {
+  margin:auto; width:min(92vw,920px); height:min(86dvh,720px); max-width:none; max-height:none;
+  display:grid; grid-template-rows:auto minmax(0,1fr) 28px auto;
+  border:1px solid #afbdc9; border-radius:6px; background:#f7fafc; color:#344960;
+  padding:10px; box-sizing:border-box; overflow:hidden;
+}
+.fu-history::backdrop{background:#16304559}
+.fu-history header{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.fu-history-view{position:relative;overflow:hidden}
+.fu-history output{position:absolute;inset:45% 0 auto;text-align:center}
+.asa-editor-root[data-mode=fusion] .fu-history .live-timeline-playback{justify-self:center;gap:6px;border:none;padding:0;margin:0}
+.asa-editor-root[data-mode=fusion] .fu-history .live-timeline-playback button{width:42px;height:40px}
+.asa-editor-root[data-mode=fusion] .fu-history .fu-history-close{width:auto!important;min-width:84px;white-space:nowrap;padding:0 12px;color:#0b628d;border:1px solid #c1d9e8;border-radius:4px}

@@ -1,10 +1,22 @@
 import {connections,type RouteChoice} from './pathModel';
-import type {Path} from './fusion/SelectionPath';
+import {modelPaths,type Path} from './fusion/SelectionPath';
+import {meshSource} from './fusion/FusionMeshExport';
+import {objectsOf} from '../contracts/objects';
+import type {CadPartDocument} from '../contracts/document';
 import type {RoutePiece} from '../contracts/patternRoute';
 import './patternCoordinates.css';
 
 export type PathInput={path?:Path;tail?:RoutePiece[];reverse:boolean;count:number;spacing?:number;linked?:boolean};
 type Props={value:PathInput;paths:Path[];curves:RouteChoice[];update:(v:Partial<PathInput>)=>void;guide:boolean};
+
+/** Rebinding is only offered for persistent source objects. A mesh of a
+ * derived result has no stable body to follow across rebuilds. */
+export function sourcePaths(part:CadPartDocument){
+  const view=meshSource();
+  if(!view||view.part.documentId!==part.documentId)return [];
+  const ids=new Set(objectsOf(part)?.filter(o=>o.shape&&!o.shape.cut).map(o=>o.id));
+  return modelPaths(view.entries.filter(e=>ids.has(e.mesh.meshId)));
+}
 
 export function Spacing({value,set}:{value?:number;set:(step?:number)=>void}){
   return <label>Шаг по пути, мм<input aria-label="Шаг по пути, мм" type="number" step="any"
@@ -47,9 +59,9 @@ export function PathPicker({value:v,paths,curves,update,guide}:Props){
       onChange={e=>update({reverse:e.target.checked})}/>Обратное направление</label>
     <label className="fb-check"><input type="checkbox" checked={v.linked!==false}
       onChange={e=>update({linked:e.target.checked})}/>Связанные копии</label>
-    <small>{!v.path?'Создайте кривую, эскиз на базовой плоскости или тело с рёбрами.':v.linked===false?
-      'Копии независимы.':first?'Изменения исходной кривой перестраивают массив.':
-      guide?'Копии связаны с исходной фигурой и размером ребра.':
-      'Копии следуют за исходной фигурой. Путь сохраняется по текущим координатам ребра.'}</small>
+    <small role="status">{!v.path?'Создайте кривую, независимый эскиз или тело с рёбрами.':v.linked===false?
+      'Копии независимы.':first?'Связь с кривой активна. Правка источника перестраивает массив.':
+      guide?'Связь с ребром активна. Массив повторяет изменения размера и поворота тела.':
+      'Путь без связи с ребром. Сохраняются текущие координаты. Копии связаны только с исходной фигурой.'}</small>
   </div>;
 }

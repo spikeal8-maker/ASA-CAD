@@ -1,7 +1,7 @@
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { drawingContours, interiorLoops, type DrawingLoop } from '../../../application/DrawingContours';
 import { drawingSolid, type SolidOptions } from '../../../application/DrawingSolid';
-import { restoreSolid, selectedProfile, selectedViews, type SolidRecipe } from '../../../application/DrawingSolidRecipe';
+import { restoreSolid, selectedProfile, selectedViews, type SolidRecipe,regionRoles,selectedRegions } from '../../../application/DrawingSolidRecipe';
 import { projectionSolid } from '../../../application/ProjectionSolid';
 import { useCutFields } from './DrawingCutFields';
 import type { LinkedPart } from '../../../browser/LinkedDrawingHost';
@@ -14,7 +14,7 @@ import type { Seed } from './sectionLinks';
 import { SolidInspection } from './SolidInspection';
 import { LocalEditorContext } from '../../launcher/LocalEditorContext';
 import { DocIcon } from '../DocumentBar';
-import { SolidDestination } from './SolidDestination';
+import { SolidDestination, SolidNotice } from './SolidDestination';
 import { mm, size } from './ContourDiagram';
 import type { DraftController } from './useDraftCommands';
 import './solid.css';
@@ -45,6 +45,8 @@ function SolidDialog({doc,c,onSheet,close,target,targets,pick}:Props&{
   const [title,rename]=useState(()=>target?.title??doc.title.slice(0,106)+' — Деталь');
   const [busy,work]=useState(false),[error,warn]=useState('');
   const [multi,combine]=useState(saved?.kind==='views'),[linked,connect]=useState(true);
+  const [regions,collect]=useState(saved?.kind==='single'&&!!saved.regions);
+  const batch=regions&&!multi;
   const [preview,set]=useState<{part:CadPartDocument;model:CadRenderModel;recipe:SolidRecipe}>();
   useLayoutEffect(()=>{const el=ref.current!;el.showModal();return ()=>{job.current++;el.close();};},[]);
   const {loops,excluded,issues,gaps}=useMemo(()=>{
@@ -56,12 +58,15 @@ function SolidDialog({doc,c,onSheet,close,target,targets,pick}:Props&{
   const outer=loops[index]??loops.find(l=>[...l.sources].some(e=>e.id===source.selected))??loops[0];
   const projections=useViewProfiles(loops,omit,reset,restored.views);
   const single=useMemo(()=>outer?interiorLoops(loops,outer):{holes:[],conflicts:[]},[loops,outer]);
-  const {holes,conflicts}=multi?projections:single;
+  const chosen=useMemo(()=>batch?loops.filter(l=>!omit.includes(l)):[],[loops,batch,omit]);
+  const roles=useMemo(()=>regionRoles(chosen),[chosen]);
+  const material=new Map(roles.filter(r=>r.material).map(r=>[r.loop,'Тело '+(loops.indexOf(r.loop)+1)] as const));
+  const {holes,conflicts}=multi?projections:batch?{holes:[],conflicts:[]}:single;
   const active=holes.filter(h=>!omit.includes(h));
   const {cuts,fields,invalid,clear}=useCutFields({loops,holes,active,toggle,plane,views:multi?projections.views:undefined,
     initial:restored.cuts,editing:!!target,list:source.list});
   const distance=Number(depth.trim().replace(',','.'));
-  const ready=!restored.error&&!invalid&&!!outer&&!!title.trim()&&(multi?!projections.error:Number.isFinite(distance)&&distance>0);
+  const ready=!restored.error&&!invalid&&!!outer&&!!title.trim()&&(!batch||chosen.length>0)&&(multi?!projections.error:Number.isFinite(distance)&&distance>0);
   function reset(){job.current++;set(undefined);warn('');}
   function choose(i:number){if(target)return;reset();clear();projections.clear();select(i);exclude([]);}
   function toggle(h:DrawingLoop){reset();exclude(omit.includes(h)?omit.filter(e=>e!==h):[...omit,h]);}
@@ -71,8 +76,9 @@ function SolidDialog({doc,c,onSheet,close,target,targets,pick}:Props&{
       work(true);warn('');
       const options={title,distance,plane,direction,centered},base={sheet:c.sheet?.id,thin,bridge};
       const recipe:SolidRecipe=multi?{...base,kind:'views',views:selectedViews(projections.views,cuts)}:
-        {...base,kind:'single',profile:selectedProfile({outer,holes:active},cuts),options};
-      const part=multi?projectionSolid(title,projections.views,cuts):drawingSolid(outer,active,options,cuts);
+        {...base,kind:'single',profile:selectedProfile({outer:batch?chosen[0]:outer,holes:active},cuts),options,
+          regions:batch?selectedRegions(chosen):undefined};
+      const part=multi?projectionSolid(title,projections.views,cuts):drawingSolid(outer,active,options,cuts,batch?chosen:undefined);
       serializeCadDocument(part);
       const model=await previewSolid(part);
       if(key===job.current){set({part,model,recipe});ref.current?.scrollTo(0,0);}
@@ -83,9 +89,10 @@ function SolidDialog({doc,c,onSheet,close,target,targets,pick}:Props&{
     <header><DocIcon id="draft.toPart" size={22}/><strong>{multi?'Деталь по проекциям':'Элемент выдавливания'}</strong>
       <button aria-label="Закрыть" onClick={close}>×</button></header>
     <div className="kd-solid-main">
-      <SolidInspection onSheet={(axis,offset)=>{if(preview&&!busy)onSheet({...preview,axis,offset,target,done:close});}} {...{loops,outer,excluded,cuts,active,busy,issues,conflicts}} model={preview?.model} part={preview?.part}
-        selected={multi?projections.selected:undefined} dimensions={projections.dimensions}
-        choose={l=>{if(!busy){if(holes.includes(l))toggle(l);else if(multi&&!target)projections.pick(l);else choose(loops.indexOf(l));}}}/>
+      <SolidInspection onSheet={(axis,offset)=>{if(preview&&!busy)onSheet({...preview,axis,offset,target,done:close});}} {...{loops,outer,excluded,cuts,busy,issues,conflicts}} model={preview?.model} part={preview?.part}
+        selected={multi?projections.selected:batch?material:undefined} dimensions={batch?'Областей материала '+material.size:projections.dimensions}
+        active={batch?chosen.filter(l=>!material.has(l)):active}
+        choose={l=>{if(!busy){if(batch||holes.includes(l))toggle(l);else if(multi&&!target)projections.pick(l);else choose(loops.indexOf(l));}}}/>
       <fieldset disabled={busy} onChange={reset}>
         <legend>{source.name} · Параметры</legend>
         {!!targets.length&&<label>Деталь<select aria-label="Связанная деталь" value={target?.id??''}
@@ -98,7 +105,14 @@ function SolidDialog({doc,c,onSheet,close,target,targets,pick}:Props&{
           <button aria-pressed={multi} onClick={()=>{combine(true);clear();reset();exclude([]);}}>По проекциям</button>
         </div>}
         {!target&&<label>Название детали<input maxLength={120} value={title} onChange={e=>rename(e.target.value)}/></label>}
-        {multi?projections.fields:<label>Внешний контур<select aria-label="Внешний контур" disabled={!outer||!!target} value={loops.indexOf(outer)} onChange={e=>choose(+e.target.value)}>
+        {!multi&&loops.length>1&&<label><input type="checkbox" checked={regions} onChange={e=>{
+          collect(e.target.checked);clear();exclude([]);reset();
+        }}/>Несколько контуров</label>}
+        {multi?projections.fields:batch?<details open>
+          <summary>Контуры · {chosen.length} из {loops.length}</summary>
+          {loops.map((l,i)=><label key={i}><input type="checkbox" checked={chosen.includes(l)} onChange={()=>toggle(l)}/>
+            № {i+1} · {size(l)} мм {material.has(l)?' · тело':chosen.includes(l)?' · сквозной вырез':''}</label>)}
+        </details>:<label>Внешний контур<select aria-label="Внешний контур" disabled={!outer||!!target} value={loops.indexOf(outer)} onChange={e=>choose(+e.target.value)}>
           {loops.map((l,i)=><option key={i} value={i}>№ {i+1} · {size(l)} мм</option>)}</select></label>}
         <label><input type="checkbox" disabled={!!target} checked={thin} onChange={e=>{include(e.target.checked);choose(-1);}}/>Тонкие и штриховые линии</label>
         {!!gaps.length&&<label><input type="checkbox" disabled={!!target} checked={bridge} onChange={e=>{repair(e.target.checked);choose(-1);}}/>
@@ -111,7 +125,7 @@ function SolidDialog({doc,c,onSheet,close,target,targets,pick}:Props&{
         <label>Направление<select aria-label="Направление" value={direction} onChange={e=>direct(e.target.value as typeof direction)}>
           <option value="forward">Прямое</option><option value="reverse">Обратное</option><option value="symmetric">Симметрично</option></select></label></>}
         {session&&!target&&<label><input type="checkbox" checked={linked} onChange={e=>connect(e.target.checked)}/>Связать с чертежом</label>}
-        <small>{target?'Проверьте модель и нажмите «Обновить деталь». Изменения сохранятся в этом проекте.':session&&linked?'После сохранения листа деталь в этом браузере перестроится. Ручная правка детали с сохранением разорвёт связь.':'Будет создана независимая копия.'}{!target&&' Скачанный файл всегда независим.'}</small>
+        <SolidNotice {...{target,session,linked}}/>
       </fieldset>
     </div>
     {(error||restored.error||invalid)&&<div role="alert">{error||restored.error||invalid}</div>}

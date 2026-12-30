@@ -38,7 +38,7 @@ export function RecipeSelector({tool,part,onChange,update}:{update(i:number,v:st
         const s=item?.shape,base=blank();
         if(!s||!item)return onChange('',base,def.title);
         const recipe=item.construction;
-        if(recipe&&recipe.values.length===base.length){
+        if(recipe&&(recipe.values.length===base.length||tool==='loft'&&recipe.tool===tool)){
           const copy=tool==='flatSheet'&&recipe.tool!==tool;
           const values=[...recipe.values];
           if(tool==='hem')values[6]='180';

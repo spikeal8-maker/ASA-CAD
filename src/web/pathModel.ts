@@ -21,9 +21,9 @@ export function routeChoices(part:RouteDoc):RouteChoice[]{
     catch {continue;} // An unusable curve cannot block other, valid routes.
   }
   for(const s of part.sketches){
-    if(s.projections?.length||!['XY','XZ','YZ'].includes(s.support))continue;
+    if(s.projections?.length)continue;
     for(const [i,e] of s.entities.entries()){
-      try {add({sketchId:s.id,id:e.id,tool:e.type},s.name+' · '+(i+1),[planarSpan(s,e)]);}
+      try {add({sketchId:s.id,id:e.id,tool:e.type},s.name+' · '+(i+1),[planarSpan(s,e,part)]);}
       catch {continue;}
     }
   }
@@ -46,7 +46,7 @@ export function connections(choices:RouteChoice[],pieces:RoutePiece[]){
 /** Refresh the draft before creating dependent copies. Solved sketch
  * coordinates are ultimately resolved by the application boundary. */
 export function planForEdit(p:Pattern,part:CadPartDocument,group:Collection,edits:PathEdit[]){
-  if(p.kind==='positions'&&p.guide?.kind==='rim'){
+  if(p.kind==='positions'&&p.guide){
     const g=p.guide;
     const owner=objectsOf(part)?.find(c=>c.id===g.body)??group.children.find(c=>c.id===g.body);
     return {...p,offsets:guideOffsets(g,owner,p.count,p.spacing)};

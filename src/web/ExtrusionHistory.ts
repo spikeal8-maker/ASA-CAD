@@ -2,6 +2,7 @@ import { serializeCadDocument, type CadFeature, type CadPartDocument } from '../
 import type { CadSketch } from '../contracts/sketch';
 import type { ExtrudeOperationControllerOptions } from './useExtrudeOperationController';
 import type { CutExtrudeOptionSnapshot } from './CutExtrudeOptions';
+import type {PrismLimits} from '../contracts/PrismLimits';
 
 export function editableExtrusion(feature: CadFeature): boolean {
   const p = feature.parameters;
@@ -18,6 +19,7 @@ export async function applyExtrusionEdit(
   sketch: Readonly<CadSketch>, size: number, reverse: boolean, symmetric: boolean,
   cut: CutExtrudeOptionSnapshot,
   profileValues?: Record<string,number>,
+  limits?:PrismLimits,
 ) {
   const {app} = options;
   const stale = 'Операция изменилась. Выберите её заново в дереве.';
@@ -26,7 +28,8 @@ export async function applyExtrusionEdit(
   const editId = target.id, sketchId = sketch.id;
   // The core preserves an existing blind cut's exact anchor, including legacy omissions.
   const result = target.type === 'extrude'
-    ? await app.execute({id:'feature.extrude',payload:{editId,sketchId,distance:size,reverse,symmetric,profileValues}})
+    ? await app.execute({id:'feature.extrude',payload:{editId,sketchId,distance:size,reverse,symmetric,profileValues,
+        ...limits?{backDistance:0,...limits}:{}}})
     : await app.execute({id:'feature.cutExtrude',payload:cut.end === 'blind'
       ? {editId,sketchId,end:'blind',distance:cut.distance,profileValues}
       : {editId,sketchId,end:'through-all',profileValues}});

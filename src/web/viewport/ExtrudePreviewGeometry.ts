@@ -11,7 +11,8 @@ import { resolveSketchWorkplaneProjection } from './SketchWorkplaneProjection';
 import { cutDirection } from './ExtrudeCutMaterial';
 
 type Three = typeof import('three');
-type Controls = Pick<ExtrudeOperationController, 'distance' | 'direction' | 'cutEnd' | 'cutDistance'>
+import {prismHeight,prismVector} from '../../contracts/PrismLimits';
+type Controls = Pick<ExtrudeOperationController, 'distance' | 'direction' | 'cutEnd' | 'cutDistance' | 'limits' | 'stops'>
   & { editingId?: string | null };
 
 function projectedRange(frame: CadSketchPlaneFrame, model: CadRenderModel) {
@@ -98,20 +99,21 @@ export function previewSpan(source: PreviewProfile, cut: boolean, controls: Cont
   const { lo, hi } = source.range ?? { lo: 0, hi: 0 };
   const through = cut && controls.cutEnd === 'through-all';
   const symmetric = !cut && controls.direction === 'symmetric';
-  const length = through ? hi - lo : distance;
+  const back=cut||symmetric?0:controls.limits?.backDistance??0;
+  const length = through ? hi - lo : distance+back;
   if (!(length > 0 && Number.isFinite(length))) return null;
   const direction = cut && !through ? source.blindDirection(distance, controls.editingId) : 1;
   if (!direction) return null;
   const reverse = cut ? through ? source.frame.kind === 'stable-reference' || hi <= 0 : direction < 0
     : controls.direction === 'reverse';
-  const start = through ? lo : symmetric ? -length / 2 : reverse ? -length : 0;
+  const start = through ? lo : symmetric ? -length / 2 : reverse ? -distance : back?-back:0;
   const tip = reverse ? start : start + length;
   return { start, length, tip, slope: symmetric ? .5 : reverse ? -1 : 1, cut, through };
 }
 export type PreviewSpan = NonNullable<ReturnType<typeof previewSpan>>;
 
 /** One unit-depth mesh per solved sketch. Entering a distance only changes the frame transform. */
-export function previewGeometry(three: Three, source: PreviewProfile) {
+export function previewGeometry(three: Three, source: PreviewProfile,controls?:Controls) {
   const { profiles, frame } = source;
   const points = (loop: CadProfileLoop) => loop.outline.map(([x, y]) => new three.Vector2(x, y));
   const shapes=profiles.map(profile=>{
@@ -120,11 +122,30 @@ export function previewGeometry(three: Three, source: PreviewProfile) {
     return shape;
   });
   const solid = new three.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: false, steps: 1 });
+  const limits=controls?.limits;
+  let blocked=false;
+  if(controls&&limits&&(limits.slopeU||limits.slopeV||limits.endPlane)){
+    const position=solid.getAttribute('position'),span=previewSpan(source,false,controls);
+    const stop=controls.stops?.find(s=>s.id===limits.endPlane);
+    const reverse=controls.direction==='reverse';
+    try{
+      const height=stop&&prismHeight(stop,frame,prismVector(frame,limits));
+      if(span)for(let i=0;i<position.count;i++){
+        const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+        const tip=!!z!==reverse;
+        const travel=height&&tip?height(x,y):span.start+z*span.length;
+        if(height&&tip&&travel*(reverse?-1:1)<=1e-6)blocked=true;
+        if(!Number.isFinite(travel)||!Number.isFinite(limits.slopeU??0)||!Number.isFinite(limits.slopeV??0)){blocked=true;break;}
+        position.setXYZ(i,x+travel*(limits.slopeU??0),y+travel*(limits.slopeV??0),(travel-span.start)/span.length);
+      }
+      solid.computeVertexNormals();
+    }catch{blocked=true;}
+  }
   solid.computeBoundingBox();
   const center = solid.boundingBox!.getCenter(new three.Vector3());
   const base = new three.Vector3(...frame.origin);
   const u = new three.Vector3(...frame.u), v = new three.Vector3(...frame.v), normal = new three.Vector3(...frame.normal);
   const anchor = base.clone().addScaledVector(u, center.x).addScaledVector(v, center.y);
   const rotation = new three.Matrix4().makeBasis(u, v, normal);
-  return { solid, base, normal, anchor, rotation };
+  return { solid, base, normal, anchor, rotation,blocked };
 }

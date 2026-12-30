@@ -9,7 +9,7 @@ export type InspectionRequest={assembly:CadAssemblyDocument;options:CheckOptions
 export type Contact={a:number;b:number;volume:number;gap:number};
 export type Position={at?:number;poses:CadTransform[]};
 export type InspectionFrame=Position & {pairs:Contact[]};
-export type Inspection={frames:InspectionFrame[];count:number};
+export type Inspection={frames:InspectionFrame[];count:number;hinge?:{checks:number;incomplete:boolean;arm:number;stationary:number[]}};
 export type CheckResponse={error:string}|{result:Inspection}|{progress:number};
 export type Progress=(percent:number)=>void;
 export const lengthName={mm:'мм',cm:'см',m:'м',inch:'дюйм'};

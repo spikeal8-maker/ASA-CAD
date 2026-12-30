@@ -61,7 +61,11 @@ export function analyzeSketchProfile(sketch: Readonly<CadSketch>): CadSketchProf
 
 export function buildSketchProfile(sketch: Readonly<CadSketch>): CadSketchProfile {
   const profiles=buildPrismProfiles(sketch);
-  if(profiles.length!==1)fail(`профиль должен иметь один внешний контур, найдено ${profiles.length}`);
+  if(profiles.length!==1){
+    if(profiles.some(x=>profiles.some(y=>x!==y&&insideLoop(x.outer.outline[0],y.outer))))
+      fail('вложенные острова доступны в режиме «Несколько контуров»');
+    fail(`профиль должен иметь один внешний контур, найдено ${profiles.length}`);
+  }
   return profiles[0];
 }
 
@@ -131,13 +135,12 @@ export function buildPrismProfiles(sketch: Readonly<CadSketch>):CadSketchProfile
   const depth = loops.map((loop, index) => loops.filter((other, otherIndex) => (
     otherIndex !== index && insideLoop(loop.outline[0], other)
   )).length);
-  const outers = loops.filter((_, index) => depth[index] === 0);
-  if (depth.some((value) => value > 1)) fail('вложенные острова внутри отверстий пока не поддерживаются');
+  const outers = loops.filter((_, index) => depth[index] % 2 === 0);
   if(!outers.length)fail('не найден внешний контур');
   if(outers.length>100)fail('допустимо до 100 внешних контуров');
-  const inner=loops.filter((_,i)=>depth[i]===1);
   return outers.map(outer=>{
-    const holes=outers.length===1?inner:inner.filter(loop=>insideLoop(loop.outline[0],outer));
+    const level=depth[loops.indexOf(outer)]+1;
+    const holes=loops.filter((loop,i)=>depth[i]===level&&insideLoop(loop.outline[0],outer));
     return {outer,holes,area:outer.area-holes.reduce((sum,hole)=>sum+hole.area,0)};
   });
 }

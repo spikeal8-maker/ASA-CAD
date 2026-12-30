@@ -14,10 +14,10 @@ export function flipNormals(source:FacetSource):FacetSource{
   for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
   return {...rest,indices,...!inward&&{inward:true}};
 }
-export type StepSource = {format:'step'; text:string};
+export type StepSource = {format:'step';text:string;shell?:import('./construction/bodyShell').ShellOrigin};
 export type BodySource = FacetSource | StepSource;
-export const maxFaces = 8192;
-export const maxStepBytes = 2 * 1024 * 1024;
+export const maxFaces = 16384;
+export const maxStepBytes = 4 * 1024 * 1024;
 export interface StepExchange {
   inspectStep(source:StepSource):Promise<CadRenderBounds>;
   exportStep(doc:Readonly<CadDocument>,ids:string[]):Uint8Array;
@@ -38,14 +38,14 @@ export function checkStep(source:StepSource) {
   const s=source.text;
   if(typeof s!=='string'||s.length>maxStepBytes||!s.startsWith('ISO-10303-21;')||
     !s.endsWith('END-ISO-10303-21;')||s.includes('\0')||new TextEncoder().encode(s).length>maxStepBytes)
-    throw Error('Ожидается полный текст STEP до 2 МиБ');
+    throw Error('Ожидается полный текст STEP до '+maxStepBytes/1048576+' МиБ');
 }
 
 /** Trace paired half-edges, rejecting boundaries, non-manifold edges and
  * inconsistent winding. The caller validates the intended orientation. */
-export function shells(source:FacetSource) {
+export function shells(source:FacetSource,limit=maxFaces) {
   const {vertices:v,indices:t}=source;
-  if(!Array.isArray(v)||!Array.isArray(t)||[v,t].some(a=>a.length<12||a.length%3||a.length>maxFaces*3)
+  if(!Array.isArray(v)||!Array.isArray(t)||[v,t].some(a=>a.length<12||a.length%3||a.length>limit*3)
     ||v.some(n=>!Number.isFinite(n)||Math.abs(n)>100000)||t.some(i=>!Number.isInteger(i)||i<0||i>=v.length/3))
     throw Error('Проверьте координаты, индексы и количество треугольников');
   const used=new Set(t);
@@ -90,10 +90,10 @@ export function shells(source:FacetSource) {
   return result;
 }
 
-export function checkSource(source?:BodySource) {
+export function checkSource(source?:BodySource,limit=maxFaces) {
   if(source?.format==='step')return checkStep(source);
   if(source?.format!=='stl'&&source?.format!=='obj')throw Error('Неизвестный источник 3D-модели');
-  const parts=shells(source);
+  const parts=shells(source,limit);
   if(parts.length!==1||source.inward!==undefined&&source.inward!==true||
     parts[0].volume*(source.inward?-1:1)<=0)throw Error('Проверьте ориентацию и целостность оболочки');
 }

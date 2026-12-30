@@ -46,9 +46,10 @@ export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
     set(next.title.slice(0,120));load(next);
     report(copy&&next.kind==='fragment'?'Объекты фрагмента откроются на новом листе чертежа.':note);
   }
+  const dxfText=()=>writeDxf(doc.kind==='drawing'?c.sheet.entities:doc.entities,c.layers,c.sheet?.scale??1).text;
   const toDisk=()=>attempt(async()=>{
     const dxf=op==='dxf',name=title.trim();
-    const data=dxf?writeDxf(c.list).text:serializeCadDocument({...doc,title:name});
+    const data=dxf?dxfText():serializeCadDocument({...doc,title:name});
     try{
       const handle=await (window as NativePicker).showSaveFilePicker!({suggestedName:name+(dxf?'.dxf':'.asa-cad.json')});
       const stream=await handle.createWritable();
@@ -70,7 +71,7 @@ export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
     }
     if(op==='import'&&incoming&&local){close();await local.copy(incoming,name,true).catch(e=>{show('import');throw e;});return;}
     if(op==='saveAs'&&local)await local.copy(doc,name,false);
-    else if(op==='dxf')download(name+'.dxf',writeDxf(c.list).text,'application/dxf');
+    else if(op==='dxf')download(name+'.dxf',dxfText(),'application/dxf');
     else if(op==='download'||op==='saveAs')download(name+'.asa-cad.json',serializeCadDocument({...doc,title:name}),'application/json');
     close();
   });
@@ -91,7 +92,7 @@ export function useDrawingFiles(doc:DraftDocument,c:DraftController) {
       {op==='import'&&<label>Деталь, чертёж ASA-CAD или текстовый DXF<input type="file" disabled={busy} accept=".json,.dxf" onChange={e=>{
         const file=e.target.files?.[0]; if(file)void attempt(()=>read(file));}}/></label>}
       <label>Имя {op==='import'||op==='saveAs'?'проекта':'файла'}<input disabled={busy} value={title} maxLength={120} onChange={e=>set(e.target.value)}/></label>
-      <p>{op==='dxf'?'DXF R12 · 1:1, мм. Только линии, полилинии, точки, окружности и дуги видимых слоёв. Без оформления, размеров, эллипсов и штриховки.':
+      <p>{op==='dxf'?'DXF 2007 · 1:1, мм. Активный лист со слоями, надписями, размерами и штриховкой. Рамка, штамп и история остаются в проекте.':
         op==='import'?'Оригинал сохранится. Создаётся новый проект. '+note:
         op==='saveAs'&&copy?'Копия появится в личных проектах ASA Lab. Текущий проект останется открытым.':
         op==='saveAs'&&local?'Копия появится в соседней вкладке в этом браузере. Исходный проект останется открытым.':

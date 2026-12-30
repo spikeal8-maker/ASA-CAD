@@ -1,18 +1,14 @@
-import { fuseExtrusion } from './OpenCascadeExtrude';
+import {runtimePrism} from './RuntimePrisms';
 import { evaluateFacePrism } from './OpenCascadeFacePrism';
 import { evaluateDraftAngle } from './OpenCascadeDraftAngle';
 import { nearestVertex } from './OpenCascadeVertex';
-import { shapeBounds, shapeMass, shapeVolume, type SolidMass } from './ShapeAnalysis';
+import { shapeBounds, shapeMass, type SolidMass } from './ShapeAnalysis';
 import { ObjectSolids } from './ObjectSolids';
 import {checkShell} from './OpenCascadeSheet';
 import type { Item } from '../contracts/objects';
-import { cutProfile } from './OpenCascadeCut';
-import type { CadDocument, CadFeature, CadPartDocument, CadSketch } from '../contracts/document';
-import type { CadFeatureId, CadSketchId } from '../contracts/ids';
-import { profilePrism, solvedSketchProfile } from './OpenCascadeProfileSolid';
+import type { CadDocument, CadFeature, CadPartDocument } from '../contracts/document';
 import { evaluateEdgeBlend } from './OpenCascadeEdgeBlend';
 import { evaluateRevolveFeature } from './OpenCascadeRevolve';
-import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
 import { evaluateShellFeature } from './OpenCascadeShellFeature';
 import type {
   CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeDiagnostic,
@@ -24,11 +20,6 @@ import { captureFaceAtPoint } from '../../vendor/toubkal/src/services/StableRef'
 export interface OpenCascadePartAnalysis extends SolidMass {
   bounds: ReturnType<typeof shapeBounds>; featureCount: number; runtimeRevision: number;
 }
-function finiteNumber(value: unknown, label: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label} must be a finite number`);
-  return value;
-}
-
 export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   readonly objects = new ObjectSolids();
   private featureShapes = new Map<string, any>();
@@ -42,7 +33,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
   }
 
   getLastAnalysis(): Readonly<OpenCascadePartAnalysis> | null { return this.lastAnalysis; }
-  validateShell(items: import('../contracts/construction/parametric').SheetData[]) {this.assertAlive();checkShell(this.oc,items);}
+  validateShell(items: import('../contracts/construction/parametric').SheetData[],make=false){this.assertAlive();return checkShell(this.oc,items,make);}
 
   async recompute(document: Readonly<CadDocument>): Promise<CadRuntimeRecomputeResult> {
     this.assertAlive();
@@ -55,7 +46,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     }
     const diagnostics: CadRuntimeDiagnostic[] = [];
     try {
-      if(document.features[0]?.type!=='objects')this.objects.clear();
+      if(!document.features.some(f=>f.type==='objects'&&!f.suppressed))this.objects.clear();
       let shape: any | null = null;
       for (const feature of document.features) {
         if (feature.suppressed) continue;
@@ -115,9 +106,9 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
     const cut=feature.type==='cut-revolve';
     if(!currentShape&&(cut||feature.type==='cut-extrude'))throw Error(`${feature.name}: cut has no target body`);
     switch (feature.type) {
-      case 'objects':return this.objects.build(this.oc, feature.parameters.objects as Item[]);
-      case 'extrude':return this.evaluateExtrude(part,feature,currentShape);
-      case 'cut-extrude':return this.evaluateCutExtrude(part,feature,currentShape);
+      case 'objects':return this.objects.build(this.oc, feature.parameters.objects as Item[],currentShape);
+      case 'extrude':
+      case 'cut-extrude':return runtimePrism(this.oc,part,feature,currentShape,this.featureShapes,this.objects.adaptive);
       case 'revolve':
       case 'cut-revolve':
         return evaluateRevolveFeature(this.oc,part,feature,currentShape,this.featureShapes,cut);
@@ -135,35 +126,6 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       default:
         throw new Error(`M1 runtime does not implement feature type ${feature.type}`);
     }
-  }
-
-  private evaluateExtrude(part: CadPartDocument, feature: CadFeature, currentShape: any | null): any {
-    const sketch = this.requireSketch(part, String(feature.parameters.sketchId) as CadSketchId);
-    const frame = resolveSketchReferenceFrame(this.oc, part, sketch, this.featureShapes);
-    const profile = solvedSketchProfile(sketch);
-    const distance = finiteNumber(feature.parameters.distance, `${feature.name}.distance`);
-    if (distance <= 0) throw new Error(`${feature.name}: distance must be positive`);
-    const p=feature.parameters;
-    const start=finiteNumber(p.start??(p.symmetric?-distance/2:p.reverse?-distance:0),'start');
-    const prism = profilePrism(this.oc, profile, frame, start, distance);
-    if (!currentShape) return prism;
-    return fuseExtrusion(this.oc,currentShape,prism,p.requireGrowth===true,this.objects.adaptive);
-  }
-
-  private evaluateCutExtrude(part: CadPartDocument, feature: CadFeature, target: any): any {
-    const sketch = this.requireSketch(part, String(feature.parameters.sketchId) as CadSketchId);
-    const frame = resolveSketchReferenceFrame(this.oc, part, sketch, this.featureShapes);
-    const profile = solvedSketchProfile(sketch);
-    return cutProfile(this.oc,target,feature,frame,profile,{
-      bounds:shape=>shapeBounds(this.oc,shape),volume:shape=>shapeVolume(this.oc,shape),
-    });
-  }
-
-
-  private requireSketch(part: CadPartDocument, id: CadSketchId): CadSketch {
-    const sketch = part.sketches.find(s => s.id === id);
-    if (!sketch) throw new Error(`Runtime cannot find sketch ${id}`);
-    return sketch;
   }
 
   private clearShapes(): void {

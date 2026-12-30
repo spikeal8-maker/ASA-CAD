@@ -95,8 +95,10 @@ export function rebindObjectReferences(part:CadPartDocument,next:Item[],mode:'ob
   // Press/pull of just one face does not translate profiles on adjacent faces.
   const sketches=new Map<CadSketch,CadSketch>(),swap=new Set<string>();
   const used=usedReferences(part);
+  const start=part.features.findIndex(f=>f.type==='objects');
+  const upstream=new Set(part.features.slice(0,start).map(f=>f.id));
   const references=part.stableReferences.map(ref=>{
-    if(!used.has(ref.id))return ref;
+    if(!used.has(ref.id)||ref.ownerFeatureId&&upstream.has(ref.ownerFeatureId))return ref;
     const rim=bore(part,ref);
     const hits=before.flatMap(a=>{
       const match=boundary(a,ref.locator,rim);

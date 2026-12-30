@@ -8,6 +8,8 @@ import { isEdit } from './commands/DocumentEdits';
 import { needsCore } from './commands/DrawingChange';
 import { applyFeature } from './commands/PartFeatures';
 import { applySketchGrowthCommand, isSketchGrowthCommand } from './commands/SketchCommandHandlers';
+import {formulaDependents,watchFormulas} from './DimensionTable';
+import {watchWorkplane,hasWorkplane} from './commands/FollowWorkplane';
 import { stockProfile } from './commands/ProfileReferences';
 import { rebindComplex } from './commands/ComplexReferences';
 import { addsRelation } from '../contracts/sketchChanges';
@@ -23,7 +25,8 @@ function complexSource(part:CadPartDocument,cmd:Edit){
   const changes=cmd.id==='feature.editParameter'&&cmd.payload.featureId===first.id||
     cmd.id==='feature.extrude'&&cmd.payload.editId===first.id||
     cmd.id==='feature.offsetFace'&&cmd.payload.target===first.id||
-    cmd.id==='part.dimension.setValue'&&sketch.dimensionIds.includes(cmd.payload.dimensionId);
+    cmd.id==='part.dimension.setValue'&&sketch.dimensionIds.includes(cmd.payload.dimensionId)||
+    formulaDependents(part,cmd,sketch.dimensionIds);
   if(changes&&!stockProfile(part,first.parameters))return sketch.id;
 }
 
@@ -35,8 +38,15 @@ export function prepareCommand(doc:CadDocument,cmd:Edit,shared:CadSketchSolverAd
     return {solver:solve?shared:undefined,apply:()=>applyDocumentEditCommandTo(doc,cmd,shared)};
   }
   if(doc.kind!=='part')throw Error('Command requires a Part document');
-  const apply=(part:CadPartDocument)=>isSketchGrowthCommand(cmd)?applySketchGrowthCommand(part,cmd):
-    applyFeature(part,cmd,runtime.validateShell?.bind(runtime));
+  const moveSupport=['feature.editParameter','feature.extrude','feature.offsetFace','part.dimension.setValue'].includes(cmd.id)&&hasWorkplane(doc);
+  const apply=(part:CadPartDocument)=>{
+    const follow=moveSupport?watchWorkplane(part):undefined;
+    const update=watchFormulas(part,cmd);
+    const result=isSketchGrowthCommand(cmd)?applySketchGrowthCommand(part,cmd):
+      applyFeature(part,cmd,runtime.validateShell?.bind(runtime));
+    if(result.ok&&result.changed){update?.();follow?.();}
+    return result;
+  };
   if(cmd.id==='sketch.change'||cmd.id==='sketch.shape'&&cmd.payload.lines?.length){
     const solver=runtime.profileSolver??shared;
     const source=doc.sketches.find(s=>s.id===cmd.payload.sketchId);
@@ -67,14 +77,14 @@ export function prepareCommand(doc:CadDocument,cmd:Edit,shared:CadSketchSolverAd
     }};
   }
   const sketchId=complexSource(doc,cmd);
-  if(!sketchId)return {apply:()=>apply(doc)};
-  const solver=runtime.profileSolver??shared;
+  if(!sketchId&&!moveSupport)return {apply:()=>apply(doc)};
+  const solver=sketchId?runtime.profileSolver??shared:undefined;
   return {solver,apply(){
     try{
       const next=structuredClone(doc);
       const result=apply(next);
       if(result.ok&&result.changed){
-        rebindComplex(doc,next,sketchId,solver);
+        if(sketchId)rebindComplex(doc,next,sketchId,solver);
         Object.assign(doc,next);
       }
       return result;

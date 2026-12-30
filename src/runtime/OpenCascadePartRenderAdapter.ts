@@ -67,11 +67,14 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
   }
 
   exportStep(doc:Readonly<CadDocument>,ids:string[]){
-    const {oc,finalShape}=this.runtime as unknown as OpenCascadeRuntimeInternals;
+    const {oc,finalShape,featureShapes}=this.runtime as unknown as OpenCascadeRuntimeInternals;
     if(!finalShape||doc.kind!=='part'||doc.units!=='mm'||!ids.length)throw Error('Для STEP нужна деталь в миллиметрах');
     const entries=this.runtime.objects.entries;
-    const objects=doc.features.length===1&&doc.features[0].type==='objects';
-    const shapes=objects?ids.map(id=>entries.find(e=>e.id===id&&!e.tool)?.shape):[finalShape];
+    const active=doc.features.filter(f=>!f.suppressed);
+    const previous=active.at(-2);
+    const body=doc.bodies.find(b=>b.visible)??doc.bodies[0];
+    const shapes=active.at(-1)?.type==='objects'?ids.map(id=>
+      previous&&body?.id===id?featureShapes.get(previous.id):entries.find(e=>e.id===id&&!e.tool)?.shape):[finalShape];
     if(shapes.some(s=>!s)||shapes.length!==ids.length)throw Error('Модель изменилась. Повторите экспорт.');
     return writeStep(oc,shapes);
   }
@@ -99,18 +102,25 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
     if (!internals.oc || !internals.finalShape) return null;
 
     const part=document;
-    const separate=part.features.length===1 && part.features[0].type==='objects';
+    const active=part.features.filter(f=>!f.suppressed);
+    const index=active.findIndex(f=>f.type==='objects');
+    const separate=index>=0&&index===active.length-1;
     const sources=this.runtime.objects.entries;
-    const mixed=!separate&&part.features[0]?.type==='objects'&&!part.features[0].suppressed;
+    const mixed=!separate&&index>=0;
     const stock=mixed?sources.filter(s=>!s.tool):[];
-    const parts=separate?sources:[{id:'',shape:internals.finalShape,tool:false},
-      ...mixed?sources.filter(s=>s.tool||stock.length!==1):[]];
+    // Keep the upstream feature as an independent solid in the source view.
+    // The result view must contain only the final shape after downstream cuts.
+    const base=index>0?[{id:'',shape:internals.featureShapes.get(active[index-1].id),tool:false}]:[];
+    const reuse=stock.length===1&&!base.length;
+    const parts=separate?[...base,...sources]:[{id:'',shape:internals.finalShape,tool:false},
+      ...mixed?[...base,...sources.filter(s=>s.tool||!reuse)]:[]];
     const bounds={...analysis.bounds};
     const sourceFeature = [...part.features].reverse().find((feature) => !feature.suppressed);
     const body = part.bodies.find((item) => item.visible) ?? part.bodies[0];
     const material:CadRenderMesh[]=[],objectTools:CadRenderMesh[]=[],editable:CadRenderMesh[]=[];
     for(const entry of parts) {
-      const meshes=entry.tool?objectTools:mixed&&entry.id?editable:material;
+      const upstream=entry===base[0];
+      const meshes=entry.tool?objectTools:mixed&&(entry.id||upstream)?editable:material;
       const cached=this.objects.get(entry.shape);
       if(cached && cached.deflection===deflection){meshes.push({...cached.mesh,bodyId:body?.id,sourceFeatureId:sourceFeature?.id});continue;}
       const geometry=OccConverter.shapeToThreeGeometry(internals.oc,entry.shape,deflection,relTol);
@@ -135,7 +145,7 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
           ...circles.length?{circles}:{},
           ...(part.features.some(f=>!f.suppressed&&f.type==='edit-faces'&&
             ['split','silhouette'].includes(String(f.parameters.operation)))&&{splitSeams:true}),
-          ...(entry.id?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),
+          ...(entry.id||upstream?{objectBounds:shapeBounds(internals.oc,entry.shape)}:{}),
           meshId:entry.id||String(body?.id??sourceFeature?.id??document.documentId),
           bodyId: body?.id,
           sourceFeatureId: sourceFeature?.id,
@@ -150,16 +160,17 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
     }
     // Appearance changes can reuse a cached shape. Resolve colour outside
     // the geometry cache so undo and repaint cannot inherit an older tint.
-    const isolated=stock.length>1&&isolatedMaterials(internals.oc,internals.finalShape,material[0],editable);
+    const isolated=!base.length&&stock.length>1&&isolatedMaterials(internals.oc,internals.finalShape,material[0],editable);
     if(isolated)material.splice(0,1,...isolated);
     const styles=separate||mixed?visibleObjects(objectsOf(part)!):undefined;
     for(const mesh of material){
-      const color=separate||isolated?styles?.get(mesh.meshId)?.color:partColor(part)??styles?.values().next().value?.color;
+      const color=base.length?styles?.get(mesh.meshId)?.color??partColor(part):
+        separate||isolated?styles?.get(mesh.meshId)?.color:partColor(part)??styles?.values().next().value?.color;
       if(color)mesh.color=color;
     }
     // Reuse the final tessellation for direct manipulation. Measure the
     // generator, not the height added by a boss or removed by a cut.
-    if(stock.length===1)editable.push({...material[0],meshId:stock[0].id,
+    if(reuse)editable.push({...material[0],meshId:stock[0].id,
       objectBounds:shapeBounds(internals.oc,stock[0].shape)});
     // Keep the current planes of upstream features, even after further cuts
     // have split the faces or changed their indices in the displayed mesh.
@@ -175,7 +186,7 @@ export class OpenCascadePartRenderAdapter implements CadRenderModelProvider {
       }
     }
     const model={...(Object.keys(sketchPlanes).length ? {sketchPlanes} : {}),runtimeRevision:'occ-'+analysis.runtimeRevision,bounds,meshes:material,
-      ...(mixed?{objectDisplay:{meshes:editable,sourcesOnly:stock.length!==1,isolated:!!isolated}}:{}),
+      ...(mixed?{objectDisplay:{meshes:editable,sourcesOnly:!reuse,isolated:!!isolated}}:{}),
       ...(objectTools.length?{objectTools}:{})};
     this.cache = { runtimeRevision: analysis.runtimeRevision, deflection, relTol, model };
     return model;

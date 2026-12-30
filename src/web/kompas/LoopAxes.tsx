@@ -51,7 +51,7 @@ export function LoopAxes({doc,locked,s,set,target,pick}:Props){
       {s.gaps.map((v,i)=><label key={i}>{gapNames[i]}<Numeric label={gapNames[i]} value={v} update={n=>gap(i,n)}/></label>)}
       <button disabled={closing===undefined} onClick={()=>gap(3,+closing!.toFixed(7))}>Подобрать зазор C</button>
     </details>
-    <small>Задайте по две параллельные оси на каждом звене. Координаты отсчитываются от начала детали.</small>
+    <small>Плоский механизм — оси параллельны. Сферический — все оси пересекаются в одном центре. Координаты от начала детали.</small>
     {s.bars.map(({id,start,end},index)=>{
       const item=doc.occurrences.find(o=>o.id===id)!;
       const name=names[index];

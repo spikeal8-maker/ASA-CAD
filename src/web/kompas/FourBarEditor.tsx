@@ -90,7 +90,7 @@ export function FourBarEditor({doc,disabled,apply,joint,preview,close,setPending
     <label>Положение C<select aria-label="Ветвь замыкания" value={s.side}
       onChange={e=>set({...s,side:e.target.value==='1'?1:-1})}>
       <option value="1">Слева от B → D</option><option value="-1">Справа от B → D</option></select></label>
-    {'lengths' in result&&<output>AD · AB · BC · DC = {result.lengths.map(x=>+x.toFixed(2)).join(' · ')} {doc.units==='mm'?'мм':doc.units}
+    {'lengths' in result&&<output>{result.spherical?'Сферический · ':''}AD · AB · BC · DC = {result.lengths.map(x=>+x.toFixed(2)).join(' · ')} {result.spherical?'°':doc.units==='mm'?'мм':doc.units}
       <br/>Шарнир B {+result.rod.toFixed(2)}° · D {+result.rocker.toFixed(2)}°</output>}
     {(hint||result.error)&&<p role="alert">{hint||result.error}</p>}
     <button className="kd-jsave" disabled={!!target||!!result.error} onClick={()=>void commit()}>

@@ -68,10 +68,11 @@ await exercise('exchange',async({p,action,draw,save,snap,key,click,button,canvas
   await tab('Импорт 1').waitFor();await countTabs(2);
   assert.equal(await entities.count(),2);await snap('tabs');
   const dxf=await download('draft.dxf');assert.match(dxf.data,/POLYLINE/);
-  await upload(dxf);await dialogs.locator('p').filter({hasText:'Объектов 1'}).waitFor();
+  await upload(dxf);await dialogs.locator('p').filter({hasText:'Объектов 2'}).waitFor();
   await field('Имя проекта').fill('Контур');await button('Открыть в новой вкладке').click();
-  await p.locator('[data-document-kind=fragment]').waitFor();assert.equal(await entities.count(),1);
-  assert.match(await entities.locator('polyline').getAttribute('points'),/45,90 145,90 145,160/);
+  await p.locator('[data-document-kind=fragment]').waitFor();assert.equal(await entities.count(),2);
+  assert.match(dxf.data,/База/);
+  assert.match(await entities.first().locator('polyline').getAttribute('points'),/45,90 145,90 145,160/);
   await button('Закрыть Контур').click();await tab('Импорт 1').waitFor();await countTabs(2);
   assert.equal(await current.getAttribute('aria-label'),'Импорт 1');
   await action('draft.printPreview');

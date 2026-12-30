@@ -2,6 +2,7 @@ import type { CadCommand, CadCommandResult } from '../../contracts/commands';
 import type { CadPartDocument } from '../../contracts/document';
 import { rebindExtrusion } from './ProfileReferences';
 import { editOperation } from './EditOperation';
+import {readLimits,stopOf} from '../../contracts/PrismLimits';
 
 type Edit = CadCommand<'feature.extrude' | 'feature.cutExtrude'>;
 const special = ['hole', 'entrySide', 'entryPosition', 'bottom', 'coneAngle', 'start'] as const;
@@ -50,7 +51,17 @@ export function editExtrusion(part: CadPartDocument, command: Edit): CadCommandR
     next.distance = distance;
     if (symmetric !== undefined || reverse) next.symmetric = symmetric ?? false;
     if (reverse !== undefined || symmetric) next.reverse = reverse ?? false;
-    if (old.distance === distance && !!old.reverse === !!next.reverse && !!old.symmetric === !!next.symmetric) {
+    const keys=['backDistance','endPlane','slopeU','slopeV'];
+    if(keys.some(k=>Object.hasOwn(input,k))){
+      try{
+        const values=readLimits({...input,symmetric:next.symmetric});
+        if(values.endPlane)stopOf(part,values.endPlane);
+        for(const k of keys)delete next[k];
+        Object.assign(next,values);
+      }catch(e){return invalid((e as Error).message);}
+    }
+    if (old.distance === distance && !!old.reverse === !!next.reverse && !!old.symmetric === !!next.symmetric&&
+      keys.every(k=>old[k]===next[k])) {
       return { ok: true, changed: false };
     }
     if (requireGrowth) next.requireGrowth = true;

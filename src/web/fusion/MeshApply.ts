@@ -1,6 +1,7 @@
 import {readBodyFile,importBodies} from '../../application/BodyImport';
 import {commitPartEdit,commitSourceObjects} from '../../application/CommitSourceObjects';
-import {faceGroups,meshBlock,reducePlanar,subdivide,worldFacets} from '../../application/MeshOperations';
+import {simplifyMesh} from '../../application/MeshTolerance';
+import {faceGroups,meshBlock,subdivide,worldFacets} from '../../application/MeshOperations';
 import {clipMesh,meshInset,meshPlane,type Axis} from '../../application/MeshPlane';
 import {objectsOf,type Item} from '../../contracts/objects';
 import {flipNormals,type FacetSource} from '../../contracts/importedBody';
@@ -11,7 +12,7 @@ import {meshSource} from './FusionMeshExport';
 import {binaryStl} from './binaryStl';
 
 export type MeshInput={
-  axis:Axis;offset:number;position:V3;dims:V3;index:number;degrees:number;target:number;thickness:number;file?:File;
+  axis:Axis;offset:number;position:V3;dims:V3;index:number;degrees:number;target:number;tolerance?:number;thickness:number;file?:File;
   first:number;second:number;
 };
 const base=({position:[x,y,z],dims:[w,l,h]}:MeshInput)=>{
@@ -57,7 +58,7 @@ function change(item:Item,c:EditContext,s:FacetSource,v:MeshInput):Item[]{
       return [persist({...s,vertices})];
     }
     case 'remesh':return [persist(subdivide(s))];
-    case 'reduce':return [persist(reducePlanar(s,v.target))];
+    case 'reduce':return [persist(simplifyMesh(s,v.target,v.tolerance))];
     case 'groupFaces':return [persist({...s,groups:faceGroups(s,v.degrees)})];
     case 'mergeGroups':{
       if(!s.groups?.includes(v.first)||!s.groups.includes(v.second)||v.first===v.second)

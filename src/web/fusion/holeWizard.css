@@ -29,7 +29,7 @@
     &[data-hole-stage=support] .hole-options label:not(:first-child) {display:none}
   }
   .asa-editor-root[data-mode=fusion] .live-hole-wizard :is(.hole-status,p:not([role=alert])),
-  .asa-editor-root[data-mode=fusion] .live-workarea[data-active-command="sketch.circle"] .live-hole-wizard .hole-primary,
+  .asa-editor-root[data-mode=fusion] .live-workarea[data-active-command="sketch.circle"] .live-hole-wizard :is(.hole-primary,.hole-add),
   .asa-editor-root[data-mode=fusion] .live-param-body:has(.hole-options) .live-param-row:has([data-hole-variant]) {
     display:none;
   }
@@ -39,3 +39,5 @@
     width:min(256px,calc(50vw - 16px));max-height:calc(100% - 52px);
   }
 }
+
+.asa-editor-root[data-mode=fusion] .live-hole-wizard .hole-add{min-height:40px;padding:4px 10px;margin:2px 10px;border:1px solid #b1c6d5;border-radius:3px;color:#22698d;background:#fff;cursor:pointer}

@@ -13,6 +13,7 @@ import {useConstructionSources} from './useConstructionSources';
 import {ShellActions} from './ShellActions';
 import {shellMembers} from '../../contracts/construction/seam';
 import {SurfaceFields,surfaceFields} from './SurfaceFields';
+import {bodySections} from '../../contracts/construction/sectionBody';
 import {initialValues,smoothValues} from '../../contracts/construction/parametric';
 import {commitPartEdit} from '../../application/CommitSourceObjects';
 import {makesBody,constructionTools,type Construction,type ConstructionChange} from '../../contracts/construction';
@@ -29,7 +30,7 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
   const mate=useMemo(()=>selected?.shellMate&&list?.includes(selected)?shellMembers(list,selected).slice(1):undefined,[selected,list]);
   const defaults=()=>initialValues(tool,constructionTools[tool].fields.map(f=>f[2]));
   const [raw,set]=useState<string[]>(()=>selected?.values??defaults());
-  const count=smoothValues(key,raw)?raw.length-2:0;
+  const count=bodySections(key)?raw.length:smoothValues(key,raw)?raw.length-2:0;
   const def=useMemo(()=>surfaceFields(key,constructionTools[key],count),[key,count]);
   const [name,rename]=useState(selected?.name??def.title);
   const [error,warn]=useState('');

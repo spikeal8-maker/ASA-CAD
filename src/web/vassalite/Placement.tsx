@@ -82,8 +82,8 @@ export function createPlacement() {
         table.apply(latest.mat);
       }
       if(!painted||painted.colors!==colors||painted.edit!==edit||painted.tint!==tint){
-        if(!colors)for(const record of records){
-          record.materials[0].color.set(tint);
+        for(const record of records)if(!colors?.has(record.source.meshId)){
+          record.materials[0].color.set(record.source.color??tint);
           record.edgeMaterial.color.set(ink);
         }
         view.paint(colors,edit);

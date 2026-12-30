@@ -1,4 +1,5 @@
 import {useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {simplifyMesh} from '../../application/MeshTolerance';
 import {point,worldFacets} from '../../application/MeshOperations';
 import type {V3} from '../../contracts/spatial';
 import {PlaneEditor} from './MaterialLibrary';
@@ -17,16 +18,20 @@ export function MeshDialog({context:c,close}:{context:EditContext;close:()=>void
   const groups=[...new Set(s?.groups)].sort((a,b)=>a-b);
   const faces=s?s.indices.length/3:0;
   const [busy,working]=useState(false),[error,fail]=useState('');
+  const [estimate,result]=useState('');
   const [changes,set]=useState<Partial<MeshInput>>({});
   const v:MeshInput={axis:2,offset:0,position:s?point(s.vertices,changes.index??0):[0,0,0],dims:[10,10,10],
-    index:0,degrees:30,target:Math.max(4,Math.floor(faces/2)),first:groups[0],second:groups[1],thickness:1,...changes};
+    index:0,degrees:30,tolerance:0,target:Math.max(4,Math.floor(faces/2)),first:groups[0],second:groups[1],thickness:1,...changes};
   const title=nativeLabel(c.id);
-  const update=(p:Partial<MeshInput>)=>{set({...changes,...p});fail('');};
+  const update=(p:Partial<MeshInput>)=>{set({...changes,...p});fail('');result('');};
   useLayoutEffect(()=>{
     const dialog=node.current!;
     dialog.showModal();
     return ()=>dialog.close();
   },[]);
+  useLayoutEffect(()=>{
+    if(estimate||error)node.current?.querySelector('[role=status],[role=alert]')?.scrollIntoView({block:'nearest'});
+  },[estimate,error]);
   const submit=async()=>{
     if(busy)return;
     working(true);fail('');
@@ -48,7 +53,7 @@ export function MeshDialog({context:c,close}:{context:EditContext;close:()=>void
       <header>{title}</header>
       <div className="fb-fields"><fieldset disabled={busy}>
         {!c.add&&<label>Сетка<select aria-label="Сетка" value={selected}
-          onChange={e=>{pick(e.target.value);set({});fail('');}}>
+          onChange={e=>{pick(e.target.value);set({});fail('');result('');}}>
           {choices.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}
         </select></label>}
         {s&&<strong>Треугольников · {faces} Вершин · {s.vertices.length/3}</strong>}
@@ -88,8 +93,18 @@ export function MeshDialog({context:c,close}:{context:EditContext;close:()=>void
         {mode==='reduce'&&<>
           <label>Цель, треугольников<input type="number" min={4} max={faces-1} required value={v.target||''}
             onChange={e=>update({target:e.target.valueAsNumber})}/></label>
-            <p>Сокращаются только лишние треугольники на плоских участках, до заданного числа или до предела.
-              Границы групп сохраняются.</p>
+          <label>Допуск, {part.units}<input type="number" min={0} required step="any"
+            value={Number.isFinite(v.tolerance)?v.tolerance:''} onChange={e=>update({tolerance:e.target.valueAsNumber})}/></label>
+          <p>0 — только плоские участки. При положительном допуске сокращаются и криволинейные участки.
+            Смещение исходных вершин ограничено допуском. Цель может быть недостижима.</p>
+          <button type="button" onClick={()=>{
+            fail('');result('');
+            try{
+              const n=simplifyMesh(s!,v.target,v.tolerance).indices.length/3;
+              result('Треугольников: '+faces+' → '+n+(n>v.target?' · предел допуска':'')+' · замкнута');
+            }catch(e){fail(e instanceof Error?e.message:String(e));}
+          }}>Рассчитать</button>
+          {estimate&&<p role="status">{estimate}</p>}
         </>}
         {error&&<p role="alert">{error}</p>}
       </fieldset></div>

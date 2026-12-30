@@ -2,6 +2,7 @@ import {visibilityTools} from './visibilityTools';
 import {objectChanges} from './ObjectChanges';
 import {cylinderControl} from './Diameter';
 import {fieldGeometry,mirrorReason} from './FieldGeometry';
+import {useConstructionMode} from './useConstructionMode';
 import {useRepeat} from './useRepeat';
 import {planeBounds,resizeProfile,sizing,stretching} from './Stretch';
 import { support } from './PlaneContact';
@@ -16,13 +17,13 @@ import {useSourceView} from './useSourceView';
 import type { ShapeProps } from './ShapePanel';
 import type { createPlacement } from './Placement';
 
-export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlacement>,step:number,plane:Frame) {
+export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlacement>,step:number,plane:Frame,inspect:(visible:boolean)=>void) {
   const {doc,app,busy,setNotice}=props;
   const repeat=useRepeat();
   const [clip,copyTo]=useState<Item[]>([]);
   const [page,tab]=useState('move');
   const [anchor,pin]=useState<string>();
-  const [wanted,toggle]=useState(!doc.sketches.length&&!doc.features.length);
+  const [wanted,toggle]=useConstructionMode(doc.documentId,!!doc.features.length||!doc.sketches.length);
   const [keys,select]=useState<string[]>([]);
   const [multi,multiple]=useState(false);
   const [panel,open]=useState(false);
@@ -76,7 +77,8 @@ export function useObjects(props:ShapeProps,tool:ReturnType<typeof createPlaceme
   }
 
   const {pointer,marquee}=useObjectPointer(tool.view,items,keys,multi,step,plane,active&&!busy&&!view.indivisible,
-    ids=>{
+    (ids,base)=>{
+      if(base!==undefined)inspect(base);
       select(ids);open(false);tab('move');
       if(!ids.length)multiple(false);
     },

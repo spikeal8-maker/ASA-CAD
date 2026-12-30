@@ -26,11 +26,13 @@ export function rectangle(part:CadPartDocument,sketch:CadSketch) {
 // Derive the stock only for a known sketch template. Arbitrary constrained
 // profiles, multiple loops and face-based additions still require OCC resolution.
 export function stockProfile(part:CadPartDocument,p:CadFeature['parameters']){
+  if(p.endPlane||p.slopeU||p.slopeV)return;
   const sketch=part.sketches.find(s=>s.id===p.sketchId);
   if(!sketch||!(sketch.support==='XY'||sketch.support==='XZ'||sketch.support==='YZ'))return;
   const plane=originPlaneFrame(sketch.support as 'XY'|'XZ'|'YZ');
   const axes=[plane.u,plane.v,plane.normal] as Basis;
-  const h=Number(p.distance), z=Number(p.start??(p.symmetric?-h/2:p.reverse?-h:0))+h/2;
+  const back=Number(p.backDistance??0),forward=Number(p.distance),h=forward+back;
+  const z=Number(p.start??(p.symmetric?-h/2:p.reverse?-forward:-back))+h/2;
   const stock=(kind:'box'|'cylinder',x:number,y:number,size:V3)=>({
     axes,size,center:apply(axes,[x,y,z]),shape:{kind,cut:false,wall:0},
   });

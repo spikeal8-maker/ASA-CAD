@@ -79,8 +79,9 @@ export function createObjectView(){
       // A fresh duplicate is exactly on top of the source. Break depth ties
       // in favour of the selection, never pick through an intervening solid.
       const target=hits.find(h=>h.distance-hits[0].distance<1e-7&&style(h)?.selected)??hits[0];
-      const id=style(target)?.root;
-      if(target&&id)return {target,id,rect};
+      // A sketch-based body is a valid support, but cannot be dragged as a loose shape.
+      const id=style(target)?.root??'';
+      return {target,id,rect};
     }
     over=(x,y)=>!!cast(x,y);
     hit=(x,y,skip)=>{
@@ -150,7 +151,8 @@ export function createObjectView(){
     };
   };
   return {bind,ghost:(p?:import("./FieldGeometry").Preview)=>ghost?.show(p),over(x:number,y:number){return !!over?.(x,y);},
-    inside(l:number,t:number,w:number,h:number){return inside?.(l,t,w,h)??[];},plane(n:V3){normal=n;},select(x:number,y:number,skip?:string[]){return hit?.(x,y,skip);},
+    inside(l:number,t:number,w:number,h:number){return inside?.(l,t,w,h)??[];},plane(n:V3){normal=n;},support(x:number,y:number){const h=hit?.(x,y);return h&&{...h.frame,base:!h.id};},
+    select(x:number,y:number,skip?:string[]){const result=hit?.(x,y,skip);return result?.id?result:undefined;},
     paint(colors?:ObjectPaint,edit?:string){show?.(colors,edit);},
     pose:()=>pose,restore(){if(pose!==still)restore();},
     preview(ids:string[],change:Motion=still){move?.(ids,change);},

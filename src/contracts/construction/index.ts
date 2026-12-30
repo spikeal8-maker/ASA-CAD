@@ -4,6 +4,7 @@ import {cross,dot,length,type V,Values, type Geometry, type Tools} from './geome
 import {datums} from './datums';
 import {sheets} from './sheets';
 import {solids} from './solids';
+import {bodySections} from './sectionBody';
 import {derived} from './derived';
 import {fileTools} from './files';
 import {curves} from './curves';
@@ -15,6 +16,7 @@ import {images} from './images';
 import {readSurface,smoothValues} from './parametric';
 import {geometryFor} from './surfaceMesh';
 import {validateShells} from './seam';
+import {validateBodyShells} from './bodyShell';
 
 const groups=[images,ruleTools,modelTools,datums,curves,annotations,sheets,fileTools,derived,solids];
 export const constructionTools:Tools=Object.assign({},...groups);
@@ -30,7 +32,9 @@ export type Construction={link?:SpatialLink;shellMate?:CadStableReferenceId;sket
 export type ConstructionChange=
   | {op:'meshSection';source:string;axis:0|1|2;offset:number}
   | {op:'splitSurface';id:CadStableReferenceId;axis:'u'|'v';parameter:number}
-  | {op:'shellSolid';id:CadStableReferenceId;body:import('../objects').Block}
+  | {op:'shellSolid';id:CadStableReferenceId;body:import('../objects').Block;linked?:boolean}
+  | {op:'shellSolid';id:CadStableReferenceId;linked:true;body?:undefined}
+  | {op:'unlinkShell';id:CadStableReferenceId}
   | {op:'sewSurface';id:CadStableReferenceId;other:CadStableReferenceId;join:boolean;extra?:CadStableReferenceId[];peel?:boolean}
   | {op:'create'; link?:SpatialLink; sketchId?:CadSketchId; tool:string; values:string[]; name:string; target?:string; partner?:string}
   | {op:'edit'; item:Construction}
@@ -39,7 +43,8 @@ export type ConstructionChange=
 export function construct(tool:string,values:string[],model?:CadRenderModel|null):Geometry {
   const d=Object.hasOwn(constructionTools,tool)?constructionTools[tool]:null;
   const imported=Object.hasOwn(fileTools,tool)||Object.hasOwn(images,tool);
-  if(!d||!Array.isArray(values)||values.length!==d.fields.length&&!smoothValues(tool,values)||
+  if(!d||!Array.isArray(values)||values.length!==d.fields.length&&!smoothValues(tool,values)&&
+      !(bodySections(tool)&&values.length>=2&&values.length<=12)||
       values.some((s,i)=>typeof s!=='string'||!s.trim()||s.length>(imported&&!i?65536:8192))||values.join('').length>(imported?66560:24000))
     throw Error('Заполните все параметры построения');
   if(smoothValues(tool,values)){
@@ -95,6 +100,7 @@ export function validateConstructions(doc:CadPartDocument){
       throw Error('Изображение должно лежать в плоскости эскиза');
   }
   validateShells(list);
+  validateBodyShells(doc);
   for(const ref of doc.stableReferences??[]){
     if(ref.semanticRole==='construction-plane')supportFrame(doc,ref);
     else if(ids.has(ref.id))throw Error('Построение совпало с другой опорой');

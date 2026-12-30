@@ -7,6 +7,7 @@ import type {shellTopology} from '../../contracts/construction/seam';
 import {stepExchange} from '../exchange/StepExchange';
 import {getFusionMeasureHost} from '../fusion/FusionMeasureState';
 import type {ConstructionProps} from './ConstructionPanel';
+import {linkedShell} from '../../contracts/construction/bodyShell';
 
 function kernel(){
   const host=getFusionMeasureHost();
@@ -45,13 +46,22 @@ type Props=Pick<ConstructionProps,'part'|'app'|'close'>&{
 type Report={raw:string[];message?:string;stats?:Pick<ShellResult,'area'|'volume'>};
 export function ShellActions({part,app,selected,mate,raw,topology,busy,lock,close}:Props){
   const [state,set]=useState<Report>();
+  const [linked,link]=useState(true);
+  const drives=linkedShell(part,[selected,...mate]);
   const changed=raw!==selected.values,available=app.getCommandAvailability('feature.objects').enabled;
   const report=state?.raw===raw?state:undefined;
-  async function check(action:'check'|'shell'|'solid'|'add'){
+  async function check(action:'check'|'shell'|'solid'|'add'|'unlink'){
     if(busy)return;
     lock(true);
     try{
       if(app.getDocument()!==part||!part.constructions?.includes(selected))throw Error('Выберите поверхность заново');
+      if(action==='unlink'||action==='add'&&linked){
+        if(changed)throw Error('Сначала примените изменения оболочки');
+        const payload=action==='unlink'?{op:'unlinkShell' as const,id:selected.id}:
+          {op:'shellSolid' as const,id:selected.id,linked:true as const};
+        if(await commitPartEdit(app,part,{id:'feature.construction',payload}))close();
+        return;
+      }
       const solid=action==='solid'||action==='add';
       const {data,area,volume}=verifyShell([{tool:selected.tool,values:raw},...mate],solid);
       set({raw,stats:{volume,area}});
@@ -75,8 +85,12 @@ export function ShellActions({part,app,selected,mate,raw,topology,busy,lock,clos
     <button type="button" disabled={busy} onClick={()=>void check('shell')}>Экспорт оболочки STEP</button>
     {topology.closed&&<>
       <button type="button" disabled={busy} onClick={()=>void check('solid')}>Экспорт тела STEP</button>
-      {available?<><button type="button" disabled={busy||changed} onClick={()=>void check('add')}>Создать тело из оболочки</button>
-        <small>{changed?'Сначала примените изменения. ':''}Добавится независимая копия STEP. Оболочка останется в построениях и скроется.</small>
+      {drives?<><small>Связь активна. Правки оболочки перестроят связанные тела. Для расшивки сначала отвяжите их.</small>
+        <button type="button" disabled={busy||changed} onClick={()=>void check('unlink')}>Отвязать тела от оболочки</button>
+      </>:available?<><label><input type="checkbox" checked={linked} disabled={busy} onChange={e=>link(e.target.checked)}/>
+        Связать с оболочкой</label>
+        <button type="button" disabled={busy||changed} onClick={()=>void check('add')}>Создать тело из оболочки</button>
+        <small>{changed?'Сначала примените изменения. ':''}{linked?'Правки оболочки перестроят тело.':'Добавится независимая копия STEP.'} Оболочка сохранится в построениях и скроется.</small>
       </>:<small>Для отдельного тела используйте экспорт STEP. В этой детали нет редактируемых исходных объектов.</small>}
     </>}
     {report?.stats&&<small data-shell-volume={report.stats.volume} data-shell-area={report.stats.area}>

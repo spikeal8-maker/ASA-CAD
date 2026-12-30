@@ -2,6 +2,8 @@ import type { CadFeature, CadPartDocument } from '../contracts/document';
 import { resolveShellReferenceFace } from './OpenCascadeReferenceResolver';
 import { shapeVolume } from './ShapeAnalysis';
 import {splitFace} from './SplitFace';
+import {replaceInclined,replaceCylinder,xyz} from './PlaneTrim';
+import {scale} from '../contracts/construction/geometry';
 
 /** Sweep the exact trimmed face, including all its inner wires. Never rebuild
  * the profile from tessellation or convert an imported sketch to a rectangle. */
@@ -52,9 +54,14 @@ export function evaluateFacePrism(oc: any, part: CadPartDocument, feature: CadFe
     if(feature.type==='edit-faces'){
       const [to]=references();
       const ad=keep(new oc.BRepAdaptor_Surface_2(to,true));
-      if(ad.GetType()!==oc.GeomAbs_SurfaceType.GeomAbs_Plane)throw Error('Опорная грань должна быть плоской');
+      const out=scale(xyz(normal),face.Orientation_1()===oc.TopAbs_Orientation.TopAbs_REVERSED?-1:1);
+      if(ad.GetType()===oc.GeomAbs_SurfaceType.GeomAbs_Cylinder)
+        return replaceCylinder(oc,target,face,out,xyz(keep(plane.Location())),keep(ad.Cylinder()),keep,solids);
+      if(ad.GetType()!==oc.GeomAbs_SurfaceType.GeomAbs_Plane)throw Error('В качестве опоры выберите плоскость или цилиндр');
       const other=keep(ad.Plane()),axis=keep(keep(other.Axis()).Direction());
-      if(Math.abs(normal.Dot(axis))<1-1e-9)throw Error('Опорная грань должна быть параллельна заменяемой.');
+      if(Math.abs(normal.Dot(axis))<1-1e-9){
+        return replaceInclined(oc,target,face,out,xyz(keep(other.Location())),xyz(axis),keep,solids);
+      }
       const a=keep(plane.Location()),b=keep(other.Location());
       const d=(b.X()-a.X())*normal.X()+(b.Y()-a.Y())*normal.Y()+(b.Z()-a.Z())*normal.Z();
       offset=face.Orientation_1()===oc.TopAbs_Orientation.TopAbs_REVERSED?-d:d;

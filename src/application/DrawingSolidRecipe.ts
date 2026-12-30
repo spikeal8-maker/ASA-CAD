@@ -3,6 +3,7 @@ import { visibleEntities } from '../contracts/draftLayers';
 import { type DraftDocument, type DraftEntity, type Point, draftEntities } from '../contracts/drafting';
 import type { CadDocumentId, CadSheetId } from '../contracts/ids';
 import { drawingContours, interiorLoops, type DrawingLoop } from './DrawingContours';
+import { profileLoopRelation } from './SketchProfile';
 import { loopBox, drawingSolid, type SolidOptions } from './DrawingSolid';
 import { projectionSolid, type FaceView, type ProjectionSet, type ViewProfile } from './ProjectionSolid';
 
@@ -12,7 +13,7 @@ import type { DrawingCuts, SurfaceCut } from './DrawingCuts';
 type Boundary={sources:string[];bridges:number;cut?:SurfaceCut};
 type Selection={outer:Boundary;holes:Boundary[]};
 export type SolidRecipe={sheet?:CadSheetId;thin:boolean;bridge:boolean} & (
-  {kind:'single';profile:Selection;options:SolidOptions}|
+  {kind:'single';profile:Selection;options:SolidOptions;regions?:ReturnType<typeof selectedRegions>}|
   {kind:'views';views:Partial<Record<FaceView,Selection>>}
 );
 export type DrawingLink={
@@ -24,6 +25,28 @@ function key(loop:DrawingLoop):Boundary{
 }
 export function selectedProfile(profile:ViewProfile,cuts?:DrawingCuts):Selection{
   return {outer:key(profile.outer),holes:profile.holes.map(h=>({...key(h),cut:cuts?.get(h)}))};
+}
+/** Preserve every selected loop by identity and its immediate parent. A hole
+ * that escapes the plate must never turn silently into a separate solid. */
+export function regionRoles(input:DrawingLoop[]){
+  const sorted=[...input].sort((a,b)=>b.loop.area-a.loop.area);
+  return sorted.map((loop,i)=>{
+    const parents=sorted.slice(0,i).filter(l=>profileLoopRelation(l.loop,loop.loop)==='inside');
+    return {loop,parent:parents.at(-1),material:parents.length%2===0};
+  });
+}
+export function selectedRegions(input:DrawingLoop[]){
+  return regionRoles(input).map(({loop,parent})=>({...key(loop),parent:parent?key(parent).sources:[]}));
+}
+function selectedLoops(loops:DrawingLoop[],regions:ReturnType<typeof selectedRegions>){
+  const selection=regions.map(r=>resolve(loops,r));
+  const roles=regionRoles(selection);
+  if(!selection.length||new Set(selection).size!==selection.length||
+    regions.some((r,i)=>{
+      const owner=roles.find(x=>x.loop===selection[i])!.parent;
+      return JSON.stringify(r.parent)!==JSON.stringify(owner?key(owner).sources:[]);
+    }))throw Error('Изменилась вложенность контуров. Проверьте границы и отверстия на листе.');
+  return selection;
 }
 export function selectedViews(views:ProjectionSet,cuts?:DrawingCuts){
   return Object.fromEntries(Object.entries(views).map(([name,v])=>[name,selectedProfile(v,cuts)]));
@@ -66,6 +89,10 @@ export function restoreSolid(loops:DrawingLoop[],recipe?:SolidRecipe){
     return loops.indexOf(outer);
   }
   try{
+    if(recipe.kind==='single'&&recipe.regions){
+      const chosen=selectedLoops(loops,recipe.regions);
+      return {...empty,index:loops.indexOf(chosen[0]),omit:loops.filter(l=>!chosen.includes(l))};
+    }
     const index=recipe.kind==='single'?find(recipe.profile):-1;
     if(recipe.kind==='views')for(const [k,v] of Object.entries(recipe.views))views[k as FaceView]=find(v);
     return {index,views:recipe.kind==='views'?views:undefined,omit:loops.filter(h=>!included.has(h)),cuts,error:''};
@@ -76,7 +103,7 @@ export function restoreSolid(loops:DrawingLoop[],recipe?:SolidRecipe){
  * index, even of identical size, is never a substitute for a missing edge. */
 export function replaySolid(doc:DraftDocument,recipe:SolidRecipe,title:string){
   const wanted=recipe.kind==='single'?[recipe.profile]:Object.values(recipe.views);
-  const keys=wanted.flatMap(p=>[p.outer,...p.holes]);
+  const keys=recipe.kind==='single'&&recipe.regions||wanted.flatMap(p=>[p.outer,...p.holes]);
   const ids=new Set(keys.flatMap(k=>k.sources));
   const entities=draftEntities(doc,recipe.sheet);
   const source=entities.filter(g=>ids.has(g.id));
@@ -90,6 +117,10 @@ export function replaySolid(doc:DraftDocument,recipe:SolidRecipe,title:string){
     return {outer,holes};
   }
   if(recipe.kind==='single'){
+    if(recipe.regions){
+      const all=selectedLoops(loops,recipe.regions);
+      return drawingSolid(all[0],[],{...recipe.options,title},undefined,all);
+    }
     const {outer,holes}=profile(recipe.profile);
     return drawingSolid(outer,holes,{...recipe.options,title},cuts);
   }

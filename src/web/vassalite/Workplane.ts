@@ -35,6 +35,9 @@ export function workplane(T:typeof import('three')):ViewportReferenceLayer {
       pad.material.transparent=active;
       pad.material.needsUpdate=true;
     }
+    // Preserve the material under a selected support, including on mobile
+    // where the active workplane spans the entire visible part.
+    pad.material.opacity=active?.42:1;
     pad.position.z=active?.045:-.035;
     const compact=window.matchMedia('(max-width: 800px)').matches;
     const key=JSON.stringify([mat.width,mat.depth,mat.interval,mat.economy,mat.units,active,compact]);

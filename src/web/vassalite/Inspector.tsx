@@ -9,7 +9,7 @@ import { BoxDimensions } from './BoxDimensions';
 import type { ShapeProps } from './ShapePanel';
 import './inspector.css';
 
-export type Draft = { value: Primitive; color: string; painted?:boolean; z?:number; edit?:string; source?:string; name?:string };
+export type Draft = { planeSupport?:string; value: Primitive; color: string; painted?:boolean; z?:number; edit?:string; source?:string; name?:string };
 interface Props extends ShapeProps {
   draft?: Draft;
   tint: string;

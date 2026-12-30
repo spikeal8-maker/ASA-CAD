@@ -9,6 +9,7 @@ import {OpenCascadePartRenderAdapter} from '../../src/runtime/OpenCascadePartRen
 import type {ChangeInput} from '../../src/contracts/sketchChanges';
 import type {PatternMode} from '../../src/contracts/sketchPatterns';
 import {box,fixture,near,source} from './reference-fixture';
+import {historySnapshot} from '../../src/web/fusion/HistorySnapshot';
 import {patternPlate,plateVolume} from './sketch-pattern-sample';
 
 type Test=ReturnType<typeof fixture>;
@@ -51,6 +52,19 @@ for(const mode of [circle,grid] as const){
     const driver=doc().dimensions.at(-1)!;
     await app.replaceDocument(parseCadDocument(save()));
     await run({id:'part.dimension.setValue',payload:{dimensionId:driver.id,value:3.5}});
+    await build(plateVolume(3,3.5));
+    // Inspect the original hole, return to the last step and edit the
+    // earlier cut. The pin pattern and its support must survive the change.
+    const snapshot=save();
+    const prefix=fixture(historySnapshot(doc(),2));
+    try{await prefix.build(plateVolume(0,0));}finally{prefix.app.dispose();}
+    assert.equal(save(),snapshot);
+    const featureId=doc().features[1].id;
+    await run({id:'feature.editParameter',payload:{featureId,values:{'profile.diameter':36}}});
+    await build(plateVolume(3,3.5)+10*Math.PI*(19**2-18**2));
+    await app.replaceDocument(parseCadDocument(save()));
+    assert.deepEqual(sketch().patterns![0].copies,copies);
+    await run({id:'feature.editParameter',payload:{featureId,values:{'profile.diameter':38}}});
     await build(plateVolume(3,3.5));
     const copiesAfter=sketch().entities.filter(e=>e.id!==s);
     assert.deepEqual(copiesAfter.map(e=>e.id),copies);

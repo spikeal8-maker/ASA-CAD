@@ -197,10 +197,10 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     return render.inspectStep(source);
   }
 
-  validateShell(items:SheetData[]){
+  validateShell(items:SheetData[],make=false){
     const k=this.loader.getIfReady()?.runtime;
     if(!k?.validateShell)throw Error('Дождитесь загрузки ядра');
-    k.validateShell(items);
+    return k.validateShell(items,make);
   }
   surfaceShell(items:SheetData[],solid:boolean){
     const render=this.loader.getIfReady()?.render;

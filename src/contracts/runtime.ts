@@ -46,7 +46,8 @@ export interface CadRuntimeRequest {
 
 export interface CadRuntimeAdapter {
   /** Verify a candidate sewn group before changing its persisted face records. */
-  validateShell?(items:import('./construction/parametric').SheetData[]):void;
+  validateShell?(items:import('./construction/parametric').SheetData[],make?:boolean):
+    void | import('./construction/bodyShell').ShellGeometry;
   /** Evaluate only an upstream feature prefix without replacing the displayed solid. */
   projectSource?(part:Readonly<import('./document').CadPartDocument>,request:CadRuntimeRequest):
     Promise<import('./render').CadRenderModel>;

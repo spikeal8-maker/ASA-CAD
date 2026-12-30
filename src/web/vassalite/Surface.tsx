@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState,type PointerEvent } from 'react';
+import { useEffect,useRef,useState,useLayoutEffect,type PointerEvent } from 'react';
 import type { createPlacement } from './Placement';
 import { floor,times, type Frame } from '../../contracts/spatial';
 import { defaultMat, unitNames, unitSize, type Mat } from './Workplane';
@@ -17,19 +17,38 @@ function loadMat(key:string):Mat{
   return defaultMat;
 }
 
-export function useSurface(tool:ReturnType<typeof createPlacement>,key:string){
+type Bounds=import('../../contracts/render').CadRenderBounds;
+export function useSurface(tool:ReturnType<typeof createPlacement>,key:string,stock?:Bounds){
   const [selecting,pick]=useState(false);
-  const [plane,set]=useState<Frame>(floor);
+  const [plane,set]=useState<Frame & {base?:boolean}>(floor);
+  // The next drop must use the new face height as well as the first object.
+  const prior=useRef(stock);
+  useLayoutEffect(()=>{
+    const old=prior.current;
+    if(stock)prior.current=stock;
+    if(!plane.base||!stock||!old)return;
+    const axis=plane.axes[2].findIndex(x=>Math.abs(x)>1-1e-8);
+    if(axis<0)return;
+    const origin=[...plane.origin] as Frame['origin'];
+    for(const edge of ['min','max']){
+      const k=(edge+'XYZ'[axis]) as keyof Bounds;
+      if(Math.abs(origin[axis]-old[k])<1e-5&&old[k]!==stock[k]){
+        origin[axis]=stock[k];
+        set({...plane,origin});
+        break;
+      }
+    }
+  },[plane,stock]);
   const [settings,show]=useState(false);
   const [mat,resize]=useState(()=>loadMat(key));
   function reset(){set(floor);pick(false);}
   function place(e:PointerEvent){
     if(!e.isPrimary||e.button!==0||!(e.target instanceof HTMLCanvasElement))return;
     e.stopPropagation();
-    const frame=tool.view.select(e.clientX,e.clientY)?.frame;
+    const frame=tool.view.support(e.clientX,e.clientY);
     if(frame&&e.shiftKey){
       const [x,y,z]=frame.axes;
-      set({origin:frame.origin,axes:[x,times(y,-1),times(z,-1)]});
+      set({...frame,axes:[x,times(y,-1),times(z,-1)]});
     }else set(frame??floor);
     pick(false);
   }

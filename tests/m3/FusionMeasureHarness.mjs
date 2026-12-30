@@ -67,7 +67,7 @@ export const finishExtrude = async (page, distance) => {
   await page.locator('.live-workarea[data-workspace="solid"]').waitFor();
   await page.locator('.live-top [data-native-command="Extrude"]').click();
   const panel = page.locator('.live-parameters[data-command="part.extrude"]');
-  await panel.locator('input[type="number"]').fill(String(distance));
+  await panel.getByLabel('Расстояние', { exact: true }).fill(String(distance));
   await panel.locator('.live-commit').click();
   await page.locator('.cad-app[data-feature-count="1"][data-recompute-status="clean"]').waitFor({ timeout: 120_000 });
 };

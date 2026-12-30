@@ -1,11 +1,11 @@
 import type {CadApplication} from '../../contracts/application';
 import type {CadDocument,CadSketchEntity} from '../../contracts/document';
 import type {CadSketchEntityId,CadSketchId} from '../../contracts/ids';
-import type {SketchFilletGeometry} from '../../application/SketchFilletGeometry';
+import type {CurveFillet} from '../../application/SketchArcFillet';
 import {filletPreviewPatch} from './FusionSketchFilletPreview';
 
 export type FusionSketchFilletWorkspace='solid'|'sketch';
-export interface FusionSketchFilletState{open:boolean;sketchId:CadSketchId|null;firstEntityId:CadSketchEntityId|null;secondEntityId:CadSketchEntityId|null;radius:number;preview:SketchFilletGeometry|null;error:string|null;notice:string|null;busy:boolean}
+export interface FusionSketchFilletState{open:boolean;sketchId:CadSketchId|null;firstEntityId:CadSketchEntityId|null;secondEntityId:CadSketchEntityId|null;radius:number;preview:CurveFillet|null;error:string|null;notice:string|null;busy:boolean}
 export const FUSION_SKETCH_FILLET_DEFAULT_RADIUS=5;
 const CLOSED:FusionSketchFilletState={open:false,sketchId:null,firstEntityId:null,secondEntityId:null,radius:FUSION_SKETCH_FILLET_DEFAULT_RADIUS,preview:null,error:null,notice:null,busy:false};
 export interface OpenedFillet{app:CadApplication;document:Readonly<CadDocument>;documentId:string;sketchId:CadSketchId}
@@ -38,7 +38,7 @@ export function matchesOpened(session:FusionSketchFilletSession,document:Readonl
  return !!document&&document.kind==='part'&&session.opened!==null&&session.opened.app===session.app&&
   session.opened.document===document&&session.opened.documentId===document.documentId&&session.app.getDocument()===document;
 }
-export function countFilletLines(sketch:Readonly<{entities:readonly CadSketchEntity[]}>|null|undefined){return sketch?sketch.entities.filter(entity=>entity.type==='line').length:0;}
+export function countFilletLines(sketch:Readonly<{entities:readonly CadSketchEntity[]}>|null|undefined){return sketch?sketch.entities.filter(entity=>entity.type!=='circle').length:0;}
 export function hasFilletEligibleLines(sketch:Readonly<{entities:readonly CadSketchEntity[]}>|null|undefined){return countFilletLines(sketch)>=2;}
 /** Registers one mounted application session; document replacement resets the transient tool. */
 export function registerFusionSketchFilletApplication(app:CadApplication):()=>void{
@@ -84,7 +84,7 @@ export function openFusionSketchFillet(sketchId:CadSketchId|null|undefined,first
  if(current.kind!=='part')return false;
  const sketch=current.sketches.find(item=>item.id===sketchId);
  if(!sketch||!hasFilletEligibleLines(sketch))return false;
- const seed=firstEntityId?sketch.entities.find(item=>item.id===firstEntityId&&item.type==='line')?.id??null:null;
+ const seed=firstEntityId?sketch.entities.find(item=>item.id===firstEntityId&&item.type!=='circle')?.id??null:null;
  session.lastDocument=current;
  session.opened={app:session.app,document:current,documentId:current.documentId,sketchId};
  updateSession(session,{...CLOSED,open:true,sketchId,firstEntityId:seed,secondEntityId:null,radius:FUSION_SKETCH_FILLET_DEFAULT_RADIUS,
@@ -138,7 +138,7 @@ export function pickFusionSketchFilletEntity(entityId:CadSketchEntityId):boolean
  const sketch=current.sketches.find(item=>item.id===session.opened!.sketchId);
  const entity=sketch?.entities.find(item=>item.id===entityId);
  if(!sketch||!entity){updateSession(session,{error:'Выбранный элемент эскиза недоступен',preview:null});return false;}
- if(entity.type!=='line'){updateSession(session,{error:'Скругление поддерживает только два отрезка',preview:null});return false;}
+ if(entity.type==='circle'){updateSession(session,{error:'Допустимы только два отрезка, отрезок и дуга или две дуги',preview:null});return false;}
  const first=session.state.firstEntityId,second=session.state.secondEntityId;
  if(!first){applySelection(session,entityId,null);return true;}
  if(first===entityId){applySelection(session,null,second===entityId?null:second);return true;}

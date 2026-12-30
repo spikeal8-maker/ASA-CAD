@@ -1,6 +1,7 @@
 import {add,cross,dir,dot,length,num,path,pt,rotate,sample,scale,sub,unit,type V,type Geometry,type Tools,type Values} from './geometry';
 import {boundary} from './boundary';
 import {forms} from './forms';
+import {sectionBody} from './sectionBody';
 import {hardware} from './hardware';
 import {metal} from './metal';
 import {outline,upper,planarLoop,strip} from './sheets';
@@ -43,12 +44,6 @@ function sweep(f:Values){
   return loft(track.map(t=>profile.map(p=>add(p,sub(t,track[0])))));
 }
 const sections=[path('Первый контур',outline),path('Второй контур',upper)];
-function twoSections(f:Values){
-  const a=f.list(0,3),b=f.list(1,3);
-  const na=planarLoop(a).n,nb=planarLoop(b).n;
-  if(dot(na,nb)<.00001)throw Error('Укажите контуры с одинаковым обходом');
-  return loft([a,b]);
-}
 function ring(p:V,r:number,z:number){
   return sample<V>(32,t=>add(p,[r*Math.cos(2*Math.PI*t),r*Math.sin(2*Math.PI*t),z]));
 }
@@ -60,8 +55,8 @@ function tube(f:Values){
 const ringFields=[pt('Центр основания'),num('Наружный диаметр, мм',20),num('Внутренний диаметр, мм',14),num('Высота, мм',10)];
 export const solids:Tools={
   ...metal,...hardware,...forms,...boundary,
-  loft:{title:'Элемент по сечениям',native:'SolidLoft',fields:sections,build:twoSections},
-  cutLoft:{title:'Вырезать по сечениям',fields:sections,build:twoSections},
+  loft:{title:'Элемент по сечениям',native:'SolidLoft',fields:sections,build:sectionBody},
+  cutLoft:{title:'Вырезать по сечениям',fields:sections,build:sectionBody},
   sweep:{title:'Элемент по траектории',native:'Sweep',fields:sweepFields,build:sweep},
   cutSweep:{title:'Вырезать по траектории',fields:sweepFields,build:sweep},
   thicken:{title:'Придать толщину',native:'FusionSurfaceThickenCommand',

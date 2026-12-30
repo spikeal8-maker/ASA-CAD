@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {sharedBrowserSketchSolver as solver} from '../browser/SharedBrowserSketchSolver';
 import type {CadPartDocument} from '../contracts/document';
 import {routesOf} from '../contracts/patternSources';
+import {routeFrame} from '../contracts/patternRoute';
 import {objectsOf} from '../contracts/objects';
 
 /** Resolve dimensions before computing available joins or checking a pitch.
@@ -11,7 +12,7 @@ export function usePathPart(part:CadPartDocument,mode:'new'|'edit'|'off'){
     if(mode==='off')return [];
     const links=mode==='edit'?new Set(routesOf(objectsOf(part)).flatMap(r=>r.pieces.map(p=>p.sketchId))):null;
     return part.sketches.filter(s=>(!links||links.has(s.id))&&(s.dimensionIds.length||s.constraintIds.length)&&
-      !s.projections?.length&&['XY','XZ','YZ'].includes(s.support));
+      !!routeFrame(s,part));
   },[mode,part]);
   const [solved,set]=useState<{drivers:typeof drivers;items:typeof drivers}>();
   useEffect(()=>{

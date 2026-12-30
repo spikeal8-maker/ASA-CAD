@@ -3,6 +3,7 @@ import type { CadRenderBounds, CadRenderModel } from '../contracts/render';
 import { distance, type DraftGeometry, type Point } from '../contracts/drafting';
 import { checkSectionLayout, type SectionLayout } from '../contracts/sheetSection';
 import { meshSection } from './meshSection';
+import { sectionTrace,traceMarks } from './SectionTrace';
 import { mmPerUnit, projectDrawing } from './drawingViews';
 import { sectionHatch } from './sectionHatch';
 
@@ -46,7 +47,8 @@ function simplify(points:Point[]){
 export function sheetSection(model:CadRenderModel,plan:SectionLayout,paper:Paper,list:readonly DraftGeometry[]=[]){
   const {axis,offset,origin,flip,letter,angle,pitch}=plan;
   checkSectionLayout(plan);
-  const {contours,low,high,open}=meshSection(model,axis,offset);
+  const {contours,low,high,open}=plan.trace?sectionTrace(model,plan.trace,plan.inclination):meshSection(model,axis,offset);
+  if(plan.trace&&!contours.length)throw Error('Линия сечения не пересекает материал.');
   if(offset<low||offset>high||!contours.length)throw Error('Нет сечения. Укажите '+'XYZ'[axis]+
     ' от '+(+low.toFixed(5))+' до '+(+high.toFixed(5))+' мм внутри материала.');
   if(open)throw Error('Незамкнутое сечение. Измените положение плоскости.');
@@ -58,7 +60,8 @@ export function sheetSection(model:CadRenderModel,plan:SectionLayout,paper:Paper
   function label(p:Point,text:string){
     geometry.push({type:'text',style:'main',points:[p],text,lettering:{align:'middle',height:5}});
   }
-  if(plan.reference){
+  if(plan.reference&&plan.trace)geometry.push(...traceMarks(model,plan,plan.trace,bound.w,unit));
+  else if(plan.reference){
     // A front view carries X and Z, a top view carries X and Y.
     const {minX,minY,minZ,maxX,maxY,maxZ}=model.bounds;
     const min=[minX,minY,minZ],max=[maxX,maxY,maxZ],vertical=axis===0;

@@ -9,6 +9,11 @@ export function CollisionResults({doc,result,unit,preview}:Props){
   const {frames,count}=result;
   const length=lengthName[doc.units];
   const hits=frames.filter(f=>f.pairs.some(p=>p.volume>0));
+  const hinge=result.hinge;
+  const stationary=new Set(hinge?.stationary);
+  const match=frames.map(f=>f.pairs.findIndex(p=>severity(p)>1&&
+    (p.a===hinge?.arm&&stationary.has(p.b)||p.b===hinge?.arm&&stationary.has(p.a))));
+  const contact=match.findIndex(pair=>pair>=0);
   const first=hits[0]??frames.find(f=>f.pairs.length)??frames[0];
   const [index,show]=useState(frames.indexOf(first)),[pair,focus]=useState(0);
   const [playing,play]=useState(false);
@@ -42,6 +47,7 @@ export function CollisionResults({doc,result,unit,preview}:Props){
       </div>
       <div className="kd-contact-nav">
         <button type="button" onClick={()=>play(!playing)}>{playing?'Пауза':'Пуск'}</button>
+        {contact>=0&&result.hinge&&<button type="button" onClick={()=>{jump(contact);focus(match[contact]);}}>Первый контакт</button>}
         {hits.length>0&&<button type="button" onClick={()=>jump(frames.indexOf(first))}>Первое пересечение</button>}
         <output>{position}</output>
       </div>
@@ -53,6 +59,8 @@ export function CollisionResults({doc,result,unit,preview}:Props){
         <b>{p.volume>0?'Пересечение '+format(p.volume)+' '+length+'³':severity(p)===2?'Касание':'Зазор '+format(p.gap)+' '+length}</b>
       </button>)}
     </div>}
+    {result.hinge&&<small>Поворот ведущего звена относительно неподвижных деталей · проверок зазора {result.hinge.checks}.
+      {result.hinge.incomplete?' Достигнут предел поиска контакта. Сузьте диапазон углов.':''}</small>}
     <small>Проверено деталей — {count}.{moving?' Положений — '+frames.length+'. Между ними возможны пропуски. Для уточнения уменьшите интервал.':''}</small>
   </div>;
 }

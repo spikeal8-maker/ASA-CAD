@@ -32,7 +32,21 @@ export function solidFeatureParameters(p:ParameterPanelProps,id:'part.extrude'|'
  const unavailable=active?.enabled===false?active.disabledReason??'Команда недоступна':null;
  const error=validation??unavailable;
  const content=<><Field name="Эскиз"><ExtrudeProfilePicker e={x} locked={wizardCut}/></Field>
-  {!cut&&<><Numeric name="Расстояние" value={x.distance} onChange={x.setDistance}/>
+  {!cut&&<>{!x.limits?.endPlane&&<Numeric name="Расстояние" value={x.distance} onChange={x.setDistance}/>}
+    {x.setLimits&&<details open={x.limits?.endPlane||x.limits?.backDistance||x.limits?.slopeU||x.limits?.slopeV?true:undefined}>
+      <summary>Граница и вторая сторона</summary>
+      {!x.symmetric&&<>
+        <Field name="Граница"><select aria-label="Граница выдавливания" value={x.limits?.endPlane??''}
+          onChange={e=>x.setLimits!({...x.limits,endPlane:e.target.value||undefined})}>
+          <option value="">На расстояние</option>
+          {x.stops?.map(s=><option key={s.id} value={s.id}>{s.normal?'Плоскость':'Точка'} · {s.name}</option>)}
+          {!x.stops?.length&&<option disabled>Постройте плоскость или точку</option>}
+        </select></Field>
+        <Numeric name="Вторая сторона" value={x.limits?.backDistance??0} onChange={v=>x.setLimits!({...x.limits,backDistance:v})}/>
+      </>}
+      {(['slopeU','slopeV'] as const).map((field,i)=><Numeric key={field} name={'Сдвиг '+('UV'[i])} unit="мм/мм"
+        value={x.limits?.[field]??0} onChange={v=>x.setLimits!({...x.limits,[field]:v})}/>)}
+    </details>}
     <Field name="Направление"><select aria-label="Направление" value={x.direction} onChange={e=>x.setDirection(e.target.value as 'forward'|'reverse'|'symmetric')}><option value="forward">В одну сторону</option><option value="reverse">В обратную сторону</option><option value="symmetric">Симметрично</option></select></Field></>}
   {cut&&<><Field name={x.cutEnd==='blind'?'Способ':'Глубина'}><select aria-label="Протяжённость" value={x.cutEnd} onChange={e=>x.setCutEnd(e.target.value as 'through-all'|'blind')}><option value="through-all">Через всё</option><option value="blind">На глубину</option></select></Field>{x.cutEnd==='blind'&&<Numeric name="Глубина" value={x.cutDistance} onChange={x.setCutDistance}/>}
    {wizardCut&&<HoleOptions inline state={holeState} clearCutError={x.clearCutError}/>}

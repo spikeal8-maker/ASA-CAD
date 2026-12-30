@@ -1,18 +1,26 @@
 import type {CadPartDocument} from './document';
 import type {CadSketch,CadSketchEntity} from './sketch';
 import {originPlaneFrame,planeFramePoint} from './sketchWorkplane';
+import {supportFrame} from './construction';
 import {joinSpans,reverse,segment,spatialSpans,type Span} from './patternMetric';
 import {apply,checkRoute,identity,minus,pathStep,times,type Basis,type Pattern} from './spatial';
 
 export type RoutePiece={id:string;tool:string;sketchId?:string;flip?:boolean};
 export type PatternRoute={pieces:RoutePiece[];reverse:boolean;axes?:Basis;scale?:number};
 export type PathEdit={id:string;values:string[]};
-export type RouteDoc=Pick<CadPartDocument,'constructions'|'sketches'>;
-export function planarSpan(sketch:CadSketch,e:CadSketchEntity):Span{
+export type RouteDoc=Pick<CadPartDocument,'constructions'|'sketches'>&Partial<Pick<CadPartDocument,'stableReferences'>>;
+export function routeFrame(sketch:CadSketch,part?:RouteDoc){
   const plane=sketch.support;
-  if((plane!=='XY'&&plane!=='XZ'&&plane!=='YZ')||sketch.projections?.length)
-    throw Error('Циклическая связь. Для пути нужен независимый эскиз на базовой плоскости.');
-  const f=originPlaneFrame(plane as 'XY'|'XZ'|'YZ');
+  if(sketch.projections?.length)return;
+  if(plane==='XY'||plane==='XZ'||plane==='YZ')return originPlaneFrame(plane as 'XY'|'XZ'|'YZ');
+  const ref=part?.stableReferences?.find(r=>r.id===plane);
+  const item=part?.constructions?.find(o=>o.id===plane);
+  if(part&&ref?.semanticRole==='construction-plane'&&item&&!item.link&&!item.sketchId)
+    return supportFrame(part,ref);
+}
+export function planarSpan(sketch:CadSketch,e:CadSketchEntity,part?:RouteDoc):Span{
+  const f=routeFrame(sketch,part);
+  if(!f)throw Error('Циклическая связь. Нужен независимый эскиз на базовой или вспомогательной плоскости.');
   if(e.type==='line')return segment(planeFramePoint(f,e.data.from),planeFramePoint(f,e.data.to));
   const [x,y]=e.data.center;
   const r=e.type==='arc'?e.data.radius:e.data.diameter/2;
@@ -30,7 +38,7 @@ export function routeSpans(part:RouteDoc,piece:RoutePiece,cache:Map<string,Span[
     const s=part.sketches.find(sketch=>sketch.id===piece.sketchId);
     const e=s?.entities.find(entity=>entity.id===piece.id);
     if(!s||!e||e.type!==piece.tool)throw Error('Не найдена кривая эскиза. Отвяжите массив перед удалением.');
-    spans=[planarSpan(s,e)];
+    spans=[planarSpan(s,e,part)];
   }else{
     const c=part.constructions?.find(o=>o.id===piece.id);
     if(!c||c.tool!==piece.tool)throw Error('Исходная кривая не найдена. Сначала отвяжите массив.');

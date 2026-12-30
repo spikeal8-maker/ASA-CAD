@@ -153,7 +153,7 @@ try {
   await rectangle(page, 60, 40);
   await finishSketch(page);
   const extrude = await openExtrude(page);
-  await extrude.locator('input[type="number"]').first().fill('10');
+  await extrude.getByLabel('Расстояние', { exact: true }).fill('10');
   await extrude.locator('.live-commit').click();
   await extrude.waitFor({ state: 'detached' });
   await waitReady(page, 1);

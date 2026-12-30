@@ -1,9 +1,12 @@
 import React from 'react';
+import {formatParameterInput} from './FusionParametersModel';
 import type { FusionParameterModel, FusionParameterRow } from './FusionParametersModel';
 
 export interface FusionParameterRowState {
   row: FusionParameterRow;
   text: string;
+  name:string;
+  expression:string;
   parsed: number;
   error: string | null;
   dirty: boolean;
@@ -14,6 +17,7 @@ interface Props {
   rowStates: readonly FusionParameterRowState[];
   working: boolean;
   firstInput: React.RefObject<HTMLInputElement>;
+  onName(id:string,name:string):void;
   onChange(dimensionId: string, value: string): void;
   onCommit(row: FusionParameterRow): void;
 }
@@ -32,8 +36,7 @@ export function FusionParametersMessages({ error, working, statusNote }: {
       </p>
     )}
     <p className="live-fusion-parameters-hint">
-      Показаны управляющие размеры документа. Изменения применяются через ядро ASA-CAD и перестраивают модель.
-      Переменные и выражения пока не поддерживаются.
+      Задайте имя размера, например «ширина». В поле другого размера введите ширина / 2. Чтобы убрать связь, замените формулу числом.
     </p>
   </>;
 }
@@ -59,7 +62,7 @@ export function FusionParametersFooter({ count, working, invalid, canApply, onAp
 }
 
 /** Groups and driving-dimension rows of the Parameters dialog. */
-export function FusionParametersRows({ model, rowStates, working, firstInput, onChange, onCommit }: Props) {
+export function FusionParametersRows({ model, rowStates, working, firstInput, onName, onChange, onCommit }: Props) {
   if (model.groups.length === 0) {
     return <div className="live-fusion-parameters-empty" role="status" data-parameters-empty="true">
       В детали пока нет управляющих размеров. Создайте эскиз с размерами (например, прямоугольник или окружность),
@@ -80,10 +83,15 @@ export function FusionParametersRows({ model, rowStates, working, firstInput, on
             data-parameter-dirty={state.dirty ? 'true' : 'false'}>
             <div className="live-fusion-parameters-label">
               <span>{row.label}</span>
-              <small>{row.typeLabel}</small>
+              <textarea rows={1} data-parameter-name={row.dimensionId} aria-label={'Имя размера '+row.label} placeholder="Имя"
+                autoComplete="off" disabled={working} value={state.name} maxLength={48}
+                onChange={e=>onName(row.dimensionId,e.target.value)} onKeyDown={e=>{
+                  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();onCommit(row);}
+                }}/>
+              <small>{row.typeLabel}{state.expression&&Number.isFinite(state.parsed)&&' · '+formatParameterInput(state.parsed)+' '+row.unit}</small>
             </div>
             <div className="live-fusion-parameters-field">
-              <input ref={first ? firstInput : undefined} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
+              <input ref={first ? firstInput : undefined} type="text" inputMode="text" maxLength={200} autoComplete="off" spellCheck={false}
                 aria-label={`Значение: ${row.label} (${row.sketchName})`} aria-invalid={state.error ? 'true' : 'false'}
                 aria-describedby={state.error ? 'fusion-parameters-error' : undefined}
                 data-parameter-input={row.dimensionId} data-dimension-id={row.dimensionId}

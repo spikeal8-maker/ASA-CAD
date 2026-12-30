@@ -39,11 +39,16 @@ inOrder(application.slice(application.indexOf('async execute('), application.ind
   'catch (error)', 'if (!draft && !isEdit(command)) this.document = before',
   'if (!result.changed) return result', 'pushRollbackFrame(this as unknown as CadCheckpointHost, before)',
 ]);
-// Ordinary commands and staged profile edits must use the same dispatch.
+// Moving an attached object may invalidate a downstream support. Stage
+// the whole edit before publishing. Both branches share command dispatch.
 inOrder(prepared, [
-  'if (!sketchId) return {apply: () => apply(doc)}', 'const next = structuredClone(doc)',
+  'const follow=moveSupport?watchWorkplane(part):undefined',
+  'if(result.ok&&result.changed){update?.();follow?.();}',
+]);
+inOrder(prepared, [
+  'if (!sketchId && !moveSupport) return {apply: () => apply(doc)}', 'const next = structuredClone(doc)',
   'const result = apply(next)', 'if (result.ok && result.changed)',
-  'rebindComplex(doc, next, sketchId, solver)', 'Object.assign(doc, next)',
+  'if (sketchId) rebindComplex(doc, next, sketchId, solver)', 'Object.assign(doc, next)',
 ]);
 
 for (const legacyCase of [
