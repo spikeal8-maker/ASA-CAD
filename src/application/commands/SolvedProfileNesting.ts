@@ -3,6 +3,7 @@ import type {CadPartDocument,CadSketch} from '../../contracts/document';
 import {refreshSketchPatterns} from '../../contracts/sketchPatterns';
 import type {CadSketchSolverAdapter} from '../../contracts/sketchSolver';
 import {checkProfileEdit} from './ProfileNesting';
+import {analyzePrismProfiles} from '../SketchProfile';
 
 /** The solver moves sketch entities without overwriting their saved seeds.
  * Check actual loop ownership before publishing a change, including sketches
@@ -32,7 +33,15 @@ export function checkSolvedProfiles(before:CadPartDocument,after:CadPartDocument
   const next=new Map(after.sketches.map(s=>[s.id,s]));
   for(const old of profiles){
     const s=next.get(old.id);
-    if(!s||!s.dimensionIds.some(id=>changed.has(id))&&JSON.stringify(old.entities)===JSON.stringify(s.entities))continue;
+    if(!s)continue;
+    const same=JSON.stringify(old.entities)===JSON.stringify(s.entities);
+    if(same&&!s.dimensionIds.some(id=>changed.has(id)))continue;
+    // A runtime without a sketch solver can still record scalar edits on a
+    // single loop. Multiple loops need a solved comparison even if disabled.
+    if(!solver&&same&&!old.patterns?.length&&!s.patterns?.length){
+      const shape=analyzePrismProfiles(old);
+      if(shape.ok&&shape.profiles.length===1&&!shape.profiles[0].holes.length)continue;
+    }
     const source=solved(before,old,solver);
     refreshSketchPatterns(source);
     checkProfileEdit(source,solved(after,s,solver));

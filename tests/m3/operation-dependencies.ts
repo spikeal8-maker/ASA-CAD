@@ -5,6 +5,7 @@ import {operationFields} from '../../src/contracts/operationFields';
 import {derivedValues} from '../../src/web/history/derivedValues';
 import {commitPartEdit} from '../../src/application/CommitSourceObjects';
 import {fixture,near} from './reference-fixture';
+import {checkSolvedProfiles} from '../../src/application/commands/SolvedProfileNesting';
 
 const t=fixture();
 const {app,save,run,doc,build}=t;
@@ -27,6 +28,9 @@ try{
     id:'feature.editParameter',payload:{featureId:doc().features[0].id,values},
   });
   const first=save();
+  const unsolved=structuredClone(doc());
+  unsolved.dimensions.find(d=>d.id===width.dimension)!.value=20;
+  assert.throws(()=>checkSolvedProfiles(doc(),unsolved,doc().sketches),/решатель/);
   await assert.rejects(commit({[width.key]:20}),/вложенность/);
   const command={id:'part.dimension.setValue' as const,payload:{dimensionId:width.dimension!,value:20}};
   assert.equal((await app.execute(command)).ok,false);
