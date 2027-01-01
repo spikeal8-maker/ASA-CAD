@@ -60,13 +60,31 @@ async function test(phone){
     assert.ok(await pane.getByLabel('Замкнуть').isChecked());
     await hit(pane.getByLabel('Сплайн'));
     await pane.getByLabel('Высота, мм').fill('4');
-    await shot('outline');await hit(pane.getByRole('button',{name:'Выдавить'}));
+    await shot('outline');
+    if(phone){
+      const size=page.viewportSize();
+      for(const [width,height] of [[844,390],[568,320]]){
+        await page.setViewportSize({width,height});
+        const overlap=await pane.evaluate(d=>{
+          const rect=q=>d.querySelector(q).getBoundingClientRect();
+          const tip=rect('.trace-status'),controls=rect('fieldset'),zoom=rect('.trace-zoom'),stage=rect('svg');
+          return tip.right>controls.left||tip.right>zoom.left||zoom.top<stage.bottom-1||
+            rect('.trace-row').bottom>controls.bottom+1||controls.bottom>rect('footer').top+1||stage.height<100||d.scrollWidth>d.clientWidth;
+        });
+        assert.equal(overlap,false,'Keep hints, zoom and controls separate in landscape');
+        await shot('landscape-'+width);
+      }
+      await page.setViewportSize(size);
+    }
+    await hit(pane.getByRole('button',{name:'Выдавить'}));
     await form.waitFor({state:'detached',timeout:45000});await ready('kompas',1);
     await shot('kompas');
     const doc=await save('kompas'),cnv=doc.constructions.at(-1),s=doc.sketches[0];
     assert.equal(s.curves[0].mode,'sketch.spline');assert.equal(s.curves[0].points.length,9);
     assert.deepEqual(s.curves[0].points.at(-1),s.curves[0].points[0]);assert.equal(cnv.sketchId,s.id);
     const before=await volume(doc);
+    assert.ok(s.curves[0].exact);
+    assert.ok(Math.abs(before-7509.6)<1e-5);
     await page.reload();await ready('kompas',1);await mode('vassalite',1);
     if(phone)await click('Все инструменты');
     await click('Обвести рисунок');

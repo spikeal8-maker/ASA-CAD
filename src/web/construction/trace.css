@@ -48,17 +48,27 @@ dialog.trace-panel {
   .trace-status{font-size:12px;margin:6px 8px 0}
   .trace-panel input[type=range]{width:90px}
 }
-@media(max-height:500px) and (min-width:621px){
-  .trace-body{display:grid;grid-template-columns:1fr 192px;grid-template-rows:auto minmax(0,1fr) auto;overflow:auto}
-  .trace-surface{grid-row:1/4;min-height:185px;position:sticky;top:0}
-  .trace-panel :is(fieldset,.trace-tabs){padding:5px;gap:4px}
-  .trace-tabs button{flex:auto;padding:3px;font-size:13px}
-  .trace-status{margin:3px;max-height:none;min-height:48px}
+@media(max-height:500px) and (min-width:540px){
+  dialog.trace-panel{font-size:13px;width:min(940px,calc(100vw - 12px));height:calc(100dvh - 12px)}
+  .trace-body{display:grid;grid-template-columns:minmax(0,1fr) max-content 212px;grid-template-rows:auto minmax(0,1fr) auto}
+  .trace-surface{display:contents}
+  .trace-surface svg{grid-area:1/1/3/3;min-height:0;min-width:0;background:#edf3f7}
+  .trace-panel .trace-zoom{grid-area:3/2;position:static;align-self:center;gap:4px;margin-right:5px}
+  .trace-panel .trace-tabs{grid-area:1/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:5px;gap:4px}
+  .trace-tabs button:last-child{grid-column:1/-1}
+  .trace-panel button{padding:3px 4px;min-height:33px}
+  .trace-panel fieldset{grid-area:2/3/4/4;min-height:0;overflow:auto;padding:5px;border-top:1px solid #d5e0e9}
+  .trace-status{grid-area:3/1;min-height:42px;margin:0 7px;font-size:12px;align-content:center}
   .trace-panel :is(header,footer){padding-block:3px}
-  .trace-row{gap:2px}
-  .trace-row button{padding-inline:6px}
+  .trace-panel .trace-row{gap:4px}
+  .trace-panel .trace-row:has([data-point-count]){display:grid;grid-template-columns:1fr 1fr;justify-items:stretch}
+  .trace-row [data-point-count]{grid-column:1/-1}
+  .trace-row label:not(:has(input[type=checkbox])){justify-content:space-between}
+  .trace-row label:has(input:not([type=checkbox])){width:100%}
+  .trace-row input[type=checkbox]{min-height:16px}
+  .trace-row label:has(input[type=checkbox]){min-height:32px}
 }
-@media(max-height:500px) and (max-width:620px){
+@media(max-height:500px) and (max-width:539px){
   .trace-body{overflow:auto}
   .trace-surface{min-height:180px}
 }
