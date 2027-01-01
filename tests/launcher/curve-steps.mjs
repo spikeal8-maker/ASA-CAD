@@ -8,12 +8,17 @@ async function drag(page,phone,handle){
   const box=await handle.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
   if(phone){
     const session=await page.context().newCDPSession(page);
+    await page.evaluate(()=>{
+      window.profileDragHandled=false;
+      window.addEventListener('touchstart',e=>{window.profileDragHandled=e.defaultPrevented;},{once:true,passive:true});
+    });
     for(const [type,dy] of [['touchStart',0],['touchMove',12],['touchMove',24],['touchEnd',0]])
       await session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:y-dy}]});
     // Wait for the drag's pointer capture and refit to finish before tapping
     // controls. Chromium may still coalesce the last two touch moves.
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
     await session.detach();
+    assert.equal(await page.evaluate(()=>window.profileDragHandled),true,'profile gesture must not start a browser fling');
   }else{
     await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-24,{steps:5});await page.mouse.up();
   }

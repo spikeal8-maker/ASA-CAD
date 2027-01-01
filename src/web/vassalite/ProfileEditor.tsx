@@ -23,7 +23,13 @@ function SketchProfile(props:Props&{pick(id:CadSketch['id']):void}){
   const [mesh,set]=useState<Mesh>(),[error,warn]=useState(''),[busy,wait]=useState(false);
   useLayoutEffect(()=>{
     const node=dialog.current!;node.showModal();
-    return ()=>node.close();
+    // Keep the drag in Pointer Events. A synthetic fling from the SVG can
+    // otherwise swallow the first tap on a control immediately afterwards.
+    const drag=(event:TouchEvent)=>{
+      if(event.target instanceof SVGElement&&event.cancelable)event.preventDefault();
+    };
+    node.addEventListener('touchstart',drag,{passive:false});
+    return ()=>{node.removeEventListener('touchstart',drag);node.close();};
   },[]);
   useEffect(()=>{
     let live=true;
