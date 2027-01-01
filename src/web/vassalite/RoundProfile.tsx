@@ -17,18 +17,21 @@ const position=(e:Pointer):P=>{
 };
 const labels=['Центр X','Центр Y','Радиус','Диаметр'];
 
-export function RoundProfile({doc,app,mesh,sketch,close,pending,wait}:FormProps){
+export function RoundProfile({doc,app,mesh,sketch,entity,close,pending,wait}:FormProps){
   const {rounds,solved}=mesh;
-  const [at,pick]=useState(0),[fields,fill]=useState<string[]>(),[error,warn]=useState('');
+  const [at,pick]=useState(()=>Math.max(0,rounds.findIndex(e=>e.id===entity))),[fields,fill]=useState<string[]>(),[error,warn]=useState('');
   const [initial]=useState(()=>JSON.stringify(sketch));
   const hold=useRef<Drag|undefined>(undefined);
   const source=rounds[at];
   const edit=useMemo(()=>roundEdit(doc,solved,source),[doc,solved,source]);
   const values=fields??edit.initial;
   const preview=edit.preview(values);
-  const selected=preview.entities.find(e=>e.id===source.id) as RoundCurve;
+  const map=new Map(preview.entities.map(e=>[e.id,e]));
+  const view=rounds.map(c=>map.get(c.id) as RoundCurve);
+  const selected=view[at];
   const center=selected.data.center,grip=radiusGrip(selected);
   const edges=preview.entities.filter(e=>!e.data.construction&&e.id!==source.id);
+  const original=useMemo(()=>new Set(solved.entities),[solved]);
   const before=useMemo(()=>roundBounds(solved.entities),[solved]);
   const frame=hold.current?.frame??mesh.frame(preview.changed?[...before,...roundBounds(preview.entities)]:before);
   const {canMove,canSize,id}=edit;
@@ -72,10 +75,8 @@ export function RoundProfile({doc,app,mesh,sketch,close,pending,wait}:FormProps)
         else throw Error('Документ изменился. Откройте профиль заново.');
       }catch(e){warn((e as Error).message);}finally{wait(false);}
     }}});
-  const help=edit.formula?'Размер задан формулой «'+edit.formula+'».':
-    edit.connector?'Центр скругления определяют касания. Измените радиус.':
-    !canSize||!canMove?'Связанные поля задаются параметрами эскиза.':
-    'Перетащите синий центр или оранжевую точку радиуса.';
+  const help=edit.relations.reason??(!canSize||!canMove?'Связанные поля задаются параметрами эскиза.':
+    'Перетащите синий центр или оранжевую точку радиуса.');
   return <form onSubmit={e=>{e.preventDefault();if(action.enabled)void action.execute();}}>
     <fieldset disabled={pending}>
       <svg viewBox={frame.view} aria-label="Размеры кривой" onPointerDown={begin} onPointerMove={move}
@@ -84,11 +85,12 @@ export function RoundProfile({doc,app,mesh,sketch,close,pending,wait}:FormProps)
           <Ghost edges={solved.entities.filter((e,i)=>!e.data.construction&&preview.entities[i]!==e)} stroke="#b6c8d3"/>
         </g>}
         <Ghost edges={edges} stroke="#8396a3"/>
+        {preview.changed&&<Ghost edges={edges.filter(q=>!original.has(q))} stroke="#178674"/>}
         <Ghost edges={[selected]}/>
         <line x1={center[0]} y1={-center[1]} x2={grip[0]} y2={-grip[1]} stroke="#2785ba"
           strokeDasharray="4 3" vectorEffect="non-scaling-stroke"/>
         <g strokeWidth="18" stroke="transparent" fill="none">
-          {rounds.map((curve,i)=>{
+          {view.map((curve,i)=>{
             if(i===at)return null;
             const {center:[x,y]}=curve.data;
             if(curve.type==='circle')return <circle key={i} data-curve={i} cx={x} cy={-y}
@@ -102,14 +104,14 @@ export function RoundProfile({doc,app,mesh,sketch,close,pending,wait}:FormProps)
           cx={x} cy={-y} r={frame.span*.022} fill={!(i?canSize:canMove)?'#9daab4':i?'#dd571e':'#167ebf'}/>)}
       </svg>
       <label className="a3-round-label">Кривая<select value={at} onChange={e=>choose(+e.target.value)}>
-        {rounds.map((c,i)=><option key={i} value={i}>
-          {c.type==='circle'?'Окружность':'Дуга'} {i+1} · Ø{+(radiusOf(i===at?selected:c)*2).toFixed(5)}
+        {view.map((c,i)=><option key={i} value={i}>
+          {c.type==='circle'?'Окружность':'Дуга'} {i+1} · Ø{+(radiusOf(c)*2).toFixed(5)}
         </option>)}
       </select></label>
       {[[0,1],[2,3]].map(row=><div key={row[0]}>{row.map(i=><label key={i}>{labels[i]}, мм
         <input aria-label={labels[i]} type="number" step="any" min={i<2?-100000:.000001}
           max={i===2?50000:100000} required inputMode="decimal" disabled={!(i<2?canMove:canSize)}
-          value={i<2&&edit.connector?+center[i].toFixed(6):values[i]} onChange={e=>input(i,e.target.value)}/>
+          value={i<2&&edit.relations.followsCenter?+center[i].toFixed(6):values[i]} onChange={e=>input(i,e.target.value)}/>
       </label>)}</div>)}
       <small>{help}</small>
     </fieldset>

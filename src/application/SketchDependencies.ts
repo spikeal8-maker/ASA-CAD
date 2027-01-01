@@ -1,4 +1,6 @@
 import {refreshFormulas} from './DimensionTable';
+import {verifyHistoryConfigurations} from './HistoryConfigurations';
+import {checkCurveOutputs} from './commands/CurveOutputs';
 import type { CadCommand } from '../contracts/commands';
 import { supportFrame,validateConstructions } from '../contracts/construction';
 import type { CadPartDocument,CadStableReference } from '../contracts/document';
@@ -19,11 +21,15 @@ import {refreshRoutes} from './PatternRouteRefresh';
 
 export function needsAssociations(p:CadPartDocument,c:CadCommand){
   if(c.id==='feature.history'&&c.payload.op==='rename')return false;
+  // Even unlinked neighbours may share material. The final union alone
+  // cannot reveal a change in each feature's contribution.
+  if(c.id==='feature.history'&&(c.payload.op==='up'||c.payload.op==='down'))return true;
   return p.metadata.dimensionExpressions!==undefined||c.id==='part.dimension.setValue'&&c.payload.formulas!==undefined||
     !!routesOf(objectsOf(p)).length||!!routesOf(excludedOf(p)).length||
     c.id==='feature.objects'&&(!!c.payload.pathEdits||Array.isArray(c.payload.objects)&&!!routesOf(c.payload.objects).length||
       Array.isArray(c.payload.excluded)&&!!routesOf(c.payload.excluded).length)||
-    p.sketches.some(s=>s.projections?.length||s.patterns?.length)||p.constructions?.some(o=>o.link)||
+    p.sketches.some(s=>s.projections?.length||s.patterns?.length||s.curves?.length)||p.constructions?.some(o=>o.link)||
+    c.id==='sketch.change'&&(!!c.payload.curve||c.payload.mode==='sketch.toSpline')||
     c.id==='sketch.shape'&&!!c.payload.projection||
     c.id==='feature.construction'&&(c.payload.op==='create'&&!!c.payload.link||c.payload.op==='edit'&&!!c.payload.item.link)||
     c.id==='sketch.change'&&c.payload.mode.startsWith('sketch.pattern');
@@ -75,7 +81,7 @@ function inputs(p:CadPartDocument,owner:CadFeatureId){
 
 export async function refreshDependencies(p:CadPartDocument,before:CadPartDocument,cmd:CadCommand,
   runtime:CadRuntimeAdapter & {readonly profileSolver?:CadSketchSolverAdapter},
-  owner:CadRuntimeRequest,shared?:CadSketchSolverAdapter){
+  owner:CadRuntimeRequest,shared?:CadSketchSolverAdapter):Promise<void>{
   if(cmd.id!=='part.dimension.setValue'&&cmd.id!=='feature.editParameter')refreshFormulas(p,before.dimensions);
   validateProjectionLinks(p);
   const solver=runtime.profileSolver??shared;
@@ -145,6 +151,16 @@ export async function refreshDependencies(p:CadPartDocument,before:CadPartDocume
     c.values=refreshSpatial(p,a,model,solved?{...sketch,entities:solved.entities}:sketch);
   }
   validateProjectionLinks(p);
+  await checkCurveOutputs(p,before,solver);
   validateCadPartSemantics(p);
   if(p.constructions?.some(o=>o.link))validateConstructions(p);
+  if(cmd.id==='feature.history'&&(cmd.payload.op==='up'||cmd.payload.op==='down')){
+    if(!runtime.verifyHistoryMove)throw Error('Для перестановки группы требуется проверка геометрии');
+    if(!equal(before.constructions,p.constructions)||p.sketches.some(s=>!equal(s.entities,old.get(s.id)?.entities)))
+      throw Error('Перестановка меняет геометрию связанной проекции, массива или кривой');
+    await runtime.verifyHistoryMove(before,p,owner);
+    await verifyHistoryConfigurations(before,p,runtime,owner,shared,async(copy,source,activate)=>{
+      if(needsAssociations(source,activate))await refreshDependencies(copy,source,activate,runtime,owner,shared);
+    });
+  }
 }

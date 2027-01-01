@@ -1,4 +1,5 @@
 import { validateSketchPatterns, type SketchPattern } from './sketchPatterns';
+import {validateSketchCurves,type SketchCurve} from './sketchCurves';
 import type { ProjectionLink } from './projectionLinks';
 import type { CadPlaneName } from './commands';
 import type {
@@ -29,7 +30,11 @@ export interface CadSketchLineData { from: CadPoint2; to: CadPoint2; role?: stri
 
 export interface CadSketchCircleData { role?:string; construction?:boolean; center: CadPoint2; diameter: number; }
 
-export interface CadSketchArcData { role?:string; construction?:boolean; center: CadPoint2; radius: number; startAngle: number; endAngle: number; }
+export interface CadSketchArcData {
+  role?:string; construction?:boolean; center: CadPoint2; radius: number; startAngle: number; endAngle: number;
+  /** At a semicircle both centres coincide. Remember the branch to resume after resizing. */
+  chordBranch?:'major'|'minor';
+}
 
 export interface CadSketchLineEntity { id: CadSketchEntityId; type: 'line'; data: CadSketchLineData; }
 
@@ -40,6 +45,7 @@ export interface CadSketchArcEntity { id: CadSketchEntityId; type: 'arc'; data: 
 export type CadSketchEntity = CadSketchLineEntity | CadSketchCircleEntity | CadSketchArcEntity;
 
 export interface CadSketch {
+  curves?:SketchCurve[];
   patterns?: SketchPattern[];
   projections?: ProjectionLink[];
   id: CadSketchId; name: string; support: CadSketchSupport; entities: CadSketchEntity[]; constraintIds: CadConstraintId[]; dimensionIds: CadDimensionId[]; }
@@ -102,6 +108,7 @@ export function validateCadPartSketchCollections(value: unknown): asserts value 
   record.dimensions.forEach((dimension,index) => validateCadDimension(dimension,`dimensions[${index}]`));
   const part=value as CadPartSketchCollections;
   part.sketches.forEach((s,i)=>validateSketchPatterns(s,'sketches['+i+']',part));
+  part.sketches.forEach(validateSketchCurves);
 }
 
 function validateSketch(value: unknown,path: string): asserts value is CadSketch {
@@ -130,6 +137,8 @@ export function validateEntity(value: unknown, path: string): asserts value is C
     case 'line': expectPoint2(data.from, `${path}.data.from`); expectPoint2(data.to, `${path}.data.to`); return;
     case 'circle': expectPoint2(data.center, `${path}.data.center`); expectPositiveFinite(data.diameter, `${path}.data.diameter`); return;
     case 'arc': {
+      if(data.chordBranch!==undefined&&data.chordBranch!=='minor'&&data.chordBranch!=='major')
+        throw Error(path+'.data.chordBranch must be minor or major');
       expectPoint2(data.center, `${path}.data.center`); expectPositiveFinite(data.radius, `${path}.data.radius`); expectFinite(data.startAngle, `${path}.data.startAngle`); expectFinite(data.endAngle, `${path}.data.endAngle`);
       const twoPi = Math.PI * 2;
       if (data.startAngle < 0 || data.startAngle >= twoPi) {

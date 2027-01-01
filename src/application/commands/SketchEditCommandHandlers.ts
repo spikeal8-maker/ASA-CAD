@@ -29,6 +29,8 @@ export const sketchEditCommandHandlers = {
     execute: (part, command) => {
       const sketch = requireSketch(part, command.payload.sketchId);
       requireSketchEntity(sketch, command.payload.entityId);
+      if(sketch.curves?.some(c=>c.outputs.includes(command.payload.entityId)))
+        throw Error('Удалите всю кривую в редакторе её управляющих точек.');
       deleteSketchEntityWithDependencies(part, sketch, command.payload.entityId);
       return { ok: true, changed: true };
     },

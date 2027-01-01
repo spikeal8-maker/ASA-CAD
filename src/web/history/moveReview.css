@@ -1,0 +1,18 @@
+.cad-order-review{display:grid;grid-template-columns:42% 1fr;height:clamp(195px,40dvh,345px);border-bottom:1px solid #d5e0e7}
+.cad-order-review ol{overflow:auto;overscroll-behavior:contain;margin:0;padding:6px;border-right:1px solid #d5e0e7}
+.cad-order-review li{display:grid;align-items:center;gap:2px 9px;grid-template-columns:minmax(50px,auto) 1fr;
+  overflow-wrap:anywhere;border-radius:5px;margin-bottom:3px;padding:7px;background:#f4f6f7}
+.cad-order-review li[data-group=true]{background:#e2f1ff;color:#075e96}
+.cad-order-review li span{grid-row:span 2;text-align:center;font-variant-numeric:tabular-nums}
+.cad-order-review small{color:#425d73}
+.cad-order-review+section .step-actions{justify-content:flex-end}
+.cad-step-sheet>section .step-profile{margin-top:5px;padding:4px 8px;display:flex;align-items:center;gap:6px;
+  max-width:100%;text-align:left;color:#075e96;background:#f4f9ff;border-color:#cfdfeb;font-size:13px}
+.step-profile svg{flex:none}
+@media(max-width:600px){
+  .cad-order-review{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;height:clamp(330px,63dvh,565px)}
+  .cad-order-review .cad-step-preview{grid-row:1}
+  .cad-order-review ol{max-height:27dvh;border:0;border-top:1px solid #d5e0e7}
+  .cad-order-review li{padding:5px 8px;grid-template-columns:52px 1fr 1fr}
+  .cad-order-review li span{grid-row:auto}
+}

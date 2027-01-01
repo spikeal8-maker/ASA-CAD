@@ -45,6 +45,9 @@ export interface CadRuntimeRequest {
 }
 
 export interface CadRuntimeAdapter {
+  /** Isolated replay of a grouped history move. Neither result replaces the live solid. */
+  verifyHistoryMove?(before:Readonly<import('./document').CadPartDocument>,
+    after:Readonly<import('./document').CadPartDocument>,request:CadRuntimeRequest):Promise<void>;
   /** Verify a candidate sewn group before changing its persisted face records. */
   validateShell?(items:import('./construction/parametric').SheetData[],make?:boolean):
     void | import('./construction/bodyShell').ShellGeometry;

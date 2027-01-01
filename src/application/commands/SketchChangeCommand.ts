@@ -11,11 +11,14 @@ import { isPatternMode } from '../../contracts/sketchPatterns';
 import { applySketchPattern } from './SketchPatternCommand';
 import { stretchRoundProfile } from './StretchRoundProfile';
 import { checkProfileEdit } from './ProfileNesting';
+import {editCurve} from './CurveControlEdit';
+import {transformCurves} from './CurveOutputs';
 
 export const sketchChangeCommand = defineSketchCommandHandler<'sketch.change'>({
   availability:requireSketchAvailability,
   execute(part,{payload}){
     const {sketchId,mode}=payload;
+    if(payload.curve!==undefined)return editCurve(part,requireSketch(part,sketchId),payload);
     if(isPatternMode(mode))return applySketchPattern(part,requireSketch(part,sketchId),payload);
     if(payload.patternId!==undefined||payload.patternAction!==undefined)throw Error('Выберите команду массива');
     if(addsRelation(mode)) return sketchRelations(part,payload);
@@ -69,6 +72,9 @@ export const sketchChangeCommand = defineSketchCommandHandler<'sketch.change'>({
     }
     if(mode==='sketch.stretch'&&payload.vertices&&part.features.some(f=>f.parameters.sketchId===sketchId))
       checkProfileEdit(source,sketch);
+    transformCurves(source,sketch,payload,additions.map(e=>e.id));
+    if(plan.fitPoints)sketch.curves=[...source.curves??[],{mode:'sketch.spline',points:plan.fitPoints,
+      outputs:[...ids,...additions.map(e=>e.id)],segments:payload.values.segments??48}];
     Object.assign(source,sketch);
     part.dimensions=next.dimensions;
     part.constraints=next.constraints;

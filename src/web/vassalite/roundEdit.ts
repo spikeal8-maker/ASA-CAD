@@ -1,7 +1,6 @@
-import {filletParents,previewRound,radiusOf,type RoundCurve} from '../../application/commands/StretchRoundProfile';
+import {roundRelations,filletParents,previewRound,radiusOf,type RoundCurve} from '../../application/commands/StretchRoundProfile';
 import type {CadPoint2 as P,CadSketch,CadPartDocument,CadSketchEntity} from '../../contracts/document';
 import {refreshSketchPatterns} from '../../contracts/sketchPatterns';
-import {formulaRows} from '../../contracts/dimensionExpressions';
 import {operationFields} from '../../contracts/operationFields';
 import {dist,eps,polar} from '../../application/SketchShapeMath';
 
@@ -10,12 +9,9 @@ export function roundEdit(part:CadPartDocument,s:CadSketch,e:RoundCurve){
     ['extrude','cut-extrude','revolve','cut-revolve'].includes(f.type));
   const fields=owner?operationFields(owner,part).filter(f=>f.circle===e.id):[];
   const connector=filletParents(s,e);
-  const links=part.constraints.filter(c=>c.entityIds.some(id=>id===e.id));
-  const driver=part.dimensions.find(d=>d.driving&&d.entityIds[0]===e.id&&
-    (d.type==='diameter'||d.type==='radius'));
-  const formula=driver&&formulaRows(part).find(row=>row.id===driver.id)?.expression;
-  const canSize=!formula&&(owner?fields.some(f=>f.coordinate===undefined):!links.length);
-  const canMove=!connector&&(owner?fields.filter(f=>f.coordinate!==undefined).length===2:!links.length);
+  const relations=roundRelations(part,s,e);
+  const canSize=relations.canSize&&(!owner||fields.some(f=>f.coordinate===undefined));
+  const canMove=relations.canMove&&(!owner||fields.filter(f=>f.coordinate!==undefined).length===2);
   const initial=[...e.data.center,radiusOf(e),radiusOf(e)*2].map(String);
   function draft(fields:string[]){
     const [x,y,r,d]=fields.map(Number),center:P=[x,y];
@@ -44,12 +40,12 @@ export function roundEdit(part:CadPartDocument,s:CadSketch,e:RoundCurve){
     try{
       const {center,r,changed}=draft(input);
       if(!changed)return {entities:s.entities,changed};
-      const next={...s,entities:previewRound(s,e,center,r,connector)};
+      const next={...s,entities:previewRound(s,e,center,r,connector,part)};
       refreshSketchPatterns(next);
       return {entities:next.entities,changed};
     }catch(error){return {entities:s.entities,changed:false,error:(error as Error).message};}
   }
-  return {canMove,canSize,initial,command,preview,connector,formula,id:owner?'feature.editParameter' as const:'sketch.change' as const};
+  return {canMove,canSize,initial,command,preview,connector,relations,id:owner?'feature.editParameter' as const:'sketch.change' as const};
 }
 
 export function radiusGrip(e:RoundCurve){

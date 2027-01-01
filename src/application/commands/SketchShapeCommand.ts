@@ -2,6 +2,7 @@ import type { CadSketchEntityId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import { shapeGeometry } from '../SketchShapeGeometry';
 import { isProjection, isSampled } from '../../contracts/sketchShapes';
+import {isCurve,validateCurve} from '../../contracts/sketchCurves';
 import { defineSketchCommandHandler, requireSketch, requireSketchAvailability } from './SketchCommandHandlerShared';
 import { addCoincidentConstraint } from './SketchCoincidentConstraintOwner';
 import { addLinePairConstraint } from './SketchLinePairConstraintOwner';
@@ -50,6 +51,12 @@ export const sketchShapeCommand = defineSketchCommandHandler<'sketch.shape'>({
       if(!isProjection(mode))throw Error('Неверный вид проекции');
       sketch.projections=[...sketch.projections??[],{...structuredClone(payload.projection),
         mode,id:createCadId('projection'),outputs:ids,construction:!!payload.construction}];
+    }
+    if(isCurve(mode)){
+      const curve={mode,outputs:ids.slice(),segments:payload.segments??48,
+        points:structuredClone(payload.points),...mode==='sketch.conic'&&{size:payload.size??.5}};
+      validateCurve(curve);
+      sketch.curves=[...sketch.curves??[],curve];
     }
     sketch.entities = next.entities;
     sketch.constraintIds = next.constraintIds;

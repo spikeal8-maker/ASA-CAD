@@ -2,8 +2,8 @@ import type { CadPoint2 as P } from '../contracts/sketch';
 import type { ShapeInput } from '../contracts/sketchShapes';
 import { chain, dist, dot, eps, left, length, minus, plus, tau, unit } from './SketchShapeMath';
 
-// The current sketch DTO owns exact lines/arcs/circles only. These explicit
-// tessellation tools expose the same editable chord chain to preview and OCC.
+// The sketch retains the control net. The solver, preview and OCC receive
+// the same set of line segments with stable entity identifiers.
 function splineThrough(p:readonly P[],samples:number) {
   const end=p.length-1, out:P[]=[];
   // Cubic Catmull–Rom interpolation. Always include each original fit point.
@@ -19,7 +19,7 @@ function splineThrough(p:readonly P[],samples:number) {
   return [...out,p[end]];
 }
 
-function splineControl(p:readonly P[],samples:number) {
+export function splineControl(p:readonly P[],samples:number) {
   const degree=Math.min(p.length-1,5), end=p.length-degree;
   // Clamped uniform B-spline, evaluated by de Boor's recursion.
   const knot=(i:number)=>Math.max(0,Math.min(end,i-degree));
