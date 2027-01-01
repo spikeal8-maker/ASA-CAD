@@ -1,7 +1,7 @@
 import type {CadSketch,CadSketchEntity as Entity,CadPoint2 as P,CadPartDocument} from '../../contracts/document';
 import {formulaRows} from '../../contracts/dimensionExpressions';
-import {derivedCurves,checkRound} from './RoundConstraints';
-import {tangentChain,endpoints} from './TangentChain';
+import {derivedCurves,checkRound,fixedChord} from './RoundConstraints';
+import {tangentChain,endpoints,fitChord} from './TangentChain';
 import type {ChangeInput} from '../../contracts/sketchChanges';
 import {dist,eps} from '../SketchShapeMath';
 import {buildCurveFillet} from '../SketchArcFillet';
@@ -33,19 +33,27 @@ export function filletParents(s:CadSketch,e:RoundCurve){
 
 export function roundRelations(part:Readonly<CadPartDocument>,s:CadSketch,e:RoundCurve){
   const links=part.constraints.filter(c=>c.entityIds.some(id=>id===e.id));
-  const followsCenter=!!filletParents(s,e);
+  const chord=fixedChord(part,s,e);
+  const followsCenter=!!chord||!!filletParents(s,e);
   const fixed=derivedCurves(s).has(e.id)||links.some(c=>c.type==='fixed');
   const d=part.dimensions.find(d=>d.driving&&d.entityIds[0]===e.id&&(d.type==='diameter'||d.type==='radius'));
   const formula=d&&formulaRows(part).find(row=>row.id===d.id)?.expression;
   const canSize=!fixed&&!formula&&!links.some(c=>c.type==='equal');
   const canMove=!fixed&&!followsCenter&&!links.some(c=>c.type==='concentric');
   const reason=fixed?'Положение кривой задаёт привязка.':formula?'Размер задан формулой «'+formula+'».':
+    chord?'Центр дуги определяет закреплённая хорда. Измените радиус.':
     followsCenter?'Центр скругления определяют касания. Измените радиус.':undefined;
   return {canMove,canSize,reason,followsCenter};
 }
 
-function reshape(s:CadSketch,e:RoundCurve,center:P,radius:number,connector=filletParents(s,e)){
+function reshape(part:Readonly<CadPartDocument>|undefined,s:CadSketch,e:RoundCurve,center:P,radius:number,connector=filletParents(s,e)){
   if(e.type==='circle')return s.entities.map(q=>q===e?{...e,data:{...e.data,center,diameter:radius*2}}:q);
+  const chord=part&&fixedChord(part,s,e);
+  if(chord){
+    if(!close(e.data.center,center))throw Error('Центр дуги определяет закреплённая хорда.');
+    const arc=fitChord(e,chord,radius);
+    return s.entities.map(q=>q===e?arc:q);
+  }
   if(connector){
     if(!close(e.data.center,center))throw Error('Центр скругления определён касаниями.');
     const plan=buildCurveFillet([...connector,e],connector[0],connector[1],radius);
@@ -78,7 +86,7 @@ function reshape(s:CadSketch,e:RoundCurve,center:P,radius:number,connector=fille
 
 export function previewRound(s:CadSketch,e:RoundCurve,center:P,radius:number,connector=filletParents(s,e),
   part?:Readonly<CadPartDocument>){
-  const entities=reshape(s,e,center,radius,connector);
+  const entities=reshape(part,s,e,center,radius,connector);
   if(part&&e.type==='arc')checkRound(part,s,e,entities);
   return entities;
 }
@@ -101,7 +109,7 @@ export function syncArcDimension(part:CadPartDocument,dimension:CadPartDocument[
   // A closed sketch already owns its implicit endpoint connections before
   // extrusion. Open sketches may rely on PlaneGCS to solve free geometry.
   if(!part.features.some(f=>f.parameters.sketchId===s.id)&&!analyzePrismProfiles(s).ok)return false;
-  const entities=reshape(s,e,e.data.center,value);
+  const entities=reshape(part,s,e,e.data.center,value);
   const dimensions=checkRound(part,s,e,entities,true);
   const updated={...s,entities};
   checkProfileEdit(s,updated);
@@ -123,7 +131,7 @@ export function stretchRoundProfile(part:CadPartDocument,s:CadSketch,input:Chang
     throw Error('Измените окружность через параметры операции.');
   const center:P=[x,y];
   if(close(center,e.data.center)&&Math.abs(radiusOf(e)-radius)<eps)return {ok:true,changed:false};
-  const entities=reshape(s,e,center,radius);
+  const entities=reshape(part,s,e,center,radius);
   const dimensions=checkRound(part,s,e,entities);
   checkProfileEdit(s,{...s,entities});
   s.entities=entities;

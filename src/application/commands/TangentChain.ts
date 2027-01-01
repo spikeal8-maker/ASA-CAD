@@ -1,5 +1,5 @@
 import type {CadSketch,CadSketchEntity as Entity,CadPoint2 as P} from '../../contracts/document';
-import {angle,cross,dist,dot,eps,left,mid,minus,plus,polar,unit} from '../SketchShapeMath';
+import {angle,dist,dot,eps,left,mid,minus,plus,polar,unit} from '../SketchShapeMath';
 import {angleDelta,arcData} from '../SketchCurveGeometry';
 
 type Arc=Extract<Entity,{type:'arc'}>;
@@ -81,23 +81,26 @@ function bridge(path:Span[],closure:P){
   if(close(sum,closure))return offsets;
 }
 
-// Two opposed, non-tangent arcs share a chord. Preserve the opposite
-// radius and the original side of the chord (including major arcs).
-function lens(span:Span,from:P,to:P):Arc{
-  const {edge,reverse}=span;
-  if(edge.type!=='arc')throw Error('Ожидалась дуга');
-  const [a,b]=reverse?[to,from]:[from,to];
-  const {radius,center,startAngle,endAngle}=edge.data;
+// In CCW order the centre of a minor arc is left of the chord,
+// the centre of a major arc is right of it. Keep that branch even
+// when the chord is reversed relative to its neighbouring edge.
+export function fitChord(edge:Arc,[a,b]:[P,P],radius:number):Arc{
+  const {startAngle,endAngle}=edge.data;
   const half=dist(a,b)/2;
-  if(half>radius+eps||half<=eps)throw Error('Хорда не помещается на смежной дуге.');
-  const [p,q]=endpoints(edge);
-  const side=Math.sign(cross(minus(q,p),minus(center,p)))||1;
-  const h=Math.sqrt(Math.max(0,radius**2-half**2));
+  if(half>radius+Number.EPSILON*half*4||half<=eps)throw Error('Хорда длиннее диаметра или вырождена. Минимальный радиус — '+half+' мм.');
+  const side=endAngle-startAngle>Math.PI?-1:1;
+  const h=Math.sqrt(Math.max(0,(radius-half)*(radius+half)));
   const next=plus(mid(a,b),left(unit(a,b)),side*h);
   const start=angle(next,a),data=arcData(next,radius,start,angleDelta(start,angle(next,b)));
   if(!data||Math.abs(data.endAngle-data.startAngle-endAngle+startAngle)>Math.PI)
     throw Error('Размер меняет ветвь соседней дуги.');
   return {...edge,data:{...edge.data,...data}};
+}
+
+// Two opposed, non-tangent arcs share a chord. Keep the opposite radius.
+function lens({edge,reverse}:Span,from:P,to:P){
+  if(edge.type!=='arc')throw Error('Ожидалась дуга');
+  return fitChord(edge,reverse?[to,from]:[from,to],edge.data.radius);
 }
 
 export function tangentChain(s:CadSketch,source:Arc,edited:Arc):Entity[]|undefined{

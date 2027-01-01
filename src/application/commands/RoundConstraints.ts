@@ -14,6 +14,35 @@ export function derivedCurves(s:CadSketch){
   return driven;
 }
 
+// Return the fixed endpoints in the *arc's* order, independently of the
+// direction the chord was drawn. A saved sketch can have unsolved seed
+// coordinates: explicit endpoint links take precedence over proximity.
+export function fixedChord(part:Readonly<CadPartDocument>,s:CadSketch,arc:Round):[P,P]|undefined{
+  if(arc.type!=='arc')return;
+  const fixed=new Set<Entity['id']>();
+  const pins=new Map<string,{entityId:Entity['id'];point:'a'|'b'}>();
+  for(const c of part.constraints){
+    if(c.type==='fixed')fixed.add(c.entityIds[0]);
+    if(c.type!=='coincident')continue;
+    const [a,b]=c.data.refs;
+    const [source,target]=a.entityId===arc.id?[a,b]:[b,a];
+    if(source.entityId===arc.id&&(source.point==='a'||source.point==='b')&&
+       (target.point==='a'||target.point==='b'))pins.set(source.point,{entityId:target.entityId,point:target.point});
+  }
+  if(!fixed.size)return;
+  const [start,end]=endpoints(arc);
+  for(const line of s.entities){
+    if(line.type!=='line'||line.data.construction||!fixed.has(line.id))continue;
+    const {from,to}=line.data;
+    const matches=(key:'a'|'b',p:P,q:P)=>{
+      const pin=pins.get(key);
+      return pin?pin.entityId===line.id&&pin.point===(q===from?'a':'b'):close(p,q);
+    };
+    if(matches('a',start,from)&&matches('b',end,to))return [from,to];
+    if(matches('a',start,to)&&matches('b',end,from))return [to,from];
+  }
+}
+
 function tangent(a:Entity,b:Entity){
   if(a.type==='line'||b.type==='line'){
     const line=a.type==='line'?a:b,curve=a.type==='line'?b:a;
