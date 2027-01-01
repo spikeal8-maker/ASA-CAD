@@ -19,27 +19,26 @@ export function derivedCurves(s:CadSketch){
 // coordinates: explicit endpoint links take precedence over proximity.
 export function fixedChord(part:Readonly<CadPartDocument>,s:CadSketch,arc:Round):[P,P]|undefined{
   if(arc.type!=='arc')return;
-  const fixed=new Set<Entity['id']>();
-  const pins=new Map<string,{entityId:Entity['id'];point:'a'|'b'}>();
+  const fixed=new Set(part.constraints.filter(c=>c.type==='fixed').map(c=>c.entityIds[0]));
+  if(!fixed.size)return;
+  const pins=new Map<'a'|'b',{entityId:Entity['id'];point:'a'|'b'}>();
   for(const c of part.constraints){
-    if(c.type==='fixed')fixed.add(c.entityIds[0]);
     if(c.type!=='coincident')continue;
     const [a,b]=c.data.refs;
     const [source,target]=a.entityId===arc.id?[a,b]:[b,a];
-    if(source.entityId===arc.id&&(source.point==='a'||source.point==='b')&&
+    if(source.entityId===arc.id&&fixed.has(target.entityId)&&(source.point==='a'||source.point==='b')&&
        (target.point==='a'||target.point==='b'))pins.set(source.point,{entityId:target.entityId,point:target.point});
   }
-  if(!fixed.size)return;
   const [start,end]=endpoints(arc);
   for(const line of s.entities){
     if(line.type!=='line'||line.data.construction||!fixed.has(line.id))continue;
     const {from,to}=line.data;
-    const matches=(key:'a'|'b',p:P,q:P)=>{
+    const matches=(key:'a'|'b',endpoint:'a'|'b')=>{
       const pin=pins.get(key);
-      return pin?pin.entityId===line.id&&pin.point===(q===from?'a':'b'):close(p,q);
+      return pin?pin.entityId===line.id&&pin.point===endpoint:close(key==='a'?start:end,endpoint==='a'?from:to);
     };
-    if(matches('a',start,from)&&matches('b',end,to))return [from,to];
-    if(matches('a',start,to)&&matches('b',end,from))return [to,from];
+    if(matches('a','a')&&matches('b','b'))return [from,to];
+    if(matches('a','b')&&matches('b','a'))return [to,from];
   }
 }
 

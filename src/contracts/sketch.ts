@@ -30,7 +30,11 @@ export interface CadSketchLineData { from: CadPoint2; to: CadPoint2; role?: stri
 
 export interface CadSketchCircleData { role?:string; construction?:boolean; center: CadPoint2; diameter: number; }
 
-export interface CadSketchArcData { role?:string; construction?:boolean; center: CadPoint2; radius: number; startAngle: number; endAngle: number; }
+export interface CadSketchArcData {
+  role?:string; construction?:boolean; center: CadPoint2; radius: number; startAngle: number; endAngle: number;
+  /** At a semicircle both centres coincide. Remember the branch to resume after resizing. */
+  chordBranch?:'major'|'minor';
+}
 
 export interface CadSketchLineEntity { id: CadSketchEntityId; type: 'line'; data: CadSketchLineData; }
 
@@ -133,6 +137,8 @@ export function validateEntity(value: unknown, path: string): asserts value is C
     case 'line': expectPoint2(data.from, `${path}.data.from`); expectPoint2(data.to, `${path}.data.to`); return;
     case 'circle': expectPoint2(data.center, `${path}.data.center`); expectPositiveFinite(data.diameter, `${path}.data.diameter`); return;
     case 'arc': {
+      if(data.chordBranch!==undefined&&data.chordBranch!=='minor'&&data.chordBranch!=='major')
+        throw Error(path+'.data.chordBranch must be minor or major');
       expectPoint2(data.center, `${path}.data.center`); expectPositiveFinite(data.radius, `${path}.data.radius`); expectFinite(data.startAngle, `${path}.data.startAngle`); expectFinite(data.endAngle, `${path}.data.endAngle`);
       const twoPi = Math.PI * 2;
       if (data.startAngle < 0 || data.startAngle >= twoPi) {

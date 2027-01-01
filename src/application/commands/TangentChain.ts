@@ -87,14 +87,23 @@ function bridge(path:Span[],closure:P){
 export function fitChord(edge:Arc,[a,b]:[P,P],radius:number):Arc{
   const {startAngle,endAngle}=edge.data;
   const half=dist(a,b)/2;
-  if(half>radius+Number.EPSILON*half*4||half<=eps)throw Error('Хорда длиннее диаметра или вырождена. Минимальный радиус — '+half+' мм.');
-  const side=endAngle-startAngle>Math.PI?-1:1;
-  const h=Math.sqrt(Math.max(0,(radius-half)*(radius+half)));
+  const tol=4*Number.EPSILON*Math.max(half,...a.map(Math.abs),...b.map(Math.abs));
+  if(half>radius+tol||half<=eps)throw Error('Хорда длиннее диаметра или вырождена. Минимальный радиус — '+half+' мм.');
+  const sweep=endAngle-startAngle;
+  // The two solutions merge at a semicircle. The solver can shift its
+  // sweep by a few ulps, so use the persisted choice at that limit.
+  const major=Math.abs(sweep-Math.PI)<eps&&edge.data.chordBranch!==undefined
+    ?edge.data.chordBranch==='major':sweep>Math.PI;
+  const side=major?-1:1;
+  const h=radius-half<=tol?0:Math.sqrt((radius-half)*(radius+half));
   const next=plus(mid(a,b),left(unit(a,b)),side*h);
   const start=angle(next,a),data=arcData(next,radius,start,angleDelta(start,angle(next,b)));
   if(!data||Math.abs(data.endAngle-data.startAngle-endAngle+startAngle)>Math.PI)
     throw Error('Размер меняет ветвь соседней дуги.');
-  return {...edge,data:{...edge.data,...data}};
+  const result={...edge.data,...data};
+  if(h===0)result.chordBranch=major?'major':'minor';
+  else delete result.chordBranch;
+  return {...edge,data:result};
 }
 
 // Two opposed, non-tangent arcs share a chord. Keep the opposite radius.

@@ -32,6 +32,7 @@ async function check({major=false,reverse=false,explicit=true,vertical=false}={}
     assert.deepEqual(links(t.doc()),original);
     const [arc,line]=t.doc().sketches[0].entities;
     assert.ok(arc.type==='arc'&&line.type==='line');
+    assert.equal(arc.data.chordBranch,r===3?(major?'major':'minor'):undefined);
     const y=(major?1:-1)*Math.sqrt(r*r-9);
     point(arc.data.center,vertical?[7-y,11]:[0,y]);
     near(arc.data.radius,r);near(t.doc().dimensions[0].value,r);
@@ -76,7 +77,28 @@ async function check({major=false,reverse=false,explicit=true,vertical=false}={}
       assert.equal(save(),after);
       assert.ok(await parameter(7));await verify(loaded,7);
       assert.ok(await set(5));await verify(loaded,5);
-      if(!major){assert.ok(await set(3));await verify(loaded,3);}
+      assert.ok(await set(3));await verify(loaded,3);
+      const semicircle=save();
+      if(major&&!vertical)evidence('chord-major-r3',semicircle);
+      assert.throws(()=>parseCadDocument(semicircle.replace(/"chordBranch":"\w+"/,'"chordBranch":"invalid"')),/chordBranch/);
+      const resumed=fixture(parseCadDocument(semicircle));
+      try{
+        await verify(resumed,3);
+        const doc=resumed.doc(),sketch=doc.sketches[0];
+        const solved=resumed.runtime.profileSolver.solve(doc,sketch.id);
+        assert.ok(solved.ok);
+        const half=solved.entities[0];
+        assert.ok(half.type==='arc');
+        const [draft]=previewRound({...sketch,entities:solved.entities},half,half.data.center,6,undefined,doc);
+        assert.ok(draft.type==='arc');
+        assert.equal(draft.data.endAngle-draft.data.startAngle>Math.PI,major);
+        assert.ok(await commitPartEdit(resumed.app,doc,{id:'part.dimension.setValue',payload:{dimensionId,value:6}}));
+        await verify(resumed,6);
+        assert.ok((await resumed.app.undo()).ok);
+        assert.equal(resumed.save(),semicircle);
+        assert.ok(await change(resumed,6));
+        await verify(resumed,6);
+      }finally{resumed.app.dispose();}
       assert.ok(await set(6,'2 * 3'));await verify(loaded,6);
       const locked=save();
       await assert.rejects(change(loaded,7),/формул/);
@@ -87,7 +109,32 @@ async function check({major=false,reverse=false,explicit=true,vertical=false}={}
   }finally{t.app.dispose();}
 }
 
+async function firstDriver(){
+  const model=await fixedSegment();
+  const s=model.sketches[0],arc=s.entities[0];
+  assert.ok(arc.type==='arc');
+  model.dimensions=[];s.dimensionIds=[];
+  // An old file can contain seed coordinates that only meet the fixed
+  // chord after PlaneGCS solves the stored endpoint references.
+  arc.data.center=[0,-3.98];
+  for(const c of model.constraints)if(c.type==='coincident'){
+    c.data.refs.reverse();c.entityIds.reverse();
+  }
+  const t=fixture(model);
+  try{
+    const add=(value:number)=>t.app.execute({id:'dimension.radius',payload:{sketchId:s.id,entityId:arc.id,value}});
+    const before=t.save();
+    assert.equal((await add(2.99)).ok,false);
+    assert.equal(t.save(),before);
+    assert.ok((await add(6)).ok);
+    await t.build(segmentVolume(6));
+    const edited=t.doc().sketches[0].entities[0];
+    assert.ok(edited.type==='arc');near(edited.data.center[1],-Math.sqrt(27));
+  }finally{t.app.dispose();}
+}
+await firstDriver();
 await check();
+await check({major:true});
 await check({major:true,reverse:true,vertical:true});
 await check({explicit:false,reverse:true});
-console.log('PASS fixed 6 mm chord: R5 → R6, endpoints, major/minor, preview, formula, parameter, rollback, undo/redo and OCC reopen');
+console.log('PASS fixed 6 mm chord: R5 → R3 → reopen → R6, endpoints, major/minor, solved preview, formula, parameter, rollback, undo/redo and OCC');
