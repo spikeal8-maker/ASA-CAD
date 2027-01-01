@@ -71,6 +71,7 @@ export type CadCommandId =
   | 'feature.construction'
   | 'feature.material'
   | 'feature.remove'
+  | 'feature.history'
   | 'feature.configure'
   | 'part.color'
   | 'feature.primitive'
@@ -267,6 +268,7 @@ export interface CadCommandMap {
   'feature.construction': import('./construction').ConstructionChange;
   'feature.material': {material:import('./partMaterial').PartMaterial|null;library?:import('./partMaterial').PartMaterial[]};
   'feature.remove': {ids:CadFeatureId[]};
+  'feature.history': import('./featureHistory').HistoryChange;
   'feature.configure': import('./configurations').Configure;
   'part.color': { color: string };
   'feature.primitive': import('./primitive').Primitive & { color?: string };

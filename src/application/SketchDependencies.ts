@@ -18,6 +18,7 @@ import {routesOf} from '../contracts/patternSources';
 import {refreshRoutes} from './PatternRouteRefresh';
 
 export function needsAssociations(p:CadPartDocument,c:CadCommand){
+  if(c.id==='feature.history'&&c.payload.op==='rename')return false;
   return p.metadata.dimensionExpressions!==undefined||c.id==='part.dimension.setValue'&&c.payload.formulas!==undefined||
     !!routesOf(objectsOf(p)).length||!!routesOf(excludedOf(p)).length||
     c.id==='feature.objects'&&(!!c.payload.pathEdits||Array.isArray(c.payload.objects)&&!!routesOf(c.payload.objects).length||
@@ -33,10 +34,13 @@ const equal=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 function protectOutputs(old:CadSketch,s:CadSketch,c:CadCommand){
   const next=new Map(s.entities.map(e=>[e.id,e]));
   const copies=patternCopyIds(old),linked=new Set(old.projections?.flatMap(p=>p.outputs));
+  // The feature editor uses the same pattern command as the sketch editor.
+  // Only a changed pattern definition may replace its generated members.
+  const updated=c.id==='feature.editParameter'&&!equal(old.patterns,s.patterns);
   for(const e of old.entities){
     if(!copies.has(e.id)&&!linked.has(e.id)||equal(next.get(e.id),e))continue;
     if(linked.has(e.id))throw Error('Для изменения ребра разорвите связь проекции с моделью');
-    if(c.id!=='sketch.change'||!c.payload.mode.startsWith('sketch.pattern'))
+    if(!updated&&(c.id!=='sketch.change'||!c.payload.mode.startsWith('sketch.pattern')))
       throw Error('Измените исходную кривую или разорвите связь массива');
   }
 }

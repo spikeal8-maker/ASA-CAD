@@ -1,4 +1,4 @@
-import {checkPressHandle} from './press-pull-drag.mjs';
+import {checkPressHandle,commitAfterDrag} from './press-pull-drag.mjs';
 import assert from 'node:assert/strict';
 import {launchFusionBrowser,createFusionPart,saveFusionDocument} from './FusionBrowserHarness.mjs';
 import {home,clickWorld} from './fusion-solid-flow-support.mjs';
@@ -65,7 +65,7 @@ async function verify(phone){
     assert.equal(await press([30,0,5]),'+X');
     await checkPressHandle(page,phone,input,true,shot);
     const dragged=Number(await input.inputValue());
-    await click(commit);await bounds([-30,-20,0,30+dragged,20,10]);
+    await commitAfterDrag(page,phone,commit);await bounds([-30,-20,0,30+dragged,20,10]);
     await quick('undo');await bounds(base);
     await show('right');await press([30,0,5]);
     await input.fill('-60');
@@ -112,7 +112,9 @@ async function verify(phone){
     await bounds(expected);
     await press([0,0,18],true);
     await input.fill('-2');await shot('kompas-shift');
-    await input.press('Enter');await fields.waitFor({state:'detached'});
+    if(phone)await commitAfterDrag(page,phone,commit);
+    else await input.press('Enter');
+    await fields.waitFor({state:'detached'});
     expected[5]-=2;await bounds(expected);
     await mode('fusion');await bounds(expected);
     await saveFusionDocument(page,id);await page.reload();await bounds(expected);

@@ -1,3 +1,4 @@
+import {useTouchConfirm} from '../useTouchConfirm';
 import {PressPullHandle} from './PressPullHandle';
 import type {ParameterPanelProps} from '../ParameterPanelTypes';
 import {KompasParameterFrame} from '../kompas/KompasParameterFrame';
@@ -33,7 +34,8 @@ export function PressPullFields({p}:Props){
 
 export function KompasPressPull({p}:Props){
   const x=p.pressPull;
-  return <KompasParameterFrame title="Переместить грани" icon="moveface" canCommit={x.valid}
+  const confirm=useTouchConfirm();
+  return <KompasParameterFrame confirmRef={confirm} title="Переместить грани" icon="moveface" canCommit={x.valid}
     onCommit={()=>void x.commit()} onCancel={p.onCancel} commitLabel="Применить"
     message={x.selected&&'request' in x.selected
       ?'По контуру выбранной грани с учётом отверстий.'
@@ -44,11 +46,12 @@ export function KompasPressPull({p}:Props){
 
 export function PressPullCompact({p}:Props){
   const x=p.pressPull;
+  const confirm=useTouchConfirm();
   return <section className="live-parameters press-compact" role="dialog" aria-label="Переместить грани"
     data-command-title="Переместить грани">
     <PressPullFields p={p}/>
     <footer>
-      <button type="button" className="live-commit" data-param-commit="" disabled={!x.valid}
+      <button type="button" className="live-commit" ref={confirm} data-param-commit="" disabled={!x.valid}
         onClick={()=>void x.commit()}>Применить</button>
       <button type="button" onClick={p.onCancel} disabled={x.busy}>Отмена</button>
     </footer>

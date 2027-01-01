@@ -1,3 +1,4 @@
+import {constructionOrder} from '../history/constructionOrder';
 import type { CadFeature, CadPartDocument } from '../../contracts/document';
 import { dimensionLabel, dimensionUnit } from '../SketchDimensionPresentation';
 
@@ -49,15 +50,12 @@ export function treeModel(part: CadPartDocument | null) {
       history.push(id);
       numbers.set(id, history.length);
     };
-    // Sketches and operations are separate lists. Insert each source before its first use.
-    let sketchIndex = 0;
-    const indices = new Map<string, number>(part.sketches.map((s, i) => [s.id, i]));
+    const indices = new Set<string>(part.sketches.map(s=>s.id));
     for (const f of part.features) {
       const parents: string[] = [];
       const id = f.parameters.sketchId;
       if (typeof id === 'string' && indices.has(id)) {
         parents.push(id);
-        while (sketchIndex <= indices.get(id)!) order(part.sketches[sketchIndex++]!.id);
       }
       for (const ref of f.inputReferences) {
         const owner = owners.get(ref);
@@ -65,9 +63,8 @@ export function treeModel(part: CadPartDocument | null) {
       }
       if (typeof f.parameters.plane === 'string' && nodes.has(f.parameters.plane)) parents.push(f.parameters.plane);
       add(f.id, f.name, parents, properties(f));
-      order(f.id);
     }
-    for (const s of part.sketches) order(s.id);
+    constructionOrder(part).forEach(order);
     for (const b of part.bodies) {
       add(b.id, b.name, part.bodies.length === 1 ? part.features.filter(f => !f.suppressed).map(f => f.id) : []);
     }

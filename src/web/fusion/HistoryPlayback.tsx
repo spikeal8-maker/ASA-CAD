@@ -11,7 +11,7 @@ const controls=[
   ['end','В конец истории','M3 3l8 5-8 5zM11.5 3h2v10h-2z'],
 ];
 
-export function HistoryPlayback({part,blocked}:{part:Readonly<CadPartDocument>|null;blocked?:boolean}){
+export function HistoryPlayback({part,blocked,edit}:{part:Readonly<CadPartDocument>|null;blocked?:boolean;edit?:(id:string)=>void}){
   const [step,go]=React.useState(0);
   const [playing,play]=React.useState(false);
   const [state,status]=React.useState('pending');
@@ -66,6 +66,9 @@ export function HistoryPlayback({part,blocked}:{part:Readonly<CadPartDocument>|n
   return <dialog ref={dialog} className="fu-history" aria-label="Просмотр истории построения"
     onCancel={e=>{e.preventDefault();close();}} onKeyDown={e=>e.stopPropagation()}>
     <header><strong>Шаг {step} из {count} · {part.features[step-1].name}</strong>
+      {edit&&<button type="button" className="fu-history-edit" onClick={()=>{
+        close();edit(part.features[step-1].id);
+      }}>Изменить шаг</button>}
       <button type="button" className="fu-history-close" onClick={close}>К модели</button></header>
     <div key={step} ref={view} className="fu-history-view" data-status={state}/>
     {state!=='ready'&&<output>{state==='pending'?'Построение…':state==='empty'?'Нет видимых тел':'Не удалось построить шаг'}</output>}

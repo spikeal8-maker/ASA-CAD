@@ -46,8 +46,12 @@ inOrder(prepared, [
   'if(result.ok&&result.changed){update?.();follow?.();}',
 ]);
 inOrder(prepared, [
-  'if (!sketchId && !moveSupport) return {apply: () => apply(doc)}', 'const next = structuredClone(doc)',
+  'const profiles = profileChecks(doc,cmd)',
+  'if (!sketchId && !moveSupport && !profiles.length) return {apply: () => apply(doc)}',
+  'const solver = sketchId || profiles.length ? runtime.profileSolver ?? shared : undefined',
+  'const next = structuredClone(doc)',
   'const result = apply(next)', 'if (result.ok && result.changed)',
+  'if (profiles.length) checkSolvedProfiles(doc, next, profiles, solver)',
   'if (sketchId) rebindComplex(doc, next, sketchId, solver)', 'Object.assign(doc, next)',
 ]);
 

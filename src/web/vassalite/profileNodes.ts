@@ -3,6 +3,7 @@ import type {CadPartDocument} from '../../contracts/document';
 import {patternCopyIds} from '../../contracts/sketchPatterns';
 import type {ChangeInput} from '../../contracts/sketchChanges';
 import {dist,eps,polar} from '../../application/SketchShapeMath';
+import {profileSources} from '../../application/commands/StretchRoundProfile';
 
 export const profileLine=(e:CadSketch['entities'][number]):e is CadSketchLineEntity=>e.type==='line'&&!e.data.construction;
 const close=(a:P,b:P)=>dist(a,b)<=eps;
@@ -64,5 +65,5 @@ export function profileNodes(part:CadPartDocument,s:CadSketch){
     const view=[min(0)-pad,-max(1)-pad,w+2*pad,h+2*pad].join(' ');
     return {view,span:Math.max(w,h)+pad*2};
   }
-  return {points,lines,axes,drag,input,frame};
+  return {points,lines,axes,drag,input,frame,solved:s,rounds:profileSources(s)};
 }

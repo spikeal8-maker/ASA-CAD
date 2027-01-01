@@ -63,6 +63,17 @@ registerCadDocumentMigration(2, (input, context) => {
 // Keep existing sheet contents and reject unsupported records instead of discarding them.
 registerCadDocumentMigration(3, (input, context) => {
   const next = { ...input, schemaVersion: context.targetSchemaVersion };
+  // Legacy sketch operations store their support on the sketch. They and
+  // the ASA 3D object tree have no direct edge or face inputs to recover.
+  if(input.kind==='part'&&Array.isArray(input.features)){
+    const features=input.features.map(f=>{
+      if(Array.isArray(f?.inputReferences))return f;
+      if(f&&f.inputReferences==null&&['extrude','cut-extrude','revolve','cut-revolve','objects'].includes(f.type))
+        return {...f,inputReferences:[]};
+      throw Error('Невозможно восстановить ссылки операции на исходные грани или рёбра');
+    });
+    return {...next,features};
+  }
   if (input.kind !== 'drawing' || !Array.isArray(input.sheets)) return next;
   const initial = firstSheet(('sheet_' + String(input.documentId)) as CadSheetId, String(input.title));
   return { ...next, sheets: input.sheets.length

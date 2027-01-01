@@ -18,6 +18,7 @@ export function KompasParameterHead() {
 
 export function KompasParameterFrame(props: React.PropsWithChildren<{
   title: string; icon: string; className?: string; cancelLabel?: string; data?: Record<string, string>;
+  confirmRef?: React.Ref<HTMLButtonElement>;
   canCommit: boolean; commitLabel?: string; onCommit(): void; onCancel(): void; message: string; error?: boolean;
 }>) {
   const options = usePanelOptions();
@@ -43,7 +44,7 @@ export function KompasParameterFrame(props: React.PropsWithChildren<{
           <KIcon name="bubble" size={16} />
         </button>}
         <span className="k-spacer" />
-        <button type="button" className="k-pp-ok" data-param-commit="" disabled={!props.canCommit} data-tip={`${props.commitLabel ?? 'Создать объект'} (Enter)`} aria-label={props.commitLabel ?? 'Создать объект'} onClick={props.onCommit}><KIcon name="check" size={20} /></button>
+        <button type="button" className="k-pp-ok" ref={props.confirmRef} data-param-commit="" disabled={!props.canCommit} data-tip={`${props.commitLabel ?? 'Создать объект'} (Enter)`} aria-label={props.commitLabel ?? 'Создать объект'} onClick={props.onCommit}><KIcon name="check" size={20} /></button>
         <button type="button" className="k-pp-cancel" data-param-cancel="" data-tip="Прервать команду (Esc)" aria-label={props.cancelLabel??'Прервать команду'} onClick={props.onCancel}><KIcon name="cross" size={18} /></button>
       </div>
       <div className="k-pp-body">{props.children}</div>

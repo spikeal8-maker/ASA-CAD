@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 import initOpenCascade from '../../vendor/toubkal/node_modules/opencascade.js/dist/node.js';
 import {
   CadApplicationImpl, OpenCascadePartRuntime, PlaneGCSSketchSolverRuntime, SolvedSketchPartRuntimeAdapter,
@@ -10,6 +12,10 @@ import type { V3 } from '../../src/contracts/spatial';
 import { measureSolidFace } from '../../src/runtime/OpenCascadeMeasure';
 
 const oc=await initOpenCascade();
+export const evidence=(name:string,project:string)=>{
+  const dir=process.env.ASA_HISTORY_KERNEL_EVIDENCE;
+  if(dir)writeFileSync(join(dir,name+'.asa-cad.json'),project);
+};
 export const box=(width=60,height=10,x=0):Block=>({
   id:'source',name:'Пластина',color:'#ca282b',z:0,
   shape:{kind:'box',width,length:40,height,x,y:0,wall:2,angle:0,cut:false},
@@ -35,5 +41,5 @@ export function fixture(document=createEmptyCadDocument('part',{title:'Сохр�
   const pick=(point:V3,kind:'edge'|'face'='edge')=>({
     sourceFeatureId:doc().features.at(-1)!.id,kind,point,semanticRole:kind==='face'?'sketch-support-face':'blend',
   });
-  return {app,doc,save,run,build,pick,area,core,view:()=>runtime.getMeasurementShape()!};
+  return {app,doc,save,run,build,pick,area,core,runtime,view:()=>runtime.getMeasurementShape()!};
 }

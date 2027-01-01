@@ -22,6 +22,11 @@ export function drivers(part:Readonly<CadPartDocument>):Driver[]{
     }
   }
   for(const f of part.features)for(const d of operationFields(f,part)){
+    // Existing tables contain only independent length/angle columns. Do not
+    // make a saved row require new history fields or numeric mode selectors.
+    if(d.formula||d.unit||d.pattern||d.edge||d.dimension&&!d.circle||
+      !d.value&&d.key==='backDistance'||f.type==='edit-faces'||
+      d.circle&&(f.type==='revolve'||f.type==='cut-revolve'))continue;
     fields.push({id:'f:'+f.id+':'+d.key,name:f.name+' · '+d.name,
       feature:f.id,key:d.key,value:d.value,angle:d.angle});
   }

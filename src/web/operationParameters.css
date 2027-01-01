@@ -12,6 +12,16 @@ dialog.cad-operation-edit fieldset{margin:0;padding:14px;min-width:0;border:none
 dialog.cad-operation-edit label{display:grid;grid-template-columns:1fr minmax(84px,32%) 20px;align-items:center;gap:8px}
 dialog.cad-operation-edit input{box-sizing:border-box;width:100%;padding:7px;min-width:0;
   border-radius:5px;border:1px solid #adc1d2;color:inherit;background:white;font:inherit}
+dialog.cad-operation-edit .op-cell{min-width:0}
+dialog.cad-operation-edit .op-cell strong{display:block;color:#436684;font-size:12px;padding:5px 0}
+dialog.cad-operation-edit .op-cell select{grid-column:2/-1;min-width:0;max-width:100%;height:33px;padding:0 3px;
+  color:inherit;background:white;border-radius:4px;border:1px solid #adc1d2;font:inherit}
+dialog.cad-operation-edit label:has(select){grid-template-columns:1fr minmax(100px,52%)}
+dialog.cad-operation-edit .op-equation{display:block;overflow-wrap:anywhere;color:#146e96}
+dialog.cad-operation-edit input:read-only{background:#edf4fa}
+dialog.cad-operation-edit .cad-step-preview{height:clamp(112px,26dvh,210px)}
+dialog.cad-operation-edit button[aria-pressed=true]{color:#145c85;background:#dceeff}
+dialog.cad-operation-edit footer{position:sticky;bottom:0;background:#fff;z-index:1}
 dialog.cad-operation-edit p{margin:0 14px 12px;color:#963616;overflow-wrap:anywhere}
 dialog.cad-operation-edit footer{display:flex;justify-content:flex-end;gap:10px;padding:12px;border-top:1px solid #d5e0e8}
 dialog.cad-operation-edit button,dialog.a3-history-sheet button{border:1px solid #beccd8;background:white;border-radius:6px;
@@ -29,12 +39,16 @@ dialog.cad-operation-edit button:focus-visible,dialog.a3-history-sheet button:fo
 @media (max-width:599px),(orientation:landscape) and (max-height:520px) and (max-width:932px){
   dialog.cad-operation-edit{
     width:min(312px,calc(100vw - 20px));font-size:13px;border-radius:9px;
-    max-height:min(65dvh,352px);scroll-padding-block:40px 58px
+    max-height:min(65dvh,472px);scroll-padding-block:40px 58px
   }
+  dialog.cad-operation-edit:has(.cad-step-preview){max-height:min(78dvh,624px)}
+  dialog.cad-operation-edit .cad-step-preview{height:clamp(112px,21dvh,178px)}
   dialog.cad-operation-edit header{position:sticky;top:0;padding:8px 11px;z-index:1}
   dialog.cad-operation-edit fieldset{gap:4px;padding:8px 11px}
   dialog.cad-operation-edit label{grid-template-columns:minmax(0,1fr) 91px 19px;gap:6px;min-height:34px}
   dialog.cad-operation-edit label small{font-size:12px;color:#496779}
+  dialog.cad-operation-edit label:has(small){grid-template-columns:minmax(0,1fr) 91px 30px}
+  dialog.cad-operation-edit label small:only-of-type{overflow-wrap:normal;white-space:nowrap;font-size:11px}
   dialog.cad-operation-edit input{height:32px;text-align:right;font-size:16px;padding:2px 6px}
   dialog.cad-operation-edit footer{position:sticky;bottom:0;background:#fff;padding:6px 11px;gap:7px;z-index:1}
   dialog.cad-operation-edit button{flex:1;padding:3px 6px}
