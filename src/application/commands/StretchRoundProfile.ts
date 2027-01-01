@@ -94,13 +94,13 @@ export function syncArcDimension(part:CadPartDocument,dimension:CadPartDocument[
   if(!s)return false;
   const e=s.entities.find(q=>q.id===dimension.entityIds[0]);
   if(!e||e.type!=='arc'||e.data.construction)return false;
+  if(insertingInto&&part.dimensions.some(d=>d.driving&&d.type==='radius'&&d.entityIds[0]===e.id))
+    throw Error('Измените существующий радиус дуги.');
   // A new driver is not registered yet. Its baseline is the arc itself.
   if(insertingInto&&value===e.data.radius)return false;
   // A closed sketch already owns its implicit endpoint connections before
   // extrusion. Open sketches may rely on PlaneGCS to solve free geometry.
   if(!part.features.some(f=>f.parameters.sketchId===s.id)&&!analyzePrismProfiles(s).ok)return false;
-  if(insertingInto&&part.dimensions.some(d=>d.driving&&d.type==='radius'&&d.entityIds[0]===e.id))
-    throw Error('Измените существующий радиус дуги.');
   const entities=reshape(s,e,e.data.center,value);
   const dimensions=checkRound(part,s,e,entities,true);
   const updated={...s,entities};

@@ -146,6 +146,10 @@ async function firstRadius(extruded:boolean){
     assert.ok(main.type==='arc'&&left.type==='arc'&&right.type==='arc');
     near(main.data.radius,15);near(left.data.center[0],-11);near(right.data.center[0],11);
     const saved=t.save();
+    const duplicate=await add(15);
+    assert.equal(duplicate.ok,false);
+    assert.match(duplicate.error?.message??'',/существующий радиус/);
+    assert.equal(t.save(),saved);
     assert.equal((await add(16)).ok,false);
     assert.equal(t.save(),saved);
     assert.ok((await t.app.undo()).ok);assert.equal(t.save(),before);
