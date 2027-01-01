@@ -2,6 +2,7 @@ import type { CadCommandId, CadCommandResult } from '../../contracts/commands';
 import type { CadDimension, CadPartDocument } from '../../contracts/document';
 import {setDimensionTable} from '../DimensionTable';
 import { rebindProfileDimension } from './ProfileReferences';
+import { syncArcDimension } from './StretchRoundProfile';
 import type { CadDimensionId, CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import {
@@ -161,8 +162,9 @@ export const sketchDimensionCommandHandlers = {
         driving: true,
         name: command.payload.name,
       };
+      syncArcDimension(part, dimension, dimension.value, sketch);
       part.dimensions.push(dimension);
-      sketch.dimensionIds.push(id);
+      requireSketch(part, sketch.id).dimensionIds.push(id);
       return { ok: true, changed: true, createdIds: [id] };
     },
   }),

@@ -129,6 +129,33 @@ async function beforeExtrusion(){
     }finally{loaded.app.dispose();}
   }finally{t.app.dispose();}
 }
+async function firstRadius(extruded:boolean){
+  const model=await tangentCap();
+  const sketch=model.sketches[0];
+  model.dimensions.shift();sketch.dimensionIds.shift();
+  if(!extruded)model.features=[];
+  const t=fixture(model);
+  try{
+    const sketchId=sketch.id,entityId=sketch.entities[0].id;
+    const add=(value:number)=>t.app.execute({id:'dimension.radius',payload:{sketchId,entityId,value}});
+    const before=t.save();
+    assert.equal((await add(3)).ok,false);
+    assert.equal(t.save(),before);
+    assert.ok((await add(15)).ok);
+    const [main,left,right]=t.doc().sketches[0].entities;
+    assert.ok(main.type==='arc'&&left.type==='arc'&&right.type==='arc');
+    near(main.data.radius,15);near(left.data.center[0],-11);near(right.data.center[0],11);
+    const saved=t.save();
+    assert.equal((await add(16)).ok,false);
+    assert.equal(t.save(),saved);
+    assert.ok((await t.app.undo()).ok);assert.equal(t.save(),before);
+    assert.ok((await t.app.redo()).ok);assert.equal(t.save(),saved);
+    if(!extruded)await t.run({id:'feature.extrude',payload:{sketchId,distance:8}});
+    await t.build(tangentVolume(15));
+  }finally{t.app.dispose();}
+}
+await firstRadius(false);
+await firstRadius(true);
 await beforeExtrusion();
 await cap();
 await dimensions();

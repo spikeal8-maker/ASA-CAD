@@ -43,6 +43,36 @@ function junction(s:CadSketch,c:SketchCurve,i:number,h:number,other:SketchCurve,
   return {axis,handle:plus(target,axis,length),neighbor};
 }
 
+/** A closed spline owns both sides of its seam. Preserve an existing G1
+ * contact, but do not round a deliberate corner. Moving one arm rotates
+ * the opposite arm while retaining its independent length. */
+function closeSeam(s:CadSketch,c:SketchCurve,points:P[]):[P,P]|undefined{
+  const p=c.points,n=p.length-1,origin=p[0],last=n-1;
+  if(c.mode==='sketch.conic'||!closePoint(origin,p[n]))return;
+  if(closePoint(origin,points[0]))points[0]=points[n];
+  else if(!closePoint(origin,points[n])&&!closePoint(points[0],points[n]))
+    throw Error('Сохраните замыкание кривой.');
+  const target=points[0];
+  points[n]=target;
+  if(!c.tangents&&points.every((v,i)=>closePoint(v,p[i])))return;
+  if(closePoint(origin,p[1])||closePoint(origin,p[last]))return;
+  const a=unit(origin,p[1]),b=unit(origin,p[last]);
+  if(!parallel(a,b)||dot(a,b)>=0)return;
+  const delta=minus(target,origin);
+  const follows=(i:number)=>closePoint(points[i],p[i])||closePoint(points[i],plus(p[i],delta));
+  const firstFree=follows(1),lastFree=follows(last);
+  if(contacts(s,origin)!==2&&(!closePoint(origin,target)||!firstFree||!lastFree))locked();
+  if(firstFree&&lastFree){
+    points[1]=plus(p[1],delta);points[last]=plus(p[last],delta);
+  }else if(firstFree||lastFree){
+    const fixed=firstFree?last:1,other=firstFree?1:last;
+    points[other]=plus(target,unit(target,points[fixed]),-dist(origin,p[other]));
+  }
+  const start=unit(target,points[1]),end=unit(target,points[last]);
+  if(!parallel(start,end)||dot(start,end)>=0)throw Error('Ручки замыкания должны лежать на общей касательной.');
+  return [start,end];
+}
+
 /** Adjust adjacent free edges at the shared node. A tangent contact must
  * remain tangent in the analytic controls and the actual sampled solid. */
 export function curvePreview(s:CadSketch,c:SketchCurve,proposed:readonly P[],size?:number){
@@ -50,15 +80,11 @@ export function curvePreview(s:CadSketch,c:SketchCurve,proposed:readonly P[],siz
   if(n!==proposed.length-1||!proposed.every(p=>Array.isArray(p)&&p.length===2&&
     p.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e6)))throw Error('Проверьте координаты точек кривой.');
   const points=[...proposed];
-  if(!conic&&closePoint(c.points[0],c.points[n])){
-    if(closePoint(c.points[0],points[0]))points[0]=points[n];
-    else if(closePoint(c.points[n],points[n]))points[n]=points[0];
-    else if(!closePoint(points[0],points[n]))throw Error('Сохраните замыкание кривой.');
-  }
+  const seam=closeSeam(s,c,points);
   const own=new Set(c.outputs),protectedIds=new Set(s.curves?.flatMap(other=>other.outputs));
   for(const p of s.projections??[])for(const id of p.outputs)protectedIds.add(id);
   for(const p of s.patterns??[])for(const id of p.copies)protectedIds.add(id);
-  const entities=s.entities.slice(),directions:[P|null,P|null]=[null,null];
+  const entities=s.entities.slice(),directions:[P|null,P|null]=seam??[null,null];
   const lines=curveLines(c,s.id);
   const projected=new Map<number,P>();
   const adjacent=new Map<SketchCurve,SketchCurve>();

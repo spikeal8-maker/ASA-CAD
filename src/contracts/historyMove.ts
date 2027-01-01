@@ -12,13 +12,13 @@ const profile=new Set(['extrude','revolve','cut-extrude','cut-revolve']);
 const blend=(f:CadFeature)=>f.type==='fillet'||f.type==='chamfer';
 function family(f:CadFeature){
   if(f.type==='extrude'||f.type==='revolve')return 'add';
-  if(f.type==='cut-revolve'||f.type==='cut-extrude'&&f.parameters.end==='through-all'&&!f.parameters.hole)return 'cut';
+  if(f.type==='cut-revolve'||f.type==='cut-extrude'&&(f.parameters.end==='through-all'||f.parameters.end==='blind')&&!f.parameters.hole)return 'cut';
 }
 
 // A circular rim of a single through-bore can be identified directly in its
 // principal sketch plane. A coincident nearby line or partial arc cannot.
 function boreRim(p:Readonly<CadPartDocument>,cut:CadFeature,edge:CadFeature){
-  if(cut.type!=='cut-extrude'||family(cut)!=='cut')return false;
+  if(cut.type!=='cut-extrude'||cut.parameters.end!=='through-all'||family(cut)!=='cut')return false;
   const s=p.sketches.find(sketch=>sketch.id===cut.parameters.sketchId);
   if(!s||s.entities.length!==1||s.entities[0].type!=='circle'||
     s.support!=='XY'&&s.support!=='XZ'&&s.support!=='YZ')return false;
@@ -127,7 +127,7 @@ export function planHistoryMove(p:Readonly<CadPartDocument>,id:CadFeatureId,op:'
   const earlier=op==='up'?next:own,later=op==='up'?own:next;
   const first=earlier.start,last=later.stop;
   const kind=family(p.features[first]);
-  let review=last-first>1||parents.some((items,i)=>i>last&&(items.size||pinned.has(i)));
+  let review=last-first>1||family(p.features[later.start])!==kind||parents.some((items,i)=>i>last&&(items.size||pinned.has(i)));
   const descendants=new Set([own.start]);
   for(let i=first;i<=last;i++){
     const f=p.features[i];
@@ -142,9 +142,8 @@ export function planHistoryMove(p:Readonly<CadPartDocument>,id:CadFeatureId,op:'
         return fail('От исходной геометрии зависит «'+f.name+'». Нельзя перенести обработку этого ребра');
       continue;
     }
-    const root=i===first||i===later.start;
-    if(!kind||!family(f)||root&&family(f)!==kind)
-      return fail('Перемещать можно группы независимых добавлений или группы сквозных вырезов');
+    if(!kind||!family(f))return fail('Перемещение «'+f.name+'» недоступно для этого типа операции');
+    if(f.type==='cut-extrude'&&f.parameters.end==='blind')review=true;
   }
   const ids=p.features.map(f=>f.id);
   const order=ids.slice(0,first).concat(ids.slice(later.start,last+1),ids.slice(first,later.start),ids.slice(last+1));

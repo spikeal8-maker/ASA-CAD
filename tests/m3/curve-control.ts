@@ -7,6 +7,7 @@ import type {CurveMode} from '../../src/contracts/sketchCurves';
 import {fixture,near,evidence} from './reference-fixture';
 import {curvePlate,change,volume} from './curve-control-sample';
 import {route,transform} from './curve-control-route';
+import {closed} from './curve-control-closed';
 
 async function plate(mode:CurveMode){
   const initial=await curvePlate(mode);
@@ -136,4 +137,6 @@ await transform();
 await route();
 await joined();
 await reversed();
-console.log('PASS curve controls: OCC, tangent shoulders, undo, reopen, legacy recognition, conversion, copy, deletion, route and G1');
+await closed('sketch.controlSpline');
+await closed('sketch.spline');
+console.log('PASS curve controls: OCC, tangent shoulders, undo, reopen, legacy recognition, conversion, copy, deletion, route, joined and closed G1');
