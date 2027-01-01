@@ -1,4 +1,5 @@
 import {FullFilletFields, FilletKind} from '../FullFilletPanel';
+import {useTouchConfirm} from '../useTouchConfirm';
 import {PressPullFields} from './PressPullPanel';
 import React,{useRef,useState,useSyncExternalStore} from 'react';
 import {holeWizard} from './HoleWizard';
@@ -20,6 +21,7 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
  const [collapsed,setCollapsed]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null),[busy,setBusy]=useState(false);
  const holeState=useSyncExternalStore(holeWizard.subscribe,holeWizard.snapshot);
  const chamferState=useSyncExternalStore(fusionChamferStore.subscribe,fusionChamferStore.snapshot);
+ const confirm=useTouchConfirm();
  const box=useRef<HTMLElement>(null),drag=useRef<{dx:number;dy:number}|null>(null);
  const id=p.activeCommand||'',x=p.extrude;
  const circle=useFusionCirclePresentation(p.circleInput,p.onCancel,box);
@@ -83,6 +85,6 @@ export function LiveParameters({panel:p,fallback,embedded=false,dimensionEditUni
   onPointerMove={e=>{if(!drag.current||!box.current)return;const r=box.current.getBoundingClientRect();setPosition({x:Math.max(0,Math.min(innerWidth-r.width,e.clientX-drag.current.dx)),y:Math.max(115,Math.min(innerHeight-42-r.height,e.clientY-drag.current.dy))});}}
   onPointerUp={e=>{drag.current=null;if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}} onPointerCancel={()=>{drag.current=null;}}>
   <header onPointerDown={e=>{if(embedded||e.button!==0||(e.target as Element).closest('button'))return;const r=box.current!.getBoundingClientRect();drag.current={dx:e.clientX-r.left,dy:e.clientY-r.top};box.current!.setPointerCapture(e.pointerId);e.preventDefault();}}><button type="button" aria-label={collapsed?'Развернуть параметры':'Свернуть параметры'} aria-expanded={!collapsed} onClick={()=>setCollapsed(v=>!v)}>{collapsed?'+':'−'}</button><strong>{embedded?'Параметры инструмента':title}</strong><button type="button" aria-label="Отменить команду" onClick={p.onCancel}>×</button></header>
-  {!collapsed&&<><div className="live-param-body">{content||fallback}</div>{submit&&<footer><small>{id==='dimension.edit'?dimensionEditUnit:p.dimensionCreation.mode==='angular'?'°':'мм'}</small><button type="button" className="live-commit" disabled={!valid||busy} onClick={()=>void commit()}>{busy?'Расчёт…':'ОК'}</button><button type="button" disabled={busy} onClick={p.onCancel}>Отмена</button></footer>}</>}
+  {!collapsed&&<><div className="live-param-body">{content||fallback}</div>{submit&&<footer><small>{id==='dimension.edit'?dimensionEditUnit:p.dimensionCreation.mode==='angular'?'°':'мм'}</small><button type="button" className="live-commit" ref={id==='part.offsetFace'?confirm:undefined} disabled={!valid||busy} onClick={()=>void commit()}>{busy?'Расчёт…':'ОК'}</button><button type="button" disabled={busy} onClick={p.onCancel}>Отмена</button></footer>}</>}
  </section>;
 }
