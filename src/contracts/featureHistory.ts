@@ -5,9 +5,10 @@ import {validateTable,type Table} from './configurations';
 import {planHistoryMove} from './historyMove';
 export {planHistoryMove,type HistoryMove} from './historyMove';
 
-export type HistoryChange={featureId:CadFeatureId}&(
-  {op:'rename';name:string}|{op:'suppress'|'restore'|'up'|'down'}
-);
+export type HistoryTransfer={featureId:CadFeatureId;op:'up'|'down';targetId?:CadFeatureId};
+export type HistoryChange=HistoryTransfer|({featureId:CadFeatureId}&(
+  {op:'rename';name:string}|{op:'suppress'|'restore'}
+));
 export type HistoryAction=HistoryChange['op']|'remove';
 
 function incomplete(part:Readonly<CadPartDocument>){

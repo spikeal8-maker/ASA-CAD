@@ -12,7 +12,8 @@ export function curveLines(curve:SketchCurve,sketchId:CadSketch['id']):CadSketch
     if(e.type!=='line')throw Error('Не удалось построить кривую.');
     return e.data;
   });
-  // Analytic end tangents and the first/last OCC chords must agree. Keep the
+  if(curve.clockwise)return lines.reverse().map(({from,to})=>({from:to,to:from}));
+  // Analytic end tangents and the first/last solver chords must agree. Keep the
   // chord's projection length without moving a through-point of the spline.
   for(const end of [0,1] as const){
     const tangent=curve.tangents?.[end];

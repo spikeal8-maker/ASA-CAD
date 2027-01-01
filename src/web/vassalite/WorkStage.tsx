@@ -1,3 +1,5 @@
+import {ConstructionView} from '../construction/ConstructionView';
+import type {CadPartDocument} from '../../contracts/document';
 import {SelectionMarks} from './SelectionMarks';
 import {useWorkKeys} from './useWorkKeys';
 import {Cruise} from './Cruise';
@@ -17,6 +19,7 @@ import './fieldControls.css';
 
 type Tool=ReturnType<typeof useShapeTool>;
 interface StageProps {
+  doc:CadPartDocument;
   tool:Tool;
   busy:boolean;
   message:string;
@@ -60,6 +63,8 @@ export function WorkStage(props:StageProps){
         onPointerLeave={tool.direct.leave}
         onClickCapture={e=>{if(((o.active&&!o.indivisible)||armed||wrap.active||tool.surface.selecting||tool.draft||tool.ruler.active)&&e.target instanceof HTMLCanvasElement)e.stopPropagation();}}>
       <CadViewport model={tool.scene} onBodySelect={o.indivisible?id=>{if(id&&!busy)o.switchView();}:o.active?undefined:id=>tool.inspect(!!id)} referencePlanes={['XY']} sceneTool={tool.attach} viewCommand={props.viewCommand} />
+      {props.doc.constructions?.some(c=>!c.hidden&&c.tool==='canvas')&&
+        <ConstructionView part={props.doc} model={tool.scene} revision={props.doc.constructions} imagesOnly/>}
       {tool.draft && !busy && <ResizeHandles grips={tool.grips} draft={tool.draft} modify={tool.modify} step={tool.step || .01}/>}
       {wrap.active?wrap.overlay:field&&o.page==='cruise'?<Cruise o={o} frame={tool.frame}/>:field?<FieldGuides key={o.page} o={o} frame={tool.frame}/>:!o.multi&&o.active&&o.allowed&&!tool.ruler.active&&!tool.surface.selecting&&!tool.draft&&
         !o.chosen.some(i=>i.hidden)&&<SelectionFrame key={JSON.stringify(o.chosen.map(c=>c.id))} o={o} frame={tool.frame} step={tool.step}/>}

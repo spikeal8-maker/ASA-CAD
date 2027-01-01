@@ -61,7 +61,7 @@ function ProfileModes(props:FormProps){
   const {mesh:{axes,points,rounds,curves}}=props;
   const vertices=points.some((_,i)=>axes.some(axis=>!axis.locked(i)))||!curves.length&&points.length>0;
   const modes=[
-    {label:'Сплайны и коники',visible:!!curves.length,Form:CurveControl},
+    {label:curves.every(c=>c.mode==='sketch.ellipse')?'Эллипсы':'Сплайны и коники',visible:!!curves.length,Form:CurveControl},
     {label:'Вершины',visible:vertices,Form:ProfileForm},
     {label:'Дуги и окружности',visible:!!rounds.length,Form:RoundProfile}
   ].filter(m=>m.visible);

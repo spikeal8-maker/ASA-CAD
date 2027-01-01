@@ -2,8 +2,8 @@ import type { CadPoint2 as P } from '../contracts/sketch';
 import type { ShapeInput } from '../contracts/sketchShapes';
 import { chain, dist, dot, eps, left, length, minus, plus, tau, unit } from './SketchShapeMath';
 
-// The sketch retains the control net. The solver, preview and OCC receive
-// the same set of line segments with stable entity identifiers.
+// The solver works on stable chord IDs. ExactSketchCurve converts the same
+// controls directly to a single analytic OCC edge.
 function splineThrough(p:readonly P[],samples:number) {
   const end=p.length-1, out:P[]=[];
   // Cubic Catmull–Rom interpolation. Always include each original fit point.
@@ -34,15 +34,20 @@ export function splineControl(p:readonly P[],samples:number) {
   });
 }
 
+export function ellipseAxes([a,b,c]:readonly P[]) {
+  const u=unit(a,b),v=left(u),r=dist(a,b);
+  const offset=minus(c,a), ratio=dot(offset,u)/r;
+  if (Math.abs(ratio)>=1) throw new Error('Укажите точку между концами главной оси');
+  const h=length(Math.abs(dot(offset,v))/Math.sqrt(1-ratio*ratio),'Радиус');
+  return {u,v,r,h};
+}
+
 export function sampleShape({points,mode,size,segments=48}:ShapeInput) {
   if (!Number.isInteger(segments)||segments<12||segments>96) throw new Error('Задайте от 12 до 96 отрезков');
   if (points.length<3 || points.length>64) throw new Error('Укажите от 3 до 64 точек');
   const [a,b,c]=points;
   if (mode==='sketch.ellipse') {
-    const u=unit(a,b),v=left(u),r=dist(a,b);
-    const offset=minus(c,a), ratio=dot(offset,u)/r;
-    if (Math.abs(ratio)>=1) throw new Error('Укажите точку между концами главной оси');
-    const h=length(Math.abs(dot(offset,v))/Math.sqrt(1-ratio*ratio),'Радиус');
+    const {u,v,r,h}=ellipseAxes(points);
     return chain(Array.from({length:segments},(_,i)=>
       plus(plus(a,u,r*Math.cos(tau*i/segments)),v,h*Math.sin(tau*i/segments))));
   }

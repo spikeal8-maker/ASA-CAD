@@ -7,7 +7,9 @@ import {createCadUiActions} from '../CadUiAction';
 import {Ghost} from '../sketchShapes/ShapeGhost';
 import {sketchArcGeometry} from '../viewport/SketchArcGeometry';
 import {roundBounds,roundEdit,radiusGrip} from './roundEdit';
+import {SketchUnderlays} from '../construction/SketchUnderlays';
 import type {FormProps} from './ProfileEditor';
+import {ProfileCurves} from './ProfileCurves';
 
 type Pointer=React.PointerEvent<SVGSVGElement>;
 type Drag={id:number;size:boolean;start:P;point:P;radius:number;frame:{span:number;view:string}};
@@ -30,7 +32,7 @@ export function RoundProfile({doc,app,mesh,sketch,entity,close,pending,wait}:For
   const view=rounds.map(c=>map.get(c.id) as RoundCurve);
   const selected=view[at];
   const center=selected.data.center,grip=radiusGrip(selected);
-  const edges=preview.entities.filter(e=>!e.data.construction&&e.id!==source.id);
+  const edges=preview.entities.filter(e=>!e.data.construction&&e.id!==source.id&&!mesh.nets.has(e.id));
   const original=useMemo(()=>new Set(solved.entities),[solved]);
   const before=useMemo(()=>roundBounds(solved.entities),[solved]);
   const frame=hold.current?.frame??mesh.frame(preview.changed?[...before,...roundBounds(preview.entities)]:before);
@@ -81,10 +83,12 @@ export function RoundProfile({doc,app,mesh,sketch,entity,close,pending,wait}:For
     <fieldset disabled={pending}>
       <svg viewBox={frame.view} aria-label="Размеры кривой" onPointerDown={begin} onPointerMove={move}
         onLostPointerCapture={()=>{hold.current=undefined;fill(values.slice());}}>
+        <SketchUnderlays doc={doc} id={sketch.id}/>
         {preview.changed&&<g strokeDasharray="3 4">
-          <Ghost edges={solved.entities.filter((e,i)=>!e.data.construction&&preview.entities[i]!==e)} stroke="#b6c8d3"/>
+          <Ghost edges={solved.entities.filter((e,i)=>!e.data.construction&&preview.entities[i]!==e&&!mesh.nets.has(e.id))} stroke="#b6c8d3"/>
         </g>}
         <Ghost edges={edges} stroke="#8396a3"/>
+        <ProfileCurves nets={mesh.nets} span={frame.span}/>
         {preview.changed&&<Ghost edges={edges.filter(q=>!original.has(q))} stroke="#178674"/>}
         <Ghost edges={[selected]}/>
         <line x1={center[0]} y1={-center[1]} x2={grip[0]} y2={-grip[1]} stroke="#2785ba"

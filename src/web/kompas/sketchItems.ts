@@ -2,7 +2,7 @@ import type {CadSketch} from '../../contracts/sketch';
 import {profileSources} from '../../application/commands/StretchRoundProfile';
 
 const names={line:'Отрезок',circle:'Окружность',arc:'Дуга',
-  'sketch.spline':'Сплайн по точкам','sketch.controlSpline':'Управляющий сплайн','sketch.conic':'Коническая кривая'};
+  'sketch.spline':'Сплайн по точкам','sketch.controlSpline':'Управляющий сплайн','sketch.conic':'Коническая кривая','sketch.ellipse':'Эллипс'};
 
 /** Each stored curve gets one editable row, irrespective of tessellation. */
 export function* sketchItems(s:CadSketch){
@@ -16,7 +16,7 @@ export function* sketchItems(s:CadSketch){
     const kind=c?.mode??entity.type;
     const n=(count.get(kind)??0)+1;
     count.set(kind,n);
-    const icon=c?c.mode==='sketch.conic'?'conic':'spline':entity.type;
+    const icon=c?c.mode==='sketch.conic'?'conic':c.mode==='sketch.ellipse'?'circle':'spline':entity.type;
     yield {entity,kind,icon,label:names[kind]+' '+n,editable:!!c||round.has(entity.id)};
   }
 }

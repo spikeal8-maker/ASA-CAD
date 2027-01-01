@@ -2,6 +2,7 @@
 // current camera presentation. The presentation matrix maps SVG user space
 // (sketch x, -y) to stage-local CSS; callers choose camera or legacy, never both.
 import type { CadPoint2, CadSketchEntity } from '../../contracts/document';
+import type { CurveSpans } from '../sketchShapes/CurveSpans';
 
 export interface CameraAffine {
   a: number; b: number; c: number; d: number; e: number; f: number;
@@ -20,6 +21,7 @@ export const modelSnapMetric: SnapMetric = {
 /** Live stage state used by direct-tool snap routing (stage `current` entry + rect). */
 export interface ToolSnapState {
   entities: readonly CadSketchEntity[];
+  spans?: CurveSpans;
   step: number;
   snapEnabled: boolean;
   viewport: { span: number };

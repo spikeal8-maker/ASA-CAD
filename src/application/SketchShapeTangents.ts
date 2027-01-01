@@ -1,5 +1,17 @@
-import type { CadPoint2 as P, CadSketchLineEntity } from '../contracts/sketch';
+import type { CadPoint2 as P, CadSketch,CadSketchLineEntity } from '../contracts/sketch';
+import type {CadSketchEntityId} from '../contracts/ids';
+import {patternCurveCopies} from './PatternCurveControls';
 import { arc, circle, cross, dist, dot, eps, left, length, minus, plus, unit } from './SketchShapeMath';
+
+export const lineTangentHint='Для касания выберите прямой отрезок. Касание с кривой здесь не поддерживается.';
+
+/** The line tangency solver only knows straight supports. A curve's
+ * display/solver chord is not the derivative at the contact point. */
+export function requireTangentSupports(sketch:CadSketch,lines:readonly CadSketchEntityId[]){
+  if(!sketch.curves?.length)return;
+  const curves=[...sketch.curves,...[...patternCurveCopies(sketch).values()].flat()];
+  if(curves.some(c=>c.exact&&c.outputs.some(id=>lines.includes(id))))throw Error(lineTangentHint);
+}
 
 export function tangentArc(line: CadSketchLineEntity, picked: P, end: P) {
   const {from,to} = line.data;

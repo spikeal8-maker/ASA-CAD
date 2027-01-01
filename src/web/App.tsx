@@ -58,11 +58,12 @@ const{ activeWorkspace,setActiveWorkspace,activeCommand,activeSketchId,selectedS
   const {uiAction} = uiActions;
   const searchableActions = uiActions.search(search);
 async function dispatchShortcutAction(action: ShortcutActionId) { const sharedActionId = cadUiActionIdForShortcut(action); if (sharedActionId) { const command = uiActions.byId.get(sharedActionId); if (!command) throw new Error(`Missing CadUiAction for shortcut: ${sharedActionId}`); if (!command.enabled) { setNotice(command.disabledReason ?? 'Команда недоступна'); return; } await command.execute(); return; } switch (action) { case 'interaction.cancel': if (activeCommand && activeCommand !== 'part.sketch.create' && selectedPick) { clearSelectedPick(); setNotice('Выбор очищен; команда остаётся активной'); return; } if (activeCommand) { cancelCommand(); return; } clearTransientSelection(); setNotice('Выбор очищен'); return; case 'interaction.commit': await commitActiveCommand(); return; case 'interaction.delete': await deleteSelectedSketchEntity(); return; case 'view.zoomIn': return requestViewportCommand('zoom-in'); case 'view.zoomOut': return requestViewportCommand('zoom-out'); case 'view.panLeft': return requestViewportCommand('pan-left'); case 'view.panRight': return requestViewportCommand('pan-right'); case 'view.panUp': return requestViewportCommand('pan-up'); case 'view.panDown': return requestViewportCommand('pan-down'); } }
+  const params=()=>setActivePanel('parameters');
   const handleKeyDown = cadKeyboardHandler({ registry: shortcutRegistry, documentKind: document.kind, activeCommand,
     hasSelection: Boolean(selectedBodyId || selectedSketchEntityId || selectedPlane), dispatch: dispatchShortcutAction,
-    lineInput: workspace.lineInput, showLineParameters: () => setActivePanel('parameters'),
-    arcInput: workspace.arcInput, showArcParameters: () => setActivePanel('parameters'),
-    circleInput: workspace.circleInput, showCircleParameters: () => setActivePanel('parameters') });
+    lineInput: workspace.lineInput, showLineParameters: params,
+    arcInput: workspace.arcInput, showArcParameters: params,
+    circleInput: workspace.circleInput, showCircleParameters: params });
   const fixtureError = state.recompute.status === 'error' ? state.recompute.message : undefined;
   if (startup !== 'ready') return <EditorStartup status={startup} />;
   if (mode === 'vassalite') return <>
@@ -70,7 +71,7 @@ async function dispatchShortcutAction(action: ShortcutActionId) { const sharedAc
       notice={notice} setNotice={setNotice} viewCommand={viewCommand} requestView={requestViewportCommand}
       clearSelection={clearTransientSelection} />
     <EditorNavigation dirty={r.dirty} save={r.saveDocument} />
-    {r.dialogs}{io.dialog}
+    {r.dialogs}{io.dialog}{construction}
   </>;
   if (document.kind !== 'part') return <>
     <DocumentWorkspace key={document.documentId} app={app} doc={document} dirty={r.dirty} setPendingEdit={r.setPendingEdit}

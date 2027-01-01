@@ -158,7 +158,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
         if(o.active&&o.panel&&!tool.draft){o.open(false);reveal(true);return;}
         reveal(!palette);
     }}/>
-    <WorkStage tool={tool} busy={busy} message={state.status==='error'?state.message??'Ошибка построения':busy?'Выполняется…':props.notice} viewCommand={props.viewCommand} requestView={props.requestView}/>
+    <WorkStage doc={doc} tool={tool} busy={busy} message={state.status==='error'?state.message??'Ошибка построения':busy?'Выполняется…':props.notice} viewCommand={props.viewCommand} requestView={props.requestView}/>
     {palette && <PaletteEdge/>}
     {palette && <ShapePanel {...props} tool={tool} selected={tool.selected} choose={tool.choose}/>}
     {o.active && o.panel && !tool.draft && !tool.ruler.active && <ObjectPanel o={o} wrap={tool.wrap.start} preview={tool.previewText} edit={tool.edit} busy={busy}/>}

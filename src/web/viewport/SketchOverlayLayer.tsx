@@ -2,6 +2,7 @@ import type { CadSketchEntity } from '../../contracts/document';
 import type { SketchOverlayModel } from './SketchOverlayModel';
 import { useSketchCameraPresentationValue } from '../fusion/useSketchCameraPresentation';
 import { useSketchViewportFrame } from './SketchViewportFrameContext';
+import {ActiveUnderlays} from '../construction/SketchUnderlays';
 import { sketchArcGeometry } from './SketchArcGeometry';
 
 export interface SketchOverlayLayerProps {
@@ -40,13 +41,17 @@ export function SketchOverlayLayer({ model }: SketchOverlayLayerProps) {
       aria-hidden="true"
     >
       <g transform={camera?.matrix}>
-        {model.entities.map((entity) => renderEntity(entity))}
+        <ActiveUnderlays id={model.sketchId}/>
+        {model.entities.map((entity) => renderEntity(entity, model.spans?.get(entity.id)?.path))}
       </g>
     </svg>
   );
 }
 
-function renderEntity(entity: CadSketchEntity) {
+function renderEntity(entity: CadSketchEntity, path?: string) {
+  if (path) return <path key={entity.id} className="cad-sketch-overlay-entity curve"
+    data-sketch-entity-id={entity.id} data-sketch-construction="false"
+    d={path} fill="none" vectorEffect="non-scaling-stroke" />;
   switch (entity.type) {
     case 'line':
       return (

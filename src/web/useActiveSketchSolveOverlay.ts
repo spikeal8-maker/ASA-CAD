@@ -61,8 +61,10 @@ export function useActiveSketchSolveOverlay(
     return session.solve(candidate, sketch.id);
   }, [active, session, sketch]);
 
+  const overlay = useMemo(() => active ? buildSketchOverlayModel(sketch, snapshot) : null,
+    [active, sketch, snapshot, revisionToken]);
   return {
-    overlay: active ? buildSketchOverlayModel(sketch, snapshot) : null,
+    overlay,
     snapshot,
     previewCandidate,
     restorePersistedPreview,

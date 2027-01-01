@@ -74,12 +74,14 @@ export function DraftPanel({c,actions,app,active,tree,openRules}:{openRules:()=>
           {['copyPath','copyRings','dividePoints'].includes(c.extra)&&<label>Число позиций<input type="number" min="2" max="100" value={c.instances} onChange={e=>c.setInstances(Number(e.target.value))}/></label>}
           <button disabled={!c.points.length} onClick={c.backPoint}>На шаг назад</button>
           <button onClick={()=>c.start()}>Отмена</button>
-        </div>:c.build||c.auto&&c.arcStep?<div className="kd-form">
+        </div>:c.build||c.auto&&c.arcStep||c.mode==='traceImage'?<div className="kd-form">
           {(!c.build||!['guideX','guideY','normalMid','bisector','halfPoint'].includes(c.build))&&lineStyle(c.style,c.setStyle)}
           {c.points.map(([x,y],i)=><div key={i}>Точка {i+1}　 X {+x.toFixed(3)}　 Y {+y.toFixed(3)}</div>)}
           <small>Щёлкните на листе или задайте X и Y на панели над ним. Enter подтверждает координаты.</small>
-          <div className="kd-switch"><button disabled={!c.points.length} onClick={c.backPoint}>Шаг назад</button>
-          <button onClick={()=>c.start()}>Завершить</button></div>
+          <div className="kd-switch">
+            {c.mode!=='traceImage'&&<button disabled={!c.points.length} onClick={c.backPoint}>Шаг назад</button>}
+            <button onClick={()=>c.start()}>{c.mode==='traceImage'?'Отмена':'Завершить'}</button>
+          </div>
         </div>:isEdit(c.mode)?<OperationPanel key={c.mode} c={c} op={c.mode}/>:c.mode==='distance'? <DistancePanel c={c}/> : c.mode==='layers' ? <LayerPanel app={app} c={c}/> : c.mode==='sheet' && sheet ? <SheetForm key={JSON.stringify([sheet.id,sheet.stamp,sheet.scale,sheet.orientation,sheet.format])} app={app} c={c}/>
           : g && !g.sectionKey && (!c.radial || c.selected) ? <GeometryForm key={c.type?c.type+JSON.stringify(c.points):JSON.stringify(c.selected)}
             c={c} g={g} edit={!c.type}/>

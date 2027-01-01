@@ -9,7 +9,12 @@
 .cad-step-sheet>section .step-profile{margin-top:5px;padding:4px 8px;display:flex;align-items:center;gap:6px;
   max-width:100%;text-align:left;color:#075e96;background:#f4f9ff;border-color:#cfdfeb;font-size:13px}
 .step-profile svg{flex:none}
+.step-destination{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;
+  margin-top:8px;color:#425d73;font-size:13px}
+.step-destination select{box-sizing:border-box;min-width:0;width:100%;height:34px;padding:4px 8px;
+  border:1px solid #bdceda;border-radius:5px;font:inherit;color:#134d74;background:#f4f9ff;text-overflow:ellipsis}
 @media(max-width:600px){
+  .step-destination select{height:38px;font-size:14px}
   .cad-order-review{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;height:clamp(330px,63dvh,565px)}
   .cad-order-review .cad-step-preview{grid-row:1}
   .cad-order-review ol{max-height:27dvh;border:0;border-top:1px solid #d5e0e7}

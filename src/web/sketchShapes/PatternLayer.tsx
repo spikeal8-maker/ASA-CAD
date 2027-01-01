@@ -1,5 +1,5 @@
 import React,{useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {nearestSketchEntity} from '../../application/SketchCurveGeometry';
+import {curvePicker} from './CurvePicker';
 import {changeGeometry} from '../../application/SketchChangeGeometry';
 import type {ChangeInput} from '../../contracts/sketchChanges';
 import type {PatternMode,SketchPattern} from '../../contracts/sketchPatterns';
@@ -8,7 +8,7 @@ import type {CadPoint2 as P,CadSketchEntity} from '../../contracts/sketch';
 import {SketchInteractionSurface} from '../viewport/SketchInteractionSurface';
 import {useCameraPresentation} from '../fusion/sketchLayerPresentation';
 import {sketchLocalPerPixel} from '../fusion/sketchVisualGeometry';
-import {Ghost} from './ShapeGhost';
+import {CurveGhost} from './CurveGhost';
 import {titleFor} from './ShapeForm';
 import type {Props} from './ShapeLayer';
 import type {ShapeTool} from './ShapeTool';
@@ -44,7 +44,7 @@ export function PatternLayer({mode,model,tool,snapPoint,frame,viewportState,onVi
     const blocked=new Set(current?.copies);
     return model.entities.filter(e=>!blocked.has(e.id));
   },[model.entities,current]);
-  const selected=new Set(sources);
+  const picker=useMemo(()=>curvePicker(choices,model.spans),[choices,model.spans]);
   const input:ChangeInput={mode,sketchId:model.sketchId,values,anchor,entityIds:sources,picks:[],copy:true,
     patternId:id||undefined,patternAction:remove??(id?'edit':undefined)};
   const preview=useMemo(()=>{
@@ -60,10 +60,10 @@ export function PatternLayer({mode,model,tool,snapPoint,frame,viewportState,onVi
   const pick=(point:P)=>{
     clear();
     if(placing){place(false);setAnchor(snapPoint?.(point)??point);return;}
-    const match=nearestSketchEntity(choices,point,px*12);
+    const match=picker.nearest(point,px*12);
     if(!match){warn('Укажите исходную кривую на эскизе');return;}
-    const key=match.entity.id;
-    select(old=>old.includes(key)?old.filter(k=>k!==key):[...old,key]);
+    const group=picker.ids(match.entity.id);
+    select(old=>old.includes(match.entity.id)?old.filter(k=>!group.includes(k)):[...old,...group]);
   };
   const commit=async()=>{
     if(blocked||pending.current)return;
@@ -83,10 +83,10 @@ export function PatternLayer({mode,model,tool,snapPoint,frame,viewportState,onVi
   return <>
     <SketchInteractionSurface {...{frame,viewportState,onViewportStateChange}} active committing={busy}
       tool={mode} ariaLabel={titleFor(mode)} onPoint={pick}
-      onPointMove={p=>mark(placing?null:nearestSketchEntity(choices,p,px*12)?.entity??null)}>
-      <Ghost edges={choices.filter(e=>selected.has(e.id))} stroke="#ff9326"/>
-      {hover&&<Ghost edges={[hover]} stroke="#cc6a0a"/>}
-      {preview?.edges&&<Ghost edges={preview.edges}/>}
+      onPointMove={p=>mark(placing?null:picker.nearest(p,px*12)?.entity??null)}>
+      <CurveGhost picker={picker} ids={sources} stroke="#ff9326"/>
+      {hover&&<CurveGhost picker={picker} ids={picker.ids(hover.id)} stroke="#cc6a0a"/>}
+      {preview?.edges&&<CurveGhost picker={picker} ids={sources} edges={preview.edges}/>}
       {circle&&anchor.every(Number.isFinite)&&<circle cx={anchor[0]} cy={-anchor[1]} r={px*4} fill="#0477aa"/>}
     </SketchInteractionSurface>
     <section ref={panel} className="shape-entry change-entry pattern-entry" data-shape={mode} aria-label={titleFor(mode)}
@@ -110,7 +110,7 @@ export function PatternLayer({mode,model,tool,snapPoint,frame,viewportState,onVi
         <small>{remove==='delete'?'Удалить копии, оставив исходные кривые?':'Сделать все копии независимыми?'}</small>
         <button type="button" onClick={()=>ask(undefined)}>Назад</button>
       </div>:<>
-        <div><small>{placing?'Укажите центр на поле':'Исходных кривых · '+sources.length}</small>
+        <div><small>{placing?'Укажите центр на поле':'Исходных кривых · '+picker.count(sources)}</small>
           <button type="button" onClick={toggle}>{sources.length?'Снять':'Все'}</button>
         </div>
         <div className="changes">

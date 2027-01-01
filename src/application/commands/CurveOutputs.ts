@@ -5,6 +5,7 @@ import type {CadPoint2 as P} from '../../contracts/sketch';
 import type {CadSketchEntityId as Id} from '../../contracts/ids';
 import {validateSketchCurves,type SketchCurve} from '../../contracts/sketchCurves';
 import {matchesCurve} from '../SampledControlGeometry';
+import {patternCurveCopies} from '../PatternCurveControls';
 import {checkProfileEdit} from './ProfileNesting';
 import {dist,dot,left,minus,plus,unit} from '../SketchShapeMath';
 
@@ -16,9 +17,13 @@ export function transformCurves(source:CadSketch,s:CadSketch,input:ChangeInput,a
   if(!source.curves?.length||!['sketch.move','sketch.rotate','sketch.scale','sketch.mirror'].includes(input.mode))return;
   const mirror=input.mode==='sketch.mirror',copy=input.copy||mirror;
   const ids=new Map((mirror?input.entityIds.slice(0,-1):input.entityIds).map((id,i)=>[id,copy?added[i]:id]));
-  const curves:SketchCurve[]=[];
-  for(const c of source.curves){
-    if(copy)curves.push(c);
+  const curves:SketchCurve[]=copy?[...source.curves]:[];
+  // Pattern instances have virtual controls. An independent copy owns
+  // transformed controls, but the original pattern still owns its slots.
+  const instances=[...patternCurveCopies(source).values()].flat();
+  if(!copy&&instances.some(c=>c.outputs.some(id=>ids.has(id))))
+    throw Error('Для изменения элемента массива сначала разорвите связь с массивом.');
+  for(const c of copy?[...source.curves,...instances]:source.curves){
     if(!c.outputs.some(id=>ids.has(id))){if(!copy)curves.push(c);continue;}
     if(!c.outputs.every(id=>ids.has(id)))return locked();
     const outputs=c.outputs.map(id=>ids.get(id)!);
@@ -29,6 +34,7 @@ export function transformCurves(source:CadSketch,s:CadSketch,input:ChangeInput,a
     const vector=(pt:P)=>plus(plus([0,0],dest,dot(pt,axis)),left(dest),dot(pt,left(axis))*(mirror?-1:1));
     const points=c.points.map(point=>plus(u,vector(minus(point,p)),scale));
     const next={...c,points,outputs};
+    if(mirror&&c.mode==='sketch.ellipse')next.clockwise=!c.clockwise;
     if(c.tangents){
       const [x,y]=c.tangents;
       next.tangents=[x?vector(x):null,y?vector(y):null];
@@ -54,7 +60,10 @@ export async function checkCurveOutputs(part:CadPartDocument,before:CadPartDocum
     validateSketchCurves(sketch);
     function verify(s:CadSketch){
       const map=new Map(s.entities.map(e=>[e.id,e]));
-      for(const c of s.curves!)if(!matchesCurve(s,c,map)||c.outputs.some(id=>map.get(id)?.data.construction))locked();
+      for(const c of s.curves!){
+        const construction=!!map.get(c.outputs[0])?.data.construction;
+        if(!matchesCurve(s,c,map)||c.outputs.some(id=>!!map.get(id)?.data.construction!==construction))locked();
+      }
     }
     verify(sketch);
     if(!solver||!sketch.dimensionIds.length&&!sketch.constraintIds.length)continue;

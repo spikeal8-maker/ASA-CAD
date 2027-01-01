@@ -4,6 +4,7 @@ import {isPatternMode,patternEntity,patternPlacements,type SketchPattern,
   refreshSketchPatterns,validateSketchPatterns} from '../../contracts/sketchPatterns';
 import type {ChangeInput} from '../../contracts/sketchChanges';
 import type {CadCommandResult} from '../../contracts/commands';
+import {patternCurveCopies} from '../PatternCurveControls';
 
 export function applySketchPattern(part:CadPartDocument,sketch:CadSketch,input:ChangeInput):CadCommandResult{
   const {mode,patternId,patternAction:op,values,anchor,entityIds}=input;
@@ -48,9 +49,12 @@ export function applySketchPattern(part:CadPartDocument,sketch:CadSketch,input:C
       patterns.push(pattern);
     }
   }
-  const next={...sketch,entities,patterns};
+  const detached=old&&op==='detach'?patternCurveCopies(sketch).get(old):undefined;
+  const next={...sketch,entities,patterns,...detached?.length&&{curves:[...sketch.curves??[],...detached]}};
   validateSketchPatterns(next,sketch.name,part);
   refreshSketchPatterns(next);
+  patternCurveCopies(next);
+  if(detached?.length)sketch.curves=next.curves;
   sketch.entities=next.entities;
   if(patterns.length)sketch.patterns=patterns;
   else delete sketch.patterns;

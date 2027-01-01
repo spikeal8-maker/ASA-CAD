@@ -1,4 +1,5 @@
 export const curveIcons:Record<string,string>={
+  'draft.traceImage':'M3 5H18V10M3 5V20H18V16M4 17L9 12L12 15L15 12M6 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M13 16L14 12L21 5L23 7L16 14Z',
   'draft.ellipseTangent':'M2 3V19H22M2 13A10 6 0 1 0 22 13A10 6 0 0 0 2 13',
   'draft.roundAll':'M8 3H16Q21 3 21 8V16Q21 21 16 21H8Q3 21 3 16V8Q3 3 8 3Z',
   'draft.bevelAll':'M8 3H16L21 8V16L16 21H8L3 16V8Z',

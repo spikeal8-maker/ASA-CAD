@@ -33,7 +33,7 @@ export function kompasMenus(ctx: KompasMenuContext): KompasMenuLists {
    M('Скрыть',{s:HIDE_ITEMS}),M('Скрыть в компонентах',{s:NOT_CAPTURED}),S,
    M('Режим сечения модели',{s:NOT_CAPTURED}),S,M('Зоны модели',{s:NOT_CAPTURED}),S,M('Отображать',{s:VIS_ITEMS}),S,
    M('Изолировать объекты',{i:'grid',d:true}),S,M('Упрощенное отображение',{i:'shaded',on:()=>false}),S,M('Обновить изображение',{i:'refresh',k:'Ctrl+F9',a:()=>ctx.refreshView()})],
- 'Эскиз':()=>[M('Создать эскиз',{i:'ts_sketch',id:'part.sketch.create'}),S,M('Автолиния',{i:'autoline',id:'sketch.polyline'}),M('Окружность',{s:()=>[M('Окружность',{i:'circle',id:'sketch.circle'})]}),M('Прямоугольник',{s:()=>[M('Прямоугольник',{i:'rectangle',id:'sketch.rectangle'})]}),M('Автоосевая',{i:'autoaxis'}),M('Спроецировать объект',{i:'project',id:'sketch.project'})],
+ 'Эскиз':()=>[M('Создать эскиз',{i:'ts_sketch',id:'part.sketch.create'}),M('Рисунок...',{i:'layout',id:'part.datum.canvas'}),S,M('Автолиния',{i:'autoline',id:'sketch.polyline'}),M('Окружность',{s:()=>[M('Окружность',{i:'circle',id:'sketch.circle'})]}),M('Прямоугольник',{s:()=>[M('Прямоугольник',{i:'rectangle',id:'sketch.rectangle'})]}),M('Автоосевая',{i:'autoaxis'}),M('Спроецировать объект',{i:'project',id:'sketch.project'})],
  'Моделирование':kompasModelingMenu,
  'Оформление':()=>[M('Условное изображение резьбы',{i:'helix'}),M('Осевая линия',{i:'centerline'}),S,M('Линейный размер',{i:'dimlin'}),M('Угловой размер',{i:'dimang'}),M('Радиальный размер',{i:'dimrad'}),M('Диаметральный размер',{i:'dimdia'}),M('Размер дуги окружности',{i:'arc'}),S,
    M('Производные размеры',{i:'dimauto'}),M('Разместить производные размеры',{i:'dimh'}),S,M('Шероховатость',{i:'rough'}),M('База',{i:'datum'}),M('Линия-выноска',{i:'leader'}),M('Обозначение позиции',{i:'posnum'}),M('Допуск формы',{i:'tolframe'}),
@@ -51,7 +51,7 @@ export function kompasMenus(ctx: KompasMenuContext): KompasMenuLists {
  'Справка':()=>[M('Содержание'),S,M('Обучающие материалы'),M('Ресурсы в Интернете'),S,M('Использовать онлайн-справку',{}),S,
    M('Лицензионное соглашение'),M('Утилита ключа защиты...'),M('Просмотр списка обновлений...'),M('О программе...',{a:()=>ctx.openAbout()})],
  /* меню режима эскиза */
- 'Вставка':()=>[M('Фрагмент...',{i:'collection'}),M('Изображение из вида другого чертежа...',{i:'linkdraw',d:true}),S,M('Рисунок...',{i:'layout'}),M('Гиперссылка...',{k:'Ctrl+L',d:true})],
+ 'Вставка':()=>[M('Фрагмент...',{i:'collection'}),M('Изображение из вида другого чертежа...',{i:'linkdraw',d:true}),S,M('Рисунок...',{i:'layout',id:'part.datum.canvas'}),M('Гиперссылка...',{k:'Ctrl+L',d:true})],
  'Черчение':()=>[M('Вспомогательные прямые и точки',{s:()=>[M('Вспомогательная прямая',{i:'auxline',id:'sketch.construction'}),M('Точка',{i:'point3',id:'sketch.point'})]}),M('Локальная система координат',{i:'lcs'}),S,
    M('Спроецировать объект',{i:'project',id:'sketch.project'}),M('Объекты пересечения',{i:'condint',id:'sketch.section'}),S,
    M('Отрезок',{s:()=>[M('Отрезок',{i:'line',id:'sketch.line'})]}),M('Окружность',{s:()=>[M('Окружность',{i:'circle',id:'sketch.circle'})]}),M('Дуга',{s:()=>[M('Дуга',{i:'arc',id:'sketch.arc'})]}),M('Эллипс',{s:()=>[M('Эллипс',{i:'circle',id:'sketch.ellipse'})]}),M('Коническая кривая',{i:'conic'}),S,

@@ -1,3 +1,4 @@
+import {ConstructionDetails,ConstructionFooter} from './ConstructionDetails';
 import type {ConstructionProps} from './ConstructionPanel';
 import {useConstructionDraft,errorText} from './useConstructionDraft';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
@@ -8,6 +9,7 @@ import {modelTools} from '../../contracts/construction/model';
 import {meshSource} from '../fusion/FusionMeshExport';
 import {formats} from '../../contracts/construction/files';
 import {images} from '../../contracts/construction/images';
+import {TraceEditor} from './TraceEditor';
 import {ConstructionFields} from './ConstructionFields';
 import {useConstructionSources} from './useConstructionSources';
 import {ShellActions} from './ShellActions';
@@ -22,7 +24,9 @@ import type {CadSketchId} from '../../contracts/ids';
 import {pickMode,readPick} from './values';
 export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:ConstructionProps&{modify?():void}){
   const sketch=w.activeWorkspace==='sketch'?w.sketch:null;
-  const list=useMemo(()=>part.constructions?.filter(c=>c.sketchId===sketch?.id),[part.constructions,sketch?.id]);
+  const [tracing,trace]=useState(false);
+  const list=useMemo(()=>part.constructions?.filter(c=>c.sketchId===sketch?.id||
+    tool==='canvas'&&!sketch&&c.tool==='canvas'),[part.constructions,sketch?.id,tool]);
   const [selected,select]=useState<Construction|undefined>(()=>tool==='placeDimensions'?
     part.constructions?.find(o=>o.tool==='dimensions'||o.tool===tool):undefined);
   const model=useMemo(()=>meshSource()?.model,[part,part.bodies]);
@@ -46,14 +50,15 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
   }
   const change=(v:string[])=>{stop();set(v);warn('');};
   function update(i:number,s:string){warn('');set(prev=>prev.map((v,j)=>j===i?s:v));}
-  const draft=useConstructionDraft(key,raw,model,sketch,stock,partner,part,mate,selected);
+  const support=sketch??(selected?.sketchId?part.sketches.find(s=>s.id===selected.sketchId)??null:null);
+  const draft=useConstructionDraft(key,raw,model,support,stock,partner,part,mate,selected);
   useEffect(()=>{
-    show(draft.geometry?{geometry:draft.geometry,tool:key,id:selected?.id}:null);
-  },[draft,key,selected,show]);
+    show(draft.geometry&&(!support||sketch)?{geometry:draft.geometry,tool:key,id:selected?.id}:null);
+  },[draft,key,selected,show,sketch,support]);
   useEffect(()=>()=>{token.current++;w.clearTransientSelection();},[part]);
   useEffect(()=>{
     function escape(e:KeyboardEvent){
-      if(e.key==='Escape'&&!busy){e.preventDefault();e.stopPropagation();target!==undefined?stop():close();}
+      if(e.key==='Escape'&&!busy&&!tracing){e.preventDefault();e.stopPropagation();target!==undefined?stop():close();}
     }
     window.addEventListener('keydown',escape,true);
     return ()=>window.removeEventListener('keydown',escape,true);
@@ -70,7 +75,7 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
   },[point,target]);
   async function commit(change:ConstructionChange){
     if(busy||app.getDocument()!==part)return;
-    if(selected&&!part.constructions?.includes(selected)){warn('Построение изменилось. Выберите его заново');return;}
+    if(selected&&!part.constructions?.includes(selected)){warn('Построение изменилось. Повторите выбор');return;}
     stop();lock(true);warn('');
     try{
       if(change.op!=='sketch'){
@@ -87,7 +92,9 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
   const {profiles,options}=useConstructionSources(def,part,sketch,list,model);
   const rules=list?.filter(o=>ruleSlots[o.tool]?.[key]);
   const blocked=busy||!draft.geometry||!name.trim()||target!==undefined;
-  return <form className="cad-construction" role="dialog" aria-label={def.title} onKeyDown={e=>e.stopPropagation()}
+  return <>{tracing&&<TraceEditor raw={raw} selected={selected} sketchId={support?.id} name={name}
+    {...{busy,error,commit}} back={values=>{if(values)change(values);trace(false);warn('');}}/>}
+  <form className="cad-construction" role="dialog" aria-label={def.title} onKeyDown={e=>e.stopPropagation()}
     onSubmit={e=>{e.preventDefault();if(!blocked)void commit(selected?{op:'edit',item:{...selected,name,values:raw}}:
       {op:'create',sketchId:sketch?.id,tool:key,name,values:draft.values??raw,target:stock,partner});}}>
     <ConstructionHeader title={def.title} busy={busy} close={close}/>
@@ -96,7 +103,7 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
       {selected?.link&&<button type="button" disabled={busy} onClick={()=>{
         const item={...selected};delete item.link;void commit({op:'edit',item});
       }}>Разорвать связь кривой</button>}
-      {sketch&&<small>Координаты в эскизе. Используйте X Y 0 для точек на плоскости.</small>}
+      {sketch&&<small>В плоскости эскиза вводите X Y 0.</small>}
       {!!list?.length&&<select disabled={busy} aria-label="Сохранённые построения" value={selected?.id??''}
         onChange={e=>open(part.constructions?.find(o=>o.id===e.target.value))}>
         <option value="">＋ {constructionTools[tool].title}</option>
@@ -126,23 +133,14 @@ export function ConstructionForm({app,part,workspace:w,tool,show,close,modify}:C
       {selected&&mate&&draft.shell&&<ShellActions key={'shell:'+selected.id} {...{app,part,selected,mate,raw,busy,lock,close}}
         topology={draft.shell}/>}
       <ConstructionFields tool={key} {...{def,raw,draft,profiles,options,update,lock,warn,busy,target,partner,change}}
-        canPick={!sketch&&part.bodies.length>0} begin={i=>{
+        canPick={!support&&part.bodies.length>0} begin={i=>{
           stop();if(i!==target){pick(i);w.beginPartSelection(pickMode(def.fields[i][1]));}
         }}/>
-      <details><summary>Имя и опоры</summary>
-        <input aria-label="Имя построения" value={name} onChange={e=>rename(e.target.value)} maxLength={96}/>
-        <small>Выбор переносит текущие координаты в мм. Изменения исходной грани их не обновляют.</small>
-      </details>
-      {selected&&<div className="construct-actions">
-        <button type="button" disabled={busy} onClick={()=>commit({op:'edit',item:{...selected,hidden:!selected.hidden}})}>{selected.hidden?'Показать':'Скрыть'}{mate?' оболочку':''}</button>
-        {!mate&&<button type="button" disabled={busy} onClick={()=>commit({op:'delete',id:selected.id})}>Удалить</button>}
-        {draft.geometry?.plane&&<button type="button" disabled={busy||raw!==selected.values||name!==selected.name}
-          onClick={()=>commit({op:'sketch',id:selected.id})}>Эскиз на плоскости</button>}
-      </div>}
+      <ConstructionDetails {...{name,rename,selected,busy,commit,raw}} mate={!!mate} plane={!!draft.geometry?.plane}/>
     </div>
     {(error||(draft.message&&((!formats[key]&&!Object.hasOwn(images,key))||raw[0])))&&<div role="alert">{error||draft.message}</div>}
     {target!==undefined&&<small>Выберите {pickMode(def.fields[target][1])==='face'?'грань':'ребро'} на модели</small>}
-    <footer><button type="button" onClick={close} disabled={busy}>Отмена</button>
-      <button type="submit" disabled={blocked}>{selected||stock&&!key.startsWith('cut')?'Применить':'Создать'}</button></footer>
-  </form>;
+    <ConstructionFooter {...{busy,close,blocked}} trace={()=>{warn('');trace(true);}} canvas={key==='canvas'}
+      edit={!!selected||!!stock&&!key.startsWith('cut')}/>
+  </form></>;
 }

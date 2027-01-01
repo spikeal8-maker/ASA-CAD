@@ -1,6 +1,7 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { changeGeometry } from '../../application/SketchChangeGeometry';
-import { nearestSketchEntity } from '../../application/SketchCurveGeometry';
+import { curvePicker } from './CurvePicker';
+import { CurveGhost } from './CurveGhost';
 import type { Edge } from '../../application/SketchShapeMath';
 import { addsRelation, twoLines, type ChangeInput, type SketchChange } from '../../contracts/sketchChanges';
 import type { CadPoint2 as P, CadSketchEntity as Entity } from '../../contracts/sketch';
@@ -40,7 +41,10 @@ function BasicChange({mode,model,tool,snapPoint,frame,viewportState,onViewportSt
   const smooth=mode==='constraint.smooth';
   const auto=mode.startsWith('sketch.auto'),pair=twoLines(mode)||smooth,polygon=mode==='constraint.polygon';
   const datum=mode==='sketch.autoDatum',stretch=mode==='sketch.stretch',spline=mode==='sketch.toSpline';
-  const choices=model.entities.filter(e=>smooth?e.type==='arc':e.type==='line'? !((addsRelation(mode)||spline)&&e.data.construction):!pair&&!polygon&&!spline&&!stretch);
+  const transform=['sketch.move','sketch.rotate','sketch.scale','sketch.mirror'].includes(mode);
+  const choices=useMemo(()=>model.entities.filter(e=>smooth?e.type==='arc':e.type==='line'?
+    !((addsRelation(mode)||spline)&&e.data.construction):!pair&&!polygon&&!spline&&!stretch),[model.entities,mode]);
+  const picker=useMemo(()=>curvePicker(choices,transform?model.spans:undefined),[choices,transform,model.spans]);
   const all=()=>{
     const copies=new Set(tool.patterns.flatMap(p=>p.copies));
     return choices.filter(entity=>!copies.has(entity.id)).map(entity=>({entity,point:[0,0] as P}));
@@ -56,7 +60,7 @@ function BasicChange({mode,model,tool,snapPoint,frame,viewportState,onViewportSt
   const split=mode==='sketch.split', mirror=mode==='sketch.mirror';
   const pivot=mode==='sketch.scale'||datum||mode==='sketch.rotate'||stretch;
   const multiple=!split&&!pair;
-  const nearest=(p:P)=>nearestSketchEntity(choices,p,px*12);
+  const nearest=(p:P)=>picker.nearest(p,px*12);
   const clear=()=>{setError('');setHover(null);};
   const pick=(p:P)=>{
     clear();
@@ -64,18 +68,21 @@ function BasicChange({mode,model,tool,snapPoint,frame,viewportState,onViewportSt
     const pick=nearest(p);
     if(!pick){setError(smooth?'Укажите дугу':pair?'Укажите отрезок':'Укажите кривую');return;}
     const {entity,point}=pick;
+    const ids=picker.ids(entity.id);
     select(old=>old.some(o=>o.entity.id===entity.id)
-      ? old.filter(o=>o.entity.id!==entity.id)
-      : [...(split||pair&&old.length===2?[]:old),{entity,point}]);
+      ? old.filter(o=>!ids.includes(o.entity.id))
+      : [...(split||pair&&old.length===2?[]:old),...ids.map(id=>({entity:picker.entities.get(id)!,point}))]);
   };
   const prepare=(list:typeof chosen):ChangeInput=>({
     mode,sketchId:model.sketchId,values,copy,anchor,
     entityIds:list.map(o=>o.entity.id),picks:list.map(o=>o.point),
   });
-  const selected=chosen.map(o=>o.entity);
+  const selected=chosen.map(o=>o.entity.id);
+  const count=picker.count(selected);
   let preview:Edge[]=[],warning='';
-  const complete=chosen.length>=(polygon?3:pair||mirror||spline?2:1);
-  if(complete&&!addsRelation(mode)){
+  const complete=count>=(polygon?3:pair||mirror||spline?2:1);
+  if(complete&&mirror&&picker.members.has(selected.at(-1)!))warning='Последним выберите прямой отрезок оси';
+  else if(complete&&!addsRelation(mode)){
     try{
       const plan=changeGeometry(prepare(chosen),model.entities);
       preview=[...plan.updated,...plan.added];
@@ -101,9 +108,9 @@ function BasicChange({mode,model,tool,snapPoint,frame,viewportState,onViewportSt
   return <>
     <SketchInteractionSurface {...{frame,viewportState,onViewportStateChange}} active committing={busy}
       tool={mode} ariaLabel={titleFor(mode)} onPointMove={p=>setHover(placing?null:nearest(p)?.entity??null)} onPoint={pick}>
-      <Ghost edges={selected} stroke="#ff9326"/>
-      {hover&&<Ghost edges={[hover]} stroke="#cc6a0a"/>}
-      <Ghost edges={preview}/>
+      <CurveGhost picker={picker} ids={selected} stroke="#ff9326"/>
+      {hover&&<CurveGhost picker={picker} ids={picker.ids(hover.id)} stroke="#cc6a0a"/>}
+      {transform?<CurveGhost picker={picker} ids={selected} edges={preview} mirror={mirror}/>:<Ghost edges={preview}/>}
       {stretch&&values.w>0&&values.h>0&&<rect x={anchor[0]-values.w/2} y={-anchor[1]-values.h/2}
         width={values.w} height={values.h} fill="#0477aa12" stroke="#0477aa" strokeDasharray="4 3" vectorEffect="non-scaling-stroke"/>}
       {pivot&&<circle cx={anchor[0]} cy={-anchor[1]} r={px*4} fill="#0477aa"/>}
@@ -118,7 +125,7 @@ function BasicChange({mode,model,tool,snapPoint,frame,viewportState,onViewportSt
         <button type="button" aria-label="Отменить построение" disabled={busy} onClick={tool.cancel}>×</button>
       </header>
       <div>
-        <small>{hint} · {chosen.length}</small>
+        <small>{hint} · {count}</small>
         {multiple&&!mirror&&<button type="button" onClick={()=>{
           clear();select(chosen.length?[]:all());
         }}>{chosen.length?'Снять':'Все'}</button>}

@@ -5,7 +5,7 @@ import {historyBlocker,planHistoryMove,type HistoryChange} from '../../contracts
  * partial change or accept arbitrary fields from an untyped caller. */
 export function changeHistory(part:CadPartDocument,change:HistoryChange){
   const {featureId,op}=change;
-  const plan=op==='up'||op==='down'?planHistoryMove(part,featureId,op):undefined;
+  const plan=change.op==='up'||change.op==='down'?planHistoryMove(part,featureId,change.op,change.targetId):undefined;
   const reason=plan?plan.ok?undefined:plan.reason:historyBlocker(part,featureId,op);
   if(reason)throw Error(reason);
   const features=part.features.slice();

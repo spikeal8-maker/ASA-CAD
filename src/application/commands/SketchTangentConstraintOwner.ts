@@ -3,6 +3,7 @@ import type { CadPartDocument } from '../../contracts/document';
 import type { CadConstraintId, CadSketchEntityId, CadSketchId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import { requireSketch, requireSketchEntity } from './SketchCommandHandlerShared';
+import {requireTangentSupports} from '../SketchShapeTangents';
 
 /** Focused application owner for the first Tangent product slice: Line ↔ Circle only. */
 export function addLineCircleTangentConstraint(
@@ -23,6 +24,7 @@ export function addLineCircleTangentConstraint(
     : b.type === 'circle' && a.type === 'line' ? bEntityId
       : null;
   if (!lineId || !circleId) throw new Error('Tangent currently requires exactly one Line and one Circle');
+  requireTangentSupports(sketch,[lineId]);
 
   const ids = new Set(sketch.constraintIds);
   const duplicate = part.constraints.some((constraint) => (

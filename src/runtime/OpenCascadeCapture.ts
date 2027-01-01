@@ -1,5 +1,5 @@
 import type {CadReferenceCaptureRequest,CadRuntimeReferenceCaptureResult} from '../contracts/runtime';
-import {captureFaceAtPoint} from '../../vendor/toubkal/src/services/StableRef';
+import {captureFaceAtPoint} from './FaceProperties';
 import {measureSolidEdge} from './OpenCascadeMeasure';
 import {nearestVertex} from './OpenCascadeVertex';
 

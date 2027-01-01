@@ -7,7 +7,7 @@ import './moveReview.css';
 
 export type Review={plan:Extract<HistoryMove,{ok:true}>;edit:MoveEdit;before:string};
 export function stillCurrent(part:Readonly<CadPartDocument>,{plan,edit,before}:Review){
-  const next=planHistoryMove(part,edit.featureId,edit.op);
+  const next=planHistoryMove(part,edit.featureId,edit.op,edit.targetId);
   return next.ok&&JSON.stringify(part)===before&&next.order.every((id,i)=>plan.order[i]===id);
 }
 
@@ -21,7 +21,8 @@ export function MoveReview({part,review,confirm,cancel,pending,blocked}:{
   const title=plan.group[0].name;
   return <>
     <header><strong>Новый порядок операций</strong>
-      <span>{edit.op==='up'?'Выше':'Ниже'}</span>
+      <span>{edit.targetId?'Шаг '+((source.get(edit.featureId)?.i??0)+1)+' → '+(plan.order.indexOf(edit.featureId)+1):
+        edit.op==='up'?'Выше':'Ниже'}</span>
       <button type="button" aria-label="Отменить перенос" disabled={pending} onClick={cancel}>×</button></header>
     <div className="cad-order-review">
       <ol aria-label="Изменения порядка">{plan.order.map((id,i)=>{

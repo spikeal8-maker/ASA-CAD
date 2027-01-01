@@ -1,4 +1,4 @@
-import { captureEdge, captureFace } from '../../vendor/toubkal/src/services/StableRef';
+import { captureEdge, captureFace } from './FaceProperties';
 import type { CadFeature, CadPartDocument } from '../contracts/document';
 import { fullFilletFrame } from '../contracts/partFillet';
 import { dot, plus, times } from '../contracts/spatial';

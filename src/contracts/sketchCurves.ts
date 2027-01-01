@@ -1,9 +1,11 @@
 import type {CadPoint2 as Point,CadSketch} from './sketch';
 import type {CadSketchEntityId} from './ids';
 
-export type CurveMode='sketch.spline'|'sketch.controlSpline'|'sketch.conic';
+export type CurveMode='sketch.spline'|'sketch.controlSpline'|'sketch.conic'|'sketch.ellipse';
 export type CurveChange={points:readonly Point[];size?:number}|{remove:true};
 export interface SketchCurve {
+  /** Missing on legacy profiles whose solids must retain their planar facets. */
+  exact?:true;
   mode:CurveMode;
   points:readonly Point[];
   segments:number;
@@ -11,17 +13,22 @@ export interface SketchCurve {
   /** Ordered chords retain the IDs referenced by dimensions, patterns and the solver. */
   outputs:CadSketchEntityId[];
   tangents?:readonly [Point|null,Point|null];
+  /** A mirrored ellipse traverses its solver chords in the opposite order. */
+  clockwise?:boolean;
 }
 export const isCurve=(mode:string):mode is CurveMode=>
-  mode==='sketch.spline'||mode==='sketch.controlSpline'||mode==='sketch.conic';
+  mode==='sketch.spline'||mode==='sketch.controlSpline'||mode==='sketch.conic'||mode==='sketch.ellipse';
 
 const point=(p:unknown):p is Point=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 export function validateCurve(c:SketchCurve){
-  if(!c||!isCurve(c.mode)||!Array.isArray(c.points)||c.points.length<3||c.points.length>64||
+  if(!c||c.exact!==undefined&&c.exact!==true||!isCurve(c.mode)||!Array.isArray(c.points)||c.points.length<3||c.points.length>64||
     !c.points.every(point)||!Number.isInteger(c.segments)||c.segments<12||c.segments>96)
     throw Error('Проверьте тип кривой, точки и число отрезков.');
   if(c.mode==='sketch.conic'?c.points.length!==3||typeof c.size!=='number'||!(c.size>0&&c.size<1):c.size!==undefined)
     throw Error('Коэффициент конической кривой должен быть между 0 и 1.');
+  if(c.mode==='sketch.ellipse'&&(c.points.length!==3||c.tangents!==undefined)||
+     c.clockwise!==undefined&&(c.mode!=='sketch.ellipse'||typeof c.clockwise!=='boolean'))
+    throw Error('Проверьте оси и направление эллипса.');
   const spans=c.points.length-1,count=c.mode==='sketch.spline'?Math.ceil(c.segments/spans)*spans:c.segments;
   if(!Array.isArray(c.outputs)||c.outputs.length!==count)throw Error('Число участков кривой не соответствует её параметрам.');
   if(c.tangents!==undefined&&(!Array.isArray(c.tangents)||c.tangents.length!==2||

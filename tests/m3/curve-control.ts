@@ -48,11 +48,33 @@ async function plate(mode:CurveMode){
       await reopened.build(volume(reopened.doc()));
     }finally{reopened.app.dispose();}
     const legacy=parseCadDocument(before) as CadPartDocument;
+    // A previous release also stored the poles, but used planar facets in OCC.
+    assert.equal(legacy.sketches[0].curves![0].exact,true);
+    delete legacy.sketches[0].curves![0].exact;
+    const faceted=fixture(parseCadDocument(JSON.stringify(legacy)));
+    try{
+      const original=faceted.save(),v=volume(legacy);
+      await faceted.build(v);
+      assert.equal(faceted.save(),original);
+      assert.ok(Math.abs(v-old)>.01);
+      assert.ok(await change(faceted,{points:c.points}));
+      assert.equal(faceted.doc().sketches[0].curves![0].exact,true);
+      await faceted.build(old);
+      assert.ok((await faceted.app.undo()).ok);
+      assert.equal(faceted.save(),original);
+      await faceted.build(v);
+    }finally{faceted.app.dispose();}
     delete legacy.sketches[0].curves;
     const recovered=curvesOf(legacy.sketches[0],legacy);
     assert.deepEqual(recovered.map(c=>c.mode),[mode]);
     const oldFile=fixture(legacy);
     try{
+      // Old files without control metadata retain their chordal solid on
+      // open. Only an explicit edit of the recovered net opts into a spline.
+      const chords=oldFile.save();
+      await oldFile.build(volume(legacy));
+      assert.equal(oldFile.save(),chords);
+      assert.ok(Math.abs(volume(legacy)-old)>.01);
       assert.ok(await change(oldFile,{points}));
       assert.equal(oldFile.doc().sketches[0].curves?.[0].mode,mode);
       await oldFile.build(volume(oldFile.doc()));
@@ -133,6 +155,24 @@ async function reversed(){
 }
 
 for(const mode of ['sketch.controlSpline','sketch.spline','sketch.conic'] as const)await plate(mode);
+async function sparseNodes(){
+  const t=fixture();
+  try{
+    const sketchId=await t.run({id:'sketch.create',payload:{support:'XY'}}) as CadSketchId;
+    const points=Array.from({length:29},(_,i):P=>[i,i===0||i===28?0:3]);
+    await t.run({id:'sketch.shape',payload:{sketchId,mode:'sketch.controlSpline',segments:12,points}});
+    const original=t.save(),entities=t.doc().sketches[0].entities;
+    points[1]=[1,10];
+    assert.ok(await change(t,{points}));
+    assert.deepEqual(t.doc().sketches[0].entities,entities);
+    const edited=t.save();
+    assert.ok((await t.app.undo()).ok);
+    assert.equal(t.save(),original);
+    await t.app.replaceDocument(parseCadDocument(edited));
+    assert.deepEqual(t.doc().sketches[0].curves![0].points[1],[1,10]);
+  }finally{t.app.dispose();}
+}
+await sparseNodes();
 await transform();
 await route();
 await joined();

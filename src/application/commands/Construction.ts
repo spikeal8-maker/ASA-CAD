@@ -1,5 +1,6 @@
+import {sketchOnConstruction} from './SketchOnConstruction';
 import type {CadPartDocument} from '../../contracts/document';
-import {createCadId,type CadStableReferenceId,type CadSketchId} from '../../contracts/ids';
+import {createCadId,type CadStableReferenceId} from '../../contracts/ids';
 import type {CadCommandResult} from '../../contracts/commands';
 import {objectsOf,excludedOf} from '../../contracts/objects';
 import {jointFields,plainSheet} from '../../contracts/construction/metalJoints';
@@ -12,12 +13,14 @@ import {smoothValues} from '../../contracts/construction/parametric';
 import {Values} from '../../contracts/construction/geometry';
 import {solidSource} from '../../contracts/construction/solids';
 import {objectsFeature} from './ObjectsFeature';
+import {traceCanvas,type RaiseTrace} from './TraceCanvas';
 import {meshSection} from './MeshSection';
 import {updateAnchors} from './JointOrigin';
 import {construct,makesBody,validateConstructions,type ConstructionChange} from '../../contracts/construction';
 
 export function changeConstruction(part:CadPartDocument,change:ConstructionChange,
-  verify?:import('../../contracts/runtime').CadRuntimeAdapter['validateShell']):CadCommandResult{
+  verify?:import('../../contracts/runtime').CadRuntimeAdapter['validateShell'],raise?:RaiseTrace):CadCommandResult{
+  if(change.op==='trace')return traceCanvas(part,change,changeConstruction,raise);
   const check=verify??(()=>{throw Error('Для проверки оболочки нужно ядро');});
   if(change.op==='meshSection')return meshSection(part,change,changeConstruction);
   if(change.op==='create'&&makesBody(change.tool)){
@@ -86,17 +89,7 @@ export function changeConstruction(part:CadPartDocument,change:ConstructionChang
     part.constructions=items;
     return {ok:true,changed:true,createdIds:[other]};
   }
-  if(change.op==='sketch'){
-    const frame=construct(current.tool,current.values).plane;
-    if(!frame)throw Error('Построение не является плоскостью');
-    const sketchId=createCadId<CadSketchId>('sketch');
-    if(!part.stableReferences.some(r=>r.id===id)){
-      part.stableReferences.push({id,semanticRole:'construction-plane',locator:{kind:'construction',centroid:frame.origin,axis:frame.normal,pos:frame.u}});
-    }
-    part.sketches.push({id:sketchId,support:id,name:'Эскиз '+(part.sketches.length+1)+' · '+current.name,
-      entities:[],constraintIds:[],dimensionIds:[]});
-    return {ok:true,changed:true,createdIds:[sketchId]};
-  }
+  if(change.op==='sketch')return sketchOnConstruction(part,current);
   if(change.op==='create'){
     if(change.sketchId&&!part.sketches.some(s=>s.id===change.sketchId))throw Error('Эскиз не найден');
     items.push({id,...change.link?{link:structuredClone(change.link)}:{},...change.sketchId?{sketchId:change.sketchId}:{},tool:change.tool,name:change.name,values:[...change.values]});

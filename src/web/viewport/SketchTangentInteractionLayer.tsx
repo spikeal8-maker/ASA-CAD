@@ -80,6 +80,7 @@ export function SketchTangentInteractionLayer(props: SketchTangentInteractionLay
 function tangentCandidates(model: SketchOverlayModel | null): TangentCandidate[] {
   if (!model) return [];
   return model.entities.flatMap((entity): TangentCandidate[] => {
+    if (model.spans?.has(entity.id)) return [];
     if (entity.type === 'line') return [{ id: entity.id, type: 'line', from: entity.data.from, to: entity.data.to }];
     if (entity.type === 'circle') return [{ id: entity.id, type: 'circle', center: entity.data.center, radius: entity.data.diameter / 2 }];
     return [];

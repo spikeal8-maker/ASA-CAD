@@ -29,7 +29,13 @@ export const nativeConstructions:Record<string,string>=Object.fromEntries(
 export const sketchAnnotations=new Set(['autoaxis','label','angularChain','chainDim','breakDim','arcLength','canvas','decal']);
 import type { SpatialLink } from '../projectionLinks';
 export type Construction={link?:SpatialLink;shellMate?:CadStableReferenceId;sketchId?:CadSketchId;id:CadStableReferenceId; tool:string; values:string[]; name:string; hidden?:boolean};
+export type CanvasTrace={
+  op:'trace';id?:CadStableReferenceId;sketchId?:CadSketchId;name:string;values:string[];
+  /** Ordered image coordinates, normalized from the top left. */
+  points:readonly import('../sketch').CadPoint2[];smooth:boolean;closed:boolean;height?:number;
+};
 export type ConstructionChange=
+  | CanvasTrace
   | {op:'meshSection';source:string;axis:0|1|2;offset:number}
   | {op:'splitSurface';id:CadStableReferenceId;axis:'u'|'v';parameter:number}
   | {op:'shellSolid';id:CadStableReferenceId;body:import('../objects').Block;linked?:boolean}

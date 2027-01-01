@@ -4,35 +4,15 @@ import {fixture} from '../m3/reference-fixture.ts';
 import {curvePlate} from '../m3/curve-control-sample.ts';
 import {historyScenario} from './history-scenario.mjs';
 
-async function drag(page,phone,handle){
-  const box=await handle.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-  if(phone){
-    const session=await page.context().newCDPSession(page);
-    await page.evaluate(()=>{
-      window.profileDragHandled=false;
-      window.addEventListener('touchstart',e=>{window.profileDragHandled=e.defaultPrevented;},{once:true,passive:true});
-    });
-    for(const [type,dy] of [['touchStart',0],['touchMove',12],['touchMove',24],['touchEnd',0]])
-      await session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:y-dy}]});
-    // Wait for the drag's pointer capture and refit to finish before tapping
-    // controls. Chromium may still coalesce the last two touch moves.
-    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
-    await session.detach();
-    assert.equal(await page.evaluate(()=>window.profileDragHandled),true,'profile gesture must not start a browser fling');
-  }else{
-    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-24,{steps:5});await page.mouse.up();
-  }
-}
-function volume(part){
-  const contour=part.sketches[0].entities;
-  return 5*Math.abs(contour.reduce((sum,{data:{from:[x,y],to:[u,v]}})=>sum+x*v-y*u,0));
-}
+import {beforeEdit,drag,checkCurve,checkJoint,undoCurve,volume,windowPlate} from './curve-assertions.mjs';
+
 async function check(browser,phone,type){
-  const original=await curvePlate('sketch.'+type);
+  const ellipse=type==='ellipse';
+  const original=ellipse?await windowPlate():await curvePlate('sketch.'+type);
   const conic=type==='conic';
   const values=conic?[.6,.7,.5,.75]:[18,28,21,24];
   const id=original.features[0].id;
-  await historyScenario(browser,phone,original,'Кронштейн · '+type,type,async t=>{
+  await historyScenario(browser,phone,original,ellipse?'Эллиптические окна':'Кронштейн · '+type,type,async t=>{
     const {page,shot,action,hit,open,close,fit,save,mode,settled}=t;
     const profile=page.locator('dialog.a3-profile');
     const form=profile.locator('form[data-curve-control]');
@@ -58,7 +38,9 @@ async function check(browser,phone,type){
         await hit(profile.getByRole('button',{name:'Закрыть профиль'}));
       }
       await edit(editor,values[i]);
+      const before=await checkCurve(form,type,values[i]);
       if(!i){
+        await beforeEdit(t,phone,original,type);
         const prev=await y.inputValue();
         await drag(page,phone,form.locator('[data-pole="3"]'));
         assert.ok(+await y.inputValue()>+prev);
@@ -71,8 +53,10 @@ async function check(browser,phone,type){
         assert.equal(+await field.inputValue(),values[i]);
       }
       await field.fill(String(values[i+1]));await shot(editor);await fit(profile);
+      const after=await checkCurve(form,type,values[i+1]);
       await hit(form.locator('[type=submit]'));
       await profile.waitFor({state:'hidden'});await settled();await shot(editor+'-result');await close(editor);
+      if(editor==='vassalite')await undoCurve(t,id,before,after);
       const doc=await save(editor,volume);
       const curve=doc.sketches[0].curves[0];
       assert.deepEqual(curve.outputs,original.sketches[0].curves[0].outputs);
@@ -80,12 +64,17 @@ async function check(browser,phone,type){
       assert.equal(conic?curve.size:curve.points[2][1],values[i+1]);
       assert.ok(Math.abs(volume(doc)-volume(original))>1);
       const edges=doc.sketches[0].entities;
+      if(ellipse){
+        assert.deepEqual(doc.sketches[0].patterns,original.sketches[0].patterns);
+        assert.deepEqual(edges.map(e=>e.id),original.sketches[0].entities.map(e=>e.id));
+        continue;
+      }
       for(const [k,e] of edges.entries()){
         const [u,v]=edges[(k+1)%edges.length].data.from;
         assert.ok(Math.hypot(u-e.data.to[0],v-e.data.to[1])<1e-6,'Open profile');
       }
     }
-    await mode('fusion');await edit('fusion',values.at(-1));await shot('reopened');
+    await mode('fusion');await edit('fusion',values.at(-1));await checkCurve(form,type,values.at(-1));await shot('reopened');
   });
 }
 async function junction(browser,phone){
@@ -111,12 +100,16 @@ async function junction(browser,phone){
       await field('Точка кривой').selectOption(i%2?'0':'3');
       const x=field('X точки кривой'),y=field('Y точки кривой');
       assert.deepEqual([+await x.inputValue(),+await y.inputValue()],coords[i]);
-      if(i===3)break;
+      const before=await checkJoint(form,coords[i]);
+      if(!i)await beforeEdit(t,phone,model,'joined');
+      if(i===3){await t.shot('reopened');break;}
       const [u,v]=coords[i+1];
       await x.fill(String(u));await y.fill(String(v));
+      const after=await checkJoint(form,coords[i+1]);
       await t.shot(editor);
       await t.hit(form.locator('[type=submit]'));
       await form.waitFor({state:'hidden'});await t.settled();await t.shot(editor+'-result');await t.close(editor);
+      if(editor==='vassalite')await undoCurve(t,model.features[0].id,before,after);
       const doc=await t.save(editor,volume);
       const {curves,entities}=doc.sketches[0];
       assert.deepEqual(entities.map(e=>e.id),model.sketches[0].entities.map(e=>e.id));
@@ -128,6 +121,6 @@ async function junction(browser,phone){
 }
 const browser=await chromium.launch();
 try{
-  for(const type of ['controlSpline','spline','conic','joined'])if(!process.argv[3]||process.argv[3]===type)
+  for(const type of ['controlSpline','spline','conic','joined','ellipse'])if(!process.argv[3]||process.argv[3]===type)
     for(const phone of [false,true])if(!process.argv[2]||process.argv[2]===(phone?'phone':'desktop'))await (type==='joined'?junction(browser,phone):check(browser,phone,type));
 }finally{await browser.close();}

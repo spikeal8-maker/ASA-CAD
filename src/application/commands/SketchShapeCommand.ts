@@ -1,6 +1,7 @@
 import type { CadSketchEntityId } from '../../contracts/ids';
 import { createCadId } from '../../contracts/ids';
 import { shapeGeometry } from '../SketchShapeGeometry';
+import {requireTangentSupports} from '../SketchShapeTangents';
 import { isProjection, isSampled } from '../../contracts/sketchShapes';
 import {isCurve,validateCurve} from '../../contracts/sketchCurves';
 import { defineSketchCommandHandler, requireSketch, requireSketchAvailability } from './SketchCommandHandlerShared';
@@ -24,6 +25,8 @@ export const sketchShapeCommand = defineSketchCommandHandler<'sketch.shape'>({
       else delete sketch.projections;
       return {ok:true,changed:true};
     }
+    if(mode==='sketch.arcTangent'||mode==='sketch.circleTan2'||mode==='sketch.circleTan3')
+      requireTangentSupports(sketch,payload.lines??[]);
     const geometry = shapeGeometry(payload,sketch.entities);
     const additions = geometry.map(edge=>({...edge,id:createCadId<CadSketchEntityId>('entity')}));
     const ids = additions.map(e=>e.id);
@@ -53,7 +56,7 @@ export const sketchShapeCommand = defineSketchCommandHandler<'sketch.shape'>({
         mode,id:createCadId('projection'),outputs:ids,construction:!!payload.construction}];
     }
     if(isCurve(mode)){
-      const curve={mode,outputs:ids.slice(),segments:payload.segments??48,
+      const curve={exact:true as const,mode,outputs:ids.slice(),segments:payload.segments??48,
         points:structuredClone(payload.points),...mode==='sketch.conic'&&{size:payload.size??.5}};
       validateCurve(curve);
       sketch.curves=[...sketch.curves??[],curve];

@@ -3,6 +3,7 @@ import type {
   CadSketchEntity,
 } from '../../contracts/document';
 import type { CadSketchId } from '../../contracts/ids';
+import { curveSpans, type CurveSpans } from '../sketchShapes/CurveSpans';
 import type {
   CadSketchConstraintState,
   CadSketchSolveSnapshot,
@@ -27,6 +28,7 @@ export interface SketchOverlayModel {
   sketchId: CadSketchId;
   source: SketchOverlaySource;
   entities: CadSketchEntity[];
+  spans?: CurveSpans;
   solveStatus: CadSketchSolveStatus;
   constraintState: CadSketchConstraintState;
   degreesOfFreedom: number | null;
@@ -46,12 +48,12 @@ export function buildSketchOverlayModel(
     && solveSnapshot.previewEntities.length > 0,
   );
 
+  const entities = structuredClone(useSolvedPreview ? solveSnapshot!.previewEntities : sketch.entities);
   return {
     sketchId: sketch.id,
     source: useSolvedPreview ? 'solver-preview' : 'document',
-    entities: structuredClone(
-      useSolvedPreview ? solveSnapshot!.previewEntities : sketch.entities,
-    ),
+    entities,
+    spans: curveSpans({ ...sketch, entities }),
     solveStatus: solveSnapshot?.sketchId === sketch.id
       ? solveSnapshot.status
       : 'idle',

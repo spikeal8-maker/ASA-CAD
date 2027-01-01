@@ -1,10 +1,12 @@
 import type {CadPoint2 as P,CadSketch,CadSketchLineEntity} from '../../contracts/sketch';
 import type {CadPartDocument} from '../../contracts/document';
 import {curvesOf} from '../../application/LegacyCurveControls';
+import {profileNets} from '../../application/ProfileNets';
 import {patternCopyIds} from '../../contracts/sketchPatterns';
 import type {ChangeInput} from '../../contracts/sketchChanges';
 import {dist,eps,polar} from '../../application/SketchShapeMath';
 import {profileSources} from '../../application/commands/StretchRoundProfile';
+import {roundBounds} from './roundEdit';
 
 export const profileLine=(e:CadSketch['entities'][number]):e is CadSketchLineEntity=>e.type==='line'&&!e.data.construction;
 const close=(a:P,b:P)=>dist(a,b)<=eps;
@@ -14,6 +16,8 @@ const close=(a:P,b:P)=>dist(a,b)<=eps;
  * along the axes constrained by the horizontal and vertical relations. */
 export function profileNodes(part:CadPartDocument,s:CadSketch){
   const curves=curvesOf(s,part);
+  const nets=profileNets({...s,curves});
+  const bounds=roundBounds(s.entities);
   const driven=patternCopyIds(s);
   for(const c of curves)for(const id of c.outputs)driven.add(id);
   for(const p of s.projections??[])for(const id of p.outputs)driven.add(id);
@@ -68,5 +72,7 @@ export function profileNodes(part:CadPartDocument,s:CadSketch){
     const view=[min(0)-pad,-max(1)-pad,w+2*pad,h+2*pad].join(' ');
     return {view,span:Math.max(w,h)+pad*2};
   }
-  return {curves,points,lines,axes,drag,input,frame,solved:s,rounds:profileSources(s)};
+  const segments=lines.filter(({e})=>!nets.has(e.id));
+  const vertices=[...new Set(segments.flatMap(({a,b})=>[a,b]))];
+  return {curves,nets,bounds,vertices,points,lines:segments,axes,drag,input,frame,solved:s,rounds:profileSources(s)};
 }

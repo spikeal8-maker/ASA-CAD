@@ -73,7 +73,7 @@ export const sketchChangeCommand = defineSketchCommandHandler<'sketch.change'>({
     if(mode==='sketch.stretch'&&payload.vertices&&part.features.some(f=>f.parameters.sketchId===sketchId))
       checkProfileEdit(source,sketch);
     transformCurves(source,sketch,payload,additions.map(e=>e.id));
-    if(plan.fitPoints)sketch.curves=[...source.curves??[],{mode:'sketch.spline',points:plan.fitPoints,
+    if(plan.fitPoints)sketch.curves=[...source.curves??[],{exact:true,mode:'sketch.spline',points:plan.fitPoints,
       outputs:[...ids,...additions.map(e=>e.id)],segments:payload.values.segments??48}];
     Object.assign(source,sketch);
     part.dimensions=next.dimensions;
