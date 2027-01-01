@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef,useState} from 'react';
+import {useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {CadFeature} from '../../contracts/document';
 import {operationFields} from '../../contracts/operationFields';
 import {historyBlocker} from '../../contracts/featureHistory';
@@ -6,7 +6,10 @@ import {commitPartEdit} from '../../application/CommitSourceObjects';
 import {SourceObjectsEditor} from '../SourceObjectsEditor';
 import {OperationParameters} from '../OperationParameters';
 import type {StepOwner} from './StepManager';
-import {StepPreview} from './StepPreview';
+import {StepViewport} from './StepViewport';
+import {MoveReview,stillCurrent,type Review} from './MoveReview';
+import {ProfileEditor} from '../vassalite/ProfileEditor';
+import {planHistoryMove} from '../../contracts/featureHistory';
 
 type Action='rename'|'suppress'|'restore'|'up'|'down'|'remove';
 type Request={op:Action;name?:string};
@@ -15,7 +18,8 @@ type Props=StepOwner&{start?:string;close():void};
 export function StepSheet({app,part,busy,start,close}:Props){
   const [key,select]=useState(start??part.features.at(-1)?.id);
   const [revision,refresh]=useState(0);
-  const [edit,show]=useState(false);
+  const [edit,show]=useState<'parameters'|'profile'>();
+  const [review,check]=useState<Review>();
   const [pending,wait]=useState(false);
   const [confirm,ask]=useState(false);
   const [notice,report]=useState('');
@@ -23,7 +27,6 @@ export function StepSheet({app,part,busy,start,close}:Props){
   const [final,whole]=useState(false);
   const locked=useRef(false);
   const modal=useRef<HTMLDialogElement>(null);
-  const list=useRef<HTMLOListElement>(null);
   const steps=part.features;
   const found=steps.findIndex(f=>f.id===key);
   const index=found<0?steps.length-1:found;
@@ -33,14 +36,17 @@ export function StepSheet({app,part,busy,start,close}:Props){
     d?.showModal();
     return ()=>d?.close();
   },[]);
-  useLayoutEffect(()=>{
-    list.current?.querySelector('[aria-current=step]')?.scrollIntoView({block:'nearest'});
-  },[index,revision]);
+  const plans=useMemo(()=>step&&({
+    up:planHistoryMove(part,step.id,'up'),down:planHistoryMove(part,step.id,'down')
+  }),[part,steps,step,revision]);
   if(!step)return null;
   const blocked=busy||pending||app.getDocument()!==part;
   const action:Action=step.suppressed?'restore':'suppress';
-  const reason=(op:Action)=>historyBlocker(part,step.id,op);
+  const reason=(op:Action)=>op==='up'||op==='down'?(plans[op].ok?undefined:plans[op].reason)
+    :historyBlocker(part,step.id,op);
   const why=reason(action);
+  const startId=!plans.up.ok&&plans.up.leader;
+  const leader=startId&&steps.find(f=>f.id===startId);
   const fieldCount=operationFields(step,part).length;
   const source=step.type==='objects';
   const sketch=part.sketches.find(s=>s.id===step.parameters.sketchId);
@@ -50,6 +56,15 @@ export function StepSheet({app,part,busy,start,close}:Props){
   }
   async function apply({op,name}:Request){
     if(locked.current||blocked)return;
+    if(op==='up'||op==='down'){
+      if(review&&!stillCurrent(part,review)){
+        check(undefined);report('Деталь изменилась. Проверьте порядок заново.');return;
+      }
+      const plan=plans[op];
+      if(!review&&plan.ok&&plan.review){
+        check({plan,edit:{featureId:step.id,op},before:JSON.stringify(part)});return;
+      }
+    }
     const message=reason(op);
     if(message){report(message);return;}
     if(app.getDocument()!==part||part.features[index]!==step){
@@ -63,33 +78,19 @@ export function StepSheet({app,part,busy,start,close}:Props){
         :{id:'feature.history',payload:op==='rename'?{featureId:step.id,op,name:name!.trim()}:{featureId:step.id,op}});
       if(!changed){report('Документ изменился. Откройте историю заново.');return;}
       if(op==='remove'&&next)choose(next);
+      if(review)whole(true);
       ask(false);rename(undefined);
     }catch(error){report(error instanceof Error?error.message:'Не удалось перестроить деталь');}
-    finally{refresh(n=>n+1);wait(false);locked.current=false;}
+    finally{check(undefined);refresh(n=>n+1);wait(false);locked.current=false;}
   }
-  const done=()=>{show(false);refresh(n=>n+1);};
+  const done=()=>{show(undefined);refresh(n=>n+1);};
   return <dialog ref={modal} className="cad-step-sheet" aria-label="Управление операциями"
-    onCancel={e=>{e.preventDefault();if(!locked.current)close();}} onKeyDown={e=>e.stopPropagation()}>
+    onCancel={e=>{e.preventDefault();if(!locked.current)review?check(undefined):close();}} onKeyDown={e=>e.stopPropagation()}>
+    {review?<MoveReview {...{part,review,blocked,pending}} cancel={()=>check(undefined)}
+      confirm={()=>void apply({op:review.edit.op})}/>:<>
     <header><strong>Операции детали</strong><span>Шаг {index+1} из {steps.length}</span>
       <button type="button" aria-label="Закрыть операции" disabled={pending} onClick={close}>×</button></header>
-    <div className="step-grid">
-      <ol ref={list} aria-label="Порядок операций">{steps.map((f,i)=>
-        <li key={f.id}><button type="button" data-step-id={f.id} aria-current={f===step?'step':undefined}
-          disabled={pending} onClick={()=>choose(f)}>
-          <span>{i+1}</span><b>{f.name}</b>
-          {f.suppressed&&<small>Отключено</small>}
-        </button></li>)}</ol>
-      <div className="step-model">
-        <StepPreview key={revision} part={part} depth={final?steps.length:index+1}/>
-        <div className="step-bar">
-          <button type="button" aria-label="Шаг назад" disabled={!index||pending} onClick={()=>choose(steps[index-1]!)}>‹</button>
-          <input type="range" min="1" max={steps.length} value={index+1} disabled={pending||steps.length===1}
-            aria-label="Номер операции" onChange={e=>choose(steps[e.target.valueAsNumber-1]!)}/>
-          <button type="button" aria-label="Шаг вперёд" disabled={index===steps.length-1||pending} onClick={()=>choose(steps[index+1]!)}>›</button>
-          <button type="button" aria-pressed={final} disabled={pending||index===steps.length-1} onClick={()=>whole(!final)}>Итог</button>
-        </div>
-      </div>
-    </div>
+    <StepViewport {...{part,index,revision,pending,choose,final,whole}}/>
     <section>
       {draft===undefined?<div className="step-title"><strong>{step.name}</strong>
         <button type="button" disabled={blocked||!!reason('rename')} onClick={()=>{rename(step.name);ask(false);report('');}}>Переименовать</button>
@@ -99,9 +100,13 @@ export function StepSheet({app,part,busy,start,close}:Props){
         <button disabled={blocked||!draft.trim()}>Готово</button>
         <button type="button" disabled={pending} onClick={()=>rename(undefined)}>Отмена</button>
       </form>}
-      {sketch&&<small>Профиль · {sketch.name}</small>}
+      {sketch&&draft===undefined&&!confirm&&<button type="button" className="step-profile" disabled={blocked}
+        aria-label="Изменить профиль" onClick={()=>{report('');show('profile');}}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M2 14h12M3 11l1-3 7-7 3 3-7 7-4 1zM9 3l3 3"/></svg>
+        Профиль · {sketch.name}</button>}
       {draft===undefined&&!confirm&&<div className="step-actions">
-        <button type="button" className="step-primary" disabled={blocked||!canEdit} onClick={()=>{report('');show(true);}}>
+        <button type="button" className="step-primary" disabled={blocked||!canEdit} onClick={()=>{report('');show('parameters');}}>
           {source?'Изменить фигуры':'Параметры'}</button>
         <button type="button" disabled={blocked||!!why} title={why} onClick={()=>void apply({op:action})}>
           {step.suppressed?'Включить':'Отключить'}</button>
@@ -114,12 +119,16 @@ export function StepSheet({app,part,busy,start,close}:Props){
         <button type="button" disabled={pending} onClick={()=>ask(false)}>Отмена</button>
         <button type="button" className="step-danger" disabled={blocked} onClick={()=>void apply({op:'remove'})}>Да, удалить</button>
       </div>}
+      {leader&&draft===undefined&&!confirm&&<button type="button" className="step-profile" disabled={blocked}
+        onClick={()=>choose(leader)}>Перейти к началу группы · {leader.name}</button>}
       {notice?<p role="alert">{notice}</p>:pending?<p role="status">Перестроение…</p>:
-        !confirm&&draft===undefined&&<StepInfo {...{why,step,canEdit}} up={index>1?reason('up'):undefined}
-          down={index>0&&index+1<steps.length?reason('down'):undefined}/>}
+        !confirm&&draft===undefined&&<StepInfo {...{why,step,canEdit}} up={!leader&&index>1?reason('up'):undefined}
+          down={!leader&&index>0&&index+1<steps.length?reason('down'):undefined}/>}
     </section>
-    {edit&&(source?<SourceObjectsEditor app={app} part={part} close={done}/>:
+    {edit==='profile'&&sketch&&<ProfileEditor app={app} doc={part} sketch={sketch} close={done}/>}
+    {edit==='parameters'&&(source?<SourceObjectsEditor app={app} part={part} close={done}/>:
       <OperationParameters app={app} part={part} feature={step} close={done}/>)}
+    </>}
   </dialog>;
 }
 

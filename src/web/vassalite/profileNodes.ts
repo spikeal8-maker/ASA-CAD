@@ -1,5 +1,6 @@
 import type {CadPoint2 as P,CadSketch,CadSketchLineEntity} from '../../contracts/sketch';
 import type {CadPartDocument} from '../../contracts/document';
+import {curvesOf} from '../../application/LegacyCurveControls';
 import {patternCopyIds} from '../../contracts/sketchPatterns';
 import type {ChangeInput} from '../../contracts/sketchChanges';
 import {dist,eps,polar} from '../../application/SketchShapeMath';
@@ -12,7 +13,9 @@ const close=(a:P,b:P)=>dist(a,b)<=eps;
  * For example, dragging one corner of a rectangle adjusts its neighbours
  * along the axes constrained by the horizontal and vertical relations. */
 export function profileNodes(part:CadPartDocument,s:CadSketch){
+  const curves=curvesOf(s,part);
   const driven=patternCopyIds(s);
+  for(const c of curves)for(const id of c.outputs)driven.add(id);
   for(const p of s.projections??[])for(const id of p.outputs)driven.add(id);
   const links=part.constraints.filter(c=>s.constraintIds.includes(c.id));
   const points:P[]=[],held=new Set<number>();
@@ -56,7 +59,7 @@ export function profileNodes(part:CadPartDocument,s:CadSketch){
       n=ids.size;
       for(const c of links)if(c.entityIds.some(id=>ids.has(id)))for(const id of c.entityIds)ids.add(id);
     }
-    if([...ids].some(id=>driven.has(id)))throw Error('Вершина зависит от проекции или массива. Измените источник.');
+    if([...ids].some(id=>driven.has(id)))throw Error('Вершина зависит от проекции, кривой или массива. Измените источник.');
     return {mode:'sketch.stretch',sketchId:s.id,entityIds:[...ids],values:{},picks:[],copy:false,anchor:points[0],vertices};
   }
   function frame(vertices:P[]){
@@ -65,5 +68,5 @@ export function profileNodes(part:CadPartDocument,s:CadSketch){
     const view=[min(0)-pad,-max(1)-pad,w+2*pad,h+2*pad].join(' ');
     return {view,span:Math.max(w,h)+pad*2};
   }
-  return {points,lines,axes,drag,input,frame,solved:s,rounds:profileSources(s)};
+  return {curves,points,lines,axes,drag,input,frame,solved:s,rounds:profileSources(s)};
 }

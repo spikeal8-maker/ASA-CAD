@@ -2,10 +2,11 @@ import React from 'react';
 import type { CadPlaneName } from '../../contracts/commands';
 import { selectPartSketch, useSelectedPartSketchId } from '../PartSketchSelection';
 import type { CadDimensionId } from '../../contracts/ids';
-import type { CadSketch, CadSketchEntity } from '../../contracts/sketch';
+import type { CadSketch } from '../../contracts/sketch';
 import type { DocumentTreeProps } from '../DocumentTree';
 import { dimensionLabel, dimensionUnit } from '../SketchDimensionPresentation';
-import { GuideEye } from './KompasGuides';
+import {Row} from './KompasTreeRow';
+import {sketchItems} from './sketchItems';
 import { KIcon } from './KompasIcon';
 import { TreeDetails, TreeTools, useTreeTools } from './KompasTreeTools';
 import { treeModel } from './kompasTreeData';
@@ -13,72 +14,6 @@ import { useFeatureEditor } from '../useFeatureEditor';
 import { FEATURE_ICON, KompasFeatureEdit } from './KompasFeatureEdit';
 
 const PLANE_ICON_CLASS: Record<CadPlaneName, string> = { XY: 'k-ic-xy', XZ: 'k-ic-zx', YZ: 'k-ic-zy' };
-
-interface RowProps {
-  depth: number;
-  icon: string;
-  iconClass?: string;
-  label: string;
-  expanded?: boolean;
-  onToggle?(): void;
-  disclosure?: Record<string, string>;
-  selected?: boolean;
-  guide?: CadPlaneName | 'origin';
-  dot?: boolean;
-  aux?: string;
-  onClick?(): void;
-  onDoubleClick?(): void;
-  menu?():void;
-  data?: Record<string, string | undefined>;
-  children?: React.ReactNode;
-}
-
-/** KOMPAS tree row with visibility and auxiliary columns. */
-function Row(props: RowProps) {
-  const hasToggle = props.expanded !== undefined;
-  return (
-    <div
-      className={`k-tree-row${props.selected ? ' k-sel' : ''}`}
-      role="treeitem"
-      aria-level={props.depth + 1}
-      aria-selected={Boolean(props.selected)}
-      aria-expanded={hasToggle ? props.expanded : undefined}
-      tabIndex={props.onClick ? 0 : undefined}
-      onKeyDown={e => {
-        if (e.target !== e.currentTarget || !props.onClick || !['Enter', ' '].includes(e.key)) return;
-        e.preventDefault();
-        props.onClick();
-      }}
-      onContextMenu={props.menu?e=>{e.preventDefault();e.stopPropagation();props.menu!();}:undefined}
-      onClick={props.onClick}
-      onDoubleClick={props.onDoubleClick}
-      {...props.data}
-    >
-      <span className="k-c-eye">
-        {props.guide && <GuideEye name={props.guide} label={props.label} />}
-      </span>
-      <span className="k-c-aux">{props.aux ?? ''}</span>
-      <span className="k-c-main" style={{ paddingLeft: 6 + props.depth * 14 }}>
-        {hasToggle ? (
-          <button type="button" className="k-tri" {...props.disclosure} aria-expanded={props.expanded} aria-label={`${props.expanded ? 'Свернуть' : 'Развернуть'} ${props.label}`}
-            onClick={(event) => { event.stopPropagation(); props.onToggle?.(); }}>
-            <KIcon name="caret" size={9} />
-          </button>
-        ) : <span className="k-tri-sp" />}
-        <KIcon name={props.icon} size={16} className={props.iconClass} />
-        {props.dot && <span className="k-odot">●</span>}
-        <span className="k-lbl" title={props.label}>{props.label}</span>
-        {props.children}
-      </span>
-    </div>
-  );
-}
-
-function entityName(entities: readonly CadSketchEntity[], index: number): string {
-  const entity = entities[index]!;
-  const ordinal = entities.slice(0, index + 1).filter((item) => item.type === entity.type).length;
-  return `${entity.type === 'line' ? 'Отрезок' : entity.type === 'circle' ? 'Окружность' : 'Дуга'} ${ordinal}`;
-}
 
 /** Build tree of the KOMPAS shell over the real Part document and the shared selection. */
 export function KompasTree(props: DocumentTreeProps) {
@@ -178,10 +113,12 @@ export function KompasTree(props: DocumentTreeProps) {
     if (!part) return null;
     const key = `sketch:${sketch.id}`;
     const children: React.ReactNode[] = [];
-    if (!parameters) sketch.entities.forEach((entity, index) => {
-      const label = entityName(sketch.entities, index);
-      if (visible(label)) children.push(<Row key={entity.id} depth={structured ? 3 : 2} icon={entity.type} label={label} data={{ 'data-tree-sketch-entity-id': entity.id, 'data-sketch-entity-type': entity.type }} />);
-    });
+    if (!parameters) for(const {entity,kind,icon,label,editable} of sketchItems(sketch)) {
+      const edit=editable&&editor.history?()=>editor.history?.(sketch.id,entity.id):undefined;
+      if (visible(label)) children.push(<Row key={entity.id} depth={structured ? 3 : 2}
+        icon={icon} label={label} onClick={edit} menu={edit}
+        data={{ 'data-tree-sketch-entity-id': entity.id, 'data-sketch-entity-type': kind }} />);
+    }
     for (const dimension of part.dimensions.filter((item) => sketch.dimensionIds.includes(item.id))) {
       const label = `${dimensionLabel(dimension.name, dimension.type)}: ${dimension.value} ${dimensionUnit(dimension.type)}`;
       if (visible(label) || parameters && visible(sketch.name)) {
@@ -194,6 +131,7 @@ export function KompasTree(props: DocumentTreeProps) {
         <Row depth={structured ? 2 : 1} icon="ts_sketch" label={sketch.name} aux={number(sketch.id) ?? '∈'} selected={selected === sketch.id}
           expanded={isOpen(key)} onToggle={() => toggle(key)} disclosure={{ 'data-sketch-disclosure': sketch.id }}
           onClick={() => { setFocus(null); props.onSelectBody(null, undefined, sketch.name); selectPartSketch(document, sketch.id); }}
+          menu={editor.history?()=>editor.history?.(sketch.id):undefined}
           onDoubleClick={() => props.onEditSketch(sketch.id)}
           data={{ 'data-tree-branch': key, 'data-sketch-id': sketch.id }}>
           {sketch.id === selected && sketch.id !== props.activeSketchId && (

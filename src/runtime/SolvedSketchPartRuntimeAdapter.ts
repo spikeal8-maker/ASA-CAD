@@ -48,6 +48,15 @@ export class SolvedSketchPartRuntimeAdapter implements CadRuntimeAdapter {
     return renderSource(this.delegate,solved);
   }
 
+  async verifyHistoryMove(before:Readonly<CadPartDocument>,after:Readonly<CadPartDocument>,owner:CadRuntimeRequest){
+    if(!this.delegate.verifyHistoryMove)throw Error('Для перестановки группы требуется проверка геометрии');
+    const first=await solveFeatureDocument(before,this.solver,owner);
+    const second=await solveFeatureDocument(after,this.solver,owner);
+    assertCurrent(owner);
+    await this.delegate.verifyHistoryMove(first,second,owner);
+    assertCurrent(owner);
+  }
+
   async recompute(document: Readonly<CadDocument>, parent?: CadRuntimeRequest): Promise<CadRuntimeRecomputeResult> {
     const ownership = this.beginRequest(parent);
     if (!ownership.isCurrent()) return superseded();

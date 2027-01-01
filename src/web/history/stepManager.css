@@ -14,11 +14,11 @@ dialog.cad-step-sheet{
   display:flex;align-items:center;gap:7px;min-width:0}
 .cad-step-sheet>header{position:sticky;top:0;padding:7px 12px;background:#f4f7fa;border-bottom:1px solid #c9d6df;z-index:1}
 .cad-step-sheet>header span{margin-left:auto;color:#4e6476;font-size:13px}
-.cad-step-sheet :is(header,.step-grid,section) button{font:inherit;line-height:1.2;color:inherit;cursor:pointer;
+.cad-step-sheet>:is(header,.step-grid,section) button{font:inherit;line-height:1.2;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:white;border:1px solid #c7d2dc;border-radius:5px;min-height:33px;padding:5px 10px}
 .cad-step-sheet>header button,.cad-step-sheet .step-bar button[aria-label]{font-size:21px;padding:0;width:33px;border-color:transparent;background:transparent}
-.cad-step-sheet :is(header,.step-grid,section) button:disabled{opacity:.42;cursor:default}
-.cad-step-sheet :is(header,.step-grid,section) button:not(:disabled):hover,
+.cad-step-sheet>:is(header,.step-grid,section) button:disabled{opacity:.42;cursor:default}
+.cad-step-sheet>:is(header,.step-grid,section) button:not(:disabled):hover,
 .cad-step-sheet .step-grid button:is([aria-pressed=true],[aria-current=step]){background:#e2f1ff;color:#075e96}
 .cad-step-sheet .step-grid{display:grid;grid-template-columns:36% minmax(0,1fr);height:clamp(182px,40dvh,314px);border-bottom:1px solid #cedae3}
 .cad-step-sheet .step-grid ol{list-style:none;padding:5px;margin:0;overflow:auto;border-right:1px solid #dae2eb;overscroll-behavior:contain}
@@ -53,7 +53,7 @@ dialog.cad-step-sheet{
   .cad-step-sheet .step-grid li button b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
   .cad-step-sheet>section{padding:7px 9px 10px}
   .cad-step-sheet>section>form input{font-size:16px}
-  .cad-step-sheet :is(section,.step-grid) button{padding:5px 8px;min-height:36px}
+  .cad-step-sheet>:is(section,.step-grid) button{padding:5px 8px;min-height:36px}
   .cad-step-sheet .step-actions{gap:5px;margin-top:7px}
   .cad-step-sheet .step-actions button{flex:1 0 auto;white-space:nowrap;padding-inline:5px}
   .cad-step-sheet .step-actions button.step-primary{flex:2 0 auto}

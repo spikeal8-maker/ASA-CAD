@@ -1,4 +1,5 @@
 import { validateSketchPatterns, type SketchPattern } from './sketchPatterns';
+import {validateSketchCurves,type SketchCurve} from './sketchCurves';
 import type { ProjectionLink } from './projectionLinks';
 import type { CadPlaneName } from './commands';
 import type {
@@ -40,6 +41,7 @@ export interface CadSketchArcEntity { id: CadSketchEntityId; type: 'arc'; data: 
 export type CadSketchEntity = CadSketchLineEntity | CadSketchCircleEntity | CadSketchArcEntity;
 
 export interface CadSketch {
+  curves?:SketchCurve[];
   patterns?: SketchPattern[];
   projections?: ProjectionLink[];
   id: CadSketchId; name: string; support: CadSketchSupport; entities: CadSketchEntity[]; constraintIds: CadConstraintId[]; dimensionIds: CadDimensionId[]; }
@@ -102,6 +104,7 @@ export function validateCadPartSketchCollections(value: unknown): asserts value 
   record.dimensions.forEach((dimension,index) => validateCadDimension(dimension,`dimensions[${index}]`));
   const part=value as CadPartSketchCollections;
   part.sketches.forEach((s,i)=>validateSketchPatterns(s,'sketches['+i+']',part));
+  part.sketches.forEach(validateSketchCurves);
 }
 
 function validateSketch(value: unknown,path: string): asserts value is CadSketch {

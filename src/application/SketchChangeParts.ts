@@ -6,6 +6,7 @@ import { cross, dist, dot, eps, left, length, line, minus, plus, tau, unit, type
 
 export type PlannedChange = {
   updated:Entity[]; added:Edge[];
+  fitPoints?:P[];
   endpoints?:Array<{a:EndpointUse;b:EndpointUse}>;
 };
 

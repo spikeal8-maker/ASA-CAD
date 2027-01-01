@@ -3,7 +3,9 @@ dialog.a3-profile{font:14px "Segoe UI",sans-serif;color:#17364c;border:1px solid
 dialog.a3-profile::backdrop{background:#3249654d}
 dialog.a3-profile :is(header,footer,fieldset div){display:flex;align-items:center;justify-content:space-between;gap:12px}
 dialog.a3-profile :is(header,footer){padding:10px 14px;background:#f4f8fc;font-weight:600;position:sticky}
-dialog.a3-profile header{top:0}
+dialog.a3-profile header{top:0;z-index:1;overflow-wrap:anywhere}
+dialog.a3-profile{overscroll-behavior:contain}
+dialog.a3-profile header select{min-width:80px;flex:1}
 dialog.a3-profile footer{bottom:0}
 dialog.a3-profile fieldset{margin:0;border:0;display:grid;gap:9px;padding:12px 14px;min-width:0}
 dialog.a3-profile label{display:grid;gap:4px;flex:1;min-width:0;font-size:13px;font-weight:500}
@@ -11,6 +13,14 @@ dialog.a3-profile :is(input,select,button){border:1px solid #bfd0dc;border-radiu
   font:inherit;min-height:37px;box-sizing:border-box;padding:6px 12px;touch-action:manipulation}
 dialog.a3-profile :is(input,select){width:100%;min-width:0}
 dialog.a3-profile button{cursor:pointer}
+dialog.a3-profile .curve-pick>label:first-child{flex:1.55}
+dialog.a3-profile .curve-pick select{padding-inline:5px;font-size:13px;text-overflow:ellipsis}
+dialog.a3-profile .curve-coords input{padding-inline:6px}
+@media(max-width:370px){
+  dialog.a3-profile .curve-pick{display:grid;grid-template-columns:100%;gap:5px}
+  dialog.a3-profile .curve-pick>label{grid-template-columns:55px auto;align-items:center}
+  dialog.a3-profile .curve-coords{gap:6px}
+}
 dialog.a3-profile header button{font-size:20px;line-height:20px}
 dialog.a3-profile button[type=submit]{background:#0872be;border-color:#0872be;color:white}
 dialog.a3-profile :disabled:not(fieldset){opacity:.55;cursor:default}
@@ -18,10 +28,16 @@ dialog.a3-profile svg{width:100%;height:clamp(170px,35dvh,290px);background:#f3f
   border:1px solid #ddeaf2;border-radius:6px;touch-action:none;user-select:none;cursor:crosshair}
 dialog.a3-profile svg :is([data-vertex],[data-grip]){cursor:grab;stroke:white;vector-effect:non-scaling-stroke}
 dialog.a3-profile .a3-profile-tabs{display:flex;padding:10px 14px 0;gap:6px}
-dialog.a3-profile .a3-profile-tabs button{flex:auto;min-width:0}
+dialog.a3-profile .a3-profile-tabs button{flex:auto;min-width:0;padding:5px 8px;line-height:1.15;font-size:13px}
 dialog.a3-profile .a3-profile-tabs button[aria-pressed=true]{background:#e2f2ff;color:#075b98;border-color:#5aa4d6}
 dialog.a3-profile .a3-round-label{display:flex;align-items:center;gap:8px}
 dialog.a3-profile .a3-round-label select{flex:1}
 dialog.a3-profile p[role=alert]{padding:6px 14px;margin:0;color:#a52a23}
 dialog.a3-profile small{color:#425d73;font-size:12px}
 @media(pointer:coarse){dialog.a3-profile :is(input,select,button){min-height:44px;font-size:16px}}
+@media(max-height:745px){
+  dialog.a3-profile fieldset{gap:6px;padding:8px 11px}
+  dialog.a3-profile :is(header,footer){padding:6px 11px}
+  dialog.a3-profile .a3-profile-tabs{padding:6px 11px 0}
+  dialog.a3-profile svg{height:clamp(115px,calc(100dvh - 483px),244px)}
+}

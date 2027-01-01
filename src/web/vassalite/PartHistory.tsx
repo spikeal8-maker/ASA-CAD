@@ -1,6 +1,7 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {operationFields} from '../../contracts/operationFields';
+import {curvesOf} from '../../application/LegacyCurveControls';
 import {profileSources} from '../../application/commands/StretchRoundProfile';
 import {fieldText} from '../history/FieldGroup';
 import {useStepManager} from '../history/StepManager';
@@ -26,7 +27,9 @@ function HistoryList(props:ShapeProps & {close():void;choose(id:string):void}){
   const profiles=doc.sketches.flatMap(s=>{
     const lines=s.entities.some(profileLine),rounds=profileSources(s);
     if(!lines&&!rounds.length)return [];
-    return [{s,labels:[lines&&'Вершины',rounds.some(e=>e.type==='circle')&&'Окружности',
+    const curves=curvesOf(s,doc);
+    return [{s,labels:[curves.some(c=>c.mode!=='sketch.conic')&&'Сплайны',
+      curves.some(c=>c.mode==='sketch.conic')&&'Коники',!curves.length&&lines&&'Вершины',rounds.some(e=>e.type==='circle')&&'Окружности',
       rounds.some(e=>e.type==='arc')&&'Дуги'].filter(Boolean).join(' · ')}];
   });
   return <dialog ref={dialog} className="a3-history-sheet" aria-label="История построения"

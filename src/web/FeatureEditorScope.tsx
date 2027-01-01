@@ -1,4 +1,5 @@
 import {createPortal} from 'react-dom';
+import {ProfileEditor} from './vassalite/ProfileEditor';
 import {StepSheet} from './history/StepSheet';
 import {createContext, useState, type PropsWithChildren} from 'react';
 import type {CadFeature, CadPartDocument} from '../contracts/document';
@@ -10,7 +11,7 @@ type Editors = {
   id?: CadFeature['id'];
   canEdit(feature:CadFeature): boolean;
   open(feature:CadFeature): void;
-  history?: (id?:string)=>void;
+  history?: (id?:string,entity?:string)=>void;
 };
 export const AdditionalEditors = createContext<Editors | null>(null);
 
@@ -20,7 +21,7 @@ export function FeatureEditorScope({part,children}:PropsWithChildren<{part:Reado
   const [dialog,show] = useState<{feature:CadFeature;epoch:number;session:number}>();
   const close = () => show(undefined);
   const app = host?.app;
-  const [history,openSteps]=useState<{id?:string;doc:string;session:number}>();
+  const [history,openSteps]=useState<{id?:string;entity?:string;doc:string;session:number}>();
   const visible=history&&history.session===host?.registrationId&&history.doc===part.documentId;
   const feature = dialog && host && dialog.epoch===host.documentEpoch && dialog.session===host.registrationId
     ? dialog.feature : undefined;
@@ -32,11 +33,14 @@ export function FeatureEditorScope({part,children}:PropsWithChildren<{part:Reado
     if(!host || host.app.getDocument()!==part || !canEdit(f))return;
     show({feature:f,epoch:host.documentEpoch,session:host.registrationId});
   }
-  const manage=host&&!feature&&part.features.length&&host.state.recompute.status==='clean'
-    ?(id?:string)=>openSteps({id,doc:part.documentId,session:host.registrationId}):undefined;
+  const sketch=visible&&(part.sketches.find(s=>s.id===history.id)??(!part.features.length?part.sketches[0]:undefined));
+  const manage=host&&!feature&&(part.features.length||part.sketches.length)&&host.state.recompute.status==='clean'
+    ?(id?:string,entity?:string)=>openSteps({id,entity,doc:part.documentId,session:host.registrationId}):undefined;
   return <AdditionalEditors.Provider value={{id:feature?.id,canEdit,open,history:manage}}>
     {children}
-    {visible&&app&&createPortal(<StepSheet app={app} part={part} start={history.id}
+    {visible&&app&&createPortal(sketch
+      ?<ProfileEditor app={app} doc={part} sketch={sketch} entity={history.entity} close={()=>openSteps(undefined)}/>
+      :<StepSheet app={app} part={part} start={history.id}
       close={()=>openSteps(undefined)}/>,document.body)}
     {feature && app && (feature.type==='objects'
       ? <SourceObjectsEditor app={app} part={part} close={close}/>

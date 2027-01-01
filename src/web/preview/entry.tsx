@@ -6,7 +6,7 @@ export interface PreviewOptions {
   passive: boolean;
   snapshot?: boolean;
   ready(): void;
-  unavailable(reason: 'empty' | 'failed'): void;
+  unavailable(reason: 'empty' | 'failed',detail?:string): void;
 }
 export interface AssemblyHit { occurrence:number;origin:V3;axis:V3 }
 export interface PreviewHandle {
@@ -21,7 +21,13 @@ function mount(element: HTMLElement, document: unknown, options: PreviewOptions)
   let disposed = false;
   let view: PreviewHandle | undefined;
   let lease: ReturnType<typeof acquireMesh> | undefined;
-  function fail() { if (!disposed) options.unavailable('failed'); }
+  function fail(error:unknown) {
+    if(disposed)return;
+    const message=(error as {detail?:unknown})?.detail;
+    if((document as {kind?:string})?.kind==='operation-preview'&&typeof message==='string')
+      options.unavailable('failed',message);
+    else options.unavailable('failed');
+  }
   if ((document as {kind?:unknown})?.kind === 'drawing') {
     void import('./paper').then(({paper})=>{
       if (!disposed) view = paper(element, document, options);

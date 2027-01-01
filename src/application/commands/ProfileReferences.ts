@@ -4,6 +4,7 @@ import { apply, type Basis, type V3 } from '../../contracts/spatial';
 import type { CadSketch, CadSketchLineEntity } from '../../contracts/sketch';
 import { rebindProfileReferences } from './ObjectReferences';
 import { bore, circleProfile, usedReferences } from './StockBoundary';
+import {syncArcDimension} from './StretchRoundProfile';
 
 export function rectangle(part:CadPartDocument,sketch:CadSketch) {
   const lines=sketch.entities.filter((e):e is CadSketchLineEntity=>e.type==='line'&&!e.data.construction);
@@ -52,6 +53,7 @@ export function rebindExtrusion(part:CadPartDocument,feature:CadFeature,next:Cad
 }
 
 export function rebindProfileDimension(part:CadPartDocument,dimension:CadDimension,value:number){
+  if(syncArcDimension(part,dimension,value))return;
   const first=part.features[0];
   if(!part.stableReferences.length||dimension.value===value)return;
   // Validate every affected signature before publishing any of them, even

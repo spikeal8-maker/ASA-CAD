@@ -104,5 +104,5 @@ export function toSpline(src:Entity[],input:ChangeInput):PlannedChange{
   }
   const edges=sampleShape({mode:'sketch.spline',points,segments:input.values.segments,sketchId:input.sketchId});
   if(edges.length<2*src.length)throw Error('Увеличьте число отрезков до '+2*src.length);
-  return {updated:lines.map(({id},i)=>({id,...edges[i]})),added:edges.slice(lines.length)};
+  return {updated:lines.map(({id},i)=>({id,...edges[i]})),added:edges.slice(lines.length),fitPoints:points};
 }

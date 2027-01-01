@@ -114,6 +114,14 @@ export class BrowserPartRuntimeAdapter implements CadRuntimeAdapter, CadRenderMo
     return model;
   }
 
+  async verifyHistoryMove(...args:Parameters<NonNullable<CadRuntimeAdapter['verifyHistoryMove']>>){
+    const {runtime}=await this.load();
+    this.assertCurrent(args[2]);
+    if(!runtime.verifyHistoryMove)throw Error('Для перестановки группы требуется проверка геометрии');
+    await runtime.verifyHistoryMove(...args);
+    this.assertCurrent(args[2]);
+  }
+
   async recompute(document: Readonly<CadDocument>, parent?: CadRuntimeRequest): Promise<CadRuntimeRecomputeResult> {
     const ownership = this.beginRequest(parent);
     this.beginAppOperation();

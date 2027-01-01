@@ -33,6 +33,7 @@ export function FusionTimeline(props: {
           data-timeline-sketch={sketch.id}
           title={'Редактировать ' + sketch.name}
           aria-label={'Редактировать ' + sketch.name}
+          onContextMenu={e=>{if(editor.history){e.preventDefault();editor.history(sketch.id);}}}
           onClick={() => onEditSketch(sketch.id)}
         >
           <LiveIcon id="SketchCreate" size={22} />

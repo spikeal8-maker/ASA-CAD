@@ -76,7 +76,7 @@ function pump(){
     return;
   }
   active=job;
-  function finish(meshes?:PreviewMesh[]){
+  function finish(meshes?:PreviewMesh[],detail?:string){
     if(active!==job)return;
     clearTimeout(deadline);
     clearTimeout(job!.release);
@@ -86,7 +86,7 @@ function pump(){
       job!.resolve(meshes);
     }else{
       closeWorker();
-      job!.reject(Error('CAD preview unavailable'));
+      job!.reject(Object.assign(Error('CAD preview unavailable'),{detail}));
     }
     pump();
   }
@@ -95,7 +95,7 @@ function pump(){
     const current=worker;
     worker.onmessage=({data})=>{
       if(worker!==current||active!==job)return;
-      if(!Array.isArray(data?.meshes)){finish();return;}
+      if(!Array.isArray(data?.meshes)){finish(undefined,data?.detail);return;}
       const meshes:PreviewMesh[]=data.meshes;
       // Only a complete, authorised document can hit this key. No project IDs
       // or placements from the assembly are reused when previewing the part.

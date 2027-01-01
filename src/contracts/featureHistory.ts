@@ -1,7 +1,9 @@
-import type {CadFeature,CadPartDocument} from './document';
+import type {CadPartDocument} from './document';
 import type {CadFeatureId} from './ids';
 import type {Item} from './objects';
 import {validateTable,type Table} from './configurations';
+import {planHistoryMove} from './historyMove';
+export {planHistoryMove,type HistoryMove} from './historyMove';
 
 export type HistoryChange={featureId:CadFeatureId}&(
   {op:'rename';name:string}|{op:'suppress'|'restore'|'up'|'down'}
@@ -69,13 +71,6 @@ function missingSource(part:Readonly<CadPartDocument>,index:number){
   }
 }
 
-// Two additions or two fixed cutters commute. A blind bore starting on
-// the current stock, a blend or a face edit may change its target if moved.
-function family(f:CadFeature){
-  if(f.type==='extrude'||f.type==='revolve')return 'add';
-  if(f.type==='cut-revolve'||f.type==='cut-extrude'&&f.parameters.end==='through-all'&&!f.parameters.hole)return 'cut';
-}
-
 /** Identical preflight for the history menu and the application command.
  * The kernel still has to verify the resulting topology on replay. */
 export function historyBlocker(part:Readonly<CadPartDocument>,featureId:CadFeatureId,op:HistoryAction):string|undefined{
@@ -91,13 +86,6 @@ export function historyBlocker(part:Readonly<CadPartDocument>,featureId:CadFeatu
   if(op==='suppress')return f.suppressed?'Операция уже отключена':usedBy(part,new Set([featureId]),false);
   if(op==='remove')return removalBlocker(part,new Set([featureId]));
   if(op!=='up'&&op!=='down')return 'Неизвестное действие с историей';
-  const neighbor=index+(op==='up'?-1:1);
-  if(neighbor<1)return 'Перенести выше исходного тела нельзя';
-  if(neighbor>=part.features.length)return 'Это последняя операция';
-  const adjacent=part.features[neighbor];
-  if(f.suppressed||adjacent.suppressed)return 'Сначала включите обе операции';
-  if(!family(f)||family(f)!==family(adjacent))
-    return 'Менять местами можно два независимых добавления или два независимых выреза';
-  return missingSource(part,index)??missingSource(part,neighbor)??
-    usedBy(part,new Set([featureId]),true)??usedBy(part,new Set([adjacent.id]),true);
+  const plan=planHistoryMove(part,featureId,op);
+  return plan.ok?undefined:plan.reason;
 }

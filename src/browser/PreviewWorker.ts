@@ -10,7 +10,7 @@ export type PreviewGeometry=Pick<PreviewMesh,'positions'|'indices'|'normals'|'ed
 
 // Work only with the complete authorised payload. Resolve each component
 // separately: a simple part next to an imported STEP need not be rebuilt by OCC.
-type EditRequest={kind:'operation-preview';part:CadPartDocument;edit:import('../contracts/commands').CadCommandMap['feature.editParameter']};
+type EditRequest={kind:'operation-preview';part:CadPartDocument;edit:import('../application/OperationPreview').OperationPreviewEdit};
 
 async function tessellate(input: unknown) {
   const request=(input as {kind?:string})?.kind==='operation-preview'?input as EditRequest:undefined;
@@ -63,5 +63,11 @@ self.onmessage = ({data}:MessageEvent) => {
   void tessellate(JSON.parse(data)).then(({meshes,components}) => {
     const transfer = [...new Set(meshes.flatMap(m=>[m.positions.buffer,m.normals.buffer,m.indices.buffer,m.edges.buffer]))];
     self.postMessage({meshes,components},{transfer});
-  }).catch(()=>self.postMessage({failed:true}));
+  }).catch((error:unknown)=>{
+    // Only relay a short user-facing modelling diagnostic. Never send
+    // worker exception objects, input JSON or kernel stacks to the portal.
+    const detail=error instanceof Error&&/^(Перестановка |При перестановке |Нельзя перестроить группу|Проверьте (опору|ссылку)|Не удалось сравнить тела)/.test(error.message)
+      ?error.message.split(/[\r\n]/)[0].slice(0,200):undefined;
+    self.postMessage({failed:true,detail});
+  });
 };

@@ -1,11 +1,12 @@
 import {validateCadDocument,type CadPartDocument} from '../../contracts/document';
-import {historyBlocker,type HistoryChange} from '../../contracts/featureHistory';
+import {historyBlocker,planHistoryMove,type HistoryChange} from '../../contracts/featureHistory';
 
 /** Keep feature, body, sketch and reference IDs stable. Never publish a
  * partial change or accept arbitrary fields from an untyped caller. */
 export function changeHistory(part:CadPartDocument,change:HistoryChange){
   const {featureId,op}=change;
-  const reason=historyBlocker(part,featureId,op);
+  const plan=op==='up'||op==='down'?planHistoryMove(part,featureId,op):undefined;
+  const reason=plan?plan.ok?undefined:plan.reason:historyBlocker(part,featureId,op);
   if(reason)throw Error(reason);
   const features=part.features.slice();
   const index=features.findIndex(f=>f.id===featureId);
@@ -16,10 +17,9 @@ export function changeHistory(part:CadPartDocument,change:HistoryChange){
       throw Error('Введите название операции до 96 символов в одну строку');
     if(name===feature.name)return {ok:true,changed:false};
     features[index]={...feature,name};
-  }else if(op==='up'||op==='down'){
-    const dest=index+(op==='up'?-1:1);
-    features[index]=features[dest];
-    features[dest]=feature;
+  }else if(plan?.ok){
+    const byId=new Map(features.map(f=>[f.id,f]));
+    plan.order.forEach((id,i)=>features[i]=byId.get(id)!);
   }else if(op==='suppress'||op==='restore'){
     features[index]={...feature,suppressed:op==='suppress'};
   }else throw Error('Неизвестное действие с историей');

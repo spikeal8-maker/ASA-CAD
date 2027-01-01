@@ -9,7 +9,7 @@ import {boundarySegments} from '../web/viewport/ViewportBoundaries';
 // One initialisation per short-lived worker. The scheduler submits one request
 // at a time, so an OCC document and its solver can always be disposed here.
 const cascade=initCascade();
-export async function displayExact(part:CadPartDocument,edit?:import('../contracts/commands').CadCommandMap['feature.editParameter']){
+export async function displayExact(part:CadPartDocument,edit?:import('../application/OperationPreview').OperationPreviewEdit){
   const core=new OpenCascadePartRuntime(await cascade);
   const solved=new SolvedSketchPartRuntimeAdapter(core,new BrowserSketchSolverAdapter());
   try{

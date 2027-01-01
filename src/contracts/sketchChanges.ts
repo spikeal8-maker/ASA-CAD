@@ -20,6 +20,7 @@ export const isPointTool = (id:string|null) => isSketchShape(id) || changesSketc
 export interface ChangeInput {
   mode:SketchChange;
   sketchId:CadSketchId;
+  curve?:import('./sketchCurves').CurveChange;
   patternId?:string;
   patternAction?:'edit'|'delete'|'detach';
   entityIds:CadSketchEntityId[];

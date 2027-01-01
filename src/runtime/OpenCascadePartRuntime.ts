@@ -1,7 +1,7 @@
 import {runtimePrism} from './RuntimePrisms';
 import { evaluateFacePrism } from './OpenCascadeFacePrism';
 import { evaluateDraftAngle } from './OpenCascadeDraftAngle';
-import { nearestVertex } from './OpenCascadeVertex';
+import { captureGeometry } from './OpenCascadeCapture';
 import { shapeBounds, shapeMass, type SolidMass } from './ShapeAnalysis';
 import { ObjectSolids } from './ObjectSolids';
 import {checkShell} from './OpenCascadeSheet';
@@ -12,10 +12,8 @@ import { evaluateRevolveFeature } from './OpenCascadeRevolve';
 import { evaluateShellFeature } from './OpenCascadeShellFeature';
 import type {
   CadReferenceCaptureRequest, CadRuntimeAdapter, CadRuntimeDiagnostic,
-  CadRuntimeRecomputeResult, CadRuntimeReferenceCaptureResult,
+  CadRuntimeRecomputeResult, CadRuntimeReferenceCaptureResult, CadRuntimeRequest,
 } from '../contracts/runtime';
-import { measureSolidEdge } from './OpenCascadeMeasure';
-import { captureFaceAtPoint } from '../../vendor/toubkal/src/services/StableRef';
 
 export interface OpenCascadePartAnalysis extends SolidMass {
   bounds: ReturnType<typeof shapeBounds>; featureCount: number; runtimeRevision: number;
@@ -81,18 +79,16 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       shape = this.featureShapes.get(request.sourceFeatureId);
     }
     if (!shape) throw new Error(`No runtime shape for feature ${request.sourceFeatureId}`);
-    let locator: Record<string, unknown> | null = null;
-    if (request.kind === 'face') {
-      const signature = captureFaceAtPoint(this.oc, shape, [...request.point] as [number, number, number]);
-      if (signature) locator = { ...signature };
-    } else if (request.kind === 'edge') {
-      locator = { ...measureSolidEdge({ oc: this.oc, shape }, { point: request.point }).signature };
-    } else {
-      const signature = nearestVertex(this.oc, shape, request.point);
-      if (signature) locator = { ...signature };
-    }
-    if (!locator) throw new Error(`Could not capture ${request.kind} reference on feature ${request.sourceFeatureId}`);
-    return { ownerFeatureId: request.sourceFeatureId, semanticRole: request.semanticRole, locator };
+    return captureGeometry(this.oc,shape,request);
+  }
+
+  async verifyHistoryMove(before:CadPartDocument,after:CadPartDocument,owner:CadRuntimeRequest){
+    const {verifyHistoryMove}=await import('./HistoryEquivalence');
+    this.assertAlive();
+    return verifyHistoryMove(this.oc,before,after,owner,()=>{
+      const runtime=new OpenCascadePartRuntime(this.oc);
+      return {runtime,shapes:runtime.featureShapes};
+    });
   }
 
   dispose(): void {
