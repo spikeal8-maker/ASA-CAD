@@ -122,7 +122,7 @@ function Workspace(props: Props & { doc: CadPartDocument; busy: boolean; run(ope
     </header>
     {sharing&&<Share data={serializeCadDocument(doc)} title={doc.title} close={()=>share(false)} download={download}/>}
     <ActionShelf o={o} busy={busy||!!tool.draft||!!tool.direct.armed||tool.ruler.active||tool.surface.selecting||tool.wrap.active}
-      history={doc.features.some(f=>f.type!=='objects')&&<PartHistory {...props}
+      history={(doc.features.length>0||doc.sketches.some(s=>s.entities.length))&&<PartHistory {...props}
         busy={busy||!!tool.draft||!!tool.direct.armed||tool.ruler.active||tool.surface.selecting||tool.wrap.active}/>}>
       {local ? <button title="Создать проект" aria-label="Создать проект" disabled={busy} onClick={()=>local.choose('new',()=>{})}><ToolIcon name="add"/></button>
         : home && button('system.new','Создать проект','add')}

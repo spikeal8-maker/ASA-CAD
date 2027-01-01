@@ -1,0 +1,69 @@
+.cad-step-launch {display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;color:inherit;cursor:pointer}
+.cad-step-launch svg{display:block;flex:none}
+dialog.a3-history-sheet .cad-step-launch{width:calc(100% - 24px);margin:10px 12px 0;background:#f3f8fc;cursor:pointer}
+.asa-editor-root[data-mode=fusion] .live-timeline button.cad-step-launch{display:grid;place-items:center;flex:none;padding:0;width:34px;height:34px;border:0;border-radius:4px;color:#245677;background:transparent}
+.asa-editor-root[data-mode=fusion] .live-timeline button.cad-step-launch:hover{background:#deebf6}
+.live-timeline [data-suppressed=true],.k-tree-row[data-suppressed=true] .k-lbl{opacity:.55;text-decoration:line-through}
+dialog.cad-step-sheet{
+  position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;
+  max-width:none;width:min(670px,calc(100vw - 22px));height:max-content;max-height:calc(100dvh - 24px);
+  text-align:left;font:14px/1.35 "Segoe UI",sans-serif;color:#203748;background:white;
+  box-shadow:0 12px 44px #0f2c4844;border:1px solid #b6c4cf;border-radius:10px}
+.cad-step-sheet::backdrop{background:#14273e44}
+.cad-step-sheet>header,.cad-step-sheet .step-title,.cad-step-sheet>section>form,.step-bar,.step-actions{
+  display:flex;align-items:center;gap:7px;min-width:0}
+.cad-step-sheet>header{position:sticky;top:0;padding:7px 12px;background:#f4f7fa;border-bottom:1px solid #c9d6df;z-index:1}
+.cad-step-sheet>header span{margin-left:auto;color:#4e6476;font-size:13px}
+.cad-step-sheet :is(header,.step-grid,section) button{font:inherit;line-height:1.2;color:inherit;cursor:pointer;
+  background:white;border:1px solid #c7d2dc;border-radius:5px;min-height:33px;padding:5px 10px}
+.cad-step-sheet>header button,.cad-step-sheet .step-bar button[aria-label]{font-size:21px;padding:0;width:33px;border-color:transparent;background:transparent}
+.cad-step-sheet :is(header,.step-grid,section) button:disabled{opacity:.42;cursor:default}
+.cad-step-sheet :is(header,.step-grid,section) button:not(:disabled):hover,
+.cad-step-sheet .step-grid button:is([aria-pressed=true],[aria-current=step]){background:#e2f1ff;color:#075e96}
+.cad-step-sheet .step-grid{display:grid;grid-template-columns:36% minmax(0,1fr);height:clamp(182px,40dvh,314px);border-bottom:1px solid #cedae3}
+.cad-step-sheet .step-grid ol{list-style:none;padding:5px;margin:0;overflow:auto;border-right:1px solid #dae2eb;overscroll-behavior:contain}
+.cad-step-sheet .step-grid li button{display:grid;grid-template-columns:20px auto;align-items:center;gap:3px 6px;
+  padding:7px 4px;border:0;font-size:13px;width:100%;text-align:left;overflow-wrap:anywhere}
+.step-grid li button b{font-weight:500;min-width:0}
+.step-grid li [aria-current] b{font-weight:650}
+.step-grid li button span{text-align:center;color:#648197;font-size:12px}
+.step-grid li button small{grid-column:2;color:#8a4c23}
+.step-model{display:grid;grid-template-rows:minmax(0,1fr) 44px;min-height:0}
+.step-bar{padding:3px 9px;border-top:1px solid #e1e9ef}
+.step-bar input{flex:1;min-width:24px;width:0;accent-color:#1176bd;cursor:pointer}
+.cad-step-preview{position:relative;min-height:0;background:#f9fbfd;overflow:hidden}
+.cad-step-preview>div{position:absolute;inset:0;touch-action:none}
+.cad-step-preview output{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8px;color:#4a6078;font-size:13px}
+.cad-step-sheet>section{padding:10px 14px 14px;overflow-wrap:anywhere}
+.cad-step-sheet>section .step-title>strong{flex:1;min-width:0}
+.cad-step-sheet>section>form input{box-sizing:border-box;min-width:0;flex:1;height:34px;font:inherit;color:inherit;background:white;padding:2px 6px;border:1px solid #aebfcc;border-radius:4px}
+.cad-step-sheet>section>small{display:block;margin:6px 0 0;color:#526b7e;font-size:12px}
+.cad-step-sheet>section p{font-size:13px;margin:8px 0 0}
+.cad-step-sheet>section p[role=alert],.cad-step-sheet>section button.step-danger{color:#ab392b}
+.cad-step-sheet .step-actions{flex-wrap:wrap;margin-top:10px}
+.cad-step-sheet .step-actions button.step-primary{background:#096faa;border-color:#096faa;color:white}
+@media(max-width:600px){
+  dialog.cad-step-sheet{font-size:13px}
+  .cad-step-sheet>header{padding:4px 8px}
+  .cad-step-sheet .step-grid{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:clamp(235px,44dvh,322px)}
+  .cad-step-sheet .step-grid ol{display:flex;gap:4px;border-right:none;border-bottom:1px solid #d6e0e8;padding:4px;max-height:62px;scrollbar-width:thin}
+  .cad-step-sheet .step-grid li{flex:none;display:flex}
+  .cad-step-sheet .step-grid li button{grid-template-columns:auto auto;gap:2px 5px}
+  .cad-step-sheet .step-grid li button[aria-current=step] b{max-width:min(235px,59vw)}
+  .cad-step-sheet .step-grid li button b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
+  .cad-step-sheet>section{padding:7px 9px 10px}
+  .cad-step-sheet>section>form input{font-size:16px}
+  .cad-step-sheet :is(section,.step-grid) button{padding:5px 8px;min-height:36px}
+  .cad-step-sheet .step-actions{gap:5px;margin-top:7px}
+  .cad-step-sheet .step-actions button{flex:1 0 auto;white-space:nowrap;padding-inline:5px}
+  .cad-step-sheet .step-actions button.step-primary{flex:2 0 auto}
+  .cad-step-sheet:has(>dialog[open]),dialog.a3-history-sheet:has(+dialog.cad-step-sheet[open]){visibility:hidden}
+  .cad-step-sheet>dialog[open]{visibility:visible}
+  .asa-editor-root[data-mode=fusion] .live-workarea .live-timeline button.cad-step-launch{width:44px;height:44px}
+}
+@media(max-height:500px) and (min-width:601px){
+  dialog.cad-step-sheet{font-size:12px;max-height:calc(100dvh - 8px)}
+  .cad-step-sheet .step-grid{height:clamp(128px,42dvh,204px)}
+  .cad-step-sheet>header{padding-block:3px}
+  .cad-step-sheet>section{padding:5px 9px}
+}

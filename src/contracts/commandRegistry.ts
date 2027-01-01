@@ -38,6 +38,7 @@ export const CAD_IMPLEMENTED_COMMAND_IDS = [
   'feature.construction',
   'feature.material',
   'feature.remove',
+  'feature.history',
   'feature.configure',
   'part.color',
   'feature.primitive',

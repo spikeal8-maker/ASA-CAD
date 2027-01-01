@@ -141,7 +141,7 @@ async function solveFeatureDocument(
   const sketchIds = new Set<CadSketchId>();
   for (const feature of document.features) {
     if (feature.suppressed) continue;
-    if (feature.type !== 'extrude' && feature.type !== 'cut-extrude') continue;
+    if (!['extrude','cut-extrude','revolve','cut-revolve'].includes(feature.type)) continue;
     const sketchId = feature.parameters.sketchId;
     if (typeof sketchId === 'string') sketchIds.add(sketchId as CadSketchId);
   }

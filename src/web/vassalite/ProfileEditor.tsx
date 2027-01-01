@@ -6,6 +6,7 @@ import {createCadUiActions} from '../CadUiAction';
 import {Ghost} from '../sketchShapes/ShapeGhost';
 import type {ShapeProps} from './ShapePanel';
 import {profileLine,profileNodes} from './profileNodes';
+import {RoundProfile} from './RoundProfile';
 import './profileEditor.css';
 
 type Props=ShapeProps&{sketch:CadSketch;close():void};
@@ -36,12 +37,26 @@ export function ProfileEditor(props:Props){
   return <dialog ref={dialog} className="a3-profile" aria-label="Правка профиля"
     onCancel={e=>{e.preventDefault();if(!busy)close();}} onKeyDown={e=>e.stopPropagation()}>
     <header>{sketch.name} · Профиль<button type="button" aria-label="Закрыть профиль" disabled={busy} onClick={close}>×</button></header>
-    {mesh&&<ProfileForm {...props} mesh={mesh} pending={busy} wait={wait}/>}
+    {mesh&&<ProfileModes {...props} mesh={mesh} pending={busy} wait={wait}/>}
     {error&&<p role="alert">{error}</p>}
   </dialog>;
 }
 
-function ProfileForm({doc,app,mesh,sketch,close,pending,wait}:Props&{mesh:Mesh;pending:boolean;wait(b:boolean):void}){
+export type FormProps=Props&{mesh:Mesh;pending:boolean;wait(b:boolean):void};
+function ProfileModes(props:FormProps){
+  const {mesh:{axes,points,rounds}}=props;
+  const [curves,useCurves]=useState(()=>!!rounds.length&&points.every((_,i)=>axes.every(axis=>axis.locked(i))));
+  return <>
+    {!!points.length&&!!rounds.length&&<div className="a3-profile-tabs">
+      <button type="button" disabled={props.pending} aria-pressed={!curves} onClick={()=>useCurves(false)}>Вершины</button>
+      <button type="button" disabled={props.pending} aria-pressed={curves} onClick={()=>useCurves(true)}>Дуги и окружности</button>
+    </div>}
+    {!!points.length&&<div hidden={curves}><ProfileForm {...props}/></div>}
+    {!!rounds.length&&<div hidden={!curves}><RoundProfile {...props}/></div>}
+  </>;
+}
+
+function ProfileForm({doc,app,mesh,sketch,close,pending,wait}:FormProps){
   const {points,lines,axes,drag,frame}=mesh;
   const [current,update]=useState(points),[at,pick]=useState(0),[error,warn]=useState('');
   const [basis,fit]=useState(points);
@@ -50,7 +65,7 @@ function ProfileForm({doc,app,mesh,sketch,close,pending,wait}:Props&{mesh:Mesh;p
   const hold=useRef<{id:number;start:P;point:P}|undefined>(undefined);
   const [initial]=useState(()=>JSON.stringify(sketch));
   const blocked=axes.every(axis=>axis.locked(at));
-  const other=sketch.entities.filter(e=>!profileLine(e)&&!e.data.construction);
+  const other=mesh.solved.entities.filter(e=>!profileLine(e)&&!e.data.construction);
   function choose(i:number){
     pick(i);fill(current[i].map(String));warn('');
   }

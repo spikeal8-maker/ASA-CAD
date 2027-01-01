@@ -3,8 +3,11 @@ import {validateCadDocument,type CadPartDocument} from '../../contracts/document
 import {operationFields,type OperationField} from '../../contracts/operationFields';
 import {holeEntries} from '../HoleProfiles';
 import {tipLength} from '../../contracts/boreBottom';
-import {analyzePrismProfiles} from '../SketchProfile';
+import {readLimits} from '../../contracts/PrismLimits';
 import {refreshSketchPatterns} from '../../contracts/sketchPatterns';
+import {editDimension,editPatterns} from './OperationProfileEdit';
+import {checkProfileEdit} from './ProfileNesting';
+import {hasWorkplane} from './FollowWorkplane';
 import {rebindExtrusion,rebindProfileDimension} from './ProfileReferences';
 import {applySketchGrowthCommand} from './SketchCommandHandlers';
 import {shiftCircleReferences} from './CircleReferences';
@@ -47,35 +50,58 @@ function driveCircle(part:CadPartDocument,sketchId:unknown,field:OperationField,
 export function editOperation(part:CadPartDocument,edit:CadCommandMap['feature.editParameter']):CadCommandResult{
   const feature=part.features.find(f=>f.id===edit.featureId);
   if(!feature||!edit.values||!Object.keys(edit.values).length)throw Error('Выберите операцию и её параметр');
-  const fields=operationFields(feature,part);
+  const fields=new Map(operationFields(feature,part).map(field=>[field.key,field]));
   const draft={...part};
   const next={...feature.parameters};
+  const patterns=new Map<string,Record<string,number>>();
   let changed=false;
   for(const [key,value] of Object.entries(edit.values)){
-    const field=fields.find(item=>item.key===key);
-    if(!field||!Number.isFinite(value)||(!value&&field.coordinate===undefined)||(!field.signed&&value<0)||Math.abs(value)>100000)
-      throw Error('Проверьте параметры операции');
+    const field=fields.get(key);
+    if(!field||!Number.isFinite(value))throw Error('Проверьте параметры операции');
     if(field.value===value)continue;
+    if(field.formula)throw Error('Размер задан формулой. Измените её в панели «Параметры».');
+    if(field.unit==='count'&&!Number.isInteger(value))throw Error('Количество должно быть целым числом');
+    if(field.options?!field.options.some(o=>o.value===value):
+      value<(field.min??(field.signed?-100000:0))||value>(field.max??100000)||
+      !value&&field.coordinate===undefined&&field.min===undefined)
+      throw Error('Проверьте параметр «'+field.name+'»');
     if(field.circle)driveCircle(draft,next.sketchId,field,value);
+    else if(field.pattern){
+      const {id,key:property}=field.pattern;
+      patterns.set(id,{...patterns.get(id),[property]:value});
+    }
+    else if(field.dimension||field.edge)editDimension(draft,next.sketchId,field,value);
+    else if(key==='direction'){
+      next.reverse=value<0;
+      if(feature.type==='extrude')next.symmetric=value===0;
+    }
+    else if(key==='axis')next.axis=field.options?.find(o=>o.value===value)?.axis??value;
     else if(key.startsWith('hole.'))next.hole={...next.hole as object,[key.slice(5)]:value};
+    else if((key==='backDistance'||key==='slopeU'||key==='slopeV')&&value===0)delete next[key];
     else next[key]=value;
     changed=true;
   }
   if(!changed)return {ok:true,changed:false};
-  if(draft.sketches!==part.sketches){
-    const before=analyzePrismProfiles(part.sketches.find(s=>s.id===next.sketchId)!);
-    const snapshot={...draft.sketches.find(s=>s.id===next.sketchId)!};
-    refreshSketchPatterns(snapshot);
-    const after=analyzePrismProfiles(snapshot);
-    if(before.ok&&(!after.ok||before.profiles.length!==after.profiles.length||before.profiles.some((p,i)=>
-        p.outer.circle?.entityId!==after.profiles[i].outer.circle?.entityId)))
-      throw Error('Проверьте размеры и центры окружностей. Контуры должны сохранять вложенность и не пересекаться.');
+  if(patterns.size)editPatterns(draft,next.sketchId,patterns);
+  let sketch=draft.sketches.find(s=>s.id===next.sketchId);
+  if(sketch&&draft.sketches!==part.sketches){
+    const before=part.sketches.find(s=>s.id===next.sketchId)!;
+    if(before.constraintIds.length||before.dimensionIds.length){
+      // PreparedCommand checks these loops after solving all new dimensions.
+      sketch={...sketch};
+      refreshSketchPatterns(sketch);
+    }else sketch=checkProfileEdit(before,sketch);
+  }
+  if(feature.type==='extrude'){
+    readLimits(next);
+    if(feature===part.features[0]&&hasWorkplane(part)&&
+      ['slopeU','slopeV'].some(k=>next[k]!==feature.parameters[k]))
+      throw Error('На грани размещены фигуры. Перед наклоном измените их опору.');
   }
   if((feature.type==='revolve'||feature.type==='cut-revolve')&&Number(next.angle)>360)
     throw Error('Укажите угол вращения до 360°');
   if(next.bottom==='cone')tipLength(1,next.bottom,next.coneAngle);
   if(next.hole){
-    const sketch=draft.sketches.find(s=>s.id===next.sketchId);
     next.hole=holeEntries(draft,sketch,next.hole,next.end==='blind'?Number(next.distance):undefined);
   }
   const edited={...feature,parameters:next};

@@ -21,6 +21,7 @@ import { createCadId, type CadFeatureId, type CadBodyId } from '../../contracts/
 import {changeConstruction} from './Construction';
 import {changeMaterial} from './PartMaterial';
 import {removeFeatures} from './RemoveFeatures';
+import {changeHistory} from './ChangeHistory';
 import {configure} from './PartConfiguration';
 
 type FeatureId = Extract<CadCommandId, `feature.${string}` | 'part.color'>;
@@ -35,6 +36,7 @@ function paint(part:CadPartDocument,color:string):CadCommandResult {
 export function featureAvailability(part: CadPartDocument, id: FeatureId): CadCommandAvailability {
   if(id==='feature.construction'||id==='feature.material'||id==='feature.configure')return {enabled:true};
   if(id==='feature.remove')return part.features.length>1?{enabled:true}:{enabled:false,reason:'Сначала добавьте операцию к телу'};
+  if(id==='feature.history')return part.features.length?{enabled:true}:{enabled:false,reason:'Добавьте операцию'};
   if(id==='part.color'){
     const independent=part.features.length===1&&part.features[0].type==='objects';
     return part.bodies.length&&!independent?{enabled:true}:{enabled:false,reason:'Выберите параметрическую деталь'};
@@ -95,6 +97,8 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       try{return changeMaterial(part,command.payload.material,command.payload.library);}catch(e){return errorResult(e);}
     case 'feature.remove':
       try{return removeFeatures(part,command.payload.ids);}catch(e){return errorResult(e);}
+    case 'feature.history':
+      try{return changeHistory(part,command.payload);}catch(e){return errorResult(e);}
     case 'feature.configure':
       try{return configure(part,command.payload);}catch(e){return errorResult(e);}
     case 'part.color': return paint(part,command.payload.color);

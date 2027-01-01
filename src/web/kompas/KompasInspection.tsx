@@ -22,7 +22,7 @@ function Resize({part,id}:{part:CadPartDocument;id:keyof typeof inspectionLabels
   return <InspectionDialog title={inspectionLabels[id]}>
     <p>{fillet?'Укажите скругление в истории построения.':'Выберите операцию, определяющую диаметр или смещение грани.'}</p>
     {choices.map((feature,i)=>{
-      const fields=operationFields(feature,part).filter(f=>f.coordinate===undefined&&!f.angle);
+      const fields=operationFields(feature,part).filter(f=>f.coordinate===undefined&&!f.angle&&!f.unit&&(fillet||f.circle||f.key==='hole.diameter'||f.key==='offset'));
       const enabled=editor.canEdit(feature);
       return <button type="button" className="k-resize-option" disabled={!enabled} key={feature.id}
         onClick={()=>{inspector.close();editor.edit(feature);}}>

@@ -12,6 +12,7 @@ import {formulaDependents,watchFormulas} from './DimensionTable';
 import {watchWorkplane,hasWorkplane} from './commands/FollowWorkplane';
 import { stockProfile } from './commands/ProfileReferences';
 import { rebindComplex } from './commands/ComplexReferences';
+import {checkSolvedProfiles,profileChecks} from './commands/SolvedProfileNesting';
 import { addsRelation } from '../contracts/sketchChanges';
 
 type Edit=Exclude<CadCommand,{id:'document.rebuild'}>;
@@ -77,13 +78,15 @@ export function prepareCommand(doc:CadDocument,cmd:Edit,shared:CadSketchSolverAd
     }};
   }
   const sketchId=complexSource(doc,cmd);
-  if(!sketchId&&!moveSupport)return {apply:()=>apply(doc)};
-  const solver=sketchId?runtime.profileSolver??shared:undefined;
+  const profiles=profileChecks(doc,cmd);
+  if(!sketchId&&!moveSupport&&!profiles.length)return {apply:()=>apply(doc)};
+  const solver=sketchId||profiles.length?runtime.profileSolver??shared:undefined;
   return {solver,apply(){
     try{
       const next=structuredClone(doc);
       const result=apply(next);
       if(result.ok&&result.changed){
+        if(profiles.length)checkSolvedProfiles(doc,next,profiles,solver);
         if(sketchId)rebindComplex(doc,next,sketchId,solver);
         Object.assign(doc,next);
       }

@@ -11,8 +11,13 @@ export type PreviewGeometry=Pick<PreviewMesh,'positions'|'indices'|'normals'|'ed
 
 // Work only with the complete authorised payload. Resolve each component
 // separately: a simple part next to an imported STEP need not be rebuilt by OCC.
-async function tessellate(value: unknown) {
+type EditRequest={kind:'operation-preview';part:CadPartDocument;edit:import('../contracts/commands').CadCommandMap['feature.editParameter']};
+
+async function tessellate(input: unknown) {
+  const request=(input as {kind?:string})?.kind==='operation-preview'?input as EditRequest:undefined;
+  const value=request?request.part:input;
   validateCadDocument(value);
+  if(request&&(value.kind!=='part'||!request.edit))throw Error('Missing part edit');
   const parts: {part: CadPartDocument; transform?: CadTransform; occurrence?:number}[] = [];
   if (value.kind === 'part') parts.push({part:value});
   else if (value.kind === 'assembly') {
@@ -36,7 +41,8 @@ async function tessellate(value: unknown) {
     const first=meshes.length;
     let geometry=built.get(key);
     if(!geometry){
-      geometry=await displayDirect(part)??await (await import('./PreviewBrep')).displayExact(part);
+      geometry=(request?undefined:await displayDirect(part))??
+        await (await import('./PreviewBrep')).displayExact(part,request?.edit);
       built.set(key,geometry);
     }
     for(const {meshId,...buffers} of geometry){

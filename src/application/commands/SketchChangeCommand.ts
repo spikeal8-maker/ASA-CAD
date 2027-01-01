@@ -9,6 +9,8 @@ import { sketchRelations } from './SketchRelations';
 import { changeRelations } from './SketchChangeRelations';
 import { isPatternMode } from '../../contracts/sketchPatterns';
 import { applySketchPattern } from './SketchPatternCommand';
+import { stretchRoundProfile } from './StretchRoundProfile';
+import { checkProfileEdit } from './ProfileNesting';
 
 export const sketchChangeCommand = defineSketchCommandHandler<'sketch.change'>({
   availability:requireSketchAvailability,
@@ -18,6 +20,7 @@ export const sketchChangeCommand = defineSketchCommandHandler<'sketch.change'>({
     if(payload.patternId!==undefined||payload.patternAction!==undefined)throw Error('Выберите команду массива');
     if(addsRelation(mode)) return sketchRelations(part,payload);
     const source=requireSketch(part,sketchId);
+    if(mode==='sketch.stretch'&&payload.values.radius!==undefined)return stretchRoundProfile(part,source,payload);
     const plan=changeGeometry(payload,source.entities);
     const ids=new Set(plan.updated.map(e=>e.id));
     const affected=part.constraints.filter(c=>c.entityIds.some(id=>ids.has(id)));
@@ -64,6 +67,8 @@ export const sketchChangeCommand = defineSketchCommandHandler<'sketch.change'>({
       }
       if(next.dimensions.length!==part.dimensions.length) throw new Error('Сначала снимите несовместимые размеры');
     }
+    if(mode==='sketch.stretch'&&payload.vertices&&part.features.some(f=>f.parameters.sketchId===sketchId))
+      checkProfileEdit(source,sketch);
     Object.assign(source,sketch);
     part.dimensions=next.dimensions;
     part.constraints=next.constraints;

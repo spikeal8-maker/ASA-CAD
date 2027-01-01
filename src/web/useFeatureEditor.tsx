@@ -16,6 +16,7 @@ export function useFeatureEditor() {
   return {
     editingId: extra?.id ?? command?.editingId ?? null,
     canEdit,
+    history:scene&&!scene.shell.activeCommand&&!scene.tree.activeSketchId&&!command?.editingId?extra?.history:undefined,
     edit(feature: CadFeature) {
       if (!canEdit(feature)) return;
       if (editableExtrusion(feature)) command?.edit(feature);

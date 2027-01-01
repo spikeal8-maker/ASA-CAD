@@ -1,6 +1,9 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {operationFields} from '../../contracts/operationFields';
+import {profileSources} from '../../application/commands/StretchRoundProfile';
+import {fieldText} from '../history/FieldGroup';
+import {useStepManager} from '../history/StepManager';
 import {objectsOf} from '../../contracts/objects';
 import {SourceObjectsEditor} from '../SourceObjectsEditor';
 import {OperationParameters} from '../OperationParameters';
@@ -18,27 +21,37 @@ function HistoryList(props:ShapeProps & {close():void;choose(id:string):void}){
     node.showModal();
     return ()=>node.close();
   },[]);
+  const {manager,open}=useStepManager({app:props.app,part:doc,busy:props.busy});
   const sources=objectsOf(doc);
+  const profiles=doc.sketches.flatMap(s=>{
+    const lines=s.entities.some(profileLine),rounds=profileSources(s);
+    if(!lines&&!rounds.length)return [];
+    return [{s,labels:[lines&&'Вершины',rounds.some(e=>e.type==='circle')&&'Окружности',
+      rounds.some(e=>e.type==='arc')&&'Дуги'].filter(Boolean).join(' · ')}];
+  });
   return <dialog ref={dialog} className="a3-history-sheet" aria-label="История построения"
     onCancel={e=>{e.preventDefault();if(!props.busy)close();}} onKeyDown={e=>e.stopPropagation()}>
     <header>История построения<button aria-label="Закрыть историю" disabled={props.busy} onClick={close}>×</button></header>
+    {manager}
     <ol>{doc.features.map(f=>{
       const fields=operationFields(f,doc);
       const original=f.type==='objects'&&!f.suppressed&&sources?.length;
-      const values=fields.map(v=>v.name+' '+v.value.toLocaleString('ru-RU',{maximumFractionDigits:5})+(v.angle?'°':' мм'));
-      const label=<span>{original?'Исходные фигуры':f.name}
+      const values=fields.slice(0,3).map(v=>fieldText(v,doc.units));
+      const label=<span>{original&&f.name==='Объекты ASA 3D'?'Исходные фигуры':f.name}
         <small>{f.suppressed?'Отключено':original?'Объектов · '+original:values.join(' · ')}</small></span>;
-      return <li key={f.id}>{original||fields.length
+      return <li key={f.id} onContextMenu={e=>{
+        if(!props.busy){e.preventDefault();open(f.id);}
+      }}>{original||fields.length
         ? <button data-edit-operation={f.id} onClick={()=>choose(f.id)} disabled={props.busy}>{label}
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="m3 10 8-8 3 3-8 8-4 1zM9 4l3 3" fill="none" stroke="currentColor" strokeWidth="1.4"/>
             </svg></button>
-        : label}</li>;
+        : <button disabled={props.busy} onClick={()=>open(f.id)}>{label}<span aria-hidden="true">›</span></button>}</li>;
     })}</ol>
-    {doc.sketches.some(s=>s.entities.some(profileLine))&&<><h3>Профили эскизов</h3>
-      <ol>{doc.sketches.filter(s=>s.entities.some(profileLine)).map(s=><li key={s.id}>
+    {!!profiles.length&&<><h3>Профили эскизов</h3>
+      <ol>{profiles.map(({s,labels})=><li key={s.id}>
         <button type="button" disabled={props.busy} data-profile={s.id} onClick={()=>choose(s.id)}>
-          {s.name}<small>Изменить вершины</small>
+          {s.name}<small>{labels}</small>
         </button>
       </li>)}</ol></>}
     {doc.dimensions.some(d=>d.driving)&&<><h3>Размеры эскизов</h3><BoxDimensions {...props} sketchOnly/></>}

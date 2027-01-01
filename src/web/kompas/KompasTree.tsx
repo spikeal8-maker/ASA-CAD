@@ -28,6 +28,7 @@ interface RowProps {
   aux?: string;
   onClick?(): void;
   onDoubleClick?(): void;
+  menu?():void;
   data?: Record<string, string | undefined>;
   children?: React.ReactNode;
 }
@@ -48,6 +49,7 @@ function Row(props: RowProps) {
         e.preventDefault();
         props.onClick();
       }}
+      onContextMenu={props.menu?e=>{e.preventDefault();e.stopPropagation();props.menu!();}:undefined}
       onClick={props.onClick}
       onDoubleClick={props.onDoubleClick}
       {...props.data}
@@ -140,7 +142,9 @@ export function KompasTree(props: DocumentTreeProps) {
       entries.set(feature.id, <React.Fragment key={feature.id}>
         <Row depth={structured ? 2 : 1} icon={FEATURE_ICON[feature.type] ?? 'extrude'} label={feature.name}
           aux={number(feature.id)} selected={selected === feature.id} onClick={() => setFocus(feature.id)}
-          onDoubleClick={editable ? edit : undefined} data={{ 'data-feature-id': feature.id }}>
+          menu={editor.history?()=>{setFocus(feature.id);editor.history?.(feature.id);}:undefined}
+          onDoubleClick={editable ? edit : editor.history?()=>editor.history?.(feature.id):undefined}
+          data={{'data-feature-id':feature.id,'data-suppressed':String(feature.suppressed)}}>
           {editable && <KompasFeatureEdit feature={feature} edit={edit}/>}
         </Row>
         {(parameters || q) && values.map((label, i) =>
@@ -206,7 +210,7 @@ export function KompasTree(props: DocumentTreeProps) {
 
   return (
     <div className="k-tree-panel" data-selected-sketch-id={selectedSketch ?? ''}>
-      <TreeTools {...controls} expand={expand} />
+      <TreeTools {...controls} expand={expand} history={editor.history?()=>editor.history?.(selected):undefined}/>
       <div className="k-tree-rows" role="tree" aria-label="Дерево построения">
         {rows}
         <div className="k-tree-end" aria-hidden="true" />

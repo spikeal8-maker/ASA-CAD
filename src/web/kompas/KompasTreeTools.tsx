@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { TreeModel } from './kompasTreeData';
+import {HistoryButton} from '../history/StepManager';
 import { KIcon } from './KompasIcon';
 import './kompas-tree-modes.css';
 
@@ -14,6 +15,7 @@ type ToolProps = {
   structured: boolean; setStructured(value: boolean): void;
   numbered: boolean; setNumbered(value: boolean): void;
   expand(value: boolean): void;
+  history?:()=>void;
 };
 
 export function useTreeTools() {
@@ -65,6 +67,7 @@ export function TreeTools(p: ToolProps) {
           aria-pressed={p.structured === !!i} onClick={() => { p.setStructured(!!i); show(null); }}>
           <KIcon name={i ? 'collection' : 'tree'} />
         </button>)}
+      {p.history&&<HistoryButton open={p.history}/>}
       <span>{p.filter === 'all' ? p.structured ? 'Структура' : 'История построения' : sections[p.filter]}</span>
     </div>
     <div className="k-tree-search">

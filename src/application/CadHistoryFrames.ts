@@ -54,14 +54,26 @@ export function runtimeVolume(runtime: CadRuntimeAdapter): number | null {
   return typeof volume === 'number' && Number.isFinite(volume) ? volume : null;
 }
 
+/** captureReference appends the chosen face/edge. Only pair its frame with
+ * the command that actually used that ID. A later history edit may fail
+ * independently while the selected geometry must remain available. */
+function consumesCapture(before: CadDocument, after: CadDocument): boolean {
+  if (before.kind !== 'part' || after.kind !== 'part') return false;
+  const id = before.stableReferences.at(-1)?.id;
+  return !!id && (after.sketches.some(s => s.support === id)
+    || after.features.some(f => f.inputReferences?.includes(id)));
+}
+
 /** Pushes one undo frame and its rollback metadata; capture frames keep the prior command mode. */
 export function pushRollbackFrame(host: CadCheckpointHost, before: CadDocument, capture = false): void {
   const redoBefore = host.redoStack;
   const dirtyBefore = host.state.dirty;
+  const prior = host.lastRollback?.capture && !capture && consumesCapture(before, host.document)
+    ? host.lastRollback : null;
   host.undoStack.push(before);
   host.redoStack = [];
   const frame = recordRollbackFrame(
-    host.undoStack.length, redoBefore, dirtyBefore, host.documentGeneration + 1, host.lastRollback, capture,
+    host.undoStack.length, redoBefore, dirtyBefore, host.documentGeneration + 1, prior, capture,
   );
   host.documentGeneration = frame.generation;
   host.lastRollback = frame.rollback;
