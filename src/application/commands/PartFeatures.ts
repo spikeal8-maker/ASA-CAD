@@ -92,7 +92,8 @@ export function applyFeature(part: CadPartDocument, command: CadCommand<FeatureI
       try{return command.id==='feature.objects'?objectsFeature(part,command):editOperation(part,command.payload);}
       catch(error){return errorResult(error);}
     case 'feature.construction':
-      try{return changeConstruction(part,command.payload,verify);}catch(e){return errorResult(e);}
+      try{return changeConstruction(part,command.payload,verify,(draft,payload)=>applyFeature(draft,{id:'feature.extrude',payload}));}
+      catch(e){return errorResult(e);}
     case 'feature.material':
       try{return changeMaterial(part,command.payload.material,command.payload.library);}catch(e){return errorResult(e);}
     case 'feature.remove':

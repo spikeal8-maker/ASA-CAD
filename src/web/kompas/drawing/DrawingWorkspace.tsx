@@ -1,9 +1,6 @@
 import {ConstraintEditor} from './ConstraintEditor';
 import {ChainBuilder} from './ChainBuilder';
-import { steps,isExtra } from './extraTools';
-import { construction,isConstruction } from './construction';
 import { SheetTabs } from './SheetTabs';
-import { editing,isEdit,type EditOp } from './operations';
 import { useDrawingSolid } from './DrawingSolidDialog';
 import { useSheetSections } from './SheetSections';
 import { useModelViews } from './ModelViews';
@@ -12,7 +9,7 @@ import { StampEditor } from './StampEditor';
 import { useEffect, useRef, useState } from 'react';
 import type { CadSheetId } from '../../../contracts/ids';
 import { type Fields, PanelDivider, ViewControls, showPosition } from './ViewControls';
-import { type DraftDocument, type DraftType } from '../../../contracts/drafting';
+import { type DraftDocument } from '../../../contracts/drafting';
 import type { CadUiActionBinding } from '../../CadUiAction';
 import { DocIcon, run, DocumentBar, actionsFor, Tool } from '../DocumentBar';
 import type { WorkspaceProps } from '../WorkspaceProps';
@@ -20,28 +17,22 @@ import { DraftCanvas, type DraftView } from './DraftCanvas';
 import { DraftPanel } from './DraftPanel';
 import { useModelLink } from './ModelLinkControls';
 import { DraftRibbon, menus } from './DraftRibbon';
-import { toolIds } from './geometry';
-import { useDraftCommands, type DraftMode } from './useDraftCommands';
+import {modeBindings} from './draftModes';
+import {useDrawingTrace} from './DrawingTrace';
+import { useDraftCommands } from './useDraftCommands';
 import './drawing.css';
 import './adaptive.css';
 import { compactScreen } from '../usePortable';
 
-const modes:Record<string,DraftMode> = {
-  ...Object.fromEntries(Object.keys(steps).map(key=>['draft.'+key,key as DraftMode])),
-  ...Object.fromEntries(Object.keys(construction).map(key=>['draft.'+key,key as DraftMode])),
-  ...Object.fromEntries(Object.keys(editing).map(key=>['draft.'+key,key as EditOp])),
-  'draft.distance':'distance','drawing.layer':'layers','draft.select':'select','draft.pan':'pan','draft.trim':'trim','draft.extend':'extend','draft.offset':'offset',
-  'drawing.annotation.centerMark':'centerMark','drawing.hatch':'hatch','drawing.sheet':'sheet',
-  ...Object.fromEntries(Object.entries(toolIds).map(([type,id])=>[id,type as DraftType])),
-};
-
 export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   const view=useRef<DraftView>(null), fields=useRef<Fields>(null);
   const [settings,set]=useState({snap:true,grid:props.doc.kind==='fragment'||props.doc.sheets[0].orientation!=='portrait',ortho:false,step:5});
-  const c=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
+  const base=useDraftCommands(props.app,props.doc,props.setPendingEdit,settings.snap);
   const readout=useRef<HTMLSpanElement>(null);
   const [collapsed,collapse]=useState(()=>compactScreen.matches);
-  const files=useDrawingFiles(props.doc,c);
+  const files=useDrawingFiles(props.doc,base);
+  const trace=useDrawingTrace(base,files.prepare,()=>{if(compactScreen.matches)collapse(true);});
+  const c=trace.c;
   const link=useModelLink({app:props.app,c,dirty:props.dirty,prepare:files.prepare});
   const sections=useSheetSections(props.app,c,props.dirty,files.prepare);
   const solid=useDrawingSolid(props.doc,c,files.prepare,sections.onSheet);
@@ -71,7 +62,9 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     else {collapse(false);c.showPanel('props');}
   }
   const editable=!!c.selected && c.mode==='select';
-  const bindings:Record<string,CadUiActionBinding>={...files.commands,...views.commands,...sections.commands,...solid.commands,...link.commands,
+  const {active,tools}=modeBindings(c,files.prepare,collapse);
+  const bindings:Record<string,CadUiActionBinding>={...tools,...files.commands,...views.commands,...sections.commands,...solid.commands,...link.commands,
+    'draft.traceImage':trace.command,
     'draft.delete':{enabled:editable&&!c.selected?.sectionKey,execute:c.remove}, 'draft.copy':{enabled:editable&&!c.selected?.sectionKey,execute:c.copy},
     'draft.edit':{enabled:editable,execute:()=>{c.showPanel('props');collapse(false);}},
     'draft.svg':{execute:()=>files.prepare(()=>view.current?.output(false))}, 'draft.print':{execute:()=>files.prepare(()=>view.current?.output(true))},
@@ -89,21 +82,10 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
   if(c.sheet)bindings['draft.removeSheet']={enabled:c.sheets.length>1,execute:()=>files.prepare(()=>remove(c.sheet?.id))};
   if(c.sheet)bindings['draft.newSheet']={execute:()=>files.prepare(()=>void changeSheet())};
   if(c.sheet)bindings['drawing.stamp']={execute:()=>files.prepare(()=>editStamp('designation'))};
-  if(c.mode==='polyline') bindings['draft.finish']={enabled:c.points.length>=2,execute:c.finish};
-  for (const [id,mode] of Object.entries(modes)) {
-    if(mode==='sheet' && !c.sheet)continue;
-    bindings[id]={checked:c.mode===mode&&!(mode==='line'&&(c.auto||c.style==='auxiliary')),execute:()=>files.prepare(()=>{
-      c.start(mode,isEdit(mode)&&['move','mirror','rotate','scale','array','length','polarArray','divide','explode','copyVector','reflectLine'].includes(mode)?c.selected:undefined);
-      if(mode==='linear')c.setDirection('aligned');
-      if(compactScreen.matches)collapse(!(mode==='array'&&c.ops.last.length)&&!['layers','sheet','text','leader','offset'].includes(mode));
-      else if(isExtra(mode)||isConstruction(mode)||isEdit(mode)||mode==='distance' || mode==='layers' || mode==='sheet' || mode==='text' || mode==='leader' || mode==='offset')collapse(false);
-    })};
-  }
   for(const key of ['grid','snap','ortho'] as const) {
     bindings['draft.'+key]={checked:settings[key],execute:()=>set({...settings,[key]:!settings[key]})};
   }
   const actions=actionsFor(props,bindings);
-  const active=Object.keys(modes).find(id=>modes[id]===c.mode)!;
   const a=c.points.at(-1);
   async function changeSheet(id?:CadSheetId) {
     const r=await props.app.execute({id:'drawing.sheet',payload:id?{op:'remove',sheetId:id}:{op:'add'}});
@@ -118,7 +100,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
     Escape:'command.cancel',Delete:'draft.delete', Enter:'draft.finish', F8:'draft.ortho', F7:'draft.grid', Home:'view.fit',
   }}>
     <DraftRibbon actions={actions}/>
-    {files.dialog}{views.dialog}{solid.dialog}{sections.dialog}
+    {files.dialog}{trace.dialog}{views.dialog}{solid.dialog}{sections.dialog}
     {rules&&<ConstraintEditor state={props.doc.kind==='fragment'?props.doc:c.sheet} c={c} app={props.app} close={()=>{showRules(false);c.start();}}/>}
     {stamp && c.sheet && <StampEditor setPendingEdit={props.setPendingEdit} app={props.app} sheet={c.sheet} index={c.sheets.indexOf(c.sheet)} count={c.sheets.length}
       initial={stamp} close={()=>editStamp('')} save={()=>run(actions,'system.save')}/>}
@@ -146,7 +128,7 @@ export function DrawingWorkspace(props:WorkspaceProps & {doc:DraftDocument}) {
           <button className="kd-tool" aria-label="Сечение на листе" title="Сечение на листе" onClick={()=>run(actions,'draft.section')}>А–А</button>
           <button className="kd-tool" aria-label="Параметрика и история" title="Параметрика и история" onClick={openRules}>ƒx <span>Параметрика</span></button>
           <ViewControls ref={fields} c={c} view={view}/>
-          {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>× Завершить</button>}
+          {c.mode!=='select' && <button className="kd-stop" onClick={()=>c.start()}>{c.mode==='traceImage'?'× Отмена':'× Завершить'}</button>}
           {c.type==='polyline' && <Tool action={actions.get('draft.finish')!} label="Готово"/>}
         </div>
         {builder&&c.auto&&c.points.length===1&&<ChainBuilder c={c} close={()=>openBuilder(false)}/>}

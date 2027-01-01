@@ -2,6 +2,7 @@ import type { CadFeature, CadPoint2 as P, CadSketch } from '../../contracts/docu
 import { originPlaneFrame } from '../../contracts/sketchWorkplane';
 import { apply, times, type Basis, type V3 } from '../../contracts/spatial';
 import { buildPrismProfiles, type CadProfileLoop, type CadProfileSegment } from '../SketchProfile';
+import {integrateCurve} from '../ExactSketchCurve';
 
 type Edge={kind:'edge';curve:'line'|'circle';mid:V3;axis:V3;length:number;radius?:number};
 type Face={kind:'face';surf:'plane'|'cylinder';centroid:V3;axis:V3;area:number;radius?:number};
@@ -21,7 +22,14 @@ function moments(loop:CadProfileLoop){
   if(loop.circle)return {point:loop.circle.center,sign:1};
   const o=loop.segments[0].from;
   let x=0,y=0,area=0;
-  for(const s of loop.segments){
+  for(const s of loop.exact??loop.segments){
+    if(s.kind==='spline'){
+      integrateCurve(s.net,(a,b,dx,dy,w)=>{
+        const u=a-o[0],v=b-o[1],da=(u*dy-v*dx)*w;
+        area+=da/2;x+=u*da/3;y+=v*da/3;
+      });
+      continue;
+    }
     const a=delta(s.from,o),b=delta(s.to,o),w=cross(a,b)/2;
     area+=w;
     x+=w*(a[0]+b[0])/3;y+=w*(a[1]+b[1])/3;
@@ -69,11 +77,14 @@ export function prismBoundaries(sketch:CadSketch,p:CadFeature['parameters']){
       round(entityId,radius,center,2*Math.PI*radius);
       continue;
     }
-    let prev=loop.segments.at(-1)!;
-    for(const s of loop.segments){
+    const edges=loop.exact??loop.segments;
+    let prev=edges.at(-1)!;
+    for(const s of edges){
       const id=prefix+s.entityId;
       faces.set(id+':joint:'+prev.entityId,{kind:'edge',curve:'line',axis:n,mid:at(s.from,midZ),length:h});
       prev=s;
+      // The spline wall is a swept surface, never a set of planar faces.
+      if(s.kind==='spline')continue;
       if(s.kind==='arc'){
         const t=Math.abs(arcSpan(s));
         const mid=along(s.center,delta(s.mid,s.center),2*Math.sin(t/2)/t);

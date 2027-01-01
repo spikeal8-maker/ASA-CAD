@@ -74,13 +74,14 @@ function closeSeam(s:CadSketch,c:SketchCurve,points:P[]):[P,P]|undefined{
 }
 
 /** Adjust adjacent free edges at the shared node. A tangent contact must
- * remain tangent in the analytic controls and the actual sampled solid. */
+ * remain tangent in the analytic controls and the solver chords. */
 export function curvePreview(s:CadSketch,c:SketchCurve,proposed:readonly P[],size?:number){
   const n=c.points.length-1,conic=c.mode==='sketch.conic';
   if(n!==proposed.length-1||!proposed.every(p=>Array.isArray(p)&&p.length===2&&
     p.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e6)))throw Error('Проверьте координаты точек кривой.');
   const points=[...proposed];
-  const seam=closeSeam(s,c,points);
+  const ellipse=c.mode==='sketch.ellipse';
+  const seam=ellipse?undefined:closeSeam(s,c,points);
   const own=new Set(c.outputs),protectedIds=new Set(s.curves?.flatMap(other=>other.outputs));
   for(const p of s.projections??[])for(const id of p.outputs)protectedIds.add(id);
   for(const p of s.patterns??[])for(const id of p.copies)protectedIds.add(id);
@@ -89,6 +90,7 @@ export function curvePreview(s:CadSketch,c:SketchCurve,proposed:readonly P[],siz
   const projected=new Map<number,P>();
   const adjacent=new Map<SketchCurve,SketchCurve>();
   for(const side of [0,1] as const){
+    if(ellipse)break;
     const i=side?(conic?1:n):0,h=conic?2:side?n-1:1;
     const origin=c.points[i],target=points[i],moved=!closePoint(origin,target);
     const chord=unit(origin,side?lines.at(-1)!.from:lines[0].to);
@@ -99,7 +101,7 @@ export function curvePreview(s:CadSketch,c:SketchCurve,proposed:readonly P[],siz
       const at=vertices.findIndex(p=>closePoint(origin,p));
       if(at<0)continue;
       // The sampled neighbour's first chord is only an approximation of
-      // its end derivative. Preserve analytic G1 and align both OCC chords.
+      // its end derivative. Preserve analytic G1 and align both solver chords.
       const other=s.curves?.find(o=>o.outputs.at(at?-1:0)===e.id);
       if(other&&!matchesCurve(s,other))locked();
       if(moved&&other){
@@ -139,9 +141,10 @@ export function curvePreview(s:CadSketch,c:SketchCurve,proposed:readonly P[],siz
       }
     }
   }
-  const curve:SketchCurve={...c,points,...conic&&{size}};
+  const curve:SketchCurve={...c,exact:true,points,...conic&&{size}};
   if(directions.some(Boolean))curve.tangents=directions;
   else delete curve.tangents;
+  for(const item of adjacent.values())item.exact=true;
   const updates=[curve,...adjacent.values()];
   const byId=new Map(updates.flatMap(item=>curveLines(item,s.id).map((edge,i)=>[item.outputs[i],edge] as const)));
   for(const [i,e] of entities.entries()){

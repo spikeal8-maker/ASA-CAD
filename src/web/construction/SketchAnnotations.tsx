@@ -13,9 +13,9 @@ export function SketchAnnotations({id,frame}:{id?:string;frame:SketchDisplayFram
   const camera=c.mode==='camera'&&c.ready?c:null;
   const doc=getFusionMeasureHost()?.app.getDocument();
   if(!id||doc?.kind!=='part')return null;
-  const saved=doc.constructions?.filter(s=>!s.hidden&&s.sketchId===id&&s.id!==preview?.id)??[];
+  const saved=doc.constructions?.filter(s=>!s.hidden&&s.tool!=='canvas'&&s.sketchId===id&&s.id!==preview?.id)??[];
   const items=saved.map(s=>({g:construct(s.tool,s.values),id:String(s.id)}));
-  if(preview&&sketchAnnotations.has(preview.tool))items.push({g:preview.geometry,id:'preview'});
+  if(preview&&preview.tool!=='canvas'&&sketchAnnotations.has(preview.tool))items.push({g:preview.geometry,id:'preview'});
   if(!items.length)return null;
   const convert=(p:V[])=>p.map(([x,y])=>x+','+(-y)).join(' ');
   return <svg viewBox={camera?'0 0 '+camera.width+' '+camera.height:frame.viewBox}

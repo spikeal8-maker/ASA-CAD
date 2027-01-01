@@ -1,10 +1,10 @@
 import type { Lettering, MeasureFormat } from '../../../contracts/drawingText';
 import {cutRound} from './curveIntersections';
-import {accept,compute,isExtra,steps,type ExtraMode} from './extraTools';
+import {accept,compute,isExtra,steps} from './extraTools';
 import { vectorEdit } from './vectorEdit';
-import { construction, checkBase, construct, isConstruction, reference, type Construction } from './construction';
+import { construction, checkBase, construct, isConstruction, reference } from './construction';
 import { hintByMode } from './modeHints';
-import { isEdit,type EditOp } from './operations';
+import { isEdit } from './operations';
 import {profiles} from '../../../contracts/drawingFeatures';
 import {clipAt} from '../../../contracts/curveClip';
 import {trimAt} from '../../../contracts/trimPlan';
@@ -18,7 +18,8 @@ import type { CadApplication } from '../../../contracts/application';
 import type { CadDraftId, CadSheetId } from '../../../contracts/ids';
 import { editEnd, hints, parallel, toolIds, translated } from './geometry';
 
-export type DraftMode = ExtraMode | Construction | EditOp | DraftType | 'select' | 'distance' | 'pan' | 'trim' | 'extend' | 'offset' | 'hatch' | 'centerMark' | 'layers' | 'sheet';
+import type {DraftMode} from './draftModes';
+export type {DraftMode};
 export type DraftController = ReturnType<typeof useDraftCommands>;
 export function useDraftCommands(app: CadApplication, doc: DraftDocument, setPendingEdit: WorkspaceProps['setPendingEdit'], snap:boolean) {
   const sheetKey='asa-cad:last-sheet:'+doc.documentId;

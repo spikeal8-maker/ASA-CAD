@@ -18,7 +18,7 @@ const profiles:Array<[SketchShape,ShapeInput['points'],number,number?]>=[
   ['sketch.arcSlot3',[[10,0],[-10,0],[0,-10],[0,-12]],44*pi],
   ['sketch.arcSlotCenter',[[0,0],[10,0],[0,10],[0,8]],24*pi],
   ['sketch.polyline',[[0,0],[8,0],[8,5],[0,0]],20],
-  ['sketch.ellipse',[[0,0],[10,0],[0,5]],24*50*Math.sin(pi/24)],
+  ['sketch.ellipse',[[0,0],[10,0],[0,5]],50*pi],
 ];
 
 for (const [mode,points,area,size] of profiles) {

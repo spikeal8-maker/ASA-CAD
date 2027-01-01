@@ -1,6 +1,7 @@
 import type { CadFeature, CadPartDocument, CadSketch } from '../contracts/document';
 import type { CadSketchId } from '../contracts/ids';
 import { buildSketchProfile, CadSketchProfileError, type CadProfileLoop, type CadSketchProfile } from '../application/SketchProfile';
+import {shapeVolume,integrationMode} from './ShapeAnalysis';
 import { planeFramePoint, type CadPoint3, type CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
 import { resolveSketchReferenceFrame } from './OpenCascadeReferenceResolver';
 import { profileLoopFace } from './OpenCascadeProfileSolid';
@@ -112,16 +113,6 @@ function revolveProfile(oc: any, profile: CadSketchProfile, frame: CadSketchPlan
   return solid;
 }
 
-function volume(oc: any, shape: any): number {
-  const properties = new oc.GProp_GProps_1();
-  try {
-    oc.BRepGProp.VolumeProperties_1(shape, properties, true, false, false);
-    return properties.Mass();
-  } finally {
-    properties.delete?.();
-  }
-}
-
 /** Evaluate additive or cut Revolve for one Part feature; OCC handles stay in runtime. */
 export function evaluateRevolveFeature(
   oc: any,
@@ -164,7 +155,8 @@ export function evaluateRevolveFeature(
     }
   }
   if (!currentShape) throw new Error(`${feature.name}: cut has no target body`);
-  const before = volume(oc, currentShape);
+  const integration=integrationMode(part);
+  const before = shapeVolume(oc,currentShape,integration);
   const progress = new oc.Message_ProgressRange_1();
   let operation: any;
   try {
@@ -172,7 +164,7 @@ export function evaluateRevolveFeature(
     operation.Build(progress);
     if (!operation.IsDone()) throw new Error('Не удалось выполнить операцию вырезания.');
     const result = operation.Shape();
-    const after = volume(oc, result);
+    const after = shapeVolume(oc,result,integration);
     if (!(after < before - 1e-9)) {
       result.delete?.();
       throw new Error(`${feature.name}: контур вращения не пересекает материал детали.`);

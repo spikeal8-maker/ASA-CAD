@@ -81,7 +81,7 @@ export function ShapeForm(p:Props){
       <small>После вставки редактируются отрезки</small>
     </>}
     {isSampled(mode)&&<div>
-      <label>Ломаная · отрезки<input type="number" aria-label="Число отрезков" min="12" max="96"
+      <label title="Для расчёта связей в эскизе. Точность поверхности не меняется.">Разбиение для связей<input type="number" aria-label="Число отрезков" min="12" max="96"
         value={p.segments} onChange={e=>p.setSegments(e.target.value)}/></label>
     </div>}
     {(value || !shapeSteps[mode])&&<div>

@@ -108,6 +108,11 @@ export function validateSketchPatterns(sketch:Sketch,path='Эскиз',part?:Par
   if(sketch.patterns!==undefined)order(sketch,path,part);
 }
 
+/** Source patterns precede any pattern built from their copies. */
+export function orderedPatterns(sketch:Sketch){
+  return order(sketch,'Эскиз').done;
+}
+
 /** Rebuild using the supplied coordinates, including solver results if present.
  * Never mutate shared entity objects. A failed rebuild leaves the sketch intact. */
 export function refreshSketchPatterns(sketch:Sketch):boolean{

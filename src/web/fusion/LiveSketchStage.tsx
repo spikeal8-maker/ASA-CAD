@@ -22,6 +22,7 @@ import type { LiveLineSnap } from './LiveLineInteraction';
 import { resolveLineSnap } from './LiveLinePointerSnap';
 import { navigation } from './navigation';
 import { sketchInverseReady } from './SketchPointerMapping';
+import { sketchRelations } from '../sketchShapes/CurveSpans';
 
 /** Fusion stage; editing, drag preview, solving and entities keep their shared owners. */
 export function SketchEditingStage(props: FusionSketchStageProps) {
@@ -94,9 +95,8 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
   });
   const camera = useSketchCameraStage({ projection, renderModel: projection.modelContextReady ? props.renderModel ?? null : null, stageRef, frame, setViewport,
     documentId: props.document.documentId, sketchId: props.activeSketch.id });
-  // A06 gate: keyboard commits need a live inverse-ready actual camera.
   const pres = camera.presentation;
-  // A06 gate: keyboard commits need a live inverse-ready actual camera; A06A snap
+  // A06 gate: keyboard commits need a live inverse-ready camera; A06A snap
   // routing reuses the same live affine, failing closed without any legacy fallback.
   const liveAffine = () => (pres.mode === 'camera' && pres.ready
     && sketchInverseReady(pres.mapping, navigation.cameraSnapshot(), pres.normal)) ? pres : null;
@@ -105,10 +105,11 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
     constructionVisible: view.settings.construction, reset: resetSnap });
 
   const unitPerPixel = viewport.span / Math.max(1, Math.min(stageSize.width, stageSize.height));
-  const points = useMemo(() => sketchPointMarks(displayedEntities), [displayedEntities]);
+  const spans = displayOverlay?.spans;
+  const points = useMemo(() => sketchPointMarks(displayedEntities, spans), [displayedEntities, spans]);
   const profile = useMemo(() => sketchProfilePath(props.activeSketch, entities), [props.activeSketch, entities]);
   const dimensions = props.document.dimensions.filter(dimension => props.activeSketch.dimensionIds.includes(dimension.id));
-  const constraints = props.document.constraints.filter(constraint => props.activeSketch.constraintIds.includes(constraint.id));
+  const constraints = sketchRelations(props.document, props.activeSketch, spans);
 
   useEffect(() => {
     if (!entities.length || props.activeCommand || drag.draggingEntityId) return;
@@ -120,7 +121,7 @@ export function SketchEditingStage(props: FusionSketchStageProps) {
 
   // A06A: snap routing (9px Line / 10px other) lives in LiveLinePointerSnap;
   // camera mode fails closed, legacy stages keep the exact span/short-edge math.
-  const snapState = () => ({ ...current.current, mode: pres.mode, rect: stageRef.current?.getBoundingClientRect() });
+  const snapState = () => ({ ...current.current, spans, mode: pres.mode, rect: stageRef.current?.getBoundingClientRect() });
   const snapPoint = (point: CadPoint2): CadPoint2 => {
     const resolved = resolveDirectToolSnap(point, snapState(), liveAffine());
     setSnap(resolved);

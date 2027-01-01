@@ -15,7 +15,7 @@ const EPSILON = 1e-6;
  * persisted constraints; the common contract proposal tracks that gap). */
 export function resolveLiveLinePointer(
   point: CadPoint2, entities: readonly CadSketchEntity[],
-  metric: SnapMetric, tolerance: number, enabled: boolean,
+  metric: SnapMetric, tolerance: number, enabled: boolean, spans?: ToolSnapState['spans'],
 ): LiveLinePointerContext {
   if (!enabled) return { point, snap: null };
   const state = liveLineInteraction.getSnapshot();
@@ -25,10 +25,9 @@ export function resolveLiveLinePointer(
   }
   for (const entity of entities) {
     if (entity.type !== 'line') continue;
-    candidates.push(
-      { kind: 'endpoint', point: entity.data.from, ref: { entityId: entity.id, point: 'a' } },
-      { kind: 'endpoint', point: entity.data.to, ref: { entityId: entity.id, point: 'b' } },
-    );
+    const span = spans?.get(entity.id);
+    if (!span || span.first) candidates.push({ kind: 'endpoint', point: entity.data.from, ref: { entityId: entity.id, point: 'a' } });
+    if (!span || span.last) candidates.push({ kind: 'endpoint', point: entity.data.to, ref: { entityId: entity.id, point: 'b' } });
   }
   let snap: LiveLineSnap | null = null;
   let nearest = tolerance;
@@ -42,7 +41,7 @@ export function resolveLiveLinePointer(
   if (snap) return { point: snap.point, snap };
   if (metricDistance(metric, point, [0, 0]) <= tolerance) return { point: [0, 0], snap: { kind: 'origin', point: [0, 0] } };
   for (const entity of entities) {
-    if (entity.type !== 'line') continue;
+    if (entity.type !== 'line' || spans?.has(entity.id)) continue;
     const midpoint: CadPoint2 = [
       (entity.data.from[0] + entity.data.to[0]) / 2,
       (entity.data.from[1] + entity.data.to[1]) / 2,
@@ -75,7 +74,7 @@ export function resolveLiveLinePointer(
 export function resolveLineSnap(
   point: CadPoint2, state: ToolSnapState, affine: CameraAffine | null,
 ): LiveLinePointerContext {
-  if (affine) return resolveLiveLinePointer(point, state.entities, sketchSnapMetric(affine), 9, state.snapEnabled);
+  if (affine) return resolveLiveLinePointer(point, state.entities, sketchSnapMetric(affine), 9, state.snapEnabled, state.spans);
   if (state.mode !== 'legacy') return { point, snap: null };
-  return resolveLiveLinePointer(point, state.entities, modelSnapMetric, legacySnapScale(state) * 9, state.snapEnabled);
+  return resolveLiveLinePointer(point, state.entities, modelSnapMetric, legacySnapScale(state) * 9, state.snapEnabled, state.spans);
 }

@@ -1,10 +1,12 @@
-import { insideLoop, loopsIntersect, profileArea, profileTolerance as TOLERANCE } from './ProfileCurves';
+import { attachEnvelope, insideLoop, loopsIntersect, profileArea, profileTolerance as TOLERANCE } from './ProfileCurves';
+import {outlineSelfIntersects} from './CurveEnvelope';
+import {profileEdges,profileNets,type ProfileEdge} from './ProfileNets';
 import type { CadPoint2, CadSketch } from '../contracts/document';
 import type { CadSketchEntityId } from '../contracts/ids';
 
 /**
  * Feature profile from Sketch geometry: one outer closed contour plus optional
- * holes, built from Lines, Arcs and Circles. Construction Lines are ignored.
+ * holes, built from lines, arcs, circles and exact sketch curves.
  *
  * The B-Rep runtime and feature UI analyze solved Sketch geometry with the
  * same function. An empty Sketch can be rejected without initializing a solver.
@@ -32,6 +34,9 @@ export type CadProfileSegment =
 export interface CadProfileLoop {
   circle?: { entityId: CadSketchEntityId; center: CadPoint2; radius: number };
   segments: CadProfileSegment[];
+  /** One edge per authored curve. Segments retain the solver IDs. */
+  exact?:ProfileEdge[];
+  checks?:CadProfileSegment[];
   /** Display outline and self-intersection check. Inter-loop tests use analytic edges. */
   outline: CadPoint2[];
   area: number;
@@ -120,10 +125,19 @@ export function buildPrismProfiles(sketch: Readonly<CadSketch>):CadSketchProfile
   }
 
   loops.push(...chainLoops(chainItems));
+  if(sketch.curves?.length){
+    try{
+      const nets=profileNets(sketch);
+      for(const loop of loops){
+        const edges=profileEdges(loop,nets);
+        if(edges)attachEnvelope(loop,edges);
+      }
+    }catch(error){fail((error as Error).message);}
+  }
   if (loops.length === 0) fail('эскиз пуст: нет отрезков, дуг или окружностей для профиля');
 
   for (const loop of loops) {
-    if (outlineSelfIntersects(loop.outline)) fail('контур пересекает сам себя');
+    if (outlineSelfIntersects(loop.outline,TOLERANCE)) fail('контур пересекает сам себя');
     if (!(loop.area > TOLERANCE * TOLERANCE)) fail('контур имеет нулевую площадь');
   }
   for (let i = 0; i < loops.length; i += 1) {
@@ -231,37 +245,10 @@ function sampleArc(center: CadPoint2, radius: number, start: number, end: number
   return result;
 }
 
-function outlineSelfIntersects(outline: CadPoint2[]): boolean {
-  const n = outline.length;
-  for (let i = 0; i < n; i += 1) {
-    const a1 = outline[i];
-    const a2 = outline[(i + 1) % n];
-    for (let j = i + 2; j < n; j += 1) {
-      if (i === 0 && j === n - 1) continue;
-      if (properIntersection(a1, a2, outline[j], outline[(j + 1) % n])) return true;
-    }
-  }
-  return false;
-}
-
 /** Compare already validated contours without rebuilding every edge for each possible hole. */
 export function profileLoopRelation(outer: CadProfileLoop, other: CadProfileLoop) {
   if (loopsIntersect(outer, other)) return 'intersect';
   return insideLoop(other.outline[0], outer) ? 'inside' : 'outside';
-}
-
-function cross(a: CadPoint2, b: CadPoint2, c: CadPoint2): number {
-  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-}
-
-function properIntersection(a: CadPoint2, b: CadPoint2, c: CadPoint2, d: CadPoint2): boolean {
-  const d1 = cross(a, b, c);
-  const d2 = cross(a, b, d);
-  const d3 = cross(c, d, a);
-  const d4 = cross(c, d, b);
-  const eps = TOLERANCE * TOLERANCE;
-  return ((d1 > eps && d2 < -eps) || (d1 < -eps && d2 > eps))
-    && ((d3 > eps && d4 < -eps) || (d3 < -eps && d4 > eps));
 }
 
 function polar(center: CadPoint2, radius: number, angle: number): CadPoint2 {

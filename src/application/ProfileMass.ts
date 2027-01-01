@@ -1,5 +1,6 @@
 import type {CadSketch,CadPoint2} from '../contracts/document';
 import {buildSketchProfile,type CadProfileLoop} from './SketchProfile';
+import {curveLength,integrateCurve} from './ExactSketchCurve';
 
 const gauss=[
   [.1834346424956498,.362683783378362],
@@ -38,10 +39,14 @@ function loopMoments(loop:CadProfileLoop,[ox,oy]:CadPoint2){
     }
   }
   if(loop.circle)arc(loop.circle.center,loop.circle.radius,0,tau);
-  for(const s of loop.segments){
+  if(loop.exact)for(const p of loop.outline)bound(p);
+  for(const s of loop.exact??loop.segments){
     bound(s.from);bound(s.to);
     const [x,y]=s.from;
-    if(s.kind==='line'){
+    if(s.kind==='spline'){
+      integrateCurve(s.net,integrate);
+      perimeter+=curveLength(s.net);
+    }else if(s.kind==='line'){
       const dx=s.to[0]-x,dy=s.to[1]-y;
       perimeter+=Math.hypot(dx,dy);
       for(const [g,w] of gauss)for(const d of [-g,g])integrate(x+(1+d)*dx/2,y+(1+d)*dy/2,dx,dy,w/2);

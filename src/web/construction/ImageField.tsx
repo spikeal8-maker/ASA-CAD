@@ -1,4 +1,5 @@
-import React,{useEffect,useRef} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
+import './rasterFile.css';
 import {rasterLimit,rasterSize,type Raster} from '../../contracts/construction/images';
 
 function dimensions(bytes:Uint8Array){
@@ -45,23 +46,35 @@ export function ImageField({value,busy,lock,update,warn}:FieldProps){
   const generation=useRef(0);
   useEffect(()=>()=>{generation.current++;},[]);
   const size=value?rasterSize(value):null;
-  return <div>
-    <label htmlFor="construction-image">Изображение · PNG, JPEG до 8 МБ</label>
-    <input id="construction-image" type="file" accept=".png,.jpg,.jpeg" disabled={busy} onChange={async event=>{
-      const file=event.target.files?.[0];
-      if(!file)return;
-      const token=++generation.current;
-      event.target.value='';
-      lock(true);warn('');
-      try{
-        const data=await prepare(file);
-        if(token===generation.current)update(data);
-      }catch(e){if(token===generation.current)warn(e instanceof Error?e.message:'Повреждённое изображение');}
-      finally{if(token===generation.current)lock(false);}
-    }}/>
+  const [hover,mark]=useState(false);
+  async function load(file?:File){
+    if(!file||busy)return;
+    const token=++generation.current;
+    lock(true);warn('');
+    try{
+      const data=await prepare(file);
+      if(token===generation.current)update(data);
+    }catch(e){if(token===generation.current)warn(e instanceof Error?e.message:'Повреждённое изображение');}
+    finally{if(token===generation.current)lock(false);}
+  }
+  useEffect(()=>{
+    function paste(e:ClipboardEvent){
+      if(e.defaultPrevented||!e.clipboardData?.files.length||document.querySelector('.trace-panel[open]'))return;
+      e.preventDefault();void load(e.clipboardData.files[0]);
+    }
+    window.addEventListener('paste',paste);
+    return ()=>window.removeEventListener('paste',paste);
+  });
+  return <div className="raster-file" data-hover={hover}
+    onDragOver={e=>{e.preventDefault();mark(true);}} onDragLeave={()=>mark(false)}
+    onDrop={e=>{e.preventDefault();e.stopPropagation();mark(false);void load(e.dataTransfer.files[0]);}}>
+    <input id="construction-image" type="file" accept=".png,.jpg,.jpeg" disabled={busy}
+      onChange={event=>{void load(event.target.files?.[0]);event.target.value='';}}/>
+    <label htmlFor="construction-image"><strong>{value?'Заменить рисунок':'Выбрать рисунок'}</strong>
+      <span>PNG или JPEG до 8 МБ · Ctrl+V</span></label>
     {size&&<div className="construct-input">
       <img alt="Эскиз изображения" width="70" height="44" src={value} style={{objectFit:'contain'}}/>
-      <small>В проекте {size.join(' × ')} px</small>
+      <small>Размер {size.join(' × ')} px</small>
     </div>}
   </div>;
 }

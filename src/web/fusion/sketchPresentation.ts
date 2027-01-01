@@ -1,5 +1,6 @@
 import type { CadPoint2, CadSketch, CadSketchEntity } from '../../contracts/document';
 import { analyzePrismProfiles } from '../../application/SketchProfile';
+import { exactLoopPath, type CurveSpans } from '../sketchShapes/CurveSpans';
 import type { SketchOverlayModel } from '../viewport/SketchOverlayModel';
 import {
   sketchDisplayFrame,
@@ -39,12 +40,15 @@ export function sketchFrameForScreen(
 }
 
 /** Presentation coordinates only; entity creation and constraint solving remain in App. */
-export function sketchPointMarks(entities: readonly CadSketchEntity[]): SketchPointMark[] {
+export function sketchPointMarks(entities: readonly CadSketchEntity[], spans?: CurveSpans): SketchPointMark[] {
   return entities.flatMap((entity): SketchPointMark[] => {
-    if (entity.type === 'line') return [
-      { entityId: entity.id, kind: 'endpoint', point: entity.data.from },
-      { entityId: entity.id, kind: 'endpoint', point: entity.data.to },
-    ];
+    if (entity.type === 'line') {
+      const span = spans?.get(entity.id);
+      const marks: SketchPointMark[] = [];
+      if (!span || span.first) marks.push({ entityId: entity.id, kind: 'endpoint', point: entity.data.from });
+      if (!span || span.last) marks.push({ entityId: entity.id, kind: 'endpoint', point: entity.data.to });
+      return marks;
+    }
     if (entity.type === 'circle') return [{ entityId: entity.id, kind: 'center', point: entity.data.center }];
     const { center, radius, startAngle, endAngle } = entity.data;
     return [
@@ -90,11 +94,11 @@ export function sketchDisplayOverlay(
  * candidate tiers and priority are unchanged. */
 export function resolveSketchSnap(
   point: CadPoint2, entities: readonly CadSketchEntity[], step: number,
-  tolerance: number, enabled: boolean, metric: SnapMetric = modelSnapMetric,
+  tolerance: number, enabled: boolean, metric: SnapMetric = modelSnapMetric, spans?: CurveSpans,
 ): SketchSnap | null {
   if (!enabled) return null;
   const marks: SketchSnap[] = [
-    ...sketchPointMarks(entities),
+    ...sketchPointMarks(entities, spans),
     { point: [0, 0], kind: 'origin' },
   ];
   let closest: SketchSnap | null = null;
@@ -114,9 +118,9 @@ export function resolveSketchSnap(
 export function resolveDirectToolSnap(
   point: CadPoint2, state: ToolSnapState, affine: CameraAffine | null,
 ): SketchSnap | null {
-  if (affine) return resolveSketchSnap(point, state.entities, state.step, 10, state.snapEnabled, sketchSnapMetric(affine));
+  if (affine) return resolveSketchSnap(point, state.entities, state.step, 10, state.snapEnabled, sketchSnapMetric(affine), state.spans);
   if (state.mode !== 'legacy') return null;
-  return resolveSketchSnap(point, state.entities, state.step, legacySnapScale(state) * 10, state.snapEnabled);
+  return resolveSketchSnap(point, state.entities, state.step, legacySnapScale(state) * 10, state.snapEnabled, modelSnapMetric, state.spans);
 }
 
 export function fitSketchViewport(entities: readonly CadSketchEntity[]): SketchViewportState {
@@ -153,6 +157,7 @@ export function sketchProfilePath(sketch: Readonly<CadSketch>, entities: readonl
   const analysis = analyzePrismProfiles({ ...sketch, entities: [...entities] });
   if (!analysis.ok) return null;
   return analysis.profiles.flatMap(p=>[p.outer,...p.holes]).map(loop => {
+    if (loop.exact) return exactLoopPath(loop.exact);
     if (loop.circle) {
       const { center: [x, y], radius } = loop.circle;
       return `M ${x - radius} ${-y} a ${radius} ${radius} 0 1 0 ${2 * radius} 0 a ${radius} ${radius} 0 1 0 ${-2 * radius} 0 Z`;

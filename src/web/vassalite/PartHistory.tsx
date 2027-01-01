@@ -28,7 +28,8 @@ function HistoryList(props:ShapeProps & {close():void;choose(id:string):void}){
     const lines=s.entities.some(profileLine),rounds=profileSources(s);
     if(!lines&&!rounds.length)return [];
     const curves=curvesOf(s,doc);
-    return [{s,labels:[curves.some(c=>c.mode!=='sketch.conic')&&'Сплайны',
+    return [{s,labels:[curves.some(c=>c.mode==='sketch.spline'||c.mode==='sketch.controlSpline')&&'Сплайны',
+      curves.some(c=>c.mode==='sketch.ellipse')&&'Эллипсы',
       curves.some(c=>c.mode==='sketch.conic')&&'Коники',!curves.length&&lines&&'Вершины',rounds.some(e=>e.type==='circle')&&'Окружности',
       rounds.some(e=>e.type==='arc')&&'Дуги'].filter(Boolean).join(' · ')}];
   });

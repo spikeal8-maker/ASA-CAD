@@ -1,0 +1,8 @@
+.raster-file{position:relative}
+.raster-file #construction-image{position:absolute;width:1px;height:1px;opacity:0;clip-path:inset(50%);padding:0}
+.raster-file label[for=construction-image]{display:flex;flex-direction:column;align-items:center;
+  padding:10px 6px;border:1px dashed #88abc9;border-radius:6px;cursor:pointer;background:#f7fbff;gap:3px}
+.raster-file strong{font-size:14px;color:#075b97}
+.raster-file span{font-size:12px;color:#476383}
+.raster-file:is(:focus-within,:hover,[data-hover=true]) label[for=construction-image]{background:#e2f1ff;outline:1px solid #097ac6}
+.raster-file .construct-input{padding:3px 4px;display:flex;align-items:center;gap:8px}

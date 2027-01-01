@@ -1,4 +1,4 @@
-import {captureEdge,resolveEdge,type EdgeSig} from '../../vendor/toubkal/src/services/StableRef';
+import {captureEdge,resolveEdge,type EdgeSig} from './FaceProperties';
 
 /** Scores are normalized by edge length. On thin stock even the opposite
  * edge can be within the relative ambiguity margin. A line segment is

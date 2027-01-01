@@ -8,11 +8,12 @@ import {OperationParameters} from '../OperationParameters';
 import type {StepOwner} from './StepManager';
 import {StepViewport} from './StepViewport';
 import {MoveReview,stillCurrent,type Review} from './MoveReview';
+import {MoveDestination} from './MoveDestination';
 import {ProfileEditor} from '../vassalite/ProfileEditor';
 import {planHistoryMove} from '../../contracts/featureHistory';
 
 type Action='rename'|'suppress'|'restore'|'up'|'down'|'remove';
-type Request={op:Action;name?:string};
+type Request={op:Action;name?:string;targetId?:CadFeature['id']};
 type Props=StepOwner&{start?:string;close():void};
 
 export function StepSheet({app,part,busy,start,close}:Props){
@@ -54,15 +55,19 @@ export function StepSheet({app,part,busy,start,close}:Props){
   function choose(f:CadFeature){
     select(f.id);ask(false);rename(undefined);report('');whole(false);
   }
-  async function apply({op,name}:Request){
+  async function apply({op,name,targetId}:Request){
     if(locked.current||blocked)return;
     if(op==='up'||op==='down'){
       if(review&&!stillCurrent(part,review)){
         check(undefined);report('Деталь изменилась. Проверьте порядок заново.');return;
       }
-      const plan=plans[op];
-      if(!review&&plan.ok&&plan.review){
-        check({plan,edit:{featureId:step.id,op},before:JSON.stringify(part)});return;
+      if(!review){
+        const plan=targetId===undefined?plans[op]:planHistoryMove(part,step.id,op,targetId);
+        if(!plan.ok){report(plan.reason);return;}
+        if(plan.review){
+          report('');
+          check({plan,edit:{featureId:step.id,op,targetId},before:JSON.stringify(part)});return;
+        }
       }
     }
     const message=reason(op);
@@ -75,7 +80,7 @@ export function StepSheet({app,part,busy,start,close}:Props){
     try{
       const changed=await commitPartEdit(app,part,op==='remove'
         ?{id:'feature.remove',payload:{ids:[step.id]}}
-        :{id:'feature.history',payload:op==='rename'?{featureId:step.id,op,name:name!.trim()}:{featureId:step.id,op}});
+        :{id:'feature.history',payload:review?.edit??(op==='rename'?{featureId:step.id,op,name:name!.trim()}:{featureId:step.id,op})});
       if(!changed){report('Документ изменился. Откройте историю заново.');return;}
       if(op==='remove'&&next)choose(next);
       if(review)whole(true);
@@ -115,6 +120,7 @@ export function StepSheet({app,part,busy,start,close}:Props){
         <button type="button" className="step-danger" title={reason('remove')} disabled={blocked||!!reason('remove')}
           onClick={()=>{report('');ask(true);}}>Удалить</button>
       </div>}
+      {draft===undefined&&!confirm&&<MoveDestination plans={plans} disabled={blocked} choose={request=>void apply(request)}/>}
       {confirm&&<div className="step-actions"><span>Удалить «{step.name}» и перестроить деталь?</span>
         <button type="button" disabled={pending} onClick={()=>ask(false)}>Отмена</button>
         <button type="button" className="step-danger" disabled={blocked} onClick={()=>void apply({op:'remove'})}>Да, удалить</button>

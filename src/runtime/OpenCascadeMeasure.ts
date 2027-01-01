@@ -1,11 +1,13 @@
 import {resolveModelEdge} from './resolveModelEdge';
 import {
+  edgeProperties,
+  faceProperties,
   captureEdge,
   captureFace,
   resolveFace,
   type EdgeSig,
   type FaceSig,
-} from '../../vendor/toubkal/src/services/StableRef';
+} from './FaceProperties';
 import { WasmScope } from '../../vendor/toubkal/src/utils/WasmScope';
 import type {
   CadMeasurementFailureCode,
@@ -212,8 +214,7 @@ function pickTolerance(diagonal: number): number {
   return Math.max(0.25, Number.isFinite(diagonal) ? diagonal * 0.01 : 0.25);
 }
 
-// StableRef may use display triangles for matching. Read the measured value
-// from the underlying B-Rep even when a coarse mesh is already attached.
+// Integrate the underlying B-Rep independently of attached display triangles.
 function property(oc: any, shape: any, index: number, face: boolean): number {
   const scope = new WasmScope();
   try {
@@ -221,8 +222,8 @@ function property(oc: any, shape: any, index: number, face: boolean): number {
     const map = scope.keep(subShapeMap(oc, shape, face ? type.TopAbs_FACE : type.TopAbs_EDGE));
     const item = scope.keep(map.FindKey(index + 1));
     const props = scope.keep(new oc.GProp_GProps_1());
-    if (face) oc.BRepGProp.SurfaceProperties_1(item, props, false, false);
-    else oc.BRepGProp.LinearProperties(item, props, false, false);
+    if (face) faceProperties(oc, item, props);
+    else edgeProperties(oc,scope.keep(oc.TopoDS.Edge_1(item)),props);
     return props.Mass();
   } finally { scope.free(); }
 }

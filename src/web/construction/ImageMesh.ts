@@ -130,7 +130,7 @@ export function mountImages(host:HTMLElement,images:Raster[],model?:CadRenderMod
     cleanup=canvas?attach(canvas,images,model):()=>{};
   };
   const observer=new MutationObserver(sync);
-  observer.observe(host,{childList:true});
+  observer.observe(host,{childList:true,subtree:host.classList.contains('a3-stage')});
   sync();
   return ()=>{observer.disconnect();cleanup();};
 }

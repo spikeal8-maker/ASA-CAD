@@ -142,11 +142,13 @@ export function SketchSelectionLayer(props: SketchSelectionLayerProps) {
             entity,
             `cad-sketch-selection-highlight selected${props.draggingEntityId === entity.id ? ' dragging' : ''}`,
             { 'data-sketch-entity-id': entity.id },
+            props.model?.spans?.get(entity.id)?.path,
           )}
           {renderGeometry(
             entity,
             'cad-sketch-selection-hit-target',
             { 'data-sketch-select-id': entity.id },
+            props.model?.spans?.get(entity.id)?.path,
             {
               onClick: props.enabled && !gated ? consumeSketchClick : undefined,
               onPointerDown: pointerDown(entity.id),
@@ -183,9 +185,11 @@ function renderGeometry(
   entity: CadSketchEntity,
   className: string,
   data: Record<string, string>,
+  path?: string,
   handlers: GeometryPointerHandlers = {},
 ) {
   const common = { className, ...data, vectorEffect: 'non-scaling-stroke' as const, ...handlers };
+  if (path) return <path {...common} d={path} fill="none" />;
   switch (entity.type) {
     case 'line':
       return <line {...common} x1={entity.data.from[0]} y1={-entity.data.from[1]} x2={entity.data.to[0]} y2={-entity.data.to[1]} />;

@@ -2,6 +2,9 @@ import type { CadPoint2 as P } from '../contracts/sketch';
 import type { CadProfileLoop as Loop, CadProfileSegment as Segment } from './SketchProfile';
 import { angle, distance, polar } from '../contracts/drafting';
 import { tau, turn } from '../contracts/curveBase';
+import {integrateCurve} from './ExactSketchCurve';
+import type {ProfileEdge} from './ProfileNets';
+import {curveEnvelope} from './CurveEnvelope';
 
 type Line=Extract<Segment,{kind:'line'}>;
 type Arc=Extract<Segment,{kind:'arc'}>;
@@ -13,10 +16,37 @@ const sweep=(arc:Arc)=>{
   return turn(t,angle(arc.center,arc.mid))<=span?span:span-tau;
 };
 
-export function profileArea(edges:Segment[]){
+/** Intersections must not depend on the display segment count. Preserve
+ * exact lines and arcs; bound spline deviation below the contact tolerance. */
+export function attachEnvelope(loop:Loop,edges:ProfileEdge[]){
+  const checks:Segment[]=[],outline:P[]=[];
+  for(const s of edges){
+    if(s.kind==='spline'){
+      const points=curveEnvelope(s.net,eps/4);
+      for(let i=1;i<points.length;i++){
+        checks.push({kind:'line',entityId:s.entityId,from:points[i-1],to:points[i]});
+        outline.push(points[i-1]);
+      }
+    }else{
+      checks.push(s);outline.push(s.from);
+      if(s.kind==='arc'){
+        const span=sweep(s),start=angle(s.center,s.from);
+        const steps=Math.max(4,Math.ceil(Math.abs(span)/tau*64));
+        for(let i=1;i<steps;i++)outline.push(polar(s.center,s.radius,start+span*i/steps));
+      }
+    }
+  }
+  loop.checks=checks;loop.outline=outline;loop.exact=edges;loop.area=profileArea(edges);
+}
+
+export function profileArea(edges:ProfileEdge[]){
   const [x,y]=edges[0].from;
   let twice=0;
   for(const s of edges){
+    if(s.kind==='spline'){
+      integrateCurve(s.net,(a,b,dx,dy,w)=>{twice+=w*((a-x)*dy-(b-y)*dx);});
+      continue;
+    }
     twice+=(s.from[0]-x)*(s.to[1]-y)-(s.to[0]-x)*(s.from[1]-y);
     if(s.kind==='arc'){
       const a=sweep(s);
@@ -82,7 +112,22 @@ function linesIntersect(a:Line,b:Line){
 }
 
 export function loopsIntersect(a:Loop,b:Loop){
-  const left=a.circle?[a.circle]:a.segments,right=b.circle?[b.circle]:b.segments;
+  const left=a.circle?[a.circle]:a.checks??a.segments,right=b.circle?[b.circle]:b.checks??b.segments;
+  if((a.checks||b.checks)&&left.length*right.length>10000){
+    const boxes=(items:(Segment|Round)[],side:boolean)=>items.map(s=>{
+      if('kind' in s&&s.kind==='line')return {s,side,lo:Math.min(s.from[0],s.to[0]),hi:Math.max(s.from[0],s.to[0])};
+      return {s,side,lo:s.center[0]-s.radius,hi:s.center[0]+s.radius};
+    });
+    const items=[...boxes(left,false),...boxes(right,true)].sort((a,b)=>a.lo-b.lo);
+    for(let i=0;i<items.length;i++){
+      const p=items[i];
+      for(let j=i+1;j<items.length&&items[j].lo<=p.hi+eps;j++){
+        const q=items[j];
+        if(p.side!==q.side&&edgeCrosses(p.s,q.s))return true;
+      }
+    }
+    return false;
+  }
   return left.some(s=>right.some(t=>edgeCrosses(s,t)));
 }
 
@@ -91,7 +136,7 @@ export function loopsIntersect(a:Loop,b:Loop){
 export function insideLoop([x,y]:P,loop:Loop){
   if(loop.circle)return distance([x,y],loop.circle.center)<loop.circle.radius;
   let inside=false;
-  for(const s of loop.segments){
+  for(const s of loop.checks??loop.segments){
     const [a,b]=s.from,[u,v]=s.to;
     if(s.kind==='line'){
       if((b>y)!==(v>y)&&a+(y-b)*(u-a)/(v-b)>x)inside=!inside;

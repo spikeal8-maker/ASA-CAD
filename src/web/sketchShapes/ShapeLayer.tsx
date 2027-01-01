@@ -1,15 +1,18 @@
 import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { trace, type LetterStyle } from '../vassalite/Lettering';
 import { shapeGeometry } from '../../application/SketchShapeGeometry';
+import {lineTangentHint} from '../../application/SketchShapeTangents';
 import { dist, dot, eps, minus, plus, type Edge } from '../../application/SketchShapeMath';
 import { shapeSteps, isProjection, isSampled, isSketchShape, type ShapeInput, type SketchShape } from '../../contracts/sketchShapes';
 import { ProjectionLayer } from './ProjectionLayer';
 import { spatialCurve } from '../../contracts/sketchShapes';
 import { SurfaceLayer } from './SurfaceLayer';
-import type { CadPoint2 as P, CadSketchEntity } from '../../contracts/sketch';
+import type { CadPoint2 as P } from '../../contracts/sketch';
 import type { CadSketchEntityId } from '../../contracts/ids';
 import { SketchInteractionSurface } from '../viewport/SketchInteractionSurface';
 import { Ghost } from './ShapeGhost';
+import { isCurve } from '../../contracts/sketchCurves';
+import { curvePath } from './CurvePath';
 import type { SketchDirectToolLayersProps } from '../SketchDirectToolLayers';
 import { useCameraPresentation } from '../fusion/sketchLayerPresentation';
 import { sketchLocalPerPixel } from '../fusion/sketchVisualGeometry';
@@ -30,10 +33,10 @@ export function ShapeLayer(props: Props) {
   return <Construction key={model.sketchId+activeCommand} {...props} tool={tool} mode={activeCommand} model={model}/>;
 }
 
-function findLine(entities:CadSketchEntity[], p:P, tol:number, skip:CadSketchEntityId[]) {
+function findLine(model:NonNullable<Props['model']>, p:P, tol:number, skip:CadSketchEntityId[]) {
   let nearest: CadSketchEntityId | undefined, best = tol;
-  for (const e of entities) {
-    if (e.type!=='line' || skip.includes(e.id)) continue;
+  for (const e of model.entities) {
+    if (e.type!=='line' || model.spans?.has(e.id) || skip.includes(e.id)) continue;
     const {from,to} = e.data;
     const dir = minus(to,from);
     const t = Math.max(0, Math.min(1,dot(minus(p,from),dir)/dot(dir,dir)));
@@ -68,7 +71,7 @@ function Construction({mode,model,tool,snapPoint,frame,viewportState,onViewportS
   const slot = /slot/i.test(mode);
   const typedWidth = slot && points.length===steps-1 && !!size;
   const canAccept = !steps ? points.length>=(isSampled(mode)?3:2) : typedWidth;
-  const hoveredLine = hover && asksLine ? findLine(model.entities,hover,px*12,lines) : undefined;
+  const hoveredLine = hover && asksLine ? findLine(model,hover,px*12,lines) : undefined;
   const input=(vertices:P[],refs:CadSketchEntityId[]):ShapeInput=>({
     mode,points:vertices,lines:refs,sketchId:model.sketchId,
     sides:mode.startsWith('sketch.polygon')?Number(size):undefined,
@@ -91,8 +94,8 @@ function Construction({mode,model,tool,snapPoint,frame,viewportState,onViewportS
     setError('');setHover(null);
     const next=[...points,p], refs=[...lines];
     if (asksLine) {
-      const id=findLine(model.entities,p,px*12,lines);
-      if (!id) {setError('Нажмите на другой отрезок эскиза');return;}
+      const id=findLine(model,p,px*12,lines);
+      if (!id) {setError(model.spans?.size?lineTangentHint:'Нажмите на другой отрезок эскиза');return;}
       refs.push(id);
     }
     if (!asksLine && points.length && dist(points.at(-1)!,p)<=eps && !typedWidth) {
@@ -124,14 +127,17 @@ function Construction({mode,model,tool,snapPoint,frame,viewportState,onViewportS
     catch { /* Invalid hover positions remain guides until explicitly picked. */ }
   }
   const picked=model.entities.filter(e=>e.type==='line'&&(e.id===hoveredLine || lines.includes(e.id)));
+  const curve=edges.length&&isCurve(mode)?curvePath({mode,points:guide,size:Number(size)},px*.08):null;
   return <>
     <span ref={formRef} hidden/>
     <SketchInteractionSurface {...{frame,viewportState,onViewportStateChange}} active committing={busy}
       tool={mode} ariaLabel={titleFor(mode)} onPointMove={p=>setHover(snap(p))} onPoint={p=>pick(snap(p))}>
-      <polyline stroke="#72869a" strokeDasharray="4 3" fill="none" vectorEffect="non-scaling-stroke"
-        points={guide.map(([x,y])=>x+','+(-y)).join(' ')}/>
+      {(!curve||mode!=='sketch.spline')&&<polyline stroke="#72869a" strokeDasharray="4 3" fill="none" vectorEffect="non-scaling-stroke"
+        points={(curve&&mode==='sketch.conic'?[guide[0],guide[2],guide[1]]:mode==='sketch.ellipse'?guide.slice(0,2):guide)
+          .map(([x,y])=>x+','+(-y)).join(' ')}/>}
       <Ghost edges={picked}/>
-      <Ghost edges={edges}/>
+      {curve?<path data-guide-curve={mode} d={curve} fill="none" stroke="#068bc2" pointerEvents="none"
+        strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>:<Ghost edges={edges}/>}
       {guide.map(([x,y],i)=><circle key={i} cx={x} cy={-y} r={px*3.5} fill="#0477aa"/>)}
     </SketchInteractionSurface>
     <ShapeForm {...{mode,size,setSize,segments,setSegments,error,pick,busy,accept,canAccept,letters,setLetters,font,setFont}} cursor={hover} count={points.length}

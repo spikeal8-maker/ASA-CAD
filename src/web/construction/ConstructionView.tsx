@@ -43,11 +43,11 @@ function display(item:Construction,doc:CadPartDocument,model?:CadRenderModel|nul
   return {...g,tool:item.tool,id:item.id,name:item.name};
 }
 const dashed=new Set(['axis','cross','edge','direct','cone','face','centerline','autoaxis']);
-export function ConstructionView({part,revision,model}:{part:CadPartDocument;revision:unknown;model?:CadRenderModel|null}){
+export function ConstructionView({part,revision,model,imagesOnly}:{part:CadPartDocument;revision:unknown;model?:CadRenderModel|null;imagesOnly?:boolean}){
   const preview=useContext(ConstructionPreview);
   const root=useRef<SVGSVGElement>(null);
-  const base=useMemo(()=>(part.constructions??[]).filter(o=>!o.hidden).map(o=>display(o,part,model)),
-    [part,part.constructions,revision,model]);
+  const base=useMemo(()=>(part.constructions??[]).filter(o=>!o.hidden&&(!imagesOnly||o.tool==='canvas')).map(o=>display(o,part,model)),
+    [part,part.constructions,revision,model,imagesOnly]);
   const items=useMemo(()=>{
     const saved=base.filter(o=>o.id!==preview?.id);
     if(preview)saved.push({...preview.geometry,tool:preview.tool,id:'preview' as Construction['id'],name:'Предпросмотр'});

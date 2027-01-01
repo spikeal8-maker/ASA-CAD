@@ -3,6 +3,7 @@ import { buildPrismProfiles, CadSketchProfileError } from '../application/Sketch
 import type { CadProfileLoop, CadSketchProfile } from '../application/SketchProfile';
 import type { CadPoint2 } from '../contracts/document';
 import { planeFramePoint, type CadSketchPlaneFrame } from '../contracts/sketchWorkplane';
+import {splineEdgeMaker} from './OpenCascadeSketchCurve';
 
 /**
  * OpenCascade adapter for a validated Sketch profile placed on a plane frame.
@@ -66,7 +67,12 @@ export function profileLoopFace(oc: any, loop: Readonly<CadProfileLoop>, frame: 
     const wire = keep(loopWire(oc, loop, frame));
     const faceMaker = keep(new oc.BRepBuilderAPI_MakeFace_15(wire, true));
     if (!faceMaker.IsDone()) throw new Error('OpenCascade could not build a face from the profile contour');
-    return faceMaker.Shape();
+    const face=faceMaker.Shape();
+    if(loop.exact&&!keep(new oc.BRepCheck_Analyzer(face,true,false)).IsValid_2()){
+      face.delete();
+      throw Error('Некорректная граница профиля. Проверьте кривые, их пересечения и стыки.');
+    }
+    return face;
   });
 }
 
@@ -92,10 +98,12 @@ function loopWire(oc: any, loop: Readonly<CadProfileLoop>, frame: Readonly<CadSk
       const circle = keep(new oc.gp_Circ_2(axis, loop.circle.radius));
       wireMaker.Add_1(keep(keep(new oc.BRepBuilderAPI_MakeEdge_8(circle)).Edge()));
     } else {
-      for (const segment of loop.segments) {
+      for (const segment of loop.exact??loop.segments) {
         let edgeMaker;
         if (segment.kind === 'line') {
           edgeMaker = keep(new oc.BRepBuilderAPI_MakeEdge_3(pnt(segment.from), pnt(segment.to)));
+        } else if(segment.kind==='spline'){
+          edgeMaker=splineEdgeMaker(oc,keep,segment.net,pnt);
         } else {
           const arc = keep(new oc.GC_MakeArcOfCircle_4(pnt(segment.from), pnt(segment.mid), pnt(segment.to)));
           const curve = keep(new oc.Handle_Geom_Curve_2(keep(arc.Value()).get()));

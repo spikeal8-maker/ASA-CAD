@@ -1,8 +1,8 @@
-import { shapeVolume } from './ShapeAnalysis';
+import { shapeVolume,type Integration } from './ShapeAnalysis';
 
 /** The history owns the target. This operation consumes only the new prism
  * and transfers ownership of a successful result to the next history step. */
-export function fuseExtrusion(oc: any, target: any, prism: any, requireGrowth: boolean, adaptive: boolean) {
+export function fuseExtrusion(oc: any, target: any, prism: any, requireGrowth: boolean, adaptive: Integration) {
   const failed = 'Не удалось объединить выдавливание с деталью. Проверьте профиль и направление.';
   let progress, operation, result, check;
   try {

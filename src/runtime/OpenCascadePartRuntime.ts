@@ -2,7 +2,7 @@ import {runtimePrism} from './RuntimePrisms';
 import { evaluateFacePrism } from './OpenCascadeFacePrism';
 import { evaluateDraftAngle } from './OpenCascadeDraftAngle';
 import { captureGeometry } from './OpenCascadeCapture';
-import { shapeBounds, shapeMass, type SolidMass } from './ShapeAnalysis';
+import { shapeBounds, partProperties, type SolidMass } from './ShapeAnalysis';
 import { ObjectSolids } from './ObjectSolids';
 import {checkShell} from './OpenCascadeSheet';
 import type { Item } from '../contracts/objects';
@@ -54,7 +54,7 @@ export class OpenCascadePartRuntime implements CadRuntimeAdapter {
       this.finalShape = shape;
       this.runtimeRevision++;
       this.lastAnalysis = shape ? {
-        bounds: shapeBounds(this.oc,shape), ...shapeMass(this.oc,shape,this.objects.adaptive),
+        ...partProperties(this.oc,shape,document,this.objects.adaptive),
         featureCount: document.features.filter(f=>!f.suppressed).length,
         runtimeRevision: this.runtimeRevision,
       } : null;

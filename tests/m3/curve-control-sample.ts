@@ -1,5 +1,5 @@
 import {parseCadDocument,type CadPartDocument,type CadSketchId} from '../../src';
-import assert from 'node:assert/strict';
+import {buildPrismProfiles} from '../../src/application/SketchProfile';
 import type {CurveMode,CurveChange} from '../../src/contracts/sketchCurves';
 import {commitPartEdit} from '../../src/application/CommitSourceObjects';
 import {curvesOf} from '../../src/application/LegacyCurveControls';
@@ -13,10 +13,7 @@ export function change(t:Test,curve:CurveChange,index=0){
     sketchId:s.id,entityIds:c.outputs,mode:'sketch.stretch',copy:false,picks:[],anchor:c.points[0],values:{},curve,
   }});
 }
-export const volume=(doc:CadPartDocument)=>Math.abs(doc.sketches[0].entities.reduce((v,e)=>{
-  assert.ok(e.type==='line');const {from:a,to:b}=e.data;
-  return v+a[0]*b[1]-b[0]*a[1];
-},0))*5;
+export const volume=(doc:CadPartDocument)=>buildPrismProfiles(doc.sketches[0]).reduce((v,p)=>v+10*p.area,0);
 
 // A curved cap with a continuous contour, hand-editable crown and two straight shoulders.
 export async function curvePlate(mode:CurveMode='sketch.controlSpline'):Promise<CadPartDocument>{
