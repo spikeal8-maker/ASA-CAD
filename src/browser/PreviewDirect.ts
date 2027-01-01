@@ -50,8 +50,18 @@ function collect(nodes:Item[],blocks:Item[]):boolean{
   return true;
 }
 
+// This mesh is a straight prism of constant depth. Any other extent, axis
+// or future generator option must be evaluated by the same OCC path as edits.
+const straightParameters=new Set(['sketchId','distance','start','reverse','symmetric','requireGrowth']);
+
 async function singlePrism(part:CadPartDocument){
-  const p=part.features[0].parameters;
+  const feature=part.features[0],p=feature.parameters;
+  if(feature.suppressed||feature.inputReferences.length||part.bodies.length!==1||
+    Object.keys(p).some(key=>!straightParameters.has(key)))return;
+  const depth=p.distance;
+  if(typeof depth!=='number'||!Number.isFinite(depth)||depth<=0)return;
+  const start=p.start??(p.symmetric?-depth/2:p.reverse?-depth:0);
+  if(typeof start!=='number'||!Number.isFinite(start))return;
   const sketch=part.sketches.find(s=>s.id===p.sketchId);
   if(!sketch||!(sketch.support==='XY'||sketch.support==='YZ'||sketch.support==='XZ'))return;
   const solver=new BrowserSketchSolverAdapter();
@@ -65,10 +75,6 @@ async function singlePrism(part:CadPartDocument){
     const points=(loop:typeof outer)=>loop.outline.map(([x,y])=>new T.Vector2(x,y));
     const shape=new T.Shape(points(outer));
     for(const loop of holes)shape.holes.push(new T.Path(points(loop)));
-    const depth=p.distance;
-    if(typeof depth!=='number'||!Number.isFinite(depth)||depth<=0)return;
-    const start=p.start??(p.symmetric?-depth/2:p.reverse?-depth:0);
-    if(typeof start!=='number'||!Number.isFinite(start))return;
     const {u,v,normal}=originPlaneFrame(sketch.support as 'XY'|'YZ'|'XZ');
     const axis=new T.Vector3(...normal);
     const frame=new T.Matrix4().makeBasis(new T.Vector3(...u),new T.Vector3(...v),axis);

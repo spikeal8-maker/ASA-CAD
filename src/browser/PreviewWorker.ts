@@ -1,7 +1,6 @@
 import { validateCadDocument, type CadPartDocument, type CadTransform } from '../contracts/document';
 import { partColor, visibleObjects } from '../contracts/partColor';
 import { objectsOf } from '../contracts/objects';
-import { displayDirect } from './PreviewDirect';
 
 export type PreviewMesh = {
   positions: Float32Array; indices: Uint32Array; normals: Float32Array; edges: Float32Array;
@@ -41,7 +40,9 @@ async function tessellate(input: unknown) {
     const first=meshes.length;
     let geometry=built.get(key);
     if(!geometry){
-      geometry=(request?undefined:await displayDirect(part))??
+      // Keep chunk loading inside the job so cancellation during importScripts
+      // does not turn a discarded preview into a global worker error.
+      geometry=(request?undefined:await (await import('./PreviewDirect')).displayDirect(part))??
         await (await import('./PreviewBrep')).displayExact(part,request?.edit);
       built.set(key,geometry);
     }

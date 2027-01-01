@@ -52,6 +52,10 @@ function pump(){
   waiting.sort((a,b)=>rank(b)-rank(a));
   if(active){
     if(!waiting.length||rank(active)>=rank(waiting[0]))return;
+    // A parameter edit may supersede a snapshot while the worker is still
+    // importing its first chunk. Reuse it if it finishes in the release grace
+    // period instead of tearing down and booting another kernel immediately.
+    if(!rank(active)&&active.release!==undefined)return;
     closeWorker();
     if(rank(active))waiting.push(active);
     else cancel(active);
@@ -100,7 +104,12 @@ function pump(){
       }
       finish(meshes);
     };
-    worker.onerror=worker.onmessageerror=()=>{if(worker===current)finish();};
+    const onFailure=(event:Event)=>{
+      if(worker===current)finish();
+      else event.preventDefault(); // only a worker already terminated by this scheduler
+    };
+    worker.onerror=onFailure;
+    worker.onmessageerror=onFailure;
     deadline=window.setTimeout(()=>finish(),40000);
     worker.postMessage(job.key);
   }catch{finish();}
@@ -131,6 +140,7 @@ export function acquireMesh(model:unknown,priority:Priority='open'){
     return {result:Promise.resolve([]),release(){}};
   const job=prior??enqueue(key);
   clearTimeout(job.release);
+  job.release=undefined;
   job.refs[priority]++;
   pump();
   let released=false;
@@ -147,7 +157,7 @@ export function acquireMesh(model:unknown,priority:Priority='open'){
         active=undefined;
         cancel(job);
         pump();
-      },priority==='warm'?0:900);
+      },priority==='warm'?0:priority==='open'?350:900);
       if(waiting.some(target=>rank(target)>1))pump();
     }else{
       const index=waiting.indexOf(job);
